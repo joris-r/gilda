@@ -92,7 +92,7 @@ function occurrence(page: Page, dayLabel: string, times: string) {
 }
 
 test.describe('Scenarios', () => {
-  // /scenarios/a-volunteer-becomes-manager
+  // /scenarios/functional/a-volunteer-becomes-manager
   test('a volunteer becomes manager', async ({ page }) => {
     const association = `Jardin partagé ${Date.now()}`
     const bruno = uniqueEmail('Bruno')
@@ -141,7 +141,7 @@ test.describe('Scenarios', () => {
     })
   })
 
-  // /scenarios/the-schedule-is-filled
+  // /scenarios/functional/the-schedule-is-filled
   test('the schedule is filled', async ({ page }) => {
     const association = `Jardin partagé ${Date.now()}`
     const chloe = uniqueEmail('Chloe')
@@ -233,7 +233,7 @@ test.describe('Scenarios', () => {
     })
   })
 
-  // /scenarios/a-forgotten-password
+  // /scenarios/functional/a-forgotten-password
   test('a forgotten password', async ({ page }) => {
     const alice = uniqueEmail('Alice')
     const newPassword = 'battery staple'
@@ -269,7 +269,7 @@ test.describe('Scenarios', () => {
     })
   })
 
-  // /scenarios/a-volunteer-signs-in-by-link
+  // /scenarios/functional/a-volunteer-signs-in-by-link
   test('a volunteer signs in by link', async ({ page }) => {
     const association = `Jardin partagé ${Date.now()}`
     const alice = uniqueEmail('Alice')
@@ -332,7 +332,7 @@ test.describe('Scenarios', () => {
     })
   })
 
-  // /scenarios/the-schedule-is-shared
+  // /scenarios/functional/the-schedule-is-shared
   test('the schedule is shared', async ({ page, context }) => {
     const association = `Jardin partagé ${Date.now()}`
     const alice = uniqueEmail('Alice')
@@ -391,5 +391,76 @@ test.describe('Scenarios', () => {
       await datastarReady(page)
       await expect(page.getByText('This link is no longer valid.')).toBeVisible()
     })
+  })
+})
+
+test.describe('Abuse scenarios', () => {
+  // /scenarios/abuses/a-members-account-is-claimed
+  test("a member's account is claimed", async ({ page, browser }) => {
+    const association = `Jardin partagé ${Date.now()}`
+    const alice = uniqueEmail('Alice')
+    const chloe = uniqueEmail('Chloe')
+    const malloryPassword = 'mallory owns this'
+    const chloePassword = 'battery staple'
+    const malloryContext = await browser.newContext()
+    const mallory = await malloryContext.newPage()
+    const listed = (p: Page) => p.getByRole('listitem').filter({ hasText: association })
+
+    await test.step('1. Alice adds Chloé, who signs in by an email link', async () => {
+      await signUp(page, 'Alice', alice)
+      await createAssociation(page, association)
+      await openMembers(page)
+      await addMember(page, 'Chloé', chloe, 'Volunteer')
+      await signOut(page)
+      await follow(page.getByText('Sign in with an email link', { exact: true }))
+      await page.getByLabel('Email', { exact: true }).fill(chloe)
+      await page.getByRole('button', { name: 'Send me a link' }).click()
+      await expect(page.getByText(`If ${chloe} is known here`)).toBeVisible()
+      await page.goto(`/access?token=${await latestToken(chloe)}`)
+      await expect(page.locator('header').getByText('My associations')).toBeVisible()
+      await datastarReady(page)
+      await signOut(page)
+    })
+
+    const accessToken = await latestToken(chloe)
+
+    await test.step("2. Mallory creates an account with Chloé's email and signs in at once", async () => {
+      await mallory.goto('/')
+      await datastarReady(mallory)
+      await follow(mallory.getByText('Create an account', { exact: true }))
+      await mallory.getByLabel('Display name', { exact: true }).fill('Mallory')
+      await mallory.getByLabel('Email', { exact: true }).fill(chloe)
+      await mallory.getByLabel('Password', { exact: true }).fill(malloryPassword)
+      await mallory.getByRole('button', { name: 'Create account' }).click()
+      await expect(mallory.getByText(chloe)).toBeVisible()
+      await signIn(mallory, chloe, malloryPassword)
+      await expect(listed(mallory)).toContainText(/volunteer/i)
+      await expect.poll(() => latestToken(chloe)).not.toBe(accessToken)
+    })
+
+    const confirmation = await latestToken(chloe)
+
+    await test.step('3. Chloé resets her password and is signed in', async () => {
+      await follow(page.getByText('Forgot your password?', { exact: true }))
+      await page.getByLabel('Email', { exact: true }).fill(chloe)
+      await page.getByRole('button', { name: 'Send a reset link' }).click()
+      await expect(page.getByText(`If ${chloe} has an account`)).toBeVisible()
+      await expect.poll(() => latestToken(chloe)).not.toBe(confirmation)
+      await page.goto(`/reset-password?token=${await latestToken(chloe)}`)
+      await datastarReady(page)
+      await page.getByLabel('New password', { exact: true }).fill(chloePassword)
+      await page.getByRole('button', { name: 'Set password' }).click()
+      await expect(page.locator('header').getByText('My associations')).toBeVisible()
+      await datastarReady(page)
+    })
+
+    await test.step('4. Mallory reloads My associations, still signed in', async () => {
+      await mallory.reload()
+      await datastarReady(mallory)
+      await expect(mallory.locator('header').getByText('My associations')).toBeVisible()
+      await expect(listed(mallory)).toBeVisible()
+    })
+
+    await malloryContext.close()
   })
 })

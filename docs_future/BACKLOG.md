@@ -13,7 +13,7 @@
 
 What the software gets wrong today, against the specification or the user.
 
-- Create account: claiming a member added by a manager resets `email_verified_at`, so the password works only once the email is confirmed (today anyone knowing a verified member's email can take over their account).
+- Create account: claiming a member added by a manager resets `email_verified_at`, so the password works only once the email is confirmed (today anyone knowing a verified member's email can take over their account); rewrites /scenarios/abuses/a-members-account-is-claimed to end on the refusal.
 - Fix: Add/Edit closure refuse a missing label; Propose refuses a non-string user_id instead of answering 500 (/core/operations/general/malformed); remove the xfail marks.
 - Delete account: delete the user's other sessions, as /core/operations/delete-account/deleted says (today they are only refused at load).
 - Create an account and Forgot password: a failed send keeps the previous link working.
@@ -33,6 +33,7 @@ What the software gets wrong today, against the specification or the user.
 - Opening someone else's access link silently replaces the current session, so an attacker could get a victim working in the attacker's account; confirm first when signed in as another user.
 - /core/operations/reset-password/reset keeps the user's other sessions signed in, so a stolen session survives a password reset; revisit it.
 - Sign-in link and Forgot password send their email during the request, so the response time can reveal an account; send it in the background.
+- Abuse scenarios: one per accepted threat whose fix waits in this backlog (e.g. link-swap, a stolen session surviving a reset), showing the risk now and turning into a regression test with the fix.
 - Association deletion: archive first and erase after a delay, so a manager's mistake or a stolen session can be undone.
 
 ## Accessibility
