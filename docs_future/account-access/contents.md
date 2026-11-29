@@ -83,7 +83,7 @@ Sign in, say how long it lasts, and what to do if they did not ask for
 it.
 
 - Subject: `Your Gilda code: <code>`.
-- The code alone on its line, then one line saying it is valid for 10
+- The code alone on its line, then one line saying it is valid for 30
   minutes, then one saying to ignore the email if they did not ask for
   it.
 
@@ -92,7 +92,7 @@ Subject: Your Gilda code: 123456
 
 123456
 
-Type this code on Gilda to sign in. It is valid for 10 minutes.
+Type this code on Gilda to sign in. It is valid for 30 minutes.
 
 If you did not ask for it, ignore this email.
 ```
@@ -103,7 +103,7 @@ Subject: Votre code Gilda : 123456
 123456
 
 Saisissez ce code sur Gilda pour vous connecter. Il est valable
-10 minutes.
+30 minutes.
 
 Si vous ne l'avez pas demandé, ignorez cet e-mail.
 ```

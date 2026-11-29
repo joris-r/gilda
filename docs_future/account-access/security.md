@@ -31,7 +31,7 @@
   - Accepted: 10 tries every 15 minutes for each email, against
     passwords of at least 8 characters.
 - [code-guess] An attacker tries sign-in codes against an email.
-  - Mitigated: a code lasts 10 minutes and 5 wrong tries, and an email
+  - Mitigated: a code lasts 30 minutes and 5 wrong tries, and an email
     gets at most 5 codes an hour.
     - /core/operations/sign-in-by-code/invalid
     - /core/operations/request-sign-in-code/too-many
@@ -106,7 +106,7 @@
 ×     until the user resets it.
 - [inbox-code] Someone with access to the inbox signs in with a code
   from it.
-  - Mitigated: a code lasts 10 minutes and one sign-in, and an
+  - Mitigated: a code lasts 30 minutes and one sign-in, and an
     invitation signs no one in.
     - /core/operations/request-sign-in-code/sent
     - /core/operations/sign-in-by-code/signed-in

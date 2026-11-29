@@ -52,16 +52,15 @@ Shows:
 ×   and "Sign in with an email link"; then "No account yet? Create an
 ×   account".
 - [email-step] First the email step: Email, filled with the URL's `email` parameter if any, "Shared
-  computer", unchecked, with "You will be signed out after 6 hours, or
-  when the browser closes.", and [Continue].
+  computer (temporary sign-in)", unchecked, and [Continue].
 - [password-step] The password step: the email, with "Change", leading
   back to the email step with Email kept; Password and [Sign in]; then
-  "Send me a code instead".
+  "Forgot your password? Get a code by email."
 - [code-step] The code step: "We sent a 6-digit code to <email>. It is
-  valid for 10 minutes.", the email with "Change", as on the password
+  valid for 30 minutes.", the email with "Change", as on the password
   step; Display name, when the email has no account; Code and
   [Sign in]; then "Send a new code".
-- [shared-password] With "Shared computer" checked, the browser is not
+- [shared-password] With "Shared computer (temporary sign-in)" checked, the browser is not
   offered to remember the password (not testable).
 
 Actions:
@@ -85,7 +84,7 @@ Actions:
     account uses <email>. This site is by invitation only: ask a
     manager of your association to add you as a member, then sign in
     again."
-- [send] "Send me a code instead", [Send me a code], the code sent on
+- [send] "Forgot your password? Get a code by email.", [Send me a code], the code sent on
   [Continue] and "Send a new code" run
   /core/operations/request-sign-in-code with the email:
   - [sent] success: the code step, with "A new code has been sent."
@@ -98,7 +97,7 @@ Actions:
     as /core/ui/sign-in/not-invited.
 - [sign-in] [Sign in] on the password step runs
   /core/operations/sign-in with the email, Password and "Shared
-  computer":
+  computer (temporary sign-in)":
   - [signed-in] success: as /core/ui/access/return;
   - [wrong] /core/operations/sign-in/wrong: "Wrong password." above
     [Sign in];
@@ -106,12 +105,16 @@ Actions:
     passwords. Sign in with a code, or try again in 15 minutes."
 - [code-sign-in] [Sign in] on the code step runs
   /core/operations/sign-in-by-code with the email, Code, Display name
-  when shown, and "Shared computer":
+  when shown, and "Shared computer (temporary sign-in)":
   - [code-signed-in] success: as /core/ui/access/return;
-  - [offer] success, on the user's first sign-in, as
-    /core/operations/sign-in-by-code/first: the page then opens the
+  - [offer] success, on the first sign-in of a user without a password,
+    as /core/operations/sign-in-by-code/first: the page then opens the
     dialog "Set a password" of /core/ui/header/password, with "Not
     now" in place of Cancel;
+  - [change-offer] success, for a user with a password, as
+    /core/operations/sign-in-by-code/has-password: the page then opens
+    the dialog "Change my password" of /core/ui/header/password, with
+    "Not now" in place of Cancel;
   - [no-name] /core/operations/sign-in-by-code/no-name, or an empty
     Display name: "Give your display name.";
   - [wrong-code] /core/operations/sign-in-by-code/wrong: "Wrong code.";

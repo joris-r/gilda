@@ -46,9 +46,10 @@ Alice, Bruno, Chloé and David have no account.
 
 Alice has an account with a password, which she has forgotten.
 
-- On Sign in, she continues with her email, chooses "Send me a code
-  instead" and types the code from her email: My associations shows.
-- From the menu, she changes her password. She signs out.
+- On Sign in, she continues with her email, chooses "Forgot your
+  password? Get a code by email." and types the code from her email.
+  In the dialog "Change my password", she chooses a new password: "Your
+  password is set. Your other sessions are signed out." She signs out.
 - She signs in with her new password: My associations shows.
 
 ## A volunteer signs in by link
@@ -100,7 +101,7 @@ Alice is a manager of Jardin partagé.
 Alice has an account without a password, and has signed in before. It
 is noon in Paris.
 
-- On Sign in, she checks "Shared computer", continues with her email
+- On Sign in, she checks "Shared computer (temporary sign-in)", continues with her email
   and types the code from her email: My associations shows.
 - Five hours later, she reloads My associations: it still shows.
 - Two hours later, she reloads it: Sign in shows.

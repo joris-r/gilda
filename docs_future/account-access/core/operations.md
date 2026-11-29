@@ -145,7 +145,7 @@ Cases:
 3. [not-sent] The email of /core/operations/request-sign-in-code/sent
    cannot be sent: refused.
 4. [sent] Otherwise: a SignInCode for the email, with a random code,
-   expiring 10 minutes later, without wrong tries, is stored, replacing
+   expiring 30 minutes later, without wrong tries, is stored, replacing
    the email's previous one; a SignInCodeSend with the email, sent now,
    is stored; /contents/sign-in-code-email is sent to the email with
    the code, in the language of /ui/language/emails.
@@ -179,7 +179,8 @@ Then:
   - the SignInCode is deleted;
   - the user is signed in, as /core/operations/sign-in/new-session;
   - [first] it returns whether this is the user's first sign-in: the
-    user was created, or their `email_verified_at` was none.
+    user was created, or their `email_verified_at` was none;
+  - [has-password] it returns whether the user has a password.
 
 ## Set password
 
