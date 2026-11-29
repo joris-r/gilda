@@ -2,7 +2,7 @@
 
 ## Real use feedback
 
-- it's unclear for volunteer if they need to create an account or ask for password on the first use. Make take would to merge both process.
+- Planning period: email every member when a new period opens, with a link to the schedule.
 - auto scroll on the current day on schedule opening
 - improve homepage by seeing more cleary what is coming soon or later 
 - pre-filling in slot creation is painful. Better: initally 9:00-10:00, when start change (+X:+Y) move end by the same amount, on new dialog : repeat previous value
@@ -13,28 +13,18 @@
 
 What the software gets wrong today, against the specification or the user.
 
-- Create account: claiming a member added by a manager resets `email_verified_at`, so the password works only once the email is confirmed (today anyone knowing a verified member's email can take over their account); rewrites /scenarios/abuses/a-members-account-is-claimed to end on the refusal.
 - Fix: Add/Edit closure refuse a missing label; Propose refuses a non-string user_id instead of answering 500 (/core/operations/general/malformed); remove the xfail marks.
-- Delete account: delete the user's other sessions, as /core/operations/delete-account/deleted says (today they are only refused at load).
-- Create an account and Forgot password: a failed send keeps the previous link working.
-- Wording: the "a way to …" links say where they lead: "Request a new sign-in link" (Access link), "Request a new reset link" (Reset password), "Create an account to request a new one" (Confirm email), "Back to My associations" (Unknown association); mockups too.
+- Wording: Unknown association's way back says where it leads: "Back to My associations"; mockup too.
 - Frontend: one failed signal per dialog, so a dialog's generic error stops also showing in the screen or menu behind it (the move and cancel dialogs of the Occurrence menu).
 - Schedule: after "Someone took this slot in the meantime.", the open Occurrence menu shows the occurrence as it now is, instead of keeping "Sign up" (and a manager's names) until it closes.
-- Access pages: when Confirm email succeeds but its answer never reaches the browser, [Try again] says "This link is no longer valid." though the email is confirmed; point to Sign in there.
 - Notes: one definition of an empty note (the Occurrence menu says "more than spaces", Set note trims spaces, tabs and line breaks, My availability calls it the empty note).
 - Association: refuse a name made only of spaces, at creation and on rename.
 - Forms submit natively (GET) if submitted before Datastar starts; a slow network lets a user hit it.
 
 ## Security
 
-- Access links never expire, so each is a permanent credential in an inbox; decide an expiration (with a `created_at` from their UUIDv7 id) or a stronger scheme.
-- CSRF: the actions have no token and rely on the session cookie's SameSite, left to Litestar's default and unchecked; set it explicitly and test it. The sign-in actions also read a cross-site `text/plain` body as JSON, so any site can sign a browser in as the attacker (login CSRF).
-- Session cookie: set `Secure`.
-- Rate limit: one mechanism for Sign in's password attempts, the actions that send an email (Sign-in link, Forgot password, Send link) and those that build up to 520 weeks per request (More weeks, Sign up, Confirm and Cancel registration, public `POST /shared/{token}/weeks`); a lower maximum of weeks would also help.
-- Opening someone else's access link silently replaces the current session, so an attacker could get a victim working in the attacker's account; confirm first when signed in as another user.
-- /core/operations/reset-password/reset keeps the user's other sessions signed in, so a stolen session survives a password reset; revisit it. It is also a member's only remedy against /security/threats/claim-takeover.
-- Sign-in link and Forgot password send their email during the request, so the response time can reveal an account; send it in the background.
-- Abuse scenarios: one per accepted threat whose fix waits in this backlog (e.g. link-swap, a stolen session surviving a reset), showing the risk now and turning into a regression test with the fix.
+- Rate limit the actions that build up to 520 weeks per request (More weeks, Sign up, Confirm and Cancel registration, public `POST /shared/{token}/weeks`); a lower maximum of weeks would also help.
+- Abuse scenarios: one per accepted threat whose fix waits in this backlog, showing the risk now and turning into a regression test with the fix.
 - Association deletion: archive first and erase after a delay, so a manager's mistake or a stolen session can be undone.
 
 ## Accessibility
@@ -62,4 +52,3 @@ What the software gets wrong today, against the specification or the user.
 - Register: settle a `replacing` registration of another association (today ignored, not refused).
 - Settle whether an unknown user id is malformed or not a member, and fix the variants of the Register not-member test.
 - Name the screens shown as "Slots" and "Association" so in the specification (sections "Schedule settings" and "Members", their mockups and test citations), and their URLs (`/settings`, `/members`) too.
-- Header: specify the path a signed-in user sees on the access pages (Sign-in link, Forgot password, Create an account, Confirm email, Reset password, Access link).
