@@ -39,6 +39,7 @@ NOT_SENT = "We couldn't send the code. Try again later."
 NO_NAME = "Give your display name."
 WRONG_CODE = "Wrong code."
 INVALID = "This code is no longer valid. Send a new code."
+SHARED = "Shared computer (temporary sign-in)"
 
 
 def code_sent(email: str) -> str:
@@ -112,7 +113,7 @@ class TestEmailStep:
         assert response.status_code == 200
         assert heading(response) == SIGN_IN_TITLE
         main = part(response.text, "main")
-        assert field_types(main) == {"Email": "email"}
+        assert field_types(main) == {"Email": "email", SHARED: "checkbox"}
         assert submit_names(main) == ["Continue"]
 
     # /core/ui/sign-in/email-step

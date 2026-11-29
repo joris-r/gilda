@@ -15,7 +15,7 @@ export default defineConfig({
   webServer: {
     command:
       'uv run --directory ../backend litestar --app gilda.app:create_app database upgrade --no-prompt && ' +
-      `uv run --directory ../backend litestar --app gilda.app:create_app run --port ${PORT}`,
+      `uv run --directory ../backend litestar --app tests.e2e_app:create_app run --port ${PORT}`,
     port: PORT,
     env: {
       DATABASE_URL,

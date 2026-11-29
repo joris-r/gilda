@@ -71,7 +71,8 @@ def hold(
 def hold_unchanging(server: Any, client: Any) -> Callable[[], None]:
     """Holds a request that changes nothing in its session: a Sign in refused. The function
     returned lets it finish, and checks that it was answered."""
-    finish = hold(server, client, "/sign-in", {"email": unique_email("Nobody"), "password": "x"})
+    signals = {"email": unique_email("Nobody"), "password": "x", "shared": False}
+    finish = hold(server, client, "/sign-in", signals)
 
     def finished() -> None:
         assert "window.location" not in shown(finish())

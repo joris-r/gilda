@@ -12,6 +12,15 @@ import {
 } from './helpers'
 
 const TITLE = 'Sign in or create an account'
+const SHARED = 'Shared computer (temporary sign-in)'
+
+/** Whether the `session` cookie of `page`'s browser lasts only until the browser closes. */
+async function sessionCookieEndsWithTheBrowser(page: Page) {
+  const cookies = await page.context().cookies()
+  const session = cookies.find((cookie) => cookie.name === 'session')
+  expect(session).toBeDefined()
+  return session?.expires === -1
+}
 
 async function openSignIn(page: Page, path = '/') {
   await page.goto(path)
@@ -101,33 +110,49 @@ test.describe('Sign in', () => {
     await expect(page.getByText('My associations')).toBeVisible()
   })
 
+  // /core/ui/sign-in/email-step
+  test('"Shared computer (temporary sign-in)" starts unchecked', async ({ page }) => {
+    await openSignIn(page)
+
+    await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+    await expect(page.getByLabel(SHARED, { exact: true })).not.toBeChecked()
+  })
+
   // /core/ui/sign-in/password-step
-  test('"Change" leads back to the email step, the email kept', async ({ page, request }) => {
+  test('"Change" leads back to the email step, the email and the box kept', async ({
+    page,
+    request,
+  }) => {
     const email = await createAccount(request, 'Alice')
     await openSignIn(page)
+    await page.getByLabel(SHARED, { exact: true }).check()
     await continueWith(page, email)
     await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
 
     await page.getByText('Change', { exact: true }).click()
 
     await expect(page.getByLabel('Email', { exact: true })).toHaveValue(email)
+    await expect(page.getByLabel(SHARED, { exact: true })).toBeChecked()
     await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
     await expect(page.getByLabel('Password', { exact: true })).toBeHidden()
   })
 
   // /core/ui/sign-in/code-step
-  test('"Change" on the code step leads back to the email step, the email kept', async ({
+  // /core/ui/sign-in/password-step
+  test('"Change" on the code step leads back to the email step, the email and the box kept', async ({
     page,
     request,
   }) => {
     const chloe = await chloeAdded(request)
     await openSignIn(page)
+    await page.getByLabel(SHARED, { exact: true }).check()
     await continueWith(page, chloe)
     await expect(page.getByText(`We sent a 6-digit code to ${chloe}.`)).toBeVisible()
 
     await page.getByText('Change', { exact: true }).click()
 
     await expect(page.getByLabel('Email', { exact: true })).toHaveValue(chloe)
+    await expect(page.getByLabel(SHARED, { exact: true })).toBeChecked()
     await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
     await expect(page.getByLabel('Code', { exact: true })).toBeHidden()
   })
@@ -158,6 +183,66 @@ test.describe('Sign in', () => {
 
     await expect(page).toHaveURL(/\/association\/new$/)
     await expect(page.getByRole('button', { name: 'Create association' })).toBeVisible()
+  })
+})
+
+test.describe('Shared computer', () => {
+  // /core/ui/sign-in/sign-in
+  // /core/operations/sign-in/new-session
+  test('a password sign-in sends the box: checked, a shared session', async ({ page, request }) => {
+    const email = await createAccount(request, 'Alice')
+    await openSignIn(page)
+
+    await page.getByLabel(SHARED, { exact: true }).check()
+    await submitPassword(page, email, PASSWORD)
+
+    await expect(page.locator('header').getByText('My associations')).toBeVisible()
+    expect(await sessionCookieEndsWithTheBrowser(page)).toBe(true)
+  })
+
+  // /core/ui/sign-in/sign-in
+  // /core/operations/sign-in/new-session
+  test('a password sign-in sends the box: unchecked, a session not shared', async ({
+    page,
+    request,
+  }) => {
+    const email = await createAccount(request, 'Alice')
+    await openSignIn(page)
+
+    await submitPassword(page, email, PASSWORD)
+
+    await expect(page.locator('header').getByText('My associations')).toBeVisible()
+    expect(await sessionCookieEndsWithTheBrowser(page)).toBe(false)
+  })
+
+  // /core/ui/sign-in/code-sign-in
+  // /core/operations/sign-in/new-session
+  test('a sign-in by code sends the box: checked, a shared session', async ({ page, request }) => {
+    const chloe = await chloeAdded(request)
+    await openSignIn(page)
+    const before = await emailCount(chloe)
+
+    await page.getByLabel(SHARED, { exact: true }).check()
+    await continueWith(page, chloe)
+    await typeTheCode(page, chloe, before)
+
+    expect(await sessionCookieEndsWithTheBrowser(page)).toBe(true)
+  })
+
+  // /core/ui/sign-in/code-sign-in
+  // /core/operations/sign-in/new-session
+  test('a sign-in by code sends the box: unchecked, a session not shared', async ({
+    page,
+    request,
+  }) => {
+    const chloe = await chloeAdded(request)
+    await openSignIn(page)
+    const before = await emailCount(chloe)
+
+    await continueWith(page, chloe)
+    await typeTheCode(page, chloe, before)
+
+    expect(await sessionCookieEndsWithTheBrowser(page)).toBe(false)
   })
 })
 

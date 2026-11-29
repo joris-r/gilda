@@ -4,13 +4,16 @@ action cannot miss its row."""
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime, time, timedelta
 from functools import cached_property
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from litestar.testing import TestClient
 
 from gilda.app import create_app
+from tests.conftest import clock
 from tests.core.conftest import (
     email_count,
     new_code,
@@ -216,12 +219,13 @@ NAME = ["", 12]
 ROLE = ["owner"]
 VALUE = ["sometimes"]
 WEEKDAY = ["someday"]
+BOOLEAN = ["yes", 1]
 
 
 def _password_kept(w: World) -> None:
     """Alice still signs in with her password, on a browser of its own."""
     response = w.new_client().post(
-        "/sign-in", json={"email": w.alice_email, "password": "correct horse"}
+        "/sign-in", json={"email": w.alice_email, "password": "correct horse", "shared": False}
     )
     assert "window.location" in shown(response)
 
@@ -232,14 +236,11 @@ def _code_kept(w: World, signals: dict[str, Any]) -> None:
     email, code = w.yann_email, w.yann_code
     browser = w.new_client()
     wrong = "000000" if code != "000000" else "111111"
+    sent = {"email": email, "displayName": "Yann", "shared": False}
     for _ in range(4):
-        response = browser.post(
-            "/sign-in/code", json={"email": email, "code": wrong, "displayName": "Yann"}
-        )
+        response = browser.post("/sign-in/code", json={**sent, "code": wrong})
         assert "Wrong code." in text_of(patched(response))
-    response = browser.post(
-        "/sign-in/code", json={"email": email, "code": code, "displayName": "Yann"}
-    )
+    response = browser.post("/sign-in/code", json={**sent, "code": code})
     assert "window.location" in shown(response)
     del w.__dict__["yann_email"]
     del w.__dict__["yann_code"]
@@ -271,10 +272,10 @@ ACTIONS: dict[str, Action] = {
     # Account and session
     "sign in": Action(
         "/sign-in",
-        lambda w: {"email": w.alice_email, "password": "correct horse"},
+        lambda w: {"email": w.alice_email, "password": "correct horse", "shared": False},
         user=False,
         association=False,
-        wrong={"email": EMAIL, "password": TEXT},
+        wrong={"email": EMAIL, "password": TEXT, "shared": BOOLEAN},
     ),
     "sign out": Action("/sign-out", user=False, association=False),
     "delete account": Action("/delete-account", association=False),
@@ -301,10 +302,15 @@ ACTIONS: dict[str, Action] = {
     ),
     "sign in by code": Action(
         "/sign-in/code",
-        lambda w: {"email": w.yann_email, "code": w.yann_code, "displayName": "Yann"},
+        lambda w: {
+            "email": w.yann_email,
+            "code": w.yann_code,
+            "displayName": "Yann",
+            "shared": False,
+        },
         user=False,
         association=False,
-        wrong={"email": EMAIL, "code": TEXT, "displayName": NAME},
+        wrong={"email": EMAIL, "code": TEXT, "displayName": NAME, "shared": BOOLEAN},
         kept_nothing=_code_kept,
     ),
     "language": Action("/language", lambda w: {"language": "fr"}, user=False, association=False),
@@ -749,3 +755,39 @@ def test_a_session_signed_out_while_an_action_of_it_runs_stays_deleted(
 
     assert not stored(session_id)
     assert signed_in_as(as_client) is None
+
+
+@pytest.fixture
+def noon_world(client: Any, new_client: Callable[[], Any]) -> World:
+    """A world of its own, built at noon in Paris, so that 6 hours later is the same Paris date."""
+    paris = ZoneInfo("Europe/Paris")
+    clock.move_to(datetime.combine(clock.today("Europe/Paris"), time(12), paris))
+    return World(client, new_client)
+
+
+# /core/operations/general/shared-expiry
+# /core/operations/general/signed-out
+# /core/operations/general/refused
+@pytest.mark.parametrize("action", _rows(lambda a: a.user))
+def test_a_shared_session_6_hours_old_is_signed_out_and_its_action_changes_nothing(
+    action: Action, noon_world: World
+) -> None:
+    shared = noon_world.new_client()
+    email = noon_world.bruno_email if action.by_bruno else noon_world.alice_email
+    signals = {"email": email, "password": "correct horse", "shared": True}
+    assert "window.location" in shown(shared.post("/sign-in", json=signals))
+    session_id = shared.cookies["session"]
+    clock.shift(timedelta(hours=6, minutes=1))
+    noon_world.unchanged()  # The snapshot, taken again 6 hours later.
+    sent = action.signals(noon_world)
+
+    response = action.run(shared, noon_world, sent)
+
+    if action.method == "GET":
+        assert response.status_code == 401
+    else:
+        assert SIGNED_OUT in shown(response)
+    assert noon_world.unchanged()
+    assert not stored(session_id)
+    if action.kept_nothing:
+        action.kept_nothing(noon_world, sent)

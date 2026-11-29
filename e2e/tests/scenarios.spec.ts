@@ -135,6 +135,35 @@ function occurrence(page: Page, dayLabel: string, times: string) {
     .locator(`li${labelled}, li:has(${labelled})`)
 }
 
+/** The header by which the server of the end-to-end tests shifts its clock, in seconds, for the
+ * requests of the browser that sends it. */
+const CLOCK_SHIFT = 'X-Test-Clock-Shift'
+const HOUR = 3600
+
+/** The seconds from now to noon today in Paris. */
+function secondsToNoonInParis() {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Paris',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date())
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value)
+  return 12 * HOUR - (part('hour') * HOUR + part('minute') * 60 + part('second'))
+}
+
+/** Creates the account of `displayName` with a code, without a password, on `request`'s own
+ * session: the user has signed in before. */
+async function signedUpBefore(request: APIRequestContext, displayName: string, email: string) {
+  expect((await request.post('/sign-in/send-code', { data: { email } })).status()).toBe(200)
+  const code = await latestCode(email)
+  const signedIn = await request.post('/sign-in/code', {
+    data: { email, code, displayName, shared: false },
+  })
+  expect(await signedIn.text()).toContain('window.location')
+}
+
 test.describe('Scenarios', () => {
   // /scenarios/functional/a-volunteer-becomes-manager
   test('a volunteer becomes manager', async ({ page }) => {
@@ -463,6 +492,42 @@ test.describe('Scenarios', () => {
       await page.goto(link)
       await datastarReady(page)
       await expect(page.getByText('This link is no longer valid.')).toBeVisible()
+    })
+  })
+
+  // /scenarios/functional/a-shared-computer
+  test('a shared computer', async ({ page, request }) => {
+    const alice = uniqueEmail('Alice')
+    await signedUpBefore(request, 'Alice', alice)
+    const noon = secondsToNoonInParis()
+
+    await test.step('1. At noon, Alice signs in on a shared computer with a code', async () => {
+      await page.setExtraHTTPHeaders({ [CLOCK_SHIFT]: String(noon) })
+      await page.goto('/')
+      await datastarReady(page)
+      const before = await emailCount(alice)
+      await page.getByLabel('Shared computer (temporary sign-in)', { exact: true }).check()
+      await continueWith(page, alice)
+      await expect(page.getByText(`We sent a 6-digit code to ${alice}.`)).toBeVisible()
+      await page.getByLabel('Code', { exact: true }).fill(await newCode(alice, before))
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await expect(page.locator('header').getByText('My associations')).toBeVisible()
+    })
+
+    await test.step('2. Five hours later, My associations still shows', async () => {
+      await page.setExtraHTTPHeaders({ [CLOCK_SHIFT]: String(noon + 5 * HOUR) })
+      await page.reload()
+      await datastarReady(page)
+      await expect(page.locator('header').getByText('My associations')).toBeVisible()
+    })
+
+    await test.step('3. Two hours later, Sign in shows', async () => {
+      await page.setExtraHTTPHeaders({ [CLOCK_SHIFT]: String(noon + 7 * HOUR) })
+      await page.reload()
+      await datastarReady(page)
+      await expect(
+        page.getByRole('heading', { name: 'Sign in or create an account' }),
+      ).toBeVisible()
     })
   })
 })

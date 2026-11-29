@@ -19,7 +19,8 @@ WRONG_EN = "Wrong password."
 
 
 def sign_in(client: Any, email: str, password: str = PASSWORD, **kwargs: Any) -> Any:
-    return client.post("/sign-in", json={"email": email, "password": password}, **kwargs)
+    signals = {"email": email, "password": password, "shared": False}
+    return client.post("/sign-in", json=signals, **kwargs)
 
 
 def assert_is_event_stream(response: Any) -> None:

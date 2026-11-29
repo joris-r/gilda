@@ -133,7 +133,9 @@ export async function createAccount(
 ) {
   expect((await request.post('/sign-in/send-code', { data: { email } })).status()).toBe(200)
   const code = await latestCode(email)
-  const signedIn = await request.post('/sign-in/code', { data: { email, code, displayName } })
+  const signedIn = await request.post('/sign-in/code', {
+    data: { email, code, displayName, shared: false },
+  })
   expect(await signedIn.text()).toContain('window.location')
   const set = await request.post('/set-password', { data: { password: PASSWORD } })
   expect(await set.text()).toContain('Your password is set.')

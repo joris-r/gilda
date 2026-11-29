@@ -124,9 +124,12 @@ def break_the_mailer(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SMTP_PORT", "1")
 
 
-def sign_in(client: Any, email: str, password: str = PASSWORD, **kwargs: Any) -> Any:
-    """Submits Sign in, as the screen does."""
-    return client.post("/sign-in", json={"email": email, "password": password}, **kwargs)
+def sign_in(
+    client: Any, email: str, password: str = PASSWORD, shared: bool = False, **kwargs: Any
+) -> Any:
+    """Submits Sign in, as the screen does; `shared` as "Shared computer (temporary sign-in)"."""
+    signals = {"email": email, "password": password, "shared": shared}
+    return client.post("/sign-in", json=signals, **kwargs)
 
 
 def look_up_email(client: Any, email: str, **kwargs: Any) -> Any:
@@ -141,11 +144,16 @@ def send_code(client: Any, email: str, **kwargs: Any) -> Any:
 
 
 def sign_in_by_code(
-    client: Any, email: str, code: str, display_name: str | None = None, **kwargs: Any
+    client: Any,
+    email: str,
+    code: str,
+    display_name: str | None = None,
+    shared: bool = False,
+    **kwargs: Any,
 ) -> Any:
     """Submits the code step of Sign in; Display name only when given, as the screen sends it
-    only when it shows it."""
-    signals = {"email": email, "code": code}
+    only when it shows it; `shared` as "Shared computer (temporary sign-in)"."""
+    signals: dict[str, Any] = {"email": email, "code": code, "shared": shared}
     if display_name is not None:
         signals["displayName"] = display_name
     return client.post("/sign-in/code", json=signals, **kwargs)
@@ -175,11 +183,13 @@ def new_code(client: Any, email: str, **kwargs: Any) -> str:
     return latest_code(email)
 
 
-def signs_in_by_code(client: Any, email: str, display_name: str | None = None) -> Any:
+def signs_in_by_code(
+    client: Any, email: str, display_name: str | None = None, shared: bool = False
+) -> Any:
     """Asks for a code for `email` and signs in with it on `client`; returns the response of the
     code step."""
     code = new_code(client, email)
-    return sign_in_by_code(client, email, code, display_name)
+    return sign_in_by_code(client, email, code, display_name, shared)
 
 
 def sign_up(client: Any, display_name: str, email: str | None = None) -> dict[str, Any]:

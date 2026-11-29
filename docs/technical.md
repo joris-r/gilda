@@ -136,6 +136,9 @@
   URL), a test waits for the page's `data-ready` before acting on it.
 - Each run starts its own server; it fails if its port is already
   taken.
+- The server of the end-to-end tests reads the time from the system
+  clock, shifted by a header that only it reads; a test shifts only its
+  own browser's requests.
 
 ### Test levels
 
