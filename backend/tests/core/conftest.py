@@ -10,10 +10,10 @@ from typing import Any, NamedTuple
 
 import httpx
 import pytest
-from litestar.testing import TestClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from tests.conftest import browser_of
 from tests.page import Element, heading_of, lines_of, parse, part
 
 PASSWORD = "correct horse"
@@ -61,10 +61,7 @@ def new_client(server: Any) -> Callable[[], Any]:
     """Opens extra clients, each with its own cookies (its own browser)."""
 
     def open_client() -> Any:
-        client = TestClient(app=server.app)
-        # Requests run on the worker's event loop, where the database connections live.
-        client.blocking_portal = server.blocking_portal
-        return client
+        return browser_of(server)
 
     return open_client
 

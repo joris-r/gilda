@@ -6,6 +6,7 @@ import {
   signIn,
   signInByCode,
   uniqueEmail,
+  DATASTAR,
 } from './helpers'
 
 const SET = 'Your password is set. Your other sessions are signed out.'
@@ -42,6 +43,7 @@ test.describe('Set a password', () => {
     await expect(page.getByRole('button', { name: 'Change my password' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Set a password' })).toHaveCount(0)
     const answer = await request.post('/sign-in', {
+      headers: DATASTAR,
       data: { email: chloe, password: 'battery staple', shared: false },
     })
     expect(await answer.text()).toContain('window.location')
@@ -58,6 +60,7 @@ test.describe('Set a password', () => {
 
     await expect(page.getByText(SET)).toBeVisible()
     const answer = await request.post('/sign-in', {
+      headers: DATASTAR,
       data: { email, password: 'battery staple', shared: false },
     })
     expect(await answer.text()).toContain('window.location')

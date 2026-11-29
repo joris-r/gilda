@@ -14,6 +14,7 @@ import {
   newCode,
   signIn,
   uniqueEmail,
+  DATASTAR,
 } from './helpers'
 
 /** On Sign in, continues with `email` and types the code from the email; with a display name,
@@ -157,9 +158,12 @@ function secondsToNoonInParis() {
 /** Creates the account of `displayName` with a code, without a password, on `request`'s own
  * session: the user has signed in before. */
 async function signedUpBefore(request: APIRequestContext, displayName: string, email: string) {
-  expect((await request.post('/sign-in/send-code', { data: { email } })).status()).toBe(200)
+  expect(
+    (await request.post('/sign-in/send-code', { headers: DATASTAR, data: { email } })).status(),
+  ).toBe(200)
   const code = await latestCode(email)
   const signedIn = await request.post('/sign-in/code', {
+    headers: DATASTAR,
     data: { email, code, displayName, shared: false },
   })
   expect(await signedIn.text()).toContain('window.location')

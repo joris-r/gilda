@@ -6,6 +6,7 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.conftest import DATASTAR
 from tests.core.conftest import (
     create_association,
     run_sql,
@@ -45,7 +46,7 @@ def hold(
             return await browser.post(
                 path,
                 content=body(),
-                headers={"content-type": "application/json", **(headers or {})},
+                headers={"content-type": "application/json", **DATASTAR, **(headers or {})},
             )
 
     async def until_loaded() -> None:

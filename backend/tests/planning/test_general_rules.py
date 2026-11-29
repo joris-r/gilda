@@ -2,6 +2,7 @@
 actions of the screens. The table is compared with the routes of the application, so that a new
 action cannot miss its row."""
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
@@ -10,12 +11,12 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
-from litestar.testing import TestClient
 
 from gilda.app import create_app
-from tests.conftest import clock
+from tests.conftest import browser_of, clock
 from tests.core.conftest import (
     email_count,
+    latest_email,
     new_code,
     signed_in_as,
     unique_slug,
@@ -563,9 +564,7 @@ def refusing(server: Any) -> World:
     """A world shared by the tests whose action is refused: each checks that it is unchanged."""
 
     def open_client() -> Any:
-        opened = TestClient(app=server.app)
-        opened.blocking_portal = server.blocking_portal
-        return opened
+        return browser_of(server)
 
     built = World(open_client(), open_client)
     assert built.last
@@ -791,3 +790,84 @@ def test_a_shared_session_6_hours_old_is_signed_out_and_its_action_changes_nothi
     assert not stored(session_id)
     if action.kept_nothing:
         action.kept_nothing(noon_world, sent)
+
+
+def _answered(response: Any) -> str:
+    """What a response gives the page to show: the HTML its `datastar-patch-elements` events
+    patch in, or its body as a fragment; nothing when it fails."""
+    if response.status_code != 200:
+        return ""
+    if not response.headers.get("content-type", "").startswith("text/event-stream"):
+        return text_of(response.text)
+    prefix = "data: elements "
+    lines = response.text.split("\n")
+    elements = [line.removeprefix(prefix) for line in lines if line.startswith(prefix)]
+    return text_of("\n".join(elements))
+
+
+def _no_code_sent(w: World, signals: dict[str, Any]) -> None:
+    """No code was sent to the email of a refused Request sign-in code: once one is asked for,
+    it is the only email it has."""
+    email = signals["email"]
+    assert GENERIC not in text_of(patched(w.new_client().post("/sign-in/send-code", json=signals)))
+    assert latest_email(email)
+    assert email_count(email) == 1
+
+
+CROSS_SITE_KEPT: dict[str, Callable[[World, dict[str, Any]], None]] = {
+    "request sign-in code": _no_code_sent,
+}
+"""Checks, for the actions whose refusal neither the snapshot nor their row's `kept_nothing`
+shows, that a request from another site changed nothing."""
+
+ANSWERS = READS | {"look up email"}
+"""The actions whose answer, not the state, shows their success."""
+
+
+def _cross_site_rows() -> list[Any]:
+    rows = []
+    for name, action in ACTIONS.items():
+        browsers = ["signed in"] if action.user else ["signed out", "signed in"]
+        rows += [pytest.param(action, b, id=f"{name}: {b}") for b in browsers]
+    return rows
+
+
+# /ui/actions/cross-site
+@pytest.mark.parametrize(("action", "browser"), _cross_site_rows())
+def test_an_action_requested_from_another_site_is_refused_and_changes_nothing(
+    action: Action, browser: str, refusing: World, server: Any
+) -> None:
+    """Another site's page runs the action in the user's browser, with its cookies, as a form it
+    submits or a script it runs can send it: its signals as a plain-text body, or in the query
+    string."""
+    name = next(key for key, row in ACTIONS.items() if row is action)
+    user = refusing.bruno if action.by_bruno or not action.user else refusing.alice
+    own = user if browser == "signed in" else refusing.new_client()
+    other_site = browser_of(server)
+    del other_site.headers["Datastar-Request"]
+    for cookie in own.cookies.jar:
+        other_site.cookies.jar.set_cookie(cookie)
+    who = signed_in_as(other_site)
+    cookies = sorted((cookie.name, cookie.value) for cookie in other_site.cookies.jar)
+    signals = action.signals(refusing)
+    expected = _answered(action.run(own, refusing, signals)) if name in ANSWERS else ""
+    if name in ANSWERS:
+        assert expected
+
+    path = action.path(refusing)
+    if action.method == "GET":
+        response = other_site.get(path, params=signals)
+    else:
+        body = json.dumps(signals)
+        response = other_site.post(path, content=body, headers={"content-type": "text/plain"})
+
+    assert response.status_code < 500, response.text
+    assert refusing.unchanged()
+    assert signed_in_as(other_site) == who
+    assert sorted((cookie.name, cookie.value) for cookie in other_site.cookies.jar) == cookies
+    if expected:
+        assert expected not in _answered(response)
+    if action.kept_nothing:
+        action.kept_nothing(refusing, signals)
+    if name in CROSS_SITE_KEPT:
+        CROSS_SITE_KEPT[name](refusing, signals)

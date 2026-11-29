@@ -15,6 +15,7 @@ import {
   addAbsence,
   nameInMenu,
   setPeriod,
+  DATASTAR,
 } from './helpers'
 
 const NAME = 'Jardin partagé'
@@ -198,6 +199,7 @@ test.describe('Changed identifier: Members', () => {
     ).toBeVisible()
     const brunoId = await userIdOf(page.request, slug, 'Bruno')
     await page.request.post(`/association/${slug}/members/${brunoId}/role`, {
+      headers: DATASTAR,
       data: { role: 'volunteer' },
     })
     await open()
@@ -482,7 +484,10 @@ test.describe('Changed identifier: Schedule settings, its dialogs', () => {
     if (setup.link) {
       expect(
         (
-          await page.request.post(`/association/${slug}/settings/share-link`, { data: {} })
+          await page.request.post(`/association/${slug}/settings/share-link`, {
+            headers: DATASTAR,
+            data: {},
+          })
         ).status(),
       ).toBe(200)
     }

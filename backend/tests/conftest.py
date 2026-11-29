@@ -85,8 +85,25 @@ def clock_at_the_system_time() -> None:
     clock.move_to(datetime.now(UTC))
 
 
+BASE_URL = "https://testserver.local"
+"""Where the browsers of the tests reach the application: over HTTPS, as in production."""
+
+DATASTAR = {"Datastar-Request": "true"}
+"""The header Datastar sends with each action of a page of the application."""
+
+
+def browser_of(server: Any) -> TestClient[Any]:
+    """A browser with cookies of its own on the application `server`, whose actions are sent as
+    a page of the application sends them."""
+    browser: TestClient[Any] = TestClient(app=server.app, base_url=BASE_URL)
+    browser.headers.update(DATASTAR)
+    # Requests run on the worker's event loop, where the database connections live.
+    browser.blocking_portal = server.blocking_portal
+    return browser
+
+
 @pytest.fixture(scope="session")
 def server() -> Iterator[Any]:
     """The application of this worker, started once, with its event loop."""
-    with TestClient(app=create_app(clock=clock)) as started:
+    with TestClient(app=create_app(clock=clock), base_url=BASE_URL) as started:
         yield started

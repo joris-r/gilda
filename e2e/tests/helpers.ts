@@ -1,6 +1,10 @@
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 
 export const PASSWORD = 'correct horse'
+
+/** The header Datastar sends with each action of a page of the application. */
+export const DATASTAR = { 'Datastar-Request': 'true' }
+
 const MAILPIT_URL = process.env.MAILPIT_URL ?? 'http://localhost:18025'
 
 export function uniqueEmail(name: string) {
@@ -131,13 +135,19 @@ export async function createAccount(
   displayName = 'Alice',
   email = uniqueEmail(displayName),
 ) {
-  expect((await request.post('/sign-in/send-code', { data: { email } })).status()).toBe(200)
+  expect(
+    (await request.post('/sign-in/send-code', { headers: DATASTAR, data: { email } })).status(),
+  ).toBe(200)
   const code = await latestCode(email)
   const signedIn = await request.post('/sign-in/code', {
+    headers: DATASTAR,
     data: { email, code, displayName, shared: false },
   })
   expect(await signedIn.text()).toContain('window.location')
-  const set = await request.post('/set-password', { data: { password: PASSWORD } })
+  const set = await request.post('/set-password', {
+    headers: DATASTAR,
+    data: { password: PASSWORD },
+  })
   expect(await set.text()).toContain('Your password is set.')
   return email
 }
@@ -184,7 +194,7 @@ export async function signedIn(page: Page, request: APIRequestContext) {
 
 /** Runs a screen's action with `signals`, as its page does, and returns its response. */
 async function run(api: APIRequestContext, path: string, signals: object) {
-  const response = await api.post(path, { data: signals })
+  const response = await api.post(path, { headers: DATASTAR, data: signals })
   expect(response.status()).toBe(200)
   return response.text()
 }

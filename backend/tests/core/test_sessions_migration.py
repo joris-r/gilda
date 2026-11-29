@@ -12,7 +12,7 @@ from litestar.testing import TestClient
 from sqlalchemy import make_url
 
 from gilda.app import create_app
-from tests.conftest import StoppedClock
+from tests.conftest import StoppedClock, browser_of
 from tests.core.conftest import signed_in_as
 from tests.core.test_association_slug_migration import execute, upgrade
 
@@ -78,8 +78,7 @@ def migrated(
 
 def browser(server: Any, session_id: str) -> Any:
     """A browser of the application `server`, with the cookie of the session `session_id`."""
-    client = TestClient(app=server.app)
-    client.blocking_portal = server.blocking_portal
+    client = browser_of(server)
     client.cookies.set("session", session_id)
     return client
 

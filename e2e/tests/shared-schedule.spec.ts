@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
-import { addSlot, createAssociation, signUpFor, signedIn, datastarReady } from './helpers'
+import { addSlot, createAssociation, signUpFor, signedIn, datastarReady, DATASTAR } from './helpers'
 
 const GENERIC = 'Something went wrong. Try again.'
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -141,6 +141,7 @@ async function nextDay(page: Page) {
 async function revokeLink(page: Page) {
   const slug = /\/association\/([^/]+)\/settings/.exec(page.url())![1]
   const response = await page.request.post(`/association/${slug}/settings/share-link/revoke`, {
+    headers: DATASTAR,
     data: {},
   })
   expect(response.status()).toBe(200)

@@ -10,6 +10,7 @@ import {
   uniqueEmail,
   userIdOf,
   datastarReady,
+  DATASTAR,
 } from './helpers'
 
 const GENERIC = 'Something went wrong. Try again.'
@@ -1680,6 +1681,7 @@ async function changeMembersElsewhere(page: Page, slug: string, value: string) {
   const response = await page.request.post(
     `/association/${slug}/settings/preferences/${slot[1]}/${brunoId}`,
     {
+      headers: DATASTAR,
       data: { value },
     },
   )
@@ -1797,6 +1799,7 @@ test.describe("Schedule settings: Members' preferences shown again", () => {
     const response = await brunoContext.request.post(
       `/association/${slug}/members/${aliceId}/role`,
       {
+        headers: DATASTAR,
         data: { role: 'volunteer' },
       },
     )

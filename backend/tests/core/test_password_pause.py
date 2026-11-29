@@ -5,7 +5,7 @@ from typing import Any
 
 import httpx
 
-from tests.conftest import clock
+from tests.conftest import DATASTAR, clock
 from tests.core.conftest import (
     PASSWORD,
     add_member,
@@ -43,7 +43,9 @@ def sign_in_together(server: Any, email: str, passwords: list[str]) -> list[http
 
     async def one(password: str) -> httpx.Response:
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=server.app), base_url=str(server.base_url)
+            transport=httpx.ASGITransport(app=server.app),
+            base_url=str(server.base_url),
+            headers=DATASTAR,
         ) as browser:
             signals = {"email": email, "password": password, "shared": False}
             return await browser.post("/sign-in", json=signals)
