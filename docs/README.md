@@ -10,7 +10,10 @@
 - [ui.md](ui.md): what every screen shares: Not found, language,
   forms, errors, name order, changed identifier, notices.
 - [contents.md](contents.md): the authored text, the emails.
-- [scenarios.md](scenarios.md): typical use, end to end.
+- [_scenarios/](_scenarios/): end to end, in
+  [functional.md](_scenarios/functional.md) typical use, in
+  [abuses.md](_scenarios/abuses.md) an attacker playing a threat of
+  `security.md`.
 - [core/](core/README.md): accounts, sessions, associations and their
   members.
 - [planning/](planning/README.md): the schedule of an association and

@@ -1,4 +1,4 @@
-# Scenarios
+# Functional scenarios
 
 ## A volunteer becomes manager
 
