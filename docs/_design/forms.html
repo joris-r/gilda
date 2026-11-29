@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Forms</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="mockup.css">
+    <script src="mockup.js"></script>
+  </head>
+  <body>
+    <div class="mockup">
+      <p class="mockup-title">Forms</p>
+      <p class="mockup-caption">A list with its form and its confirmation:</p>
+      <div class="screen">
+      <div id="app">
+            <main>
+      <section>
+        <div class="section-head">
+          <h2>Closures</h2>
+          <button type="button" class="add">+ Add a closure</button>
+        </div>
+      <div>
+        <ul class="list">
+          <li>
+            <div>
+              <div>Sat 12 Dec 2026</div>
+              <div class="hint">Fête du quartier</div>
+            </div>
+            <div class="line-actions">
+              <button type="button" class="icon-button" aria-label="Edit the closure">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"></path></svg>
+              </button>
+              <button type="button" class="icon-button" aria-label="Delete the closure">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg>
+              </button>
+            </div>
+          </li>
+          <li>
+            <div>
+              <div>Thu 24 Dec 2026 – Fri 1 Jan 2027</div>
+              <div class="hint">Fêtes de fin d'année</div>
+            </div>
+            <div class="line-actions">
+              <button type="button" class="icon-button" aria-label="Edit the closure">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"></path></svg>
+              </button>
+              <button type="button" class="icon-button" aria-label="Delete the closure">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg>
+              </button>
+            </div>
+          </li>
+        </ul>
+      </div>
+      </section>
+            </main>
+          </div>
+      </div>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <section>
+      <dialog class="dialog open" open>
+        <div class="dialog-head">
+          <h2>Add a closure</h2>
+          <button type="button" class="icon-button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <form>
+      <label>
+        From
+        <input type="date" required>
+      </label>
+      <label>
+        To
+        <input type="date" required>
+      </label>
+      <label>
+        Label
+        <input type="text">
+      </label>
+          <p class="hint">Registrations on its dates, from today on, become obsolete.</p>
+          <div class="dialog-actions">
+            <button type="submit">Add closure</button>
+            <button type="button" class="link">Cancel</button>
+          </div>
+        </form>
+      </dialog>
+      </section>
+            </main>
+          </div>
+      </div>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <section>
+        <dialog class="dialog open" open>
+          <p>Delete the closure "Fête du quartier"? Registrations on its dates, from today on, may stop being obsolete.</p>
+          <div class="dialog-actions">
+            <button type="button">Delete</button>
+            <button type="button" class="link">Cancel</button>
+          </div>
+        </dialog>
+      </section>
+            </main>
+          </div>
+      </div>
+    </div>
+  </body>
+</html>

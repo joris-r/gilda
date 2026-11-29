@@ -3,7 +3,7 @@
 ## Schedule settings
 
 At `/association/<slug>/settings`; mockup in
-`_design/schedule-settings.md`.
+`_design/schedule-settings.html`.
 
 Shows, top to bottom:
 - [period] PLANNING PERIOD: its dates, or "None".
@@ -121,7 +121,7 @@ Actions:
 ## My availability
 
 At `/association/<slug>/availability`; mockup in
-`_design/my-availability.md`.
+`_design/my-availability.html`.
 
 - [own] Every member, manager or volunteer, sees and changes only
   their own preferences, absences and note here.
@@ -177,7 +177,7 @@ Actions:
 
 ## Schedule
 
-At `/association/<slug>`; mockups in `_design/schedule.md`.
+At `/association/<slug>`; mockups in `_design/schedule.html`.
 
 Shows:
 - [weeks] The weeks of /planning/operations/get-schedule/default, each
@@ -256,12 +256,12 @@ Actions:
 ## Occurrence menu
 
 Opened on an occurrence or an obsolete registration of Schedule;
-mockup in `_design/occurrence-menu.md`.
+mockup in `_design/occurrence-menu.html`.
 
 Shows:
 - [title] Its day and times, e.g. "Thu 29 Oct · 10–13".
 - [free] Free or cancelled: "Sign up"; to a manager, also the
-  members' display names.
+  members' display names, under "Propose to:".
   - [count] Each name is followed by the member's registration count
     in parentheses, e.g. "Alice (2)"; without a planning period, no
     count.
@@ -332,7 +332,7 @@ Actions:
 ## Shared schedule
 
 At `/shared/<token>`, signed in or not; mockup in
-`_design/shared-schedule.md`.
+`_design/shared-schedule.html`.
 
 - [shown] It shows the association's Schedule as a member sees it,
   from /planning/operations/get-shared-schedule with the token,

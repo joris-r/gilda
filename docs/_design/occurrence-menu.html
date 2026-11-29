@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Occurrence menu</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="mockup.css">
+    <script src="mockup.js"></script>
+  </head>
+  <body>
+    <div class="mockup">
+      <p class="mockup-title">Occurrence menu</p>
+      <p class="mockup-caption">To a manager, on a free occurrence (its registration cancelled), after clicking Emma’s absence icon:</p>
+      <div class="screen menu">
+      <div id="app">
+            <main>
+      <div class="occurrence-menu open">
+        <button type="button" class="link menu-close" aria-label="Close">×</button>
+      <div class="occurrence-menu-body"> <p class="menu-title">Thu 10 Dec · 10–13</p> <div class="actions"> <button type="button">Sign up</button> </div> <p class="menu-sub">Propose to:</p> <ul class="menu-names"> <li class="menu-name preference-preferred"> <button type="button" class="name">Bruno (1)</button> <button type="button" class="icon-button menu-icon" aria-label="Note" title="I can bring my own tools."> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v12l-4 4H5zM9 9h6M9 13h4"></path></svg> </button> </li> <li class="menu-name preference-preferred"> <button type="button" class="name">Chloé (1)</button> </li> <li class="menu-name preference-preferred"> <button type="button" class="name">Alice (2)</button> <button type="button" class="icon-button menu-icon" aria-label="Note" title="Always group my registrations in pairs."> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v12l-4 4H5zM9 9h6M9 13h4"></path></svg> </button> </li> <li class="menu-name "> <button type="button" class="name">David (0)</button> </li> <li class="menu-name "> <button type="button" class="name">Gaspard (0)</button> </li> <li class="menu-name preference-unavailable"> <button type="button" class="name">Fanny (0)</button> </li> <li class="menu-name absent"> <button type="button" class="name">Emma (0)</button> <button type="button" class="icon-button menu-icon" aria-label="Absent Mon 7 Dec 2026 – Sun 13 Dec 2026" title="Absent Mon 7 Dec 2026 – Sun 13 Dec 2026"> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18"></path></svg> </button> </li> </ul> <p class="menu-text">Absent Mon 7 Dec 2026 – Sun 13 Dec 2026</p>   </div>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">To a manager, on Chloé’s proposed registration:</p>
+      <div class="screen menu">
+      <div id="app">
+            <main>
+      <div class="occurrence-menu open">
+        <button type="button" class="link menu-close" aria-label="Close">×</button>
+      <div class="occurrence-menu-body"> <p class="menu-title">Sat 5 Dec · 10–13</p> <div class="actions"> <button type="button">Confirm</button> <button type="button" class="link danger">Cancel registration…</button> </div> <p class="menu-sub">Propose to:</p> <ul class="menu-names"> <li class="menu-name preference-possible"> <button type="button" class="name">Fanny (0)</button> </li> <li class="menu-name "> <button type="button" class="name">David (0)</button> </li> <li class="menu-name "> <button type="button" class="name">Emma (0)</button> </li> <li class="menu-name "> <button type="button" class="name">Gaspard (0)</button> </li> <li class="menu-name "> <button type="button" class="name">Alice (2)</button> <button type="button" class="icon-button menu-icon" aria-label="Note" title="Always group my registrations in pairs."> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v12l-4 4H5zM9 9h6M9 13h4"></path></svg> </button> </li> <li class="menu-name preference-unavailable"> <button type="button" class="name">Bruno (1)</button> <button type="button" class="icon-button menu-icon" aria-label="Note" title="I can bring my own tools."> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v12l-4 4H5zM9 9h6M9 13h4"></path></svg> </button> </li> </ul>          </div>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">David clicked:</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <div class="occurrence-menu open">
+      <div class="occurrence-menu-body">       <dialog class="dialog open" open> <p>Give this slot to David instead of Chloé?</p> <div class="dialog-actions"> <button type="button">Yes, give it</button> <button type="button" class="link">Keep it</button> </div>   </dialog>       </div>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">On a confirmed registration, “Cancel registration…” clicked:</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <dialog class="dialog open" open> <p>Cancel this registration?</p> <div class="dialog-actions"> <button type="button">Yes, cancel</button> <button type="button" class="link">Keep it</button> </div>   </dialog>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">On an obsolete registration, the user’s own or to a manager:</p>
+      <div class="screen menu">
+      <div id="app">
+            <main>
+      <div class="occurrence-menu open">
+        <button type="button" class="link menu-close" aria-label="Close">×</button>
+      <div class="occurrence-menu-body"> <p class="menu-title">Thu 24 Dec · 10–13</p> <div class="actions"> <button type="button" class="link danger">Cancel registration…</button> </div>   </div>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">To a volunteer, on a free occurrence (its registration cancelled):</p>
+      <div class="screen menu">
+      <div id="app">
+            <main>
+      <div class="occurrence-menu open">
+        <button type="button" class="link menu-close" aria-label="Close">×</button>
+      <div class="occurrence-menu-body"> <p class="menu-title">Thu 10 Dec · 10–13</p> <div class="actions"> <button type="button">Sign up</button> </div>   </div>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">Refused:</p>
+      <div class="screen menu">
+      <div id="app">
+            <main>
+      <div class="occurrence-menu open">
+        <button type="button" class="link menu-close" aria-label="Close">×</button>
+      <div class="occurrence-menu-body"> <p class="menu-title">Thu 10 Dec · 10–13</p> <div class="actions"> <button type="button">Sign up</button> </div> <p class="error">Someone took this slot in the meantime.</p>  </div>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">To a volunteer, on their proposed registration:</p>
+      <div class="screen menu">
+      <div id="app">
+            <main>
+      <div class="occurrence-menu open">
+        <button type="button" class="link menu-close" aria-label="Close">×</button>
+      <div class="occurrence-menu-body"> <p class="menu-title">Sat 5 Dec · 10–13</p> <div class="actions"> <button type="button">Confirm</button> <button type="button" class="link danger">Cancel registration…</button> </div>   </div>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">To a volunteer, on Bruno’s registration:</p>
+      <div class="screen menu">
+      <div id="app">
+            <main>
+      <div class="occurrence-menu open">
+        <button type="button" class="link menu-close" aria-label="Close">×</button>
+      <div class="occurrence-menu-body"> <p class="menu-title">Thu 17 Dec · 10–13</p> <div class="actions"> <button type="button" class="link">Take over this slot…</button> </div>    </div>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">“Take over this slot…” clicked:</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <div class="occurrence-menu open">
+      <div class="occurrence-menu-body">   <dialog class="dialog open" open> <p>Take this slot from Bruno?</p> <div class="dialog-actions"> <button type="button">Yes, take it</button> <button type="button" class="link">Keep it</button> </div>   </dialog>   </div>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">To a volunteer, on another member’s obsolete registration:</p>
+      <div class="screen menu">
+      <div id="app">
+            <main>
+      <div class="occurrence-menu open">
+        <button type="button" class="link menu-close" aria-label="Close">×</button>
+      <div class="occurrence-menu-body"> <p class="menu-title">Thu 24 Dec · 10–13</p>   </div>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">Just clicked, until the rest shows:</p>
+      <div class="screen menu">
+      <div id="app">
+            <main>
+      <div class="occurrence-menu open">
+        <button type="button" class="link menu-close" aria-label="Close">×</button>
+      <div class="occurrence-menu-body">
+          <p class="menu-title">Thu 10 Dec · 10–13</p>
+          <p class="menu-loading">Loading…</p>
+        </div>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">Loading failed:</p>
+      <div class="screen menu">
+      <div id="app">
+            <main>
+      <div class="occurrence-menu open">
+        <button type="button" class="link menu-close" aria-label="Close">×</button>
+      <div class="occurrence-menu-body">
+          <p class="menu-title">Thu 10 Dec · 10–13</p>
+          <p class="error" style="">Something went wrong. Try again.</p>
+        </div>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">Its day has become past when it loads:</p>
+      <div class="screen menu">
+      <div id="app">
+            <main>
+      <div class="occurrence-menu open">
+        <button type="button" class="link menu-close" aria-label="Close">×</button>
+      <div class="occurrence-menu-body"> <p class="menu-title">Thu 26 Nov · 10–13</p> <p class="error">This day is past.</p>  </div>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">A refused try, in its confirmation:</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <div class="occurrence-menu open">
+      <div class="occurrence-menu-body">   <dialog class="dialog open" open> <p>Take this slot from Bruno?</p> <div class="dialog-actions"> <button type="button">Yes, take it</button> <button type="button" class="link">Keep it</button> </div> <p class="error">Someone took this slot in the meantime.</p>  </dialog>   </div>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">Its day has become past, in its confirmation:</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <div class="occurrence-menu open">
+      <div class="occurrence-menu-body">   <dialog class="dialog open" open> <p>Take this slot from Bruno?</p> <div class="dialog-actions"> <button type="button">Yes, take it</button> <button type="button" class="link">Keep it</button> </div> <p class="error">This day is past.</p>  </dialog>   </div>
+      </div>
+            </main>
+          </div>
+      </div>
+    </div>
+  </body>
+</html>

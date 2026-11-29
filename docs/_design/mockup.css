@@ -1,0 +1,141 @@
+/* The frames of the mockups. style.css is a copy of the app's stylesheet. */
+
+/* The switch of mockup.js: the palettes of style.css, light and dark. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f6f4;
+  --surface: #ffffff;
+  --fg: #262320;
+  --muted: #66605a;
+  --line: #dedad5;
+  --accent: #c4561d;
+  --accent-fg: #ffffff;
+  --danger: #a5332b;
+  --ok: #2e7d3a;
+  --ok-soft: #dcf0de;
+  --warn: #c96a0c;
+  --warn-soft: #fce8d2;
+  --bad: #b3261e;
+  --bad-soft: #f9e0de;
+  --period: #2f6db5;
+  --period-soft: #e3edf9;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #171513;
+  --surface: #201d1a;
+  --fg: #ece8e3;
+  --muted: #a59e96;
+  --line: #36312c;
+  --accent: #f08a52;
+  --accent-fg: #1a0f08;
+  --danger: #ef8a80;
+  --ok: #6fcf7f;
+  --ok-soft: #1f3a24;
+  --warn: #f5a05a;
+  --warn-soft: #452a12;
+  --bad: #ff8a80;
+  --bad-soft: #4a1f1c;
+  --period: #7eaee8;
+  --period-soft: #1b2b42;
+}
+
+body {
+  background: var(--bg);
+}
+
+.mockup {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+.mockup-title {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.mockup-caption {
+  margin: 32px 0 8px;
+  color: var(--muted);
+}
+
+.mockup-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+
+.screen {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.screen .top {
+  position: relative;
+}
+
+.screen.backdrop {
+  padding: 32px 16px;
+  background: rgb(38 35 32 / 0.45);
+}
+
+.screen.backdrop #app {
+  padding: 0;
+}
+
+.screen dialog[open] {
+  position: static;
+  margin: 0 auto;
+}
+
+.screen .user-menu.open {
+  display: grid;
+  position: absolute;
+  top: 56px;
+  right: 16px;
+}
+
+.screen.menu:has(.user-menu.open) {
+  padding-bottom: 200px;
+}
+
+.screen .occurrence-menu.open {
+  display: grid;
+  position: relative;
+  margin: 0;
+}
+
+.screen.backdrop .occurrence-menu {
+  display: block;
+  position: static;
+  width: auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.screen #app:not(:has(main)) {
+  padding-bottom: 0;
+}
+
+.screen #app:not(:has(main)) .top {
+  margin-bottom: 0;
+}
+
+.screen.menu:has(.occurrence-menu) #app {
+  padding: 24px 16px;
+}
+
+:root[data-theme="dark"] .screen.backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.mockup-theme {
+  float: right;
+}

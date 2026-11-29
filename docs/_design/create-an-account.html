@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Create an account</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="mockup.css">
+    <script src="mockup.js"></script>
+  </head>
+  <body>
+    <div class="mockup">
+      <p class="mockup-title">Create an account</p>
+      <div class="screen">
+      <div id="app">
+            <header class="top">
+              <a href="#" class="brand" aria-label="Gilda"><img class="logo" src="favicon.svg" alt=""></a>
+              <div class="top-actions">
+                <label>
+        Language
+        <select>
+          <option value="en" selected>English</option>
+          <option value="fr">Français</option>
+        </select>
+      </label>
+              </div>
+            </header>
+            <main>
+      <div>
+        <h1>Create an account</h1>
+        <form class="panel">
+          <label>
+            Display name
+            <input autocomplete="nickname" required>
+          </label>
+          <label>
+            Email
+            <input type="email" autocomplete="email" required>
+          </label>
+          <label>
+            Password
+            <input type="password" autocomplete="new-password" minlength="8" required>
+          </label>
+          <button type="submit">Create account</button>
+        </form>
+        <p class="hint">
+          Already have an account?
+          <a href="#">Sign in</a>
+        </p>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">Refused:</p>
+      <div class="screen">
+      <div id="app">
+            <main>
+      <div>
+        <h1>Create an account</h1>
+        <form class="panel">
+          <label>
+            Display name
+            <input autocomplete="nickname" required value="Alice">
+          </label>
+          <label>
+            Email
+            <input type="email" autocomplete="email" required value="alice@example.org">
+          </label>
+          <label>
+            Password
+            <input type="password" autocomplete="new-password" minlength="8" required>
+          </label>
+      <p class="error">An account already exists for this email. Sign in instead.</p>
+          <button type="submit">Create account</button>
+        </form>
+        <p class="hint">
+          Already have an account?
+          <a href="#">Sign in</a>
+        </p>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-note">The other messages take the same place: “This email has not been invited. Ask a manager of your association to add you as a member.”, “We couldn&#x27;t send the confirmation email. Try again later.”, “Something went wrong. Try again.”</p>
+      <p class="mockup-caption">After “Create account”, then “Resend the email”:</p>
+      <div class="screen">
+      <div id="app">
+            <header class="top">
+              <a href="#" class="brand" aria-label="Gilda"><img class="logo" src="favicon.svg" alt=""></a>
+              <div class="top-actions">
+                <label>
+        Language
+        <select>
+          <option value="en" selected>English</option>
+          <option value="fr">Français</option>
+        </select>
+      </label>
+              </div>
+            </header>
+            <main>
+      <div>
+        <h1>Create an account</h1>
+        <p>Check iris@example.org for a confirmation link.</p>
+        <button type="button" class="link">Resend the email</button>
+        <p class="ok">Email sent.</p>
+      </div>
+            </main>
+          </div>
+      </div>
+    </div>
+  </body>
+</html>

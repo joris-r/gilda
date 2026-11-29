@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>New association</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="mockup.css">
+    <script src="mockup.js"></script>
+  </head>
+  <body>
+    <div class="mockup">
+      <p class="mockup-title">New association</p>
+      <div class="screen">
+      <div id="app">
+            <header class="top">
+              <a href="#" class="brand" aria-label="Gilda"><img class="logo" src="favicon.svg" alt=""></a>
+              <p class="where"><a href="#">My associations</a><span class="sep">›</span>New association</p>
+              <div class="top-actions">
+      <button type="button" class="user-button">Alice ▾</button>
+              </div>
+            </header>
+            <main>
+      <form class="panel">
+        <label>
+          Name
+          <input autocomplete="off" value="Repair Café Belleville">
+        </label>
+        <label>
+          Association identifier
+          <span class="slug-field">
+            <span class="hint">/association/</span>
+            <input autocomplete="off" maxlength="50" value="repair-cafe-belleville">
+          </span>
+        </label>
+        <div class="dialog-actions">
+          <button type="submit">Create association</button>
+          <a href="#">Cancel</a>
+        </div>
+      </form>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">Refused:</p>
+      <div class="screen">
+      <div id="app">
+            <main>
+      <form class="panel">
+        <label>
+          Name
+          <input autocomplete="off" value="Repair Café Belleville">
+        </label>
+        <label>
+          Association identifier
+          <span class="slug-field">
+            <span class="hint">/association/</span>
+            <input autocomplete="off" maxlength="50" value="repair-cafe-belleville">
+          </span>
+        </label>
+      <p class="error">This association identifier is already taken.</p>
+        <div class="dialog-actions">
+          <button type="submit">Create association</button>
+          <a href="#">Cancel</a>
+        </div>
+      </form>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-note">“Use only lowercase letters, digits and hyphens, starting and ending with a letter or a digit.” takes the same place.</p>
+    </div>
+  </body>
+</html>

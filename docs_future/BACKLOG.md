@@ -17,6 +17,7 @@ What the software gets wrong today, against the specification or the user.
 - Fix: Add/Edit closure refuse a missing label; Propose refuses a non-string user_id instead of answering 500 (/core/operations/general/malformed); remove the xfail marks.
 - Delete account: delete the user's other sessions, as /core/operations/delete-account/deleted says (today they are only refused at load).
 - Create an account and Forgot password: a failed send keeps the previous link working.
+- Wording: the "a way to …" links say where they lead: "Request a new sign-in link" (Access link), "Request a new reset link" (Reset password), "Create an account to request a new one" (Confirm email), "Back to My associations" (Unknown association); mockups too.
 - Frontend: one failed signal per dialog, so a dialog's generic error stops also showing in the screen or menu behind it (the move and cancel dialogs of the Occurrence menu).
 - Schedule: after "Someone took this slot in the meantime.", the open Occurrence menu shows the occurrence as it now is, instead of keeping "Sign up" (and a manager's names) until it closes.
 - Access pages: when Confirm email succeeds but its answer never reaches the browser, [Try again] says "This link is no longer valid." though the email is confirmed; point to Sign in there.
