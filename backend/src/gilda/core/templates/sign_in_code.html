@@ -1,0 +1,22 @@
+{# The code step of Sign in, for the email looked up; Display name for an email without an
+   account, sent only then. #}
+<div id="sign-in-step" data-show="$_step !== 'email'">
+  <form data-on:submit="@post('/sign-in/code', {payload: {email: $_lookedUp, code: $_code{% if new_account %}, displayName: $_name{% endif %}}, retryMaxCount: 0})">
+    <p>{{ t("signIn.codeSent", email=email) }}</p>
+    <p>{{ email }} <button type="button" class="link" data-on:click="$_step = 'email'">{{ t("signIn.change") }}</button></p>
+    {% if new_account %}
+    <label>
+      {{ t("fields.displayName") }}
+      <input data-bind:_name autocomplete="name" required>
+    </label>
+    {% endif %}
+    <label>
+      {{ t("signIn.code") }}
+      <input data-bind:_code inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+    </label>
+    {% with error_id = "code-error", message = "" %}{% include "form_error.html" %}{% endwith %}
+    <button type="submit">{{ t("signIn.submit") }}</button>
+    <button type="button" class="link" data-on:click="$_resent = true; @post('/sign-in/send-code', {payload: {email: $_lookedUp}, retryMaxCount: 0})">{{ t("signIn.newCode") }}</button>
+    <p class="hint" style="display: none" data-show="$_resent">{{ t("signIn.newCodeSent") }}</p>
+  </form>
+</div>

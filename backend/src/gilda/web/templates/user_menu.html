@@ -1,6 +1,7 @@
 {% from "confirmation.html" import confirmation with context %}
 {% from "form_dialog.html" import form_dialog with context %}
 {% from "password_entry.html" import password_entry, password_title with context %}
+<div data-signals="{_offer: {{ 'true' if offer_password else 'false' }}}"></div>
 <button type="button" class="user-button" popovertarget="user-menu">{{ user.display_name }} ▾</button>
 <div id="user-menu" class="user-menu" popover>
   {% include "language_selector.html" %}
@@ -25,7 +26,12 @@
   <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
   <div class="dialog-actions">
     <button type="submit">{{ t("password.save") }}</button>
-    <button type="button" class="link" commandfor="set-password" command="close">{{ t("dialog.cancel") }}</button>
+    {# After a sign-in by code, the page opens the dialog itself, with "Not now" for Cancel. #}
+    <button type="button" class="link" commandfor="set-password" command="close"{% if offer_password %} style="display: none"{% endif %} data-show="!$_offer">{{ t("dialog.cancel") }}</button>
+    <button type="button" class="link" commandfor="set-password" command="close"{% if not offer_password %} style="display: none"{% endif %} data-show="$_offer">{{ t("dialog.notNow") }}</button>
   </div>
 </form>
 {% endcall %}
+{% if offer_password %}
+<div data-init="document.getElementById('set-password').showModal()"></div>
+{% endif %}

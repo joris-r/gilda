@@ -18,6 +18,9 @@ _NOTICE_TIME_KEY = "notice_time"
 _NOTICE_KEYS = (_NOTICE_KEY, _NOTICE_TAB_KEY, _NOTICE_TIME_KEY)
 _NOTICE_LIFETIME = 60  # seconds a notice kept for a tab waits for its screen
 _TAB_HEADER = "x-tab"
+OFFER_PASSWORD_KEY = "offer_password"
+"""The key of a session's data that asks the next page of its user to offer the password dialog,
+after a sign-in by code: "set" or "change"."""
 
 _LOCALES = Path(__file__).parent / "locales"
 _TRANSLATIONS: dict[str, dict[str, Any]] = {
@@ -185,7 +188,12 @@ def page(request: Request[Any, Any, Any], template: str, **context: Any) -> Temp
     if notice and not pending:
         request.set_session({k: v for k, v in session.items() if k not in _NOTICE_KEYS})
     shown = "" if for_tab else notice
-    context = {"notice": shown, "notice_pending": pending, **context}
+    offer = None
+    session = request.session or {}
+    if context.get("user") is not None and session.get(OFFER_PASSWORD_KEY):
+        offer = session[OFFER_PASSWORD_KEY]
+        request.set_session({k: v for k, v in session.items() if k != OFFER_PASSWORD_KEY})
+    context = {"notice": shown, "notice_pending": pending, "offer_password": offer, **context}
     return Template(template, context=_context(request, context))
 
 

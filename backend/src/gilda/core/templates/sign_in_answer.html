@@ -1,0 +1,9 @@
+{# What [Continue] answers on the email step for an email without an account. #}
+<div id="sign-in-answer">
+  {% if answer == "open" %}
+  <p>{{ t("signIn.open", email=email) }}</p>
+  <button type="button" data-on:click="$_resent = false; @post('/sign-in/send-code', {payload: {email: $_lookedUp}, retryMaxCount: 0})">{{ t("signIn.sendCode") }}</button>
+  {% elif answer == "not-invited" %}
+  <p class="error">{{ t("signIn.notInvited", email=email) }}</p>
+  {% endif %}
+</div>

@@ -63,26 +63,22 @@ class Membership(UUIDv7Base):
     association: Mapped[Association] = relationship(lazy="joined")
 
 
-class EmailVerificationToken(UUIDv7Base):
-    __tablename__ = "email_verification_token"
+class SignInCode(UUIDv7Base):
+    __tablename__ = "sign_in_code"
 
-    # One pending confirmation per user: issuing a new one replaces it (R8).
-    user_id: Mapped[UUID] = mapped_column(
-        ForeignKey("user_account.id", ondelete="CASCADE"), unique=True
-    )
-    token: Mapped[str] = mapped_column(String(64), unique=True)
+    # Stored lowercased, as users' emails: one code per email, a new one replacing it.
+    email: Mapped[str] = mapped_column(String(320), unique=True)
+    code: Mapped[str] = mapped_column(String(6))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    wrong_tries: Mapped[int]
 
 
-class PasswordResetToken(UUIDv7Base):
-    __tablename__ = "password_reset_token"
+class SignInCodeSend(UUIDv7Base):
+    __tablename__ = "sign_in_code_send"
 
-    # One pending reset per user: issuing a new one replaces it (R8).
-    user_id: Mapped[UUID] = mapped_column(
-        ForeignKey("user_account.id", ondelete="CASCADE"), unique=True
-    )
-    token: Mapped[str] = mapped_column(String(64), unique=True)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Stored lowercased, as users' emails.
+    email: Mapped[str] = mapped_column(String(320), index=True)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class AccessLink(UUIDv7Base):

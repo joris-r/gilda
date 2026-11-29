@@ -2,8 +2,9 @@ import logging
 import os
 import secrets
 from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import dataclass
 from datetime import timedelta
-from typing import cast
+from typing import Literal, cast
 from uuid import UUID
 
 from argon2 import PasswordHasher
@@ -16,24 +17,25 @@ from litestar.exceptions import (
     ServiceUnavailableException,
 )
 from litestar.status_codes import HTTP_409_CONFLICT
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gilda.clock import Clock
 from gilda.core.models import (
     AccessLink,
     Association,
-    EmailVerificationToken,
     Membership,
-    PasswordResetToken,
     Role,
+    SignInCode,
+    SignInCodeSend,
     User,
 )
 from gilda.core.repositories import (
     AccessLinkRepository,
     AssociationRepository,
-    EmailVerificationTokenRepository,
     MembershipRepository,
-    PasswordResetTokenRepository,
+    SignInCodeRepository,
+    SignInCodeSendRepository,
     UserRepository,
 )
 from gilda.core.schemas import AssociationDetail, AssociationRead, MemberRead
@@ -41,14 +43,34 @@ from gilda.mailer import (
     EmailNotSentError,
     Language,
     send_access_link_email,
-    send_password_reset_email,
-    send_verification_email,
+    send_sign_in_code_email,
 )
 
 _logger = logging.getLogger(__name__)
 _hasher = PasswordHasher()
-TOKEN_LIFETIME = timedelta(hours=24)
-RESET_TOKEN_LIFETIME = timedelta(hours=1)
+CODE_LIFETIME = timedelta(minutes=30)
+CODE_WRONG_TRIES = 5
+CODES_PER_HOUR = 5
+
+LookUp = Literal["password", "no-password", "open", "not-invited"]
+"""What an email is on Sign in: an account with a password, one without, or none, which it may
+create or not."""
+
+
+class SignInRefusedError(Exception):
+    """Sign in by code, or the sending of a code, refused; `reason` names the case."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+@dataclass
+class SignedInByCode:
+    user: User
+    first: bool
+    """Whether this is the user's first sign-in."""
+    has_password: bool
 
 
 def is_superuser_email(email: str) -> bool:
@@ -92,39 +114,87 @@ class AccountService:
         self.db_session = db_session
         self.clock = clock
         self.users = UserRepository(session=db_session)
-        self.tokens = EmailVerificationTokenRepository(session=db_session)
-        self.reset_tokens = PasswordResetTokenRepository(session=db_session)
+        self.codes = SignInCodeRepository(session=db_session)
+        self.code_sends = SignInCodeSendRepository(session=db_session)
         self.access_links = AccessLinkRepository(session=db_session)
 
     async def find_by_email(self, email: str) -> User | None:
         return await self.users.get_one_or_none(email=email.lower())
 
-    async def create_account(
-        self, display_name: str, email: str, password: str, language: Language
-    ) -> User:
-        password_hash = _hasher.hash(password)
+    async def look_up(self, email: str) -> LookUp:
         user = await self.find_by_email(email)
-        if user is None:
-            if invitation_only() and not is_superuser_email(email):
-                raise PermissionDeniedException("This email has not been invited.")
-            user = await self.users.add(
-                User(display_name=display_name, email=email.lower(), password_hash=password_hash)
-            )
-        elif user.has_account:
-            raise ConflictException("An account already exists for this email.")
-        else:
-            # R2: the account takes over the user a manager added.
-            user.display_name = display_name
-            user.password_hash = password_hash
-            user = await self.users.update(user)
+        if user is not None:
+            return "password" if user.has_account else "no-password"
+        if invitation_only() and not is_superuser_email(email):
+            return "not-invited"
+        return "open"
+
+    async def request_code(self, email: str, language: Language) -> None:
+        """Sends a new sign-in code to `email`; raises SignInRefusedError when refused, having
+        stored nothing."""
+        address = email.lower()
+        # Requests for one email run one after the other, so that they count each other's sends.
+        await self.db_session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:email))"), {"email": address}
+        )
+        if await self.look_up(address) == "not-invited":
+            raise SignInRefusedError("not-invited")
+        now = self.clock.now()
+        recent = await self.code_sends.count(
+            SignInCodeSend.email == address, SignInCodeSend.sent_at > now - timedelta(hours=1)
+        )
+        if recent >= CODES_PER_HOUR:
+            raise SignInRefusedError("too-many")
+        code = f"{secrets.randbelow(10**6):06d}"
         try:
-            await self._issue_token(user, language)
+            send_sign_in_code_email(email, code, language)
         except EmailNotSentError as error:
-            # R10: an error response rolls the transaction back, so nothing is saved.
-            raise ServiceUnavailableException(
-                "The confirmation email could not be sent. Try again later."
-            ) from error
-        return user
+            _logger.exception("Sending a sign-in code failed")
+            raise SignInRefusedError("not-sent") from error
+        await self.codes.delete_where(email=address)
+        await self.codes.add(
+            SignInCode(email=address, code=code, expires_at=now + CODE_LIFETIME, wrong_tries=0)
+        )
+        await self.code_sends.delete_where(
+            SignInCodeSend.email == address, SignInCodeSend.sent_at <= now - timedelta(hours=1)
+        )
+        await self.code_sends.add(SignInCodeSend(email=address, sent_at=now))
+
+    async def sign_in_by_code(
+        self, email: str, code: str, display_name: str | None
+    ) -> SignedInByCode:
+        """Checks the code of `email`, creating its user if none; raises SignInRefusedError when
+        refused. A wrong code counts a wrong try, which the caller commits."""
+        address = email.lower()
+        # Tries of one code run one after the other, so that each counts and it signs in once.
+        record = await self.db_session.scalar(
+            select(SignInCode).where(SignInCode.email == address).with_for_update()
+        )
+        if (
+            record is None
+            or record.expires_at <= self.clock.now()
+            or record.wrong_tries >= CODE_WRONG_TRIES
+        ):
+            raise SignInRefusedError("invalid")
+        if not secrets.compare_digest(record.code.encode(), code.encode()):
+            record.wrong_tries += 1
+            await self.codes.update(record)
+            raise SignInRefusedError("wrong")
+        user = await self.find_by_email(address)
+        first = user is None or user.email_verified_at is None
+        if user is None:
+            if await self.look_up(address) == "not-invited":
+                raise SignInRefusedError("not-invited")
+            if not display_name:
+                raise SignInRefusedError("no-name")
+            user = await self.users.add(
+                User(display_name=display_name, email=address, email_verified_at=self.clock.now())
+            )
+        elif user.email_verified_at is None:
+            user.email_verified_at = self.clock.now()
+            user = await self.users.update(user)
+        await self.codes.delete(record.id)
+        return SignedInByCode(user=user, first=first, has_password=user.has_account)
 
     async def authenticate(self, email: str, password: str) -> User:
         user = await self.find_by_email(email)
@@ -134,8 +204,6 @@ class AccountService:
             _hasher.verify(user.password_hash, password)
         except VerificationError as error:
             raise NotAuthorizedException("Wrong email or password.") from error
-        if not user.email_verified:
-            raise NotAuthorizedException("Wrong email or password.")
         return user
 
     async def get(self, user_id: UUID) -> User | None:
@@ -152,74 +220,14 @@ class AccountService:
             if membership.role == "manager":
                 await promote_if_last_manager(memberships, membership)
             await end_membership(self.db_session, membership, hooks)
-        await self.tokens.delete_where(user_id=user.id)
-        await self.reset_tokens.delete_where(user_id=user.id)
+        if user.email is not None:
+            await self.codes.delete_where(email=user.email)
+            await self.code_sends.delete_where(email=user.email)
         await self.access_links.delete_where(user_id=user.id)
         user.email = None
         user.password_hash = None
         user.deleted_at = self.clock.now()
         await self.users.update(user)
-
-    async def confirm(self, token: str) -> User:
-        record = await self.tokens.get_one_or_none(token=token)
-        if record is None or record.expires_at < self.clock.now():
-            raise NotFoundException("This confirmation link is unknown or expired.")
-        user = await self.get(record.user_id)
-        assert user is not None  # the foreign key guarantees it
-        user.email_verified_at = self.clock.now()
-        await self.users.update(user)
-        await self.tokens.delete(record.id)
-        return user
-
-    async def resend_confirmation(self, email: str, language: Language) -> None:
-        user = await self.find_by_email(email)
-        if user is not None and not user.email_verified:
-            try:
-                await self._issue_token(user, language)
-            except EmailNotSentError:
-                # Still 204: an error here would reveal that the email has a pending account.
-                _logger.exception("Resending the confirmation email failed")
-
-    async def request_password_reset(self, email: str, language: Language) -> None:
-        user = await self.find_by_email(email)
-        if user is None or not user.has_account:
-            return
-        existing = await self.reset_tokens.get_one_or_none(user_id=user.id)
-        if existing is not None:
-            await self.reset_tokens.delete(existing.id)
-        token = await self.reset_tokens.add(
-            PasswordResetToken(
-                user_id=user.id,
-                token=secrets.token_urlsafe(32),
-                expires_at=self.clock.now() + RESET_TOKEN_LIFETIME,
-            )
-        )
-        try:
-            send_password_reset_email(user.address, token.token, language)
-        except EmailNotSentError:
-            # Same screen: an error here would reveal that the email has an account.
-            _logger.exception("Sending the password reset email failed")
-
-    async def _usable_reset_token(self, token: str) -> PasswordResetToken | None:
-        record = await self.reset_tokens.get_one_or_none(token=token)
-        return None if record is None or record.expires_at < self.clock.now() else record
-
-    async def reset_token_is_usable(self, token: str) -> bool:
-        return await self._usable_reset_token(token) is not None
-
-    async def reset_password(self, token: str, password: str) -> User:
-        record = await self._usable_reset_token(token)
-        if record is None:
-            raise NotFoundException("This reset link is unknown or expired.")
-        user = await self.get(record.user_id)
-        assert user is not None  # the foreign key guarantees it
-        user.password_hash = _hasher.hash(password)
-        if user.email_verified_at is None:
-            # The link reached the user's mailbox, which proves the email.
-            user.email_verified_at = self.clock.now()
-        await self.users.update(user)
-        await self.reset_tokens.delete(record.id)
-        return user
 
     async def set_password(self, user: User, password: str, kept_session_id: str) -> None:
         """Sets the user's password, and signs out their sessions but `kept_session_id`."""
@@ -254,20 +262,6 @@ class AccountService:
 
     async def revoke_link(self, user_id: UUID) -> bool:
         return await revoke_access_link(self.access_links, user_id)
-
-    async def _issue_token(self, user: User, language: Language) -> None:
-        # R8: a new token replaces any pending one.
-        existing = await self.tokens.get_one_or_none(user_id=user.id)
-        if existing is not None:
-            await self.tokens.delete(existing.id)
-        token = await self.tokens.add(
-            EmailVerificationToken(
-                user_id=user.id,
-                token=secrets.token_urlsafe(32),
-                expires_at=self.clock.now() + TOKEN_LIFETIME,
-            )
-        )
-        send_verification_email(user.address, token.token, language)
 
 
 async def promote_if_last_manager(memberships: MembershipRepository, leaving: Membership) -> None:

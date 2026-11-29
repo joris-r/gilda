@@ -10,9 +10,9 @@ from gilda.core.models import (
     SESSION_USER_KEY,
     AccessLink,
     Association,
-    EmailVerificationToken,
     Membership,
-    PasswordResetToken,
+    SignInCode,
+    SignInCodeSend,
     User,
     UserSession,
 )
@@ -34,12 +34,12 @@ class UserRepository(SQLAlchemyAsyncRepository[User]):
             await own.commit()
 
 
-class EmailVerificationTokenRepository(SQLAlchemyAsyncRepository[EmailVerificationToken]):
-    model_type = EmailVerificationToken
+class SignInCodeRepository(SQLAlchemyAsyncRepository[SignInCode]):
+    model_type = SignInCode
 
 
-class PasswordResetTokenRepository(SQLAlchemyAsyncRepository[PasswordResetToken]):
-    model_type = PasswordResetToken
+class SignInCodeSendRepository(SQLAlchemyAsyncRepository[SignInCodeSend]):
+    model_type = SignInCodeSend
 
 
 class AccessLinkRepository(SQLAlchemyAsyncRepository[AccessLink]):

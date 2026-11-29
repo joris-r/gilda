@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gilda.clock import clock_of
 from gilda.core.models import SESSION_LINK_KEY, SESSION_USER_KEY, AccessLink, User
 from gilda.core.services import AccountService
+from gilda.web.rendering import OFFER_PASSWORD_KEY
 
 _NEW_SESSION_ID = "new_session_id"
 _LOADED_SESSION = "loaded_session"
@@ -106,12 +107,18 @@ def current_session_id(request: Request[Any, Any, Any]) -> str:
 
 
 def sign_in_as(
-    request: Request[Any, Any, Any], user: User, access_link: AccessLink | None = None
+    request: Request[Any, Any, Any],
+    user: User,
+    access_link: AccessLink | None = None,
+    offer_password: str | None = None,
 ) -> None:
-    """Signs `user` in, under a new session ID (R16)."""
+    """Signs `user` in, under a new session ID (R16); with `offer_password`, "set" or "change",
+    the next page offers the password dialog."""
     session = {SESSION_USER_KEY: str(user.id)}
     if access_link is not None:
         session[SESSION_LINK_KEY] = str(access_link.id)
+    if offer_password is not None:
+        session[OFFER_PASSWORD_KEY] = offer_password
     set_session_with_new_id(request, session)
 
 

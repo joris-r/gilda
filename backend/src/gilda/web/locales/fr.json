@@ -18,39 +18,29 @@
     "volunteer": "bénévole"
   },
   "signIn": {
-    "title": "Se connecter",
+    "title": "Se connecter ou créer un compte",
     "submit": "Se connecter",
-    "wrong": "E-mail ou mot de passe incorrect.",
-    "noAccount": "Pas encore de compte ?",
-    "createAccount": "Créer un compte",
-    "forgot": "Mot de passe oublié ?",
-    "emailLink": "Se connecter par un lien envoyé par e-mail"
-  },
-  "signUp": {
-    "title": "Créer un compte",
-    "submit": "Créer le compte",
-    "exists": "Un compte existe déjà pour cet e-mail. Connectez-vous.",
-    "notInvited": "Cette adresse e-mail n'a pas été invitée. Demandez à un responsable de votre association de vous ajouter comme membre.",
-    "notSent": "Impossible d'envoyer l'e-mail de confirmation. Réessayez plus tard.",
-    "haveAccount": "Déjà un compte ?",
-    "signIn": "Se connecter",
-    "checkEmail": "Consultez {email} pour le lien de confirmation.",
-    "resend": "Renvoyer l'e-mail",
-    "resent": "E-mail envoyé."
+    "continue": "Continuer",
+    "change": "Modifier",
+    "wrong": "Mot de passe incorrect.",
+    "forgot": "Mot de passe oublié ? Recevoir un code par e-mail.",
+    "emailLink": "Se connecter par un lien envoyé par e-mail",
+    "open": "Aucun compte n'utilise {email}. Nous allons envoyer un code pour en créer un.",
+    "sendCode": "M'envoyer un code",
+    "notInvited": "Aucun compte n'utilise {email}. Ce site fonctionne sur invitation : demandez à un responsable de votre association de vous ajouter comme membre, puis reconnectez-vous.",
+    "tooMany": "Trop de codes ont été envoyés à {email}. Réessayez dans une heure.",
+    "notSent": "Impossible d'envoyer le code. Réessayez plus tard.",
+    "codeSent": "Nous avons envoyé un code à 6 chiffres à {email}. Il est valable 30 minutes.",
+    "code": "Code",
+    "newCode": "Envoyer un nouveau code",
+    "newCodeSent": "Un nouveau code a été envoyé.",
+    "noName": "Indiquez votre nom affiché.",
+    "wrongCode": "Code incorrect.",
+    "invalidCode": "Ce code n'est plus valable. Envoyez un nouveau code."
   },
   "notFound": {
     "title": "Page introuvable",
     "back": "Retour à la page d'accueil"
-  },
-  "verifyEmail": {
-    "running": "Confirmation de votre e-mail en cours…",
-    "invalid": "Ce lien n'est plus valide."
-  },
-  "forgotPassword": {
-    "title": "Mot de passe oublié ?",
-    "submit": "Envoyer un lien de réinitialisation",
-    "sent": "Si {email} a un compte, un lien de réinitialisation lui a été envoyé.",
-    "back": "Retour à la connexion"
   },
   "signInLink": {
     "title": "Se connecter par un lien envoyé par e-mail",
@@ -65,13 +55,6 @@
     "confirm": "Confirmer",
     "revoked": "Votre lien de connexion est révoqué.",
     "none": "Vous n'avez pas de lien de connexion.",
-    "invalid": "Ce lien n'est plus valide.",
-    "requestNew": "Demander un nouveau lien"
-  },
-  "resetPassword": {
-    "title": "Choisissez un nouveau mot de passe",
-    "password": "Nouveau mot de passe",
-    "submit": "Enregistrer le mot de passe",
     "invalid": "Ce lien n'est plus valide.",
     "requestNew": "Demander un nouveau lien"
   },
@@ -307,7 +290,8 @@
   "error": "Une erreur est survenue. Réessayez.",
   "dialog": {
     "close": "Fermer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "notNow": "Plus tard"
   },
   "password": {
     "setTitle": "Choisir un mot de passe",

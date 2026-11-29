@@ -11,20 +11,6 @@ Password = Annotated[str, msgspec.Meta(min_length=8)]
 Slug = Annotated[str, msgspec.Meta(pattern=r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?\Z", max_length=50)]
 
 
-class AccountCreate(msgspec.Struct, rename="camel"):
-    display_name: NonEmpty
-    email: Email
-    password: Password
-
-
-class PasswordResetRequest(msgspec.Struct):
-    email: Email
-
-
-class NewPassword(msgspec.Struct):
-    password: Password
-
-
 class AccessLinkRequest(msgspec.Struct):
     email: Email
 

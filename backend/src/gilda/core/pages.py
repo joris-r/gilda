@@ -6,7 +6,6 @@ from datastar_py.litestar import DatastarResponse, ServerSentEventGenerator
 from litestar import Request, get, post
 from litestar.di import NamedDependency
 from litestar.exceptions import (
-    HTTPException,
     NotAuthorizedException,
     NotFoundException,
     PermissionDeniedException,
@@ -20,14 +19,12 @@ from gilda.clock import clock_of
 from gilda.core.models import SESSION_LINK_KEY, User
 from gilda.core.schemas import (
     AccessLinkRequest,
-    AccountCreate,
     AssociationDetail,
+    Email,
     MemberCreate,
     MemberRead,
     MemberUpdate,
-    NewPassword,
     Password,
-    PasswordResetRequest,
     Slug,
 )
 from gilda.core.services import (
@@ -35,10 +32,12 @@ from gilda.core.services import (
     AssociationService,
     ConflictException,
     MembershipEndHook,
+    SignInRefusedError,
 )
 from gilda.core.sessions import current_session_id, find_current_user, sign_in_as
 from gilda.web.ordering import name_key
 from gilda.web.rendering import (
+    OFFER_PASSWORD_KEY,
     association_ref,
     flash,
     fragment,
@@ -47,12 +46,6 @@ from gilda.web.rendering import (
     read_signals_dict,
     translate,
 )
-
-_SIGN_UP_REFUSALS = {
-    403: "signUp.notInvited",
-    409: "signUp.exists",
-    503: "signUp.notSent",
-}
 
 
 @get("/association/new")
@@ -450,6 +443,157 @@ async def delete_association(
     return DatastarResponse(ServerSentEventGenerator.redirect("/"))
 
 
+_CODE_REFUSALS = {
+    "invalid": "signIn.invalidCode",
+    "wrong": "signIn.wrongCode",
+    "no-name": "signIn.noName",
+}
+
+
+def _sign_in_email(signals: dict[str, Any]) -> str | None:
+    """The email of an action of Sign in, or None when it is not one."""
+    try:
+        return msgspec.convert(signals.get("email"), Email)
+    except msgspec.ValidationError:
+        return None
+
+
+def _message(request: Request[Any, Any, Any], key: str, **values: object) -> str:
+    """The form's message, for the place of `form_error.html`; empty without `key`."""
+    message = translate(interface_language(request), key, **values) if key else ""
+    return fragment(request, "form_error.html", message=message)
+
+
+def _not_invited(request: Request[Any, Any, Any], email: str) -> str:
+    return _message(request, "signIn.notInvited", email=email)
+
+
+def _code_step(request: Request[Any, Any, Any], email: str, new_account: bool) -> list[Any]:
+    """The code step for `email`, with Display name for an email without an account."""
+    return [
+        ServerSentEventGenerator.patch_elements(
+            fragment(request, "sign_in_code.html", email=email, new_account=new_account)
+        ),
+        ServerSentEventGenerator.patch_elements(_message(request, "")),
+        ServerSentEventGenerator.patch_signals(
+            {"_step": "code", "_lookedUp": email, "_open": False}
+        ),
+    ]
+
+
+async def _send_code(
+    request: Request[Any, Any, Any], db_session: AsyncSession, email: str
+) -> DatastarResponse:
+    """Sends a code to `email`, and answers the code step, or the message of its refusal."""
+    accounts = AccountService(db_session, clock_of(request))
+    try:
+        await accounts.request_code(email, interface_language(request))
+    except SignInRefusedError as refused:
+        message = {
+            "not-invited": _not_invited(request, email),
+            "too-many": _message(request, "signIn.tooMany", email=email),
+            "not-sent": _message(request, "signIn.notSent"),
+        }[refused.reason]
+        return DatastarResponse(
+            [
+                ServerSentEventGenerator.patch_elements(message),
+                ServerSentEventGenerator.patch_signals({"_resent": False}),
+            ]
+        )
+    new_account = await accounts.find_by_email(email) is None
+    return DatastarResponse(_code_step(request, email, new_account))
+
+
+@post("/sign-in/email", status_code=200)
+async def look_up_email(
+    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
+) -> DatastarResponse:
+    email = _sign_in_email(await read_signals_dict(request))
+    if email is None:
+        return _form_error(request, "error")
+    found = await AccountService(db_session, clock_of(request)).look_up(email)
+    if found == "no-password":
+        return await _send_code(request, db_session, email)
+    if found == "password":
+        return DatastarResponse(
+            [
+                ServerSentEventGenerator.patch_elements(
+                    fragment(request, "sign_in_password.html", email=email)
+                ),
+                ServerSentEventGenerator.patch_elements(_message(request, "")),
+                ServerSentEventGenerator.patch_elements(
+                    fragment(request, "sign_in_answer.html", answer="")
+                ),
+                ServerSentEventGenerator.patch_signals(
+                    {"_step": "password", "_lookedUp": email, "_open": False}
+                ),
+            ]
+        )
+    return DatastarResponse(
+        [
+            ServerSentEventGenerator.patch_elements(
+                fragment(request, "sign_in_answer.html", answer=found, email=email)
+            ),
+            ServerSentEventGenerator.patch_elements(_message(request, "")),
+            ServerSentEventGenerator.patch_signals({"_lookedUp": email, "_open": found == "open"}),
+        ]
+    )
+
+
+@post("/sign-in/send-code", status_code=200)
+async def send_sign_in_code(
+    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
+) -> DatastarResponse:
+    email = _sign_in_email(await read_signals_dict(request))
+    if email is None:
+        return _form_error(request, "error")
+    return await _send_code(request, db_session, email)
+
+
+@post("/sign-in/code", status_code=200)
+async def sign_in_by_code(
+    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
+) -> DatastarResponse:
+    signals = await read_signals_dict(request)
+    email = _sign_in_email(signals)
+    code, display_name = signals.get("code"), signals.get("displayName")
+    if (
+        email is None
+        or not isinstance(code, str)
+        or not (display_name is None or isinstance(display_name, str))
+    ):
+        return _code_error(request, "error")
+    try:
+        signed_in = await AccountService(db_session, clock_of(request)).sign_in_by_code(
+            email, code, display_name
+        )
+    except SignInRefusedError as refused:
+        if refused.reason == "not-invited":
+            return DatastarResponse(
+                ServerSentEventGenerator.patch_elements(
+                    _code_error_html(request, "signIn.notInvited", email=email)
+                )
+            )
+        # A wrong code counts its try: the answer commits it.
+        return _code_error(request, _CODE_REFUSALS[refused.reason])
+    offer = None
+    if not signed_in.has_password and signed_in.first:
+        offer = "set"
+    elif signed_in.has_password:
+        offer = "change"
+    sign_in_as(request, signed_in.user, offer_password=offer)
+    return DatastarResponse(ServerSentEventGenerator.execute_script("window.location.reload()"))
+
+
+def _code_error_html(request: Request[Any, Any, Any], key: str, **values: object) -> str:
+    message = translate(interface_language(request), key, **values)
+    return fragment(request, "form_error.html", message=message, error_id="code-error")
+
+
+def _code_error(request: Request[Any, Any, Any], key: str) -> DatastarResponse:
+    return DatastarResponse(ServerSentEventGenerator.patch_elements(_code_error_html(request, key)))
+
+
 @post("/sign-in", status_code=200)
 async def sign_in(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
@@ -463,11 +607,11 @@ async def sign_in(
         message = translate(interface_language(request), "signIn.wrong")
         return DatastarResponse(
             ServerSentEventGenerator.patch_elements(
-                fragment(request, "form_error.html", message=message)
+                fragment(request, "form_error.html", message=message, error_id="password-error")
             )
         )
     sign_in_as(request, user)
-    return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+    return DatastarResponse(ServerSentEventGenerator.execute_script("window.location.reload()"))
 
 
 @post("/sign-out", status_code=200)
@@ -535,6 +679,10 @@ async def set_password(
     await AccountService(db_session, clock_of(request)).set_password(
         user, password, current_session_id(request)
     )
+    session = request.session or {}
+    if OFFER_PASSWORD_KEY in session:
+        # A password chosen, no page offers to choose one any more.
+        request.set_session({k: v for k, v in session.items() if k != OFFER_PASSWORD_KEY})
     message = translate(interface_language(request), "password.set")
     return DatastarResponse(
         [
@@ -557,94 +705,6 @@ def _form_error(request: Request[Any, Any, Any], key: str, **values: object) -> 
     return DatastarResponse(
         ServerSentEventGenerator.patch_elements(
             fragment(request, "form_error.html", message=message)
-        )
-    )
-
-
-@get("/signup")
-async def sign_up_page(request: Request[Any, Any, Any]) -> Template:
-    return page(request, "sign_up.html", message="")
-
-
-@post("/signup", status_code=200)
-async def sign_up(
-    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
-) -> DatastarResponse:
-    try:
-        account = msgspec.convert(await read_signals_dict(request), AccountCreate)
-    except msgspec.ValidationError:
-        return _form_error(request, "error")
-    try:
-        await AccountService(db_session, clock_of(request)).create_account(
-            account.display_name, account.email, account.password, interface_language(request)
-        )
-    except HTTPException as error:
-        # This response succeeds, so the session would commit what the service has saved (R10).
-        await db_session.rollback()
-        return _form_error(request, _SIGN_UP_REFUSALS[error.status_code])
-    return DatastarResponse(
-        ServerSentEventGenerator.patch_elements(
-            fragment(request, "sign_up_done.html", email=account.email)
-        )
-    )
-
-
-@post("/signup/resend", status_code=200)
-async def resend_confirmation(
-    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
-) -> DatastarResponse:
-    signals = await read_signals_dict(request)
-    await AccountService(db_session, clock_of(request)).resend_confirmation(
-        str(signals.get("email", "")), interface_language(request)
-    )
-    return DatastarResponse(
-        ServerSentEventGenerator.patch_elements(fragment(request, "sign_up_resent.html"))
-    )
-
-
-@get("/verify-email")
-async def verify_email_page(
-    request: Request[Any, Any, Any], token: FromQuery[str] = ""
-) -> Template:
-    return page(request, "verify_email.html", token=token)
-
-
-@post("/verify-email", status_code=200)
-async def verify_email(
-    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
-) -> DatastarResponse:
-    signals = await read_signals_dict(request)
-    try:
-        user = await AccountService(db_session, clock_of(request)).confirm(
-            str(signals.get("token", ""))
-        )
-    except NotFoundException:
-        return DatastarResponse(
-            ServerSentEventGenerator.patch_elements(fragment(request, "verify_email_invalid.html"))
-        )
-    sign_in_as(request, user)
-    return DatastarResponse(ServerSentEventGenerator.redirect("/"))
-
-
-@get("/forgot-password")
-async def forgot_password_page(request: Request[Any, Any, Any]) -> Template:
-    return page(request, "forgot_password.html", message="")
-
-
-@post("/forgot-password", status_code=200)
-async def forgot_password(
-    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
-) -> DatastarResponse:
-    try:
-        asked = msgspec.convert(await read_signals_dict(request), PasswordResetRequest)
-    except msgspec.ValidationError:
-        return _form_error(request, "error")
-    await AccountService(db_session, clock_of(request)).request_password_reset(
-        asked.email, interface_language(request)
-    )
-    return DatastarResponse(
-        ServerSentEventGenerator.patch_elements(
-            fragment(request, "forgot_password_sent.html", email=asked.email)
         )
     )
 
@@ -691,37 +751,4 @@ async def access(
             ServerSentEventGenerator.patch_elements(fragment(request, "access_invalid.html"))
         )
     sign_in_as(request, user, link)
-    return DatastarResponse(ServerSentEventGenerator.redirect("/"))
-
-
-@get("/reset-password")
-async def reset_password_page(
-    request: Request[Any, Any, Any],
-    db_session: NamedDependency[AsyncSession],
-    token: FromQuery[str] = "",
-) -> Template:
-    usable = await AccountService(db_session, clock_of(request)).reset_token_is_usable(token)
-    return page(request, "reset_password.html", token=token, usable=usable, message="")
-
-
-@post("/reset-password", status_code=200)
-async def reset_password(
-    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
-) -> DatastarResponse:
-    signals = await read_signals_dict(request)
-    try:
-        new = msgspec.convert(signals, NewPassword)
-    except msgspec.ValidationError:
-        return _form_error(request, "error")
-    try:
-        user = await AccountService(db_session, clock_of(request)).reset_password(
-            str(signals.get("token", "")), new.password
-        )
-    except NotFoundException:
-        return DatastarResponse(
-            ServerSentEventGenerator.patch_elements(
-                fragment(request, "reset_password_invalid.html")
-            )
-        )
-    sign_in_as(request, user)
     return DatastarResponse(ServerSentEventGenerator.redirect("/"))

@@ -18,39 +18,29 @@
     "volunteer": "volunteer"
   },
   "signIn": {
-    "title": "Sign in",
+    "title": "Sign in or create an account",
     "submit": "Sign in",
-    "wrong": "Wrong email or password.",
-    "noAccount": "No account yet?",
-    "createAccount": "Create an account",
-    "forgot": "Forgot your password?",
-    "emailLink": "Sign in with an email link"
-  },
-  "signUp": {
-    "title": "Create an account",
-    "submit": "Create account",
-    "exists": "An account already exists for this email. Sign in instead.",
-    "notInvited": "This email has not been invited. Ask a manager of your association to add you as a member.",
-    "notSent": "We couldn't send the confirmation email. Try again later.",
-    "haveAccount": "Already have an account?",
-    "signIn": "Sign in",
-    "checkEmail": "Check {email} for a confirmation link.",
-    "resend": "Resend the email",
-    "resent": "Email sent."
+    "continue": "Continue",
+    "change": "Change",
+    "wrong": "Wrong password.",
+    "forgot": "Forgot your password? Get a code by email.",
+    "emailLink": "Sign in with an email link",
+    "open": "No account uses {email} yet. We will send a code to create one.",
+    "sendCode": "Send me a code",
+    "notInvited": "No account uses {email}. This site is by invitation only: ask a manager of your association to add you as a member, then sign in again.",
+    "tooMany": "Too many codes were sent to {email}. Try again in an hour.",
+    "notSent": "We couldn't send the code. Try again later.",
+    "codeSent": "We sent a 6-digit code to {email}. It is valid for 30 minutes.",
+    "code": "Code",
+    "newCode": "Send a new code",
+    "newCodeSent": "A new code has been sent.",
+    "noName": "Give your display name.",
+    "wrongCode": "Wrong code.",
+    "invalidCode": "This code is no longer valid. Send a new code."
   },
   "notFound": {
     "title": "Page not found",
     "back": "Back to the home page"
-  },
-  "verifyEmail": {
-    "running": "Confirming your email…",
-    "invalid": "This link is no longer valid."
-  },
-  "forgotPassword": {
-    "title": "Forgot your password?",
-    "submit": "Send a reset link",
-    "sent": "If {email} has an account, a reset link has been sent to it.",
-    "back": "Back to Sign in"
   },
   "signInLink": {
     "title": "Sign in with an email link",
@@ -65,13 +55,6 @@
     "confirm": "Confirm",
     "revoked": "Your sign-in link is revoked.",
     "none": "You have no sign-in link.",
-    "invalid": "This link is no longer valid.",
-    "requestNew": "Request a new link"
-  },
-  "resetPassword": {
-    "title": "Choose a new password",
-    "password": "New password",
-    "submit": "Set password",
     "invalid": "This link is no longer valid.",
     "requestNew": "Request a new link"
   },
@@ -307,7 +290,8 @@
   "error": "Something went wrong. Try again.",
   "dialog": {
     "close": "Close",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "notNow": "Not now"
   },
   "password": {
     "setTitle": "Set a password",
