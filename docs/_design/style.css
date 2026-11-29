@@ -1,45 +1,24 @@
 :root {
   color-scheme: light dark;
-  --bg: #f7f6f4;
-  --surface: #ffffff;
-  --fg: #262320;
-  --muted: #66605a;
-  --line: #dedad5;
-  --accent: #c4561d;
-  --accent-fg: #ffffff;
-  --danger: #a5332b;
-  --ok: #2e7d3a;
-  --ok-soft: #dcf0de;
-  --warn: #c96a0c;
-  --warn-soft: #fce8d2;
-  --bad: #b3261e;
-  --bad-soft: #f9e0de;
-  --period: #2f6db5;
-  --period-soft: #e3edf9;
+  --bg: light-dark(#f7f6f4, #171513);
+  --surface: light-dark(#ffffff, #201d1a);
+  --fg: light-dark(#262320, #ece8e3);
+  --muted: light-dark(#66605a, #a59e96);
+  --line: light-dark(#dedad5, #36312c);
+  --accent: light-dark(#c4561d, #f08a52);
+  --accent-fg: light-dark(#ffffff, #1a0f08);
+  --danger: light-dark(#a5332b, #ef8a80);
+  --ok: light-dark(#2e7d3a, #6fcf7f);
+  --ok-soft: light-dark(#dcf0de, #1f3a24);
+  --warn: light-dark(#c96a0c, #f5a05a);
+  --warn-soft: light-dark(#fce8d2, #452a12);
+  --bad: light-dark(#b3261e, #ff8a80);
+  --bad-soft: light-dark(#f9e0de, #4a1f1c);
+  --period: light-dark(#2f6db5, #7eaee8);
+  --period-soft: light-dark(#e3edf9, #1b2b42);
   font-family: system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.5;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #171513;
-    --surface: #201d1a;
-    --fg: #ece8e3;
-    --muted: #a59e96;
-    --line: #36312c;
-    --accent: #f08a52;
-    --accent-fg: #1a0f08;
-    --danger: #ef8a80;
-    --ok: #6fcf7f;
-    --ok-soft: #1f3a24;
-    --warn: #f5a05a;
-    --warn-soft: #452a12;
-    --bad: #ff8a80;
-    --bad-soft: #4a1f1c;
-    --period: #7eaee8;
-    --period-soft: #1b2b42;
-  }
 }
 
 body {
@@ -593,7 +572,7 @@ a.button.add {
 }
 
 .dialog::backdrop {
-  background: rgb(38 35 32 / 0.45);
+  background: light-dark(rgb(38 35 32 / 0.45), rgb(0 0 0 / 0.6));
 }
 
 .dialog {
@@ -678,12 +657,6 @@ a.button.add {
     margin: auto 0 0;
     border-radius: 16px 16px 0 0;
     padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  .dialog::backdrop {
-    background: rgb(0 0 0 / 0.6);
   }
 }
 

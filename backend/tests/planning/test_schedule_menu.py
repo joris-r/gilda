@@ -504,6 +504,20 @@ class TestManagersMenu:
         assert texts_offered(client, planning.slug, thursday) == ["Alice", "Bruno", "Chloé"]
 
     # /planning/ui/occurrence-menu/free
+    def test_the_members_display_names_show_under_propose_to(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday = free_thursday(client, new_client)
+
+        text = menu_text(client, planning.slug, thursday)
+        volunteers_text = menu_text(planning.bruno_client, planning.slug, thursday)
+
+        assert "Propose to:" in text
+        assert text.index("Propose to:") < min(text.index(n) for n in ["Alice", "Bruno", "Chloé"])
+        assert "Sign up" in volunteers_text
+        assert "Propose to:" not in volunteers_text
+
+    # /planning/ui/occurrence-menu/free
     def test_a_cancelled_registration_offers_the_members_display_names(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -534,6 +548,18 @@ class TestManagersMenu:
         planning, thursday, _ = proposed_to_bruno(client, new_client)
 
         assert texts_offered(client, planning.slug, thursday) == ["Alice", "Chloé"]
+
+    # /planning/ui/occurrence-menu/taken-names
+    # /planning/ui/occurrence-menu/free
+    def test_the_names_of_a_taken_occurrence_show_under_propose_to(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday, _ = proposed_to_bruno(client, new_client)
+
+        text = menu_text(client, planning.slug, thursday)
+
+        assert "Propose to:" in text
+        assert text.index("Propose to:") < min(text.index(n) for n in ["Alice", "Chloé"])
 
     # /planning/ui/occurrence-menu/taken-names
     def test_a_confirmed_occurrence_offers_the_names_but_the_registered_members(

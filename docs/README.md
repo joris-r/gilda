@@ -6,7 +6,7 @@
 - [security.md](security.md): the threat model.
 - [design.md](design.md): the look rules the mockups cannot show.
 - [_design/](_design/): mockups of the pages and components, as static
-  HTML pages styled by a copy of the app's stylesheet, checked by eye.
+  HTML pages, their look in `style.css`, checked by eye.
 - [ui.md](ui.md): what every screen shares: Not found, language,
   forms, errors, name order, changed identifier, notices.
 - [contents.md](contents.md): the authored text, the emails.
