@@ -37,15 +37,26 @@ leave `docs/_design/` with the increment that removes their section.
   parallel guesses.
 - 4, 5: old AccessLinks exist only as stored data; tests create one
   with `legacy_access_link` (backend/tests/core/conftest.py).
-- 4: `page()` gives every template `sign_in_email` from the URL; Sign
-  in's `_email` signal starts from it, so a new field of the email step
-  can use the same path.
+- 5: Sign in and Sign in by code require the boolean signal `shared`;
+  a test posting them directly sends `shared: false`, e2e included.
+- 5, 6: the e2e server (backend/tests/e2e_app.py) shifts its clock per
+  request by the `X-Test-Clock-Shift` header, in seconds; a pause of 15
+  minutes is tested so.
+- 6: the `session` cookie is built in `SessionBackend._cookie`
+  (backend/src/gilda/core/sessions.py); a shared session's cookie has
+  no Max-Age.
 
 ## For the human
 
 - CLAUDE.md: also search the tests by the markup they use to recognise
-  a screen (e.g. an input's type), next to the rule on visible text.
+  a screen (e.g. an input's type) and by the routes they post to
+  directly (e.g. `/sign-in`), next to the rule on visible text.
 - security.md: add the member's email in the invitation link's query
   string (history, logs, Referer) as a threat.
 - security.md: add that an old sign-in link reveals its user's email on
   Access link as a threat; consider purging the old access_link rows.
+- Backend suite near its 3-minute budget (2m40): share the worlds of
+  the [shared-expiry] table test, or raise the budget.
+- e2e: flaky under load, twice in this feature (Members/Changed
+  identifier timeouts, then errors-once `actionsEnded`): investigate
+  the 5 s waits.
