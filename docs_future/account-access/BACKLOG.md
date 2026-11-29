@@ -19,10 +19,7 @@ leave `docs/_design/` with the increment that removes their section.
 2. Sign-in code done.
 3. Invitations done.
 4. Shared computer done.
-5. Password pause: /core/model/passwordfailure, /core/model/state,
-   /core/operations/initial-state, /core/operations/delete-account,
-   /core/operations/sign-in, /core/ui/sign-in, /security/threats (part),
-   /scenarios/abuses/a-password-is-guessed.
+5. Password pause done.
 6. Cross-site actions: /ui/actions, /technical/identifiers-and-security,
    /security/threats.
 

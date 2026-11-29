@@ -43,8 +43,13 @@ The managers of an association trust each other.
   - Accepted: Sign in tells whether it has an account, with or without
     a password, and, invitation only, whether it may create one.
 - [password-guess] An attacker tries passwords against an email.
-  - Accepted: as many tries as requests, without limit, against
-    passwords of at least 8 characters.
+  - Mitigated: password sign-in pauses for an email after 10 wrong
+    passwords in 15 minutes; the code still signs its user in.
+    - /core/operations/sign-in/paused
+    - /core/operations/sign-in-by-code
+  - Accepted: 10 tries every 15 minutes for each email, against
+    passwords of at least 8 characters; an attacker keeps an email's
+    password sign-in paused; its user signs in with a code.
 - [code-guess] An attacker tries sign-in codes against an email.
   - Mitigated: a code lasts 30 minutes and 5 wrong tries, and an email
     gets at most 5 codes an hour.

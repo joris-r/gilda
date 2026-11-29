@@ -106,7 +106,10 @@ Actions:
   computer (temporary sign-in)":
   - [signed-in] success: as /core/ui/access/return;
   - [wrong] /core/operations/sign-in/wrong: "Wrong password." above
-    [Sign in].
+    [Sign in];
+  - [paused] /core/operations/sign-in/paused: "Too many wrong
+    passwords. Sign in with a code, or try again in 15 minutes." in
+    the same place.
 - [code-sign-in] [Sign in] on the code step runs
   /core/operations/sign-in-by-code with the email, Code, Display name
   when shown, and "Shared computer (temporary sign-in)":

@@ -116,6 +116,13 @@ A user in an association.
 A manager of an association is a user with a `manager` membership in
 it; a member, a user with any membership in it.
 
+## PasswordFailure
+
+A wrong password entered for a user on Sign in.
+
+- `user: /core/model/user`
+- `at: /core/model/instant`
+
 ## State
 
 Everything the software stores; the other domains add to it.
@@ -124,6 +131,7 @@ Everything the software stores; the other domains add to it.
 - `users: set of /core/model/user`
 - `sign_in_codes: set of /core/model/signincode`
 - `sign_in_code_sends: set of /core/model/signincodesend`
+- `password_failures: set of /core/model/passwordfailure`
 - `access_links: set of /core/model/accesslink`
 - `sessions: set of /core/model/session`
 - `associations: set of /core/model/association`
