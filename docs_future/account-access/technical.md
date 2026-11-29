@@ -2,10 +2,6 @@
 
 ## Identifiers and security
 
-- Every token and session id is at least 128 bits drawn from a …
-  cryptographically secure generator. …
-- Every sign-in code is 6 digits drawn from a cryptographically secure
-  generator.
 × - Sessions are server-side, stored in PostgreSQL; the browser keeps
 ×   only a session identifier, in an `HttpOnly` cookie.
 - Sessions are server-side, stored in PostgreSQL; the browser keeps

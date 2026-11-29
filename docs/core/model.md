@@ -30,6 +30,7 @@ about them.
   - [email] No two users have the same email.
 - `password: optional string`, what the user signs in with, along with
   their email; none for a user who never chose one.
+  - [verified-password] None while `email_verified_at` is none.
 - `email_verified_at: optional /core/model/instant`, none until the
   email is confirmed.
 - `deleted_at: optional /core/model/instant`, none until the user
@@ -40,25 +41,23 @@ not an email. The
 superuser's email is the configuration's `superuser_email`; there is
 none when it is unset.
 
-## EmailVerificationToken
+## SignInCode
 
-A pending confirmation of a user's email.
+A code sent to an email, to sign in with it.
 
-- `token: string`, random.
-  - [token] Unique.
-- `user: /core/model/user`
+- `email: string`
+- `code: string`, 6 digits, random.
 - `expires_at: /core/model/instant`
-- [single] At most one per user.
+- `wrong_tries: integer`, how many wrong codes were entered for it.
+- [single] At most one per email, emails being the same as for
+  /core/model/user/email.
 
-## PasswordResetToken
+## SignInCodeSend
 
-A pending password reset for a user.
+A sign-in code sent to an email.
 
-- `token: string`, random.
-  - [token] Unique.
-- `user: /core/model/user`
-- `expires_at: /core/model/instant`
-- [single] At most one per user.
+- `email: string`
+- `sent_at: /core/model/instant`
 
 ## AccessLink
 
@@ -79,6 +78,7 @@ A browser signed in as a user.
 - `user: /core/model/user`
 - `access_link: optional /core/model/accesslink`, the link that
   opened it, if any.
+- [verified-user] Its user's `email_verified_at` is not none.
 
 The signed-in user of a request is the user of the session whose id
 the request's `session` cookie holds; a request without one is signed
@@ -122,8 +122,8 @@ Everything the software stores; the other domains add to it.
 
 - `configuration: /core/model/configuration`
 - `users: set of /core/model/user`
-- `email_verification_tokens: set of /core/model/emailverificationtoken`
-- `password_reset_tokens: set of /core/model/passwordresettoken`
+- `sign_in_codes: set of /core/model/signincode`
+- `sign_in_code_sends: set of /core/model/signincodesend`
 - `access_links: set of /core/model/accesslink`
 - `sessions: set of /core/model/session`
 - `associations: set of /core/model/association`

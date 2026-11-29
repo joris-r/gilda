@@ -2,11 +2,12 @@
 
 ## Access
 
-- [signed-out] Signed out, every page but `/signup`, `/verify-email`,
-  `/forgot-password`, `/reset-password`, `/sign-in-link`, `/access`,
-  `/shared/<token>` and Not found shows Sign in.
+- [signed-out] Signed out, every page but `/sign-in-link`, `/access`,
+  `/shared/<token>` and Not found shows Sign in, at its own URL.
 - [action] Signed out, an action of a screen, refused as
   /core/operations/general/signed-out, leads to Sign in.
+- [return] Signing in on Sign in shows the page of its URL, signed in.
+- [leads] Leading to Sign in leads to `/`, signed out.
 
 ## Header
 
@@ -67,20 +68,70 @@ Actions:
 
 ## Sign in
 
-At `/`, signed out; mockup in `_design/sign-in.html`.
+On every page signed out, as /core/ui/access/signed-out; mockup in
+`_design/sign-in.html`. Titled "Sign in or create an account", it has
+an email step, then a password step or a code step.
 
 Shows:
-- [form] Email, Password and [Sign in]; then "Forgot your password?"
-  and "Sign in with an email link"; then "No account yet? Create an
-  account".
+- [email-step] First the email step: Email and [Continue]; then "Sign
+  in with an email link".
+- [password-step] The password step: the email, with "Change", leading
+  back to the email step with Email kept; Password and [Sign in]; then
+  "Forgot your password? Get a code by email."
+- [code-step] The code step: "We sent a 6-digit code to <email>. It is
+  valid for 30 minutes.", the email with "Change", as on the password
+  step; Display name, when the email has no account; Code and
+  [Sign in]; then "Send a new code".
 
 Actions:
-- [sign-in] [Sign in] runs /core/operations/sign-in with the fields:
-  - [signed-in] success: My associations shows;
-  - [wrong] /core/operations/sign-in/wrong: "Wrong email or password."
-    above [Sign in].
-- [create] "Create an account" leads to `/signup`.
-- [forgot] "Forgot your password?" leads to `/forgot-password`.
+- [continue] [Continue] runs /core/operations/look-up-email with
+  Email:
+  - [password] /core/operations/look-up-email/password: the password
+    step;
+  - [no-password] /core/operations/look-up-email/no-password: it sends
+    a code, as /core/ui/sign-in/send;
+  - [open] /core/operations/look-up-email/open: "No account uses
+    <email> yet. We will send a code to create one." with
+    [Send me a code], which sends a code, as /core/ui/sign-in/send;
+  - [not-invited] /core/operations/look-up-email/not-invited: "No
+    account uses <email>. This site is by invitation only: ask a
+    manager of your association to add you as a member, then sign in
+    again."
+- [send] "Forgot your password? Get a code by email.", [Send me a
+  code], the code sent on [Continue] and "Send a new code" run
+  /core/operations/request-sign-in-code with the email:
+  - [sent] success: the code step, with "A new code has been sent."
+    after "Send a new code";
+  - [too-many] /core/operations/request-sign-in-code/too-many: "Too
+    many codes were sent to <email>. Try again in an hour.";
+  - [not-sent] /core/operations/request-sign-in-code/not-sent: "We
+    couldn't send the code. Try again later.";
+  - [send-not-invited] /core/operations/request-sign-in-code/not-invited:
+    as /core/ui/sign-in/not-invited.
+- [sign-in] [Sign in] on the password step runs
+  /core/operations/sign-in with the email and Password:
+  - [signed-in] success: as /core/ui/access/return;
+  - [wrong] /core/operations/sign-in/wrong: "Wrong password." above
+    [Sign in].
+- [code-sign-in] [Sign in] on the code step runs
+  /core/operations/sign-in-by-code with the email, Code, and Display
+  name when shown:
+  - [code-signed-in] success: as /core/ui/access/return;
+  - [offer] success, on the first sign-in of a user without a password,
+    as /core/operations/sign-in-by-code/first: the page then opens the
+    dialog "Set a password" of /core/ui/header/password, with "Not
+    now" in place of Cancel;
+  - [change-offer] success, for a user with a password, as
+    /core/operations/sign-in-by-code/has-password: the page then opens
+    the dialog "Change my password" of /core/ui/header/password, with
+    "Not now" in place of Cancel;
+  - [no-name] /core/operations/sign-in-by-code/no-name, or an empty
+    Display name: "Give your display name.";
+  - [wrong-code] /core/operations/sign-in-by-code/wrong: "Wrong code.";
+  - [invalid] /core/operations/sign-in-by-code/invalid: "This code is
+    no longer valid. Send a new code.";
+  - [code-not-invited] /core/operations/sign-in-by-code/not-invited:
+    as /core/ui/sign-in/not-invited.
 - [link] "Sign in with an email link" leads to `/sign-in-link`.
 
 ## Sign-in link
@@ -114,84 +165,6 @@ At `/access?token=<token>`, opened from the access link; mockup in
 - [no-token] Without a token: as /core/ui/access-link/invalid.
 - [fetched] Fetching the link without running the page signs no one
   in.
-- [status] It answers 200, the link valid or not.
-
-## Forgot password
-
-At `/forgot-password`; mockup in `_design/forgot-password.html`.
-
-Shows:
-- [form] Email and [Send a reset link]; then "Back to Sign in".
-
-Actions:
-- [send] [Send a reset link] runs
-  /core/operations/request-password-reset with the field, then shows "If <email> has
-  an account, a reset link has been sent to it." instead of the form.
-
-## Reset password
-
-At `/reset-password?token=<token>`, opened from the reset link;
-mockup in `_design/reset-password.html`.
-
-Shows:
-- [form] New password and [Set password].
-- [invalid-on-open] Opening the page runs
-  /core/operations/check-reset-token with the token; invalid: the
-  message of /core/ui/reset-password/invalid, in place of the form.
-- [usable] Opening the page leaves the token usable.
-- [no-token] Without a token, on opening or on [Set password]: as
-  with an invalid one.
-
-Actions:
-- [set] [Set password] runs /core/operations/reset-password with the
-  token and the field:
-  - [reset] success: My associations shows, signed in;
-  - [invalid] /core/operations/reset-password/invalid: "This link is
-    no longer valid.", with a way to `/forgot-password` to request a
-    new one.
-
-## Create an account
-
-At `/signup`; mockup in `_design/create-an-account.html`.
-
-Shows:
-- [form] Display name, Email, Password and [Create account]; then
-  "Already have an account? Sign in".
-
-Actions:
-- [create] [Create account] runs /core/operations/create-account with
-  the fields:
-  - [check-email] success: "Check <email> for a confirmation link."
-    instead of the form, not signed in, with "Resend the email" below
-    it;
-  - [exists] /core/operations/create-account/exists: "An account
-    already exists for this email. Sign in instead.";
-  - [not-invited] /core/operations/create-account/not-invited: "This
-    email has not been invited. Ask a manager of your association to
-    add you as a member.";
-  - [not-sent] /core/operations/create-account/not-sent: "We couldn't
-    send the confirmation email. Try again later."
-- [resend] "Resend the email" runs
-  /core/operations/resend-confirmation with the email and shows "Email
-  sent."
-
-## Confirm email
-
-At `/verify-email?token=<token>`, opened from the confirmation link;
-mockup in `_design/confirm-email.html`.
-
-- [confirmed] It runs /core/operations/confirm-email with the token;
-  on success, My associations shows, signed in.
-- [running] While it runs, on opening or after [Try again]:
-  "Confirming your email…", and nothing else under the header.
-- [failed] It failing, on the server or on the way to it: the generic
-  error of /ui/errors/generic, with [Try again], which runs
-  /core/operations/confirm-email again with the token.
-- [fetched] Fetching the link without running the page leaves the
-  token usable.
-- [invalid] /core/operations/confirm-email/invalid: "This link is no
-  longer valid.", with a way back to `/signup` to request a new one.
-- [no-token] Without a token: as /core/ui/confirm-email/invalid.
 - [status] It answers 200, the link valid or not.
 
 ## New association

@@ -3,55 +3,6 @@
 The emails. Each is sent in the interface's language, as
 /ui/language/emails; the English text, then the French.
 
-## Confirmation email
-
-Sent by Create account. Goal: have the
-user confirm their email by opening the link.
-
-- Subject: `Confirm your email`.
-- One line asking to confirm by opening the link, then the link.
-
-```
-Subject: Confirm your email
-
-Confirm your email by opening this link:
-
-https://…/verify-email?token=…
-```
-
-```
-Subject: Confirmez votre adresse e-mail
-
-Confirmez votre adresse e-mail en ouvrant ce lien :
-
-https://…/verify-email?token=…
-```
-
-## Password reset email
-
-Sent by Request password reset. Goal: let the
-user choose a new password, and say how long the link lasts.
-
-- Subject: `Reset your password`.
-- One line asking to choose a new password by opening the link, valid
-  for one hour, then the link.
-
-```
-Subject: Reset your password
-
-Choose a new password by opening this link, valid for one hour:
-
-https://…/reset-password?token=…
-```
-
-```
-Subject: Réinitialisez votre mot de passe
-
-Choisissez un nouveau mot de passe en ouvrant ce lien, valable une heure :
-
-https://…/reset-password?token=…
-```
-
 ## Sign-in link email
 
 Sent by Request access link. Goal: give the user
@@ -77,4 +28,36 @@ Connectez-vous en ouvrant ce lien. Conservez cet e-mail : le lien
 reste valable jusqu'à ce que vous le révoquiez.
 
 https://…/access?token=…
+```
+
+## Sign-in code email
+
+Sent by Request sign-in code. Goal: give the user the code to type on
+Sign in, say how long it lasts, and what to do if they did not ask for
+it.
+
+- Subject: `Your Gilda code: <code>`.
+- The code alone on its line, then one line saying it is valid for 30
+  minutes, then one saying to ignore the email if they did not ask for
+  it.
+
+```
+Subject: Your Gilda code: 123456
+
+123456
+
+Type this code on Gilda to sign in. It is valid for 30 minutes.
+
+If you did not ask for it, ignore this email.
+```
+
+```
+Subject: Votre code Gilda : 123456
+
+123456
+
+Saisissez ce code sur Gilda pour vous connecter. Il est valable
+30 minutes.
+
+Si vous ne l'avez pas demandé, ignorez cet e-mail.
 ```

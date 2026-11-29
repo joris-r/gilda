@@ -15,7 +15,7 @@ At any path that leads nowhere, signed in or not; mockup in
 
 - [default] The interface opens in French when the browser prefers
   French, in English otherwise.
-- [emails] An email the user triggers, e.g. the confirmation email, is
+- [emails] An email the user triggers, e.g. the sign-in code email, is
   in the interface's language.
 
 ## Forms

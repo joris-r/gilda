@@ -2,7 +2,7 @@
 
 Accounts, sessions, associations and their members.
 
-- [model.md](model.md): users, their tokens, links and sessions,
+- [model.md](model.md): users, their sign-in codes, links and sessions,
   associations and memberships, and the state.
 - [operations.md](operations.md): accounts, sessions, associations and
   members.

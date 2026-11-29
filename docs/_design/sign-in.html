@@ -11,6 +11,7 @@
   <body>
     <div class="mockup">
       <p class="mockup-title">Sign in</p>
+      <p class="mockup-caption">The email step; a first visit at /, typed by hand without a session, shows it:</p>
       <div class="screen">
       <div id="app">
             <header class="top">
@@ -26,28 +27,19 @@
               </div>
             </header>
             <main>
-      <h1>Sign in</h1>
+      <h1>Sign in or create an account</h1>
       <form class="panel">
         <label>
           Email
           <input type="email" autocomplete="email" required>
         </label>
-        <label>
-          Password
-          <input type="password" autocomplete="current-password" required>
-        </label>
-        <button type="submit">Sign in</button>
-        <a href="#">Forgot your password?</a>
+        <button type="submit">Continue</button>
         <a href="#">Sign in with an email link</a>
       </form>
-      <p class="hint">
-        No account yet?
-        <a href="#">Create an account</a>
-      </p>
             </main>
           </div>
       </div>
-      <p class="mockup-caption">Wrong email or password:</p>
+      <p class="mockup-caption">An email without an account, sign-up open:</p>
       <div class="screen">
       <div id="app">
             <header class="top">
@@ -63,25 +55,229 @@
               </div>
             </header>
             <main>
-      <h1>Sign in</h1>
+      <h1>Sign in or create an account</h1>
       <form class="panel">
         <label>
           Email
-          <input type="email" autocomplete="email" required value="alice@example.org">
+          <input type="email" autocomplete="email" required value="bruno@example.org">
         </label>
-        <label>
-          Password
-          <input type="password" autocomplete="current-password" required value="wrong password">
-        </label>
-      <p class="error">Wrong email or password.</p>
-        <button type="submit">Sign in</button>
-        <a href="#">Forgot your password?</a>
+        <p>No account uses bruno@example.org yet. We will send a code to create one.</p>
+        <button type="submit">Send me a code</button>
         <a href="#">Sign in with an email link</a>
       </form>
-      <p class="hint">
-        No account yet?
-        <a href="#">Create an account</a>
-      </p>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">An email without an account, invitation only:</p>
+      <div class="screen">
+      <div id="app">
+            <header class="top">
+              <a href="#" class="brand" aria-label="Gilda"><img class="logo" src="favicon.svg" alt=""></a>
+              <div class="top-actions">
+                <label>
+        Language
+        <select>
+          <option value="en" selected>English</option>
+          <option value="fr">Français</option>
+        </select>
+      </label>
+              </div>
+            </header>
+            <main>
+      <h1>Sign in or create an account</h1>
+      <form class="panel">
+        <label>
+          Email
+          <input type="email" autocomplete="email" required value="bruno@example.org">
+        </label>
+        <p class="error">No account uses bruno@example.org. This site is by invitation only: ask a manager of your association to add you as a member, then sign in again.</p>
+        <button type="submit">Continue</button>
+        <a href="#">Sign in with an email link</a>
+      </form>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">Refused sending a code; “We couldn't send the code. Try again later.” shows in the same place, here or on the code step:</p>
+      <div class="screen">
+      <div id="app">
+            <header class="top">
+              <a href="#" class="brand" aria-label="Gilda"><img class="logo" src="favicon.svg" alt=""></a>
+              <div class="top-actions">
+                <label>
+        Language
+        <select>
+          <option value="en" selected>English</option>
+          <option value="fr">Français</option>
+        </select>
+      </label>
+              </div>
+            </header>
+            <main>
+      <h1>Sign in or create an account</h1>
+      <form class="panel">
+        <label>
+          Email
+          <input type="email" autocomplete="email" required value="chloe@example.org">
+        </label>
+        <p class="error">Too many codes were sent to chloe@example.org. Try again in an hour.</p>
+        <button type="submit">Continue</button>
+        <a href="#">Sign in with an email link</a>
+      </form>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">The password step:</p>
+      <div class="screen">
+      <div id="app">
+            <header class="top">
+              <a href="#" class="brand" aria-label="Gilda"><img class="logo" src="favicon.svg" alt=""></a>
+              <div class="top-actions">
+                <label>
+        Language
+        <select>
+          <option value="en" selected>English</option>
+          <option value="fr">Français</option>
+        </select>
+      </label>
+              </div>
+            </header>
+            <main>
+      <h1>Sign in or create an account</h1>
+      <form class="panel">
+        <p>alice@example.org <a href="#">Change</a></p>
+        <label>
+          Password
+          <input type="password" autocomplete="current-password" required>
+        </label>
+        <button type="submit">Sign in</button>
+        <a href="#">Forgot your password? Get a code by email.</a>
+      </form>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">Wrong password:</p>
+      <div class="screen">
+      <div id="app">
+            <header class="top">
+              <a href="#" class="brand" aria-label="Gilda"><img class="logo" src="favicon.svg" alt=""></a>
+              <div class="top-actions">
+                <label>
+        Language
+        <select>
+          <option value="en" selected>English</option>
+          <option value="fr">Français</option>
+        </select>
+      </label>
+              </div>
+            </header>
+            <main>
+      <h1>Sign in or create an account</h1>
+      <form class="panel">
+        <p>alice@example.org <a href="#">Change</a></p>
+        <label>
+          Password
+          <input type="password" autocomplete="current-password" required>
+        </label>
+        <p class="error">Wrong password.</p>
+        <button type="submit">Sign in</button>
+        <a href="#">Forgot your password? Get a code by email.</a>
+      </form>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">The code step, after “Send a new code”:</p>
+      <div class="screen">
+      <div id="app">
+            <header class="top">
+              <a href="#" class="brand" aria-label="Gilda"><img class="logo" src="favicon.svg" alt=""></a>
+              <div class="top-actions">
+                <label>
+        Language
+        <select>
+          <option value="en" selected>English</option>
+          <option value="fr">Français</option>
+        </select>
+      </label>
+              </div>
+            </header>
+            <main>
+      <h1>Sign in or create an account</h1>
+      <form class="panel">
+        <p>We sent a 6-digit code to chloe@example.org. It is valid for 30 minutes.</p>
+        <p>chloe@example.org <a href="#">Change</a></p>
+        <label>
+          Code
+          <input inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+        </label>
+        <button type="submit">Sign in</button>
+        <a href="#">Send a new code</a>
+        <p class="hint">A new code has been sent.</p>
+      </form>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">The code step, for an email without an account:</p>
+      <div class="screen">
+      <div id="app">
+            <header class="top">
+              <a href="#" class="brand" aria-label="Gilda"><img class="logo" src="favicon.svg" alt=""></a>
+              <div class="top-actions">
+                <label>
+        Language
+        <select>
+          <option value="en" selected>English</option>
+          <option value="fr">Français</option>
+        </select>
+      </label>
+              </div>
+            </header>
+            <main>
+      <h1>Sign in or create an account</h1>
+      <form class="panel">
+        <p>We sent a 6-digit code to bruno@example.org. It is valid for 30 minutes.</p>
+        <p>bruno@example.org <a href="#">Change</a></p>
+        <label>
+          Display name
+          <input autocomplete="name" required>
+        </label>
+        <label>
+          Code
+          <input inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+        </label>
+        <button type="submit">Sign in</button>
+        <a href="#">Send a new code</a>
+      </form>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">Wrong code; a code no longer valid shows “This code is no longer valid. Send a new code.” in the same place, and a missing display name “Give your display name.”:</p>
+      <div class="screen">
+      <div id="app">
+            <header class="top">
+              <a href="#" class="brand" aria-label="Gilda"><img class="logo" src="favicon.svg" alt=""></a>
+              <div class="top-actions">
+                <label>
+        Language
+        <select>
+          <option value="en" selected>English</option>
+          <option value="fr">Français</option>
+        </select>
+      </label>
+              </div>
+            </header>
+            <main>
+      <h1>Sign in or create an account</h1>
+      <form class="panel">
+        <p>We sent a 6-digit code to chloe@example.org. It is valid for 30 minutes.</p>
+        <p>chloe@example.org <a href="#">Change</a></p>
+        <label>
+          Code
+          <input inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+        </label>
+        <p class="error">Wrong code.</p>
+        <button type="submit">Sign in</button>
+        <a href="#">Send a new code</a>
+      </form>
             </main>
           </div>
       </div>

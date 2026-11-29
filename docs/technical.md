@@ -63,6 +63,8 @@
 - Every entity is identified by a UUIDv7.
 - Every token and session id is at least 128 bits drawn from a
   cryptographically secure generator.
+- Every sign-in code is 6 digits drawn from a cryptographically secure
+  generator.
 - Passwords are stored hashed with Argon2, never in clear.
 - Templates escape every value they show; only authored translations
   may be marked safe.
