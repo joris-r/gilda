@@ -188,6 +188,10 @@ h2 {
   border-radius: 8px;
 }
 
+form.panel p {
+  margin: 0;
+}
+
 label {
   display: grid;
   gap: 4px;
