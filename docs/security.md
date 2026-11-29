@@ -150,13 +150,15 @@ The managers of an association trust each other.
 
 - [stolen-session] Someone with access to the browser takes over its
   session.
-  - Mitigated: setting a password signs out the user's other sessions.
+  - Mitigated: a session opened as on a shared computer ends after 6
+    hours, and setting a password signs out the user's other sessions.
+    - /core/operations/general/shared-expiry
     - /core/operations/set-password/set
   - Accepted: the user's account, until the session is signed out,
-    unused for 14 days, replaced by a sign-in in that browser, or the
-    user sets a password or deletes their account; and, through a
-    password the attacker sets from the session, until the user sets a
-    password.
+    unused for 14 days, 6 hours old when shared, replaced by a sign-in
+    in that browser, or the user sets a password or deletes their
+    account; and, through a password the attacker sets from the
+    session, until the user sets a password.
 - [stolen-manager] A stolen manager session deletes an association
   for good.
   - Accepted: every association the user manages.

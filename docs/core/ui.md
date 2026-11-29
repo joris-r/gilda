@@ -63,14 +63,18 @@ an email step, then a password step or a code step.
 
 Shows:
 - [email-step] First the email step: Email, filled with the URL's
-  `email` parameter if any, and [Continue].
+  `email` parameter if any, "Shared computer (temporary sign-in)",
+  unchecked, and [Continue].
 - [password-step] The password step: the email, with "Change", leading
-  back to the email step with Email kept; Password and [Sign in]; then
-  "Forgot your password? Get a code by email."
+  back to the email step with Email and "Shared computer (temporary
+  sign-in)" kept; Password and [Sign in]; then "Forgot your password?
+  Get a code by email."
 - [code-step] The code step: "We sent a 6-digit code to <email>. It is
   valid for 30 minutes.", the email with "Change", as on the password
   step; Display name, when the email has no account; Code and
   [Sign in]; then "Send a new code".
+- [shared-password] With "Shared computer (temporary sign-in)" checked,
+  the browser is not offered to remember the password (not testable).
 
 Actions:
 - [continue] [Continue] runs /core/operations/look-up-email with
@@ -98,13 +102,14 @@ Actions:
   - [send-not-invited] /core/operations/request-sign-in-code/not-invited:
     as /core/ui/sign-in/not-invited.
 - [sign-in] [Sign in] on the password step runs
-  /core/operations/sign-in with the email and Password:
+  /core/operations/sign-in with the email, Password and "Shared
+  computer (temporary sign-in)":
   - [signed-in] success: as /core/ui/access/return;
   - [wrong] /core/operations/sign-in/wrong: "Wrong password." above
     [Sign in].
 - [code-sign-in] [Sign in] on the code step runs
-  /core/operations/sign-in-by-code with the email, Code, and Display
-  name when shown:
+  /core/operations/sign-in-by-code with the email, Code, Display name
+  when shown, and "Shared computer (temporary sign-in)":
   - [code-signed-in] success: as /core/ui/access/return;
   - [offer] success, on the first sign-in of a user without a password,
     as /core/operations/sign-in-by-code/first: the page then opens the

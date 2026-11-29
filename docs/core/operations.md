@@ -17,6 +17,8 @@ association of the screen.
   refused.
 - [stays-deleted] A deleted session is never stored again, not even
   by a request made with it before its deletion.
+- [shared-expiry] A shared session is deleted 6 hours after its
+  `created_at`; a request made with it then is signed out.
 - [manager] In an operation that applies it, a user who is not a
   manager of the association: refused.
 - [member] In an operation that applies it, a user who is not a
@@ -67,6 +69,7 @@ Inputs:
 - `email: string`
 - `code: string`
 - `display_name: optional string`
+- `shared: boolean`
 
 Cases:
 1. [invalid] No SignInCode has this email, or it is expired, or it has
@@ -123,6 +126,7 @@ Cases:
 Inputs:
 - `email: string`
 - `password: string`
+- `shared: boolean`
 
 Cases:
 - [wrong] Email of no user, or of a user without a password, or wrong
@@ -130,9 +134,10 @@ Cases:
 
 Then:
 - [signed-in] After no refusal: the user is signed in.
-  - [new-session] A session is stored for the user, with an id no
-    session has; the `session` cookie set holds it, and the session the
-    request came with, if any, is deleted.
+  - [new-session] A session is stored for the user, created now,
+    shared as the input `shared` says, with an id no session has; the
+    `session` cookie set holds it, and the session the request came
+    with, if any, is deleted.
 
 ## Look up access link
 
@@ -292,3 +297,10 @@ Cases:
   erased.
 - [sessions] The sessions of each user whose `email_verified_at` is
   none are deleted.
+
+## Migrate sessions
+
+Trigger: once, when sessions gain `shared` and `created_at`.
+
+Cases:
+- [existing] Each stored session is not shared, and created now.

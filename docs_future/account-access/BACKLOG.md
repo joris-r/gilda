@@ -18,11 +18,7 @@ leave `docs/_design/` with the increment that removes their section.
 1. Set a password done.
 2. Sign-in code done.
 3. Invitations done.
-4. Shared computer: /core/model/session, /core/operations/general,
-   /core/operations/sign-in (part), /core/operations/sign-in-by-code,
-   /core/operations/migrate-sessions,
-   /core/ui/sign-in (part), /technical/identifiers-and-security (part),
-   /security/threats (part), /scenarios/functional/a-shared-computer.
+4. Shared computer done.
 5. Password pause: /core/model/passwordfailure, /core/model/state,
    /core/operations/initial-state, /core/operations/delete-account,
    /core/operations/sign-in, /core/ui/sign-in, /security/threats (part),

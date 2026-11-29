@@ -76,6 +76,8 @@ A browser signed in as a user.
 - `id: string`, random; the value of the browser's `session` cookie.
   - [id] Unique.
 - `user: /core/model/user`
+- `shared: boolean`, whether it was opened as on a shared computer.
+- `created_at: /core/model/instant`
 - [verified-user] Its user's `email_verified_at` is not none.
 
 The signed-in user of a request is the user of the session whose id

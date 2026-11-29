@@ -1,11 +1,5 @@
 # Model
 
-## Session
-
-- `user: /core/model/user` …
-- `shared: boolean`, whether it was opened as on a shared computer.
-- `created_at: /core/model/instant`
-
 ## PasswordFailure
 
 A wrong password entered for a user on Sign in.
