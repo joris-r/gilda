@@ -46,20 +46,19 @@ Alice has an account with a password, which she has forgotten.
   password is set. Your other sessions are signed out." She signs out.
 - She signs in with her new password: My associations shows.
 
-## A volunteer signs in by link
+## A volunteer is invited
 
 Alice is a manager of Jardin partagé.
 
 - Alice adds Chloé as a volunteer: on Members, Chloé shows "not joined
-  yet". Alice signs out.
-- Chloé, on Sign in, follows "Sign in with an email link" and asks for
-  a link. She opens the link from her email: My associations shows
-  Jardin partagé, VOLUNTEER. She signs out.
-- She opens the link again: My associations shows, signed in. She
-  signs out.
+  yet". She sends Chloé an invitation: "Chloé's invitation is sent."
+  She signs out.
+- Chloé opens the link of the invitation from her email: Sign in shows,
+  with her email filled. She continues and types the code from her
+  email. In the dialog "Set a password", she chooses "Not now": the
+  Schedule of Jardin partagé shows, signed in. She signs out.
 - Alice signs in and opens Members: Chloé no longer shows "not joined
-  yet". Alice revokes Chloé's link: "Chloé's sign-in link is revoked."
-- Chloé opens the link: "This link is no longer valid."
+  yet".
 
 ## A password is chosen
 

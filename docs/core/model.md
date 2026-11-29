@@ -61,13 +61,13 @@ A sign-in code sent to an email.
 
 ## AccessLink
 
-A user's lasting sign-in link.
+A sign-in link of a user from before sign-in codes; it now only gives
+their email.
 
 - `token: string`, random.
   - [token] Unique.
 - `user: /core/model/user`
 - [single] At most one per user.
-- [lasting] It does not expire (not testable).
 
 ## Session
 
@@ -76,8 +76,6 @@ A browser signed in as a user.
 - `id: string`, random; the value of the browser's `session` cookie.
   - [id] Unique.
 - `user: /core/model/user`
-- `access_link: optional /core/model/accesslink`, the link that
-  opened it, if any.
 - [verified-user] Its user's `email_verified_at` is not none.
 
 The signed-in user of a request is the user of the session whose id

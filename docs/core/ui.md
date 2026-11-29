@@ -2,8 +2,8 @@
 
 ## Access
 
-- [signed-out] Signed out, every page but `/sign-in-link`, `/access`,
-  `/shared/<token>` and Not found shows Sign in, at its own URL.
+- [signed-out] Signed out, every page but `/access`, `/shared/<token>`
+  and Not found shows Sign in, at its own URL.
 - [action] Signed out, an action of a screen, refused as
   /core/operations/general/signed-out, leads to Sign in.
 - [return] Signing in on Sign in shows the page of its URL, signed in.
@@ -33,9 +33,8 @@ Shows:
   title; screens have no back link.
 - [menu] Signed in, at the right, the user's display name, opening a
   menu with the language selector, "Set a password" when the user has
-  none or "Change my password" when they have one, "Revoke my sign-in
-  link" when the user has an AccessLink, "Delete my account" and "Sign
-  out".
+  none or "Change my password" when they have one, "Delete my account"
+  and "Sign out".
 - [signed-out] Signed out, at the right, the language selector alone.
 
 Actions:
@@ -49,16 +48,6 @@ Actions:
     signed out."; the menu then has "Change my password";
   - [short] /core/operations/set-password/short-password: "Use at
     least 8 characters."
-- [revoke] "Revoke my sign-in link" asks "Revoke your sign-in link?
-  Sessions opened with it are signed out." with [Confirm]; confirming
-  runs /core/operations/revoke-my-access-link:
-  - [revoked] it shows "Your sign-in link is revoked.";
-  - [none] /core/operations/revoke-my-access-link/none, a success: it
-    shows "You have no sign-in link.";
-  - [leaves] after either, "Revoke my sign-in link" leaves the menu at
-    once;
-  - [this-session] when this session was opened with the link, it
-    leads to Sign in.
 - [delete] "Delete my account" asks "Delete your account? You leave
   all your associations and your upcoming registrations are cancelled.
   This cannot be undone." with [Delete my account]; confirming runs
@@ -73,8 +62,8 @@ On every page signed out, as /core/ui/access/signed-out; mockup in
 an email step, then a password step or a code step.
 
 Shows:
-- [email-step] First the email step: Email and [Continue]; then "Sign
-  in with an email link".
+- [email-step] First the email step: Email, filled with the URL's
+  `email` parameter if any, and [Continue].
 - [password-step] The password step: the email, with "Change", leading
   back to the email step with Email kept; Password and [Sign in]; then
   "Forgot your password? Get a code by email."
@@ -132,39 +121,17 @@ Actions:
     no longer valid. Send a new code.";
   - [code-not-invited] /core/operations/sign-in-by-code/not-invited:
     as /core/ui/sign-in/not-invited.
-- [link] "Sign in with an email link" leads to `/sign-in-link`.
-
-## Sign-in link
-
-At `/sign-in-link`; mockup in `_design/sign-in-link.html`.
-
-Shows:
-- [form] Email and [Send me a link]; then "Back to Sign in", leading to
-  Sign in.
-
-Actions:
-- [send] [Send me a link] runs /core/operations/request-access-link
-  with the field, then shows "If <email> is known here, a sign-in link has been sent
-  to it." instead of the form.
 
 ## Access link
 
-At `/access?token=<token>`, opened from the access link; mockup in
-`_design/access-link.html`.
+At `/access?token=<token>`, opened from a sign-in link sent before
+sign-in codes; mockup in `_design/sign-in.html`.
 
-- [signed-in] It runs /core/operations/sign-in-by-access-link with
-  the token; on success, My associations shows, signed in.
-- [running] While it runs, on opening or after [Try again]: "Signing
-  you in…", and nothing else under the header.
-- [failed] It failing, on the server or on the way to it: the generic
-  error of /ui/errors/generic, with [Try again], which runs
-  /core/operations/sign-in-by-access-link again with the token.
-- [invalid] /core/operations/sign-in-by-access-link/invalid: "This
-  link is no longer valid.", with a way to `/sign-in-link` to request
-  a new one.
-- [no-token] Without a token: as /core/ui/access-link/invalid.
-- [fetched] Fetching the link without running the page signs no one
-  in.
+- [retired] Signed out: Sign in, with "Sign-in links are replaced by
+  codes sent by email." above it; with a token, its Email is filled
+  with the email /core/operations/look-up-access-link returns for it,
+  if any.
+- [signed-in] Signed in: My associations.
 - [status] It answers 200, the link valid or not.
 
 ## New association
@@ -217,8 +184,8 @@ Actions:
   - [already] /core/operations/add-member/already: "<name> is already
     a member."
 - [edit] The edit icon opens the dialog titled with the member's
-  display name: their email; Role and [Save]; under "SIGN-IN LINK",
-  [Send link] and "Revoke link"; then "Remove from the association".
+  display name: their email; Role and [Save]; [Send an invitation];
+  then "Remove from the association".
 - [save] [Save] with another role runs /core/operations/change-role
   for the member, with Role:
   - [changed] success: "<name> is now <role>.";
@@ -226,20 +193,12 @@ Actions:
     association keeps at least one manager."
 - [same-role] [Save] with the same role closes the dialog and changes
   nothing.
-- [revoke-link] "Revoke link" shows only for a member with an access
-  link; it asks "Revoke <name>'s sign-in link?" with [Revoke];
-  confirming runs /core/operations/revoke-access-link for the member:
-  - [revoked] success: "<name>'s sign-in link is revoked.";
-  - [none] /core/operations/revoke-access-link/none, a success:
-    "<name> has no sign-in link.";
-  - [link-leaves] after either, the member's dialog, opened again,
-    has no "Revoke link".
-- [send-link] "Send link" asks "Send <name>'s sign-in link by email?"
-  with [Send]; confirming runs /core/operations/send-access-link for
-  the member:
-  - [sent] success: "<name>'s sign-in link is sent.";
-  - [not-sent] /core/operations/send-access-link/not-sent: "We
-    couldn't send <name>'s sign-in link. Try again later."
+- [invite] "Send an invitation" asks "Send <name> an invitation to
+  <association> by email?" with [Send]; confirming runs
+  /core/operations/send-invitation for the member:
+  - [sent] success: "<name>'s invitation is sent.";
+  - [not-sent] /core/operations/send-invitation/not-sent: "We couldn't
+    send <name>'s invitation. Try again later."
 - [remove] "Remove from the association" asks "Remove <name> from the
   association? Their upcoming registrations are cancelled." with
   [Remove]; confirming runs /core/operations/remove-member for the

@@ -27,7 +27,7 @@ The managers of an association trust each other.
 - Association: the pages and actions of an association, for its
   members, as volunteer or manager.
 - Inbox: the email inbox, which receives the sign-in codes and the
-  access links, for whoever can read it.
+  invitations, for whoever can read it.
 - Browser: the browser of a signed-in user, for whoever can use it.
 - Database: the stored data, for whoever can copy it.
 
@@ -52,19 +52,13 @@ The managers of an association trust each other.
     - /core/operations/request-sign-in-code/too-many
   - Accepted: 5 codes an hour, 5 tries each, for each email, against a
     million codes.
-- [link-swap] An attacker's access link, opened by a victim, signs the
-  victim in as the attacker.
-  - Accepted: the victim acts as the attacker, who sees what the victim
-    enters, until the victim signs out.
 - [claim-takeover] An attacker who knows the email of a member added
   by a manager signs in as that member.
   - Mitigated: an account without a password is reached only with a
-    code or a sign-in link sent to its email, and a password is set
-    only once signed in; a member who signs in by code and sets a
-    password replaces one set by another, and signs out the other's
-    sessions.
+    code sent to its email, and a password is set only once signed in;
+    a member who signs in by code and sets a password replaces one set
+    by another, and signs out the other's sessions.
     - /core/operations/sign-in-by-code
-    - /core/operations/request-access-link/sent
     - /core/operations/general/signed-out
     - /core/operations/set-password/set
     - /core/model/user/verified-password
@@ -72,10 +66,9 @@ The managers of an association trust each other.
 - [flood] An attacker floods the public requests that send emails.
   - Mitigated: an email gets at most 5 codes an hour.
     - /core/operations/request-sign-in-code/too-many
-  - Accepted: 5 codes an hour to each address, without limit on the
-    addresses, only to a user's or the superuser's when invitation
-    only; and one sign-in link email per request, without limit, to a
-    user's address.
+  - Accepted: 5 emails an hour to each address, without limit on the
+    addresses; only to a user's or the superuser's when invitation
+    only.
 
 ### Share link
 
@@ -122,7 +115,7 @@ The managers of an association trust each other.
     - /planning/operations/general/other
     - /planning/operations/change-registration/forbidden
 - [former-member] A removed member keeps reaching the association with
-  their session or access link.
+  their session.
   - Mitigated: removal ends the membership, which the mitigations of
     /security/threats/other-association then refuse.
     - /core/operations/remove-member
@@ -135,24 +128,20 @@ The managers of an association trust each other.
     the weeks up to the one after the planning period's end, which a
     manager sets without limit, or a little over 520 weeks for More
     weeks and the refresh on a new day.
-- [flood-access-links] A manager floods the access-link emails.
+- [flood-invitations] A manager floods the invitation emails.
   - Accepted: one email per request, without limit, to the members of
-    their associations.
+    their associations, who are any address the manager adds, each
+    email holding the association's name the manager chose.
 
 ### Inbox
 
-- [inbox-link] Someone with access to the inbox uses a link from it.
-  - Mitigated: the access link can be revoked by its user or a manager.
-    - /core/operations/revoke-my-access-link/revoked
-    - /core/operations/revoke-access-link
-  - Accepted: the user's account, through the access link until it is
-    revoked; a session it opens also sets a password, which gives
-    access until the user sets one.
 - [inbox-code] Someone with access to the inbox signs in with a code
   from it.
-  - Mitigated: a code lasts 30 minutes and one sign-in.
+  - Mitigated: a code lasts 30 minutes and one sign-in, and an
+    invitation signs no one in.
     - /core/operations/request-sign-in-code/sent
     - /core/operations/sign-in-by-code/signed-in
+    - /core/ui/access/signed-out
   - Accepted: the user's account, by asking for a code while reading
     the inbox, until the session ends as
     /security/threats/stolen-session says.
@@ -164,10 +153,10 @@ The managers of an association trust each other.
   - Mitigated: setting a password signs out the user's other sessions.
     - /core/operations/set-password/set
   - Accepted: the user's account, until the session is signed out,
-    unused for 14 days, replaced by a sign-in in that browser, or its
-    access link revoked, or the user sets a password or deletes their
-    account; and, through a password the attacker sets from the
-    session, until the user sets a password.
+    unused for 14 days, replaced by a sign-in in that browser, or the
+    user sets a password or deletes their account; and, through a
+    password the attacker sets from the session, until the user sets a
+    password.
 - [stolen-manager] A stolen manager session deletes an association
   for good.
   - Accepted: every association the user manages.
@@ -179,6 +168,6 @@ The managers of an association trust each other.
     - /technical/identifiers-and-security
   - Accepted: the password hashes, to guess offline, against Argon2
     and passwords of at least 8 characters; everything else, the
-    session ids, tokens and codes included, stored in clear: with them
-    it acts as each user with a live session, access link or unexpired
-    code, and reads each shared schedule.
+    session ids and codes included, stored in clear: with them it acts
+    as each user with a live session or unexpired code, and reads each
+    shared schedule.

@@ -17,20 +17,7 @@ leave `docs/_design/` with the increment that removes their section.
 
 1. Set a password done.
 2. Sign-in code done.
-3. Invitations: /core/model/accesslink, /core/model/session (part),
-   /core/operations/request-access-link,
-   /core/operations/sign-in-by-access-link,
-   /core/operations/revoke-my-access-link,
-   /core/operations/look-up-access-link,
-   /core/operations/send-access-link,
-   /core/operations/revoke-access-link,
-   /core/operations/send-invitation, /core/ui/access, /core/ui/header,
-   /core/ui/sign-in (part), /core/ui/sign-in-link,
-   /core/ui/access-link, /core/ui/members,
-   /contents/sign-in-link-email, /contents/invitation-email,
-   /security/boundaries, /security/threats (part),
-   /scenarios/functional/a-volunteer-signs-in-by-link,
-   /scenarios/functional/a-volunteer-is-invited.
+3. Invitations done.
 4. Shared computer: /core/model/session, /core/operations/general,
    /core/operations/sign-in (part), /core/operations/sign-in-by-code,
    /core/operations/migrate-sessions,

@@ -1,18 +1,8 @@
 # Model
 
-## AccessLink
-
-× A user's lasting sign-in link.
-A sign-in link of a user from before sign-in codes; it now only gives
-their email.
-
-× - [lasting] It does not expire (not testable).
-
 ## Session
 
 - `user: /core/model/user` …
-× - `access_link: optional /core/model/accesslink`, the link that
-×   opened it, if any.
 - `shared: boolean`, whether it was opened as on a shared computer.
 - `created_at: /core/model/instant`
 
