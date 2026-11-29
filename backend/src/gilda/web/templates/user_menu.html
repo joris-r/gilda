@@ -1,7 +1,10 @@
 {% from "confirmation.html" import confirmation with context %}
+{% from "form_dialog.html" import form_dialog with context %}
+{% from "password_entry.html" import password_entry, password_title with context %}
 <button type="button" class="user-button" popovertarget="user-menu">{{ user.display_name }} ▾</button>
 <div id="user-menu" class="user-menu" popover>
   {% include "language_selector.html" %}
+  {{ password_entry(user) }}
   {% if user.has_access_link %}
   <button type="button" class="link" id="revoke-my-link" commandfor="revoke-access-link" command="show-modal" data-on:click="$_failed = false">{{ t("accessLink.revoke") }}</button>
   {% endif %}
@@ -11,3 +14,18 @@
 </div>
 {{ confirmation("revoke-access-link", t("accessLink.confirmRevoke"), t("accessLink.confirm"), "/revoke-access-link") }}
 {{ confirmation("delete-account", t("account.confirmDelete"), t("account.delete"), "/delete-account") }}
+{% call form_dialog("set-password", password_title(user)) %}
+{# No retry: a request that failed must not go through later, once the dialog is cancelled. #}
+<form data-on:submit="@post('/set-password', {payload: {password: $_newPassword}, retryMaxCount: 0})">
+  <label>
+    {{ t("password.new") }}
+    <input type="password" data-bind:_new-password autocomplete="new-password" minlength="8" required>
+  </label>
+  {% with error_id = "set-password-error", message = "" %}{% include "form_error.html" %}{% endwith %}
+  <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
+  <div class="dialog-actions">
+    <button type="submit">{{ t("password.save") }}</button>
+    <button type="button" class="link" commandfor="set-password" command="close">{{ t("dialog.cancel") }}</button>
+  </div>
+</form>
+{% endcall %}

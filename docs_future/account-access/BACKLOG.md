@@ -71,3 +71,10 @@ leave `docs/_design/` with the increment that removes their section.
    /security/threats.
 
 ## Lessons
+
+- 2, 3: signed-in pages hold a hidden password input in the header's
+  dialog; a test checking Sign in uses signed_in_as, not a password
+  input.
+- 2, 3: docs/_design/header.html is intermediate (revoke states plus
+  password dialogs); 2 adds the "Not now" variant, 3 replaces it whole
+  with the feature's _design/header.html.

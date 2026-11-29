@@ -221,6 +221,12 @@ class AccountService:
         await self.reset_tokens.delete(record.id)
         return user
 
+    async def set_password(self, user: User, password: str, kept_session_id: str) -> None:
+        """Sets the user's password, and signs out their sessions but `kept_session_id`."""
+        user.password_hash = _hasher.hash(password)
+        await self.users.update(user)
+        await self.users.delete_other_sessions(user.id, kept_session_id)
+
     async def send_access_link(self, email: str, language: Language) -> None:
         user = await self.find_by_email(email)
         if user is None:

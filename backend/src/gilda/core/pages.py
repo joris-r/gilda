@@ -26,6 +26,7 @@ from gilda.core.schemas import (
     MemberRead,
     MemberUpdate,
     NewPassword,
+    Password,
     PasswordResetRequest,
     Slug,
 )
@@ -35,7 +36,7 @@ from gilda.core.services import (
     ConflictException,
     MembershipEndHook,
 )
-from gilda.core.sessions import find_current_user, sign_in_as
+from gilda.core.sessions import current_session_id, find_current_user, sign_in_as
 from gilda.web.ordering import name_key
 from gilda.web.rendering import (
     association_ref,
@@ -348,7 +349,7 @@ async def revoke_member_link(
 def _dialog_error(
     request: Request[Any, Any, Any], dialog: str, key: str, **values: object
 ) -> DatastarResponse:
-    """The message of one of the association's dialogs on Members."""
+    """The message of a dialog whose form names it `<dialog>-error`."""
     message = translate(interface_language(request), key, **values)
     return DatastarResponse(
         ServerSentEventGenerator.patch_elements(
@@ -513,6 +514,40 @@ async def revoke_access_link(
                 "document.getElementById('revoke-access-link').close()"
             ),
             ServerSentEventGenerator.remove_elements("#revoke-my-link"),
+        ]
+    )
+
+
+@post("/set-password", status_code=200)
+async def set_password(
+    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
+) -> DatastarResponse:
+    user = await find_current_user(request, db_session)
+    if user is None:
+        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+    password = (await read_signals_dict(request)).get("password")
+    if not isinstance(password, str):
+        return _dialog_error(request, "set-password", "error")
+    try:
+        msgspec.convert(password, Password)
+    except msgspec.ValidationError:
+        return _dialog_error(request, "set-password", "password.short")
+    await AccountService(db_session, clock_of(request)).set_password(
+        user, password, current_session_id(request)
+    )
+    message = translate(interface_language(request), "password.set")
+    return DatastarResponse(
+        [
+            ServerSentEventGenerator.execute_script(
+                "document.getElementById('set-password').close()"
+            ),
+            ServerSentEventGenerator.patch_signals({"_newPassword": ""}),
+            ServerSentEventGenerator.patch_elements(
+                fragment(request, "password_set.html", user=user)
+            ),
+            ServerSentEventGenerator.patch_elements(
+                fragment(request, "notice.html", message=message)
+            ),
         ]
     )
 

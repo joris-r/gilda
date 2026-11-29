@@ -309,6 +309,14 @@
     "close": "Close",
     "cancel": "Cancel"
   },
+  "password": {
+    "setTitle": "Set a password",
+    "change": "Change my password",
+    "new": "New password",
+    "save": "Save",
+    "set": "Your password is set. Your other sessions are signed out.",
+    "short": "Use at least 8 characters."
+  },
   "account": {
     "delete": "Delete my account",
     "confirmDelete": "Delete your account? You leave all your associations and your upcoming registrations are cancelled. This cannot be undone."

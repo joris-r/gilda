@@ -38,6 +38,7 @@ from gilda.core.pages import (
     revoke_access_link,
     revoke_member_link,
     send_member_link,
+    set_password,
     sign_in,
     sign_in_link,
     sign_in_link_page,
@@ -48,7 +49,7 @@ from gilda.core.pages import (
     verify_email_page,
 )
 from gilda.core.services import MembershipEndHook
-from gilda.core.sessions import SessionBackend
+from gilda.core.sessions import SESSION_COOKIE, SessionBackend
 from gilda.db import create_database_config, create_database_plugin
 from gilda.home.pages import confirm_on_summary, ok_on_summary
 from gilda.home.pages import home as my_associations
@@ -101,7 +102,7 @@ def create_app(clock: Clock | None = None) -> Litestar:
     """The application, reading the current time from `clock`, the system's by default."""
     database = create_database_config()
     sessions = SessionBackend(
-        config=ServerSideSessionConfig(),
+        config=ServerSideSessionConfig(key=SESSION_COOKIE),
         alchemy_config=database,
         model=UserSession,
     )
@@ -156,6 +157,7 @@ def create_app(clock: Clock | None = None) -> Litestar:
             sign_in,
             sign_out,
             revoke_access_link,
+            set_password,
             delete_account,
             sign_in_link_page,
             sign_in_link,

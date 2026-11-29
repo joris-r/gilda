@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gilda.core.models import (
     SESSION_LINK_KEY,
+    SESSION_USER_KEY,
     AccessLink,
     Association,
     EmailVerificationToken,
@@ -19,6 +20,18 @@ from gilda.core.models import (
 
 class UserRepository(SQLAlchemyAsyncRepository[User]):
     model_type = User
+
+    async def delete_other_sessions(self, user_id: UUID, kept_session_id: str) -> None:
+        """Deletes the user's sessions but `kept_session_id`, committed at once on a connection
+        of its own, as AccessLinkRepository.delete_sessions_opened_by does."""
+        of_user = func.convert_from(UserSession.data, "UTF8").cast(JSONB)
+        statement = delete(UserSession).where(
+            of_user[SESSION_USER_KEY].astext == str(user_id),
+            UserSession.session_id != kept_session_id,
+        )
+        async with AsyncSession(self.session.bind) as own:
+            await own.execute(statement)
+            await own.commit()
 
 
 class EmailVerificationTokenRepository(SQLAlchemyAsyncRepository[EmailVerificationToken]):

@@ -21,6 +21,8 @@ from gilda.core.services import AccountService
 _NEW_SESSION_ID = "new_session_id"
 _LOADED_SESSION = "loaded_session"
 _COOKIE_MAX_AGE = 365 * 24 * 60 * 60
+SESSION_COOKIE = "session"
+"""The name of the cookie that holds the session ID."""
 
 
 def set_session_with_new_id(request: Request[Any, Any, Any], data: dict[str, Any]) -> None:
@@ -95,6 +97,12 @@ class SessionBackend(SQLAlchemyAsyncSessionBackend):
         )
         params["max_age"] = max_age
         return Cookie(value=value, key=self.config.key, **params).to_header(header="")
+
+
+def current_session_id(request: Request[Any, Any, Any]) -> str:
+    """The ID of the session the request came with, as stored; empty without one."""
+    cookie_id = request.cookies.get(SESSION_COOKIE, "")
+    return cookie_id[:SESSION_ID_MAX_LENGTH]
 
 
 def sign_in_as(
