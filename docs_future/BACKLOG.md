@@ -43,9 +43,9 @@ What the software gets wrong today, against the specification or the user.
 
 ## Code and tooling
 
-- Backend: a refused Datastar action answers 200, which Advanced Alchemy's autocommit commits, so each handler rolls back by hand (Create an account, Send link); roll back in one place, or check it.
-- Frontend: reset `$_failed` once when a dialog opens (a shared macro or a `toggle` listener) instead of in each opener (six had forgotten it); give the actions run on opening (Access link, Confirm email) a shared failure-with-retry component instead of the layout's `after_error` block per page.
-- Cleanup: purge expired sessions (Advanced Alchemy's `delete_expired`) and expired email confirmation and password reset tokens regularly.
+- Backend: a refused Datastar action answers 200, which Advanced Alchemy's autocommit commits, so each handler rolls back by hand; roll back in one place, or check it.
+- Frontend: reset `$_failed` once when a dialog opens (a shared macro or a `toggle` listener) instead of in each opener (six had forgotten it); remove the layout's now unused `after_error` block.
+- Cleanup: purge regularly the expired sessions (Advanced Alchemy's `delete_expired`), the expired sign-in codes, and the code sends and password failures older than their window.
 - End-to-end: run the suite on Firefox and WebKit too; the menu and dialog rely on `popover`, `commandfor` and CSS anchor positioning.
 - End-to-end: type-aware ESLint (`no-floating-promises`) to catch a missing await on a Playwright action.
 - Remove `_one_line()` from `planning/pages.py`, now that `shown()` rebuilds patches (`code-only`).
@@ -55,5 +55,5 @@ What the software gets wrong today, against the specification or the user.
 - Settle whether an unknown user id is malformed or not a member, and fix the variants of the Register not-member test.
 - Name the screens shown as "Slots" and "Association" so in the specification (sections "Schedule settings" and "Members", their mockups and test citations), and their URLs (`/settings`, `/members`) too.
 - CLAUDE.md: also search the tests by the markup they use to recognise a screen (e.g. an input's type) and by the routes they post to directly (e.g. `/sign-in`), next to the rule on visible text.
-- Backend suite over its 3-minute budget (3m06): share the worlds of the [shared-expiry] table test, or raise the budget.
+- Backend suite over its 3-minute budget (2m53 to 3m13 for 1495 tests): the [shared-expiry] table test builds one world per action (about 25 s), and the ten slowest tests are planning tests at about 5 s each; share the table's worlds, speed up the slowest planning tests, or raise the budget.
 - End-to-end: flaky under load (Members/Changed identifier timeouts, errors-once `actionsEnded`, errors-once "Sign in, on the code step" and "Send me a code", which failed in 2 of 4 full runs after cross-site actions): investigate the 5 s waits.
