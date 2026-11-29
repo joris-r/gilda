@@ -22,6 +22,11 @@ from gilda.web.rendering import OFFER_PASSWORD_KEY
 _NEW_SESSION_ID = "new_session_id"
 _LOADED_SESSION = "loaded_session"
 _COOKIE_MAX_AGE = 365 * 24 * 60 * 60
+SHARED_KEY = "shared"
+"""The key of a session's data that says whether it was opened as on a shared computer."""
+CREATED_AT_KEY = "created_at"
+"""The key of a session's data that holds when it was opened, as an ISO 8601 instant."""
+SHARED_LIFETIME = timedelta(hours=6)
 SESSION_COOKIE = "session"
 """The name of the cookie that holds the session ID."""
 
@@ -41,6 +46,10 @@ class SessionBackend(SQLAlchemyAsyncSessionBackend):
         self, connection: ASGIConnection[Any, Any, Any, Any]
     ) -> dict[str, Any]:
         data = await super().load_from_connection(connection)
+        if data and _shared_expired(data, clock_of(connection).now()):
+            store = self.config.get_store_from_app(connection.scope["app"])
+            await self.delete(connection.cookies[self.config.key], store=store)
+            data = {}
         serialized = self.serialize_data(data, connection.scope) if data else None
         connection.state[_LOADED_SESSION] = serialized
         return data
@@ -67,13 +76,15 @@ class SessionBackend(SQLAlchemyAsyncSessionBackend):
             await self.delete(cookie_id, store=store)
         if not new_id and data == (loaded or self.serialize_data({})):
             return
+        shared = isinstance(scope_session, dict) and scope_session.get(SHARED_KEY) is True
+        max_age = None if shared else _COOKIE_MAX_AGE
         if not new_id and loaded is not None and cookie_id:
             if await self._update(cookie_id, data):
-                headers.add("Set-Cookie", self._cookie(cookie_id))
+                headers.add("Set-Cookie", self._cookie(cookie_id, max_age))
             return
         session_id = self.generate_session_id()
         await self.set(session_id, data, store=store)
-        headers.add("Set-Cookie", self._cookie(session_id))
+        headers.add("Set-Cookie", self._cookie(session_id, max_age))
 
     async def _update(self, session_id: str, data: bytes) -> bool:
         """Replaces the data of a stored session; whether it was still stored.
@@ -92,7 +103,9 @@ class SessionBackend(SQLAlchemyAsyncSessionBackend):
             await db_session.commit()
         return updated is not None
 
-    def _cookie(self, value: str, max_age: int = _COOKIE_MAX_AGE) -> str:
+    def _cookie(self, value: str, max_age: int | None = _COOKIE_MAX_AGE) -> str:
+        """The `session` cookie holding `value`; without `max_age`, it lasts until the browser
+        closes."""
         params = dict(
             extract_dataclass_items(self.config, exclude_none=True, include=Cookie.__dict__.keys())
         )
@@ -106,14 +119,28 @@ def current_session_id(request: Request[Any, Any, Any]) -> str:
     return cookie_id[:SESSION_ID_MAX_LENGTH]
 
 
+def _shared_expired(data: dict[str, Any], now: datetime) -> bool:
+    """Whether the session holding `data` is shared and was opened 6 hours or more before
+    `now`."""
+    if data.get(SHARED_KEY) is not True:
+        return False
+    created_at = datetime.fromisoformat(str(data.get(CREATED_AT_KEY)))
+    return now >= created_at + SHARED_LIFETIME
+
+
 def sign_in_as(
     request: Request[Any, Any, Any],
     user: User,
+    shared: bool,
     offer_password: str | None = None,
 ) -> None:
-    """Signs `user` in, under a new session ID (R16); with `offer_password`, "set" or "change",
-    the next page offers the password dialog."""
-    session = {SESSION_USER_KEY: str(user.id)}
+    """Signs `user` in, under a new session ID (R16), opened now and shared as `shared` says;
+    with `offer_password`, "set" or "change", the next page offers the password dialog."""
+    session: dict[str, Any] = {
+        SESSION_USER_KEY: str(user.id),
+        SHARED_KEY: shared,
+        CREATED_AT_KEY: clock_of(request).now().isoformat(),
+    }
     if offer_password is not None:
         session[OFFER_PASSWORD_KEY] = offer_password
     set_session_with_new_id(request, session)

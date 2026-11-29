@@ -530,10 +530,12 @@ async def sign_in_by_code(
     signals = await read_signals_dict(request)
     email = _sign_in_email(signals)
     code, display_name = signals.get("code"), signals.get("displayName")
+    shared = signals.get("shared")
     if (
         email is None
         or not isinstance(code, str)
         or not (display_name is None or isinstance(display_name, str))
+        or not isinstance(shared, bool)
     ):
         return _code_error(request, "error")
     try:
@@ -554,7 +556,7 @@ async def sign_in_by_code(
         offer = "set"
     elif signed_in.has_password:
         offer = "change"
-    sign_in_as(request, signed_in.user, offer_password=offer)
+    sign_in_as(request, signed_in.user, shared, offer_password=offer)
     return DatastarResponse(ServerSentEventGenerator.execute_script("window.location.reload()"))
 
 
@@ -572,6 +574,9 @@ async def sign_in(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
 ) -> DatastarResponse:
     signals = await read_signals_dict(request)
+    shared = signals.get("shared")
+    if not isinstance(shared, bool):
+        return _form_error(request, "error")
     try:
         user = await AccountService(db_session, clock_of(request)).authenticate(
             str(signals.get("email", "")), str(signals.get("password", ""))
@@ -583,7 +588,7 @@ async def sign_in(
                 fragment(request, "form_error.html", message=message, error_id="password-error")
             )
         )
-    sign_in_as(request, user)
+    sign_in_as(request, user, shared)
     return DatastarResponse(ServerSentEventGenerator.execute_script("window.location.reload()"))
 
 

@@ -22,6 +22,7 @@
     "submit": "Sign in",
     "continue": "Continue",
     "change": "Change",
+    "shared": "Shared computer (temporary sign-in)",
     "wrong": "Wrong password.",
     "forgot": "Forgot your password? Get a code by email.",
     "open": "No account uses {email} yet. We will send a code to create one.",

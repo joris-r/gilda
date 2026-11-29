@@ -216,6 +216,13 @@ label {
   font-weight: 600;
 }
 
+label.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+
 input,
 select,
 textarea {
