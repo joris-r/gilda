@@ -42,7 +42,7 @@ test.describe('Set a password', () => {
     await expect(page.getByRole('button', { name: 'Change my password' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Set a password' })).toHaveCount(0)
     const answer = await request.post('/sign-in', {
-      data: { email: chloe, password: 'battery staple' },
+      data: { email: chloe, password: 'battery staple', shared: false },
     })
     expect(await answer.text()).toContain('window.location')
   })
@@ -57,7 +57,9 @@ test.describe('Set a password', () => {
     await dialog.getByRole('button', { name: 'Save' }).click()
 
     await expect(page.getByText(SET)).toBeVisible()
-    const answer = await request.post('/sign-in', { data: { email, password: 'battery staple' } })
+    const answer = await request.post('/sign-in', {
+      data: { email, password: 'battery staple', shared: false },
+    })
     expect(await answer.text()).toContain('window.location')
   })
 })
