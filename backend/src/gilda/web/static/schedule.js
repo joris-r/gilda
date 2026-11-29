@@ -87,7 +87,10 @@
       return new Date().toISOString().slice(0, 10)
     }
   }
-  const headers = association ? { 'X-Association': association } : {}
+  const headers = {
+    'Datastar-Request': 'true',
+    ...(association ? { 'X-Association': association } : {}),
+  }
   let known = today()
   let running = false
 

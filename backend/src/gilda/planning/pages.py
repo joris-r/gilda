@@ -46,6 +46,7 @@ from gilda.planning.services import (
     TakenException,
     TimeOrderException,
 )
+from gilda.web.actions import READ_ACTION
 from gilda.web.ordering import name_key
 from gilda.web.rendering import (
     association_ref,
@@ -259,7 +260,7 @@ async def delete_slot(
 # Members' preferences
 
 
-@get("/association/{slug:str}/settings/preferences")
+@get("/association/{slug:str}/settings/preferences", opt=READ_ACTION)
 async def members_preferences(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
 ) -> Response[str]:
@@ -1088,7 +1089,7 @@ def _query_range(request: Request[Any, Any, Any]) -> dict[str, Any]:
     return {key: request.query_params.get(key) for key in ("from", "to")}
 
 
-@get("/association/{slug:str}/weeks-again")
+@get("/association/{slug:str}/weeks-again", opt=READ_ACTION)
 async def weeks_again(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
 ) -> Response[str]:
@@ -1153,7 +1154,7 @@ def _gone(request: Request[Any, Any, Any]) -> DatastarResponse:
     )
 
 
-@get("/shared/{token:str}/weeks-again")
+@get("/shared/{token:str}/weeks-again", opt=READ_ACTION)
 async def shared_weeks_again(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], token: FromPath[str]
 ) -> Response[str]:

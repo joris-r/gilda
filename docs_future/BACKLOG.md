@@ -56,4 +56,4 @@ What the software gets wrong today, against the specification or the user.
 - Name the screens shown as "Slots" and "Association" so in the specification (sections "Schedule settings" and "Members", their mockups and test citations), and their URLs (`/settings`, `/members`) too.
 - CLAUDE.md: also search the tests by the markup they use to recognise a screen (e.g. an input's type) and by the routes they post to directly (e.g. `/sign-in`), next to the rule on visible text.
 - Backend suite over its 3-minute budget (3m06): share the worlds of the [shared-expiry] table test, or raise the budget.
-- End-to-end: flaky under load (Members/Changed identifier timeouts, errors-once `actionsEnded`): investigate the 5 s waits.
+- End-to-end: flaky under load (Members/Changed identifier timeouts, errors-once `actionsEnded`, errors-once "Sign in, on the code step" and "Send me a code", which failed in 2 of 4 full runs after cross-site actions): investigate the 5 s waits.

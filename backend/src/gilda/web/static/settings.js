@@ -13,7 +13,9 @@
     const before = started
     let response
     try {
-      response = await fetch(url, { headers: { 'X-Association': association } })
+      response = await fetch(url, {
+        headers: { 'Datastar-Request': 'true', 'X-Association': association },
+      })
     } catch {
       return
     }

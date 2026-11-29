@@ -74,6 +74,7 @@ from gilda.planning.pages import (
     weeks_again,
 )
 from gilda.planning.services import end_membership as end_planning_membership
+from gilda.web.actions import sent_by_a_page
 from gilda.web.pages import choose_language, kept_notice, not_found
 
 
@@ -90,7 +91,9 @@ def create_app(clock: Clock | None = None) -> Litestar:
     """The application, reading the current time from `clock`, the system's by default."""
     database = create_database_config()
     sessions = SessionBackend(
-        config=ServerSideSessionConfig(key=SESSION_COOKIE),
+        config=ServerSideSessionConfig(
+            key=SESSION_COOKIE, httponly=True, secure=True, samesite="lax"
+        ),
         alchemy_config=database,
         model=UserSession,
     )
@@ -159,6 +162,7 @@ def create_app(clock: Clock | None = None) -> Litestar:
         exception_handlers={NotFoundException: not_found, MethodNotAllowedException: not_found},
         plugins=[create_database_plugin(database)],
         middleware=[DefineMiddleware(SessionMiddleware, backend=sessions)],
+        guards=[sent_by_a_page],
         template_config=TemplateConfig(
             directory=[
                 _directory_of(web) / "templates",
