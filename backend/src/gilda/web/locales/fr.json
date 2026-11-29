@@ -24,6 +24,7 @@
     "change": "Modifier",
     "shared": "Ordinateur partagé (connexion temporaire)",
     "wrong": "Mot de passe incorrect.",
+    "paused": "Trop de mots de passe incorrects. Connectez-vous avec un code, ou réessayez dans 15 minutes.",
     "forgot": "Mot de passe oublié ? Recevoir un code par e-mail.",
     "open": "Aucun compte n'utilise {email}. Nous allons envoyer un code pour en créer un.",
     "sendCode": "M'envoyer un code",

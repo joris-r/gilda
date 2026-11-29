@@ -25,23 +25,15 @@ leave `docs/_design/` with the increment that removes their section.
 
 ## Lessons
 
-- 4, 5: tests recognise Sign in by its title through `heading_of`
-  (SIGN_IN_TITLE), never by its fields; Sign in's actions are POST
-  `/sign-in/email`, `/sign-in/send-code`, `/sign-in/code` and
-  `/sign-in`.
-- 5: the code tries are serialised by a row lock and the sends by an
-  advisory lock per email; the password pause needs the same against
-  parallel guesses.
-- 4, 5: old AccessLinks exist only as stored data; tests create one
-  with `legacy_access_link` (backend/tests/core/conftest.py).
-- 5: Sign in and Sign in by code require the boolean signal `shared`;
-  a test posting them directly sends `shared: false`, e2e included.
-- 5, 6: the e2e server (backend/tests/e2e_app.py) shifts its clock per
-  request by the `X-Test-Clock-Shift` header, in seconds; a pause of 15
-  minutes is tested so.
+- 6: the e2e server (backend/tests/e2e_app.py) shifts its clock per
+  request by the `X-Test-Clock-Shift` header, in seconds.
 - 6: the `session` cookie is built in `SessionBackend._cookie`
   (backend/src/gilda/core/sessions.py); a shared session's cookie has
   no Max-Age.
+- 6: some backend tests post with their own httpx.AsyncClient rather
+  than the test client (`sign_in_together` in test_password_pause.py,
+  `hold` in test_session_in_flight.py); they must send what the
+  cross-site rule requires.
 
 ## For the human
 
@@ -52,7 +44,7 @@ leave `docs/_design/` with the increment that removes their section.
   string (history, logs, Referer) as a threat.
 - security.md: add that an old sign-in link reveals its user's email on
   Access link as a threat; consider purging the old access_link rows.
-- Backend suite near its 3-minute budget (2m40): share the worlds of
+- Backend suite over its 3-minute budget (3m06): share the worlds of
   the [shared-expiry] table test, or raise the budget.
 - e2e: flaky under load, twice in this feature (Members/Changed
   identifier timeouts, then errors-once `actionsEnded`): investigate

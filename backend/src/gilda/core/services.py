@@ -24,6 +24,7 @@ from gilda.clock import Clock
 from gilda.core.models import (
     Association,
     Membership,
+    PasswordFailure,
     Role,
     SignInCode,
     SignInCodeSend,
@@ -33,6 +34,7 @@ from gilda.core.repositories import (
     AccessLinkRepository,
     AssociationRepository,
     MembershipRepository,
+    PasswordFailureRepository,
     SignInCodeRepository,
     SignInCodeSendRepository,
     UserRepository,
@@ -50,10 +52,16 @@ _hasher = PasswordHasher()
 CODE_LIFETIME = timedelta(minutes=30)
 CODE_WRONG_TRIES = 5
 CODES_PER_HOUR = 5
+PASSWORD_FAILURES = 10
+PASSWORD_PAUSE = timedelta(minutes=15)
 
 LookUp = Literal["password", "no-password", "open", "not-invited"]
 """What an email is on Sign in: an account with a password, one without, or none, which it may
 create or not."""
+
+
+class SignInPausedError(Exception):
+    """Sign in refused: too many wrong passwords for the email lately."""
 
 
 class SignInRefusedError(Exception):
@@ -116,6 +124,7 @@ class AccountService:
         self.codes = SignInCodeRepository(session=db_session)
         self.code_sends = SignInCodeSendRepository(session=db_session)
         self.access_links = AccessLinkRepository(session=db_session)
+        self.password_failures = PasswordFailureRepository(session=db_session)
 
     async def find_by_email(self, email: str) -> User | None:
         return await self.users.get_one_or_none(email=email.lower())
@@ -196,14 +205,42 @@ class AccountService:
         return SignedInByCode(user=user, first=first, has_password=user.has_account)
 
     async def authenticate(self, email: str, password: str) -> User:
-        user = await self.find_by_email(email)
-        if user is None or user.password_hash is None:
+        """The user with `email` and `password`; raises SignInPausedError after too many wrong
+        passwords for them lately, NotAuthorizedException otherwise. A wrong password is stored
+        as a PasswordFailure."""
+        found = await self.find_by_email(email)
+        if found is None:
             raise NotAuthorizedException("Wrong email or password.")
+        # Tries for one user run one after the other, so that they count each other's failures;
+        # the user is read again under the lock, as a concurrent operation may have changed them.
+        user = await self._lock(found.id)
+        if user.password_hash is None:
+            raise NotAuthorizedException("Wrong email or password.")
+        now = self.clock.now()
+        recent = await self.password_failures.count(
+            PasswordFailure.user_id == user.id, PasswordFailure.at > now - PASSWORD_PAUSE
+        )
+        if recent >= PASSWORD_FAILURES:
+            raise SignInPausedError
         try:
             _hasher.verify(user.password_hash, password)
         except VerificationError as error:
+            await self.password_failures.delete_where(
+                PasswordFailure.user_id == user.id, PasswordFailure.at <= now - PASSWORD_PAUSE
+            )
+            await self.password_failures.add(PasswordFailure(user_id=user.id, at=now))
             raise NotAuthorizedException("Wrong email or password.") from error
         return user
+
+    async def _lock(self, user_id: UUID) -> User:
+        """The user, read again and locked until the end of the request's transaction."""
+        statement = (
+            select(User)
+            .where(User.id == user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return (await self.db_session.execute(statement)).scalar_one()
 
     async def get(self, user_id: UUID) -> User | None:
         return await self.users.get_one_or_none(id=user_id)
@@ -214,6 +251,8 @@ class AccountService:
         return None if user is None or user.deleted_at is not None else user
 
     async def delete_account(self, user: User, hooks: Sequence[MembershipEndHook]) -> None:
+        # After any Sign in of the user in progress, whose wrong password it then deletes.
+        user = await self._lock(user.id)
         memberships = MembershipRepository(session=self.db_session)
         for membership in await memberships.list(user_id=user.id):
             if membership.role == "manager":
@@ -222,6 +261,7 @@ class AccountService:
         if user.email is not None:
             await self.codes.delete_where(email=user.email)
             await self.code_sends.delete_where(email=user.email)
+        await self.password_failures.delete_where(user_id=user.id)
         await self.access_links.delete_where(user_id=user.id)
         user.email = None
         user.password_hash = None

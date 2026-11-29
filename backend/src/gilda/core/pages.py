@@ -31,6 +31,7 @@ from gilda.core.services import (
     AssociationService,
     ConflictException,
     MembershipEndHook,
+    SignInPausedError,
     SignInRefusedError,
 )
 from gilda.core.sessions import current_session_id, find_current_user, sign_in_as
@@ -581,8 +582,9 @@ async def sign_in(
         user = await AccountService(db_session, clock_of(request)).authenticate(
             str(signals.get("email", "")), str(signals.get("password", ""))
         )
-    except NotAuthorizedException:
-        message = translate(interface_language(request), "signIn.wrong")
+    except (NotAuthorizedException, SignInPausedError) as refusal:
+        key = "signIn.paused" if isinstance(refusal, SignInPausedError) else "signIn.wrong"
+        message = translate(interface_language(request), key)
         return DatastarResponse(
             ServerSentEventGenerator.patch_elements(
                 fragment(request, "form_error.html", message=message, error_id="password-error")

@@ -10,6 +10,7 @@ from gilda.core.models import (
     AccessLink,
     Association,
     Membership,
+    PasswordFailure,
     SignInCode,
     SignInCodeSend,
     User,
@@ -40,6 +41,10 @@ class SignInCodeRepository(SQLAlchemyAsyncRepository[SignInCode]):
 
 class SignInCodeSendRepository(SQLAlchemyAsyncRepository[SignInCodeSend]):
     model_type = SignInCodeSend
+
+
+class PasswordFailureRepository(SQLAlchemyAsyncRepository[PasswordFailure]):
+    model_type = PasswordFailure
 
 
 class AccessLinkRepository(SQLAlchemyAsyncRepository[AccessLink]):

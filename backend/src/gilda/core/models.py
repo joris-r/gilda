@@ -73,6 +73,15 @@ class SignInCodeSend(UUIDv7Base):
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class PasswordFailure(UUIDv7Base):
+    __tablename__ = "password_failure"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("user_account.id", ondelete="CASCADE"), index=True
+    )
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class AccessLink(UUIDv7Base):
     __tablename__ = "access_link"
 
