@@ -11,14 +11,13 @@ from litestar.exceptions import (
     PermissionDeniedException,
     ServiceUnavailableException,
 )
-from litestar.params import FromPath, FromQuery
+from litestar.params import FromPath
 from litestar.response import Template
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gilda.clock import clock_of
-from gilda.core.models import SESSION_LINK_KEY, User
+from gilda.core.models import User
 from gilda.core.schemas import (
-    AccessLinkRequest,
     AssociationDetail,
     Email,
     MemberCreate,
@@ -96,7 +95,6 @@ async def _members_list(
         "members_list.html",
         association=association,
         members=members_in_order(association.members),
-        with_link=await associations.with_access_link(association.members),
     )
 
 
@@ -118,7 +116,6 @@ async def members_page(
         user=user,
         association=association,
         members=members_in_order(association.members),
-        with_link=await associations.with_access_link(association.members),
         message="",
     )
 
@@ -175,7 +172,7 @@ def _member(members: list[MemberRead], user_id: UUID) -> MemberRead:
     return found
 
 
-_CONFIRMATIONS = ("remove", "send-link", "revoke-link")
+_CONFIRMATIONS = ("remove", "invite")
 
 
 def _close(user_id: UUID, dialogs: tuple[str, ...]) -> str:
@@ -289,8 +286,8 @@ async def remove_member(
     return await _members_patched(request, associations, user, association.id, message, user_id)
 
 
-@post("/association/{slug:str}/members/{user_id:uuid}/send-link", status_code=200)
-async def send_member_link(
+@post("/association/{slug:str}/members/{user_id:uuid}/invite", status_code=200)
+async def send_invitation(
     request: Request[Any, Any, Any],
     db_session: NamedDependency[AsyncSession],
     slug: FromPath[str],
@@ -304,38 +301,14 @@ async def send_member_link(
     try:
         association = await associations.detail_by_ref(user, association_ref(request, slug))
         member = _member(association.members, user_id)
-        await associations.send_member_link(user, association.id, user_id, language)
+        await associations.send_invitation(user, association.id, user_id, language)
     except ServiceUnavailableException:
-        return _member_error(request, user_id, "association.linkNotSent", name=member.display_name)
+        return _member_error(
+            request, user_id, "association.invitationNotSent", name=member.display_name
+        )
     except (NotFoundException, PermissionDeniedException):
         return _member_error(request, user_id, "error")
-    message = translate(language, "association.linkSent", name=member.display_name)
-    return await _members_patched(request, associations, user, association.id, message, user_id)
-
-
-@post("/association/{slug:str}/members/{user_id:uuid}/revoke-link", status_code=200)
-async def revoke_member_link(
-    request: Request[Any, Any, Any],
-    db_session: NamedDependency[AsyncSession],
-    slug: FromPath[str],
-    user_id: FromPath[UUID],
-) -> DatastarResponse:
-    user = await find_current_user(request, db_session)
-    if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
-    associations = AssociationService(db_session)
-    try:
-        association = await associations.detail_by_ref(user, association_ref(request, slug))
-        member = _member(association.members, user_id)
-        had_link = await associations.revoke_member_link(user, association.id, user_id)
-    except (NotFoundException, PermissionDeniedException):
-        return _member_error(request, user_id, "error")
-    language = interface_language(request)
-    message = translate(
-        language,
-        "association.linkRevoked" if had_link else "association.noLink",
-        name=member.display_name,
-    )
+    message = translate(language, "association.invitationSent", name=member.display_name)
     return await _members_patched(request, associations, user, association.id, message, user_id)
 
 
@@ -635,33 +608,6 @@ async def delete_account(
     return DatastarResponse(ServerSentEventGenerator.redirect("/"))
 
 
-@post("/revoke-access-link", status_code=200)
-async def revoke_access_link(
-    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
-) -> DatastarResponse:
-    user = await find_current_user(request, db_session)
-    had_link = False
-    if user is not None:
-        had_link = await AccountService(db_session, clock_of(request)).revoke_link(user.id)
-    if user is None or SESSION_LINK_KEY in request.session:
-        request.clear_session()
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
-    message = translate(
-        interface_language(request), "accessLink.revoked" if had_link else "accessLink.none"
-    )
-    return DatastarResponse(
-        [
-            ServerSentEventGenerator.patch_elements(
-                fragment(request, "notice.html", message=message)
-            ),
-            ServerSentEventGenerator.execute_script(
-                "document.getElementById('revoke-access-link').close()"
-            ),
-            ServerSentEventGenerator.remove_elements("#revoke-my-link"),
-        ]
-    )
-
-
 @post("/set-password", status_code=200)
 async def set_password(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
@@ -707,48 +653,3 @@ def _form_error(request: Request[Any, Any, Any], key: str, **values: object) -> 
             fragment(request, "form_error.html", message=message)
         )
     )
-
-
-@get("/sign-in-link")
-async def sign_in_link_page(request: Request[Any, Any, Any]) -> Template:
-    return page(request, "sign_in_link.html", message="")
-
-
-@post("/sign-in-link", status_code=200)
-async def sign_in_link(
-    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
-) -> DatastarResponse:
-    try:
-        asked = msgspec.convert(await read_signals_dict(request), AccessLinkRequest)
-    except msgspec.ValidationError:
-        return _form_error(request, "error")
-    await AccountService(db_session, clock_of(request)).send_access_link(
-        asked.email, interface_language(request)
-    )
-    return DatastarResponse(
-        ServerSentEventGenerator.patch_elements(
-            fragment(request, "sign_in_link_sent.html", email=asked.email)
-        )
-    )
-
-
-@get("/access")
-async def access_page(request: Request[Any, Any, Any], token: FromQuery[str] = "") -> Template:
-    return page(request, "access.html", token=token)
-
-
-@post("/access", status_code=200)
-async def access(
-    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
-) -> DatastarResponse:
-    signals = await read_signals_dict(request)
-    try:
-        user, link = await AccountService(db_session, clock_of(request)).sign_in_with_link(
-            str(signals.get("token", ""))
-        )
-    except NotFoundException:
-        return DatastarResponse(
-            ServerSentEventGenerator.patch_elements(fragment(request, "access_invalid.html"))
-        )
-    sign_in_as(request, user, link)
-    return DatastarResponse(ServerSentEventGenerator.redirect("/"))

@@ -32,24 +32,24 @@ leave `docs/_design/` with the increment that removes their section.
 
 ## Lessons
 
-- 3: signed-in pages hold a hidden password input in the header's
-  dialog; a test checking Sign in uses signed_in_as, not a password
-  input.
-- 3: docs/_design/header.html is intermediate (revoke states plus
-  password dialogs, with the "Not now" variant); 3 replaces it whole
-  with the feature's _design/header.html.
-- 3: removing Sign-in link also removes the email-step link "Sign in
-  with an email link" (docs/core/ui.md [email-step], [link]) and the
-  tests' `ask_for_link` / `askForLink` helpers.
-- 3, 4, 5: tests recognise Sign in by its title through `heading_of`
+- 4, 5: tests recognise Sign in by its title through `heading_of`
   (SIGN_IN_TITLE), never by its fields; Sign in's actions are POST
   `/sign-in/email`, `/sign-in/send-code`, `/sign-in/code` and
   `/sign-in`.
 - 5: the code tries are serialised by a row lock and the sends by an
   advisory lock per email; the password pause needs the same against
   parallel guesses.
+- 4, 5: old AccessLinks exist only as stored data; tests create one
+  with `legacy_access_link` (backend/tests/core/conftest.py).
+- 4: `page()` gives every template `sign_in_email` from the URL; Sign
+  in's `_email` signal starts from it, so a new field of the email step
+  can use the same path.
 
 ## For the human
 
 - CLAUDE.md: also search the tests by the markup they use to recognise
   a screen (e.g. an input's type), next to the rule on visible text.
+- security.md: add the member's email in the invitation link's query
+  string (history, logs, Referer) as a threat.
+- security.md: add that an old sign-in link reveals its user's email on
+  Access link as a threat; consider purging the old access_link rows.

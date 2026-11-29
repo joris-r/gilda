@@ -11,10 +11,6 @@ Password = Annotated[str, msgspec.Meta(min_length=8)]
 Slug = Annotated[str, msgspec.Meta(pattern=r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?\Z", max_length=50)]
 
 
-class AccessLinkRequest(msgspec.Struct):
-    email: Email
-
-
 class AssociationRead(msgspec.Struct):
     id: UUID
     name: str

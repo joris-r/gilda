@@ -17,8 +17,9 @@ Sunday?* The interface speaks English and French and works on mobile.
   plus closures for holidays. Gilda lays them out week after week.
 - **At a glance.** Each slot is green when filled, orange when a
   volunteer is only proposed, and red when nobody is there yet.
-- **Members and roles.** Managers add members, set their roles and can
-  send an access link to a member. Signing in with a password works too.
+- **Members and roles.** Managers add members, set their roles and
+  send them an invitation. Members sign in with a code sent by email,
+  or with a password if they chose one.
 - **Availability.** Every member sets their preferences per slot, adds
   absences, and leaves a note for the managers.
 - **Sign up in a tap.** Members can take an open slot themselves, and
@@ -38,8 +39,8 @@ make install      # dependencies of every part
 make dev          # PostgreSQL, migrations, then the backend with reload
 ```
 
-Then open http://localhost:8000. Emails sent in development (account
-confirmation, access links) are caught by Mailpit at
+Then open http://localhost:8000. Emails sent in development (sign-in
+codes, invitations) are caught by Mailpit at
 http://localhost:18025.
 
 ## Deploy

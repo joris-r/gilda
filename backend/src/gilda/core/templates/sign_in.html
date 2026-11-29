@@ -4,7 +4,8 @@
 {# The email step, then the step the server answers with in #sign-in-step; the email looked up
    is the one the next steps send. No retry: a request that failed is sent again only when the
    user acts again. #}
-<div class="panel" data-signals="{_email: '', _password: '', _code: '', _name: '', _lookedUp: '', _step: 'email', _open: false, _resent: false}">
+{% if retired %}<p>{{ t("signIn.linksRetired") }}</p>{% endif %}
+<div class="panel" data-signals="{_email: {{ sign_in_email|tojson|forceescape }}, _password: '', _code: '', _name: '', _lookedUp: '', _step: 'email', _open: false, _resent: false}">
   <form id="email-step" data-show="$_step === 'email'" data-on:submit="$_resent = false; @post('/sign-in/email', {payload: {email: $_email}, retryMaxCount: 0})">
     <label>
       {{ t("fields.email") }}
@@ -12,7 +13,6 @@
     </label>
     {% with answer = "" %}{% include "sign_in_answer.html" %}{% endwith %}
     <button type="submit" data-show="!$_open">{{ t("signIn.continue") }}</button>
-    <a href="/sign-in-link">{{ t("signIn.emailLink") }}</a>
   </form>
   <div id="sign-in-step"></div>
   {% include "form_error.html" %}

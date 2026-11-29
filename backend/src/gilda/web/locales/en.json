@@ -24,7 +24,6 @@
     "change": "Change",
     "wrong": "Wrong password.",
     "forgot": "Forgot your password? Get a code by email.",
-    "emailLink": "Sign in with an email link",
     "open": "No account uses {email} yet. We will send a code to create one.",
     "sendCode": "Send me a code",
     "notInvited": "No account uses {email}. This site is by invitation only: ask a manager of your association to add you as a member, then sign in again.",
@@ -36,27 +35,15 @@
     "newCodeSent": "A new code has been sent.",
     "noName": "Give your display name.",
     "wrongCode": "Wrong code.",
-    "invalidCode": "This code is no longer valid. Send a new code."
+    "invalidCode": "This code is no longer valid. Send a new code.",
+    "linksRetired": "Sign-in links are replaced by codes sent by email."
   },
   "notFound": {
     "title": "Page not found",
     "back": "Back to the home page"
   },
-  "signInLink": {
-    "title": "Sign in with an email link",
-    "submit": "Send me a link",
-    "sent": "If {email} is known here, a sign-in link has been sent to it.",
-    "back": "Back to Sign in"
-  },
   "accessLink": {
-    "running": "Signing you in…",
-    "revoke": "Revoke my sign-in link",
-    "confirmRevoke": "Revoke your sign-in link? Sessions opened with it are signed out.",
-    "confirm": "Confirm",
-    "revoked": "Your sign-in link is revoked.",
-    "none": "You have no sign-in link.",
-    "invalid": "This link is no longer valid.",
-    "requestNew": "Request a new link"
+    "invalid": "This link is no longer valid."
   },
   "myAssociations": {
     "title": "My associations",
@@ -81,19 +68,9 @@
     "alreadyMember": "{name} is already a member.",
     "showAll": "Show all {n} members",
     "notJoined": "not joined yet",
-    "revokeLink": "Revoke link",
-    "confirmRevokeLink": "Revoke {name}'s sign-in link?",
-    "linkRevoked": "{name}'s sign-in link is revoked.",
-    "noLink": "{name} has no sign-in link.",
-    "sendLink": "Send link",
-    "linkSent": "{name}'s sign-in link is sent.",
-    "linkNotSent": "We couldn't send {name}'s sign-in link. Try again later.",
     "edit": "Edit {name}",
     "save": "Save",
-    "signInLink": "Sign-in link",
-    "revoke": "Revoke",
     "send": "Send",
-    "confirmSendLink": "Send {name}'s sign-in link by email?",
     "removeMember": "Remove from the association",
     "confirmRemove": "Remove {name} from the association? Their upcoming registrations are cancelled.",
     "remove": "Remove",
@@ -109,7 +86,11 @@
     "confirmDelete": "Delete {name}? Its schedule and its members' registrations are erased. This cannot be undone.",
     "typeName": "Type the association's name to confirm",
     "delete": "Delete",
-    "deleted": "{name} is deleted."
+    "deleted": "{name} is deleted.",
+    "sendInvitation": "Send an invitation",
+    "confirmInvitation": "Send {name} an invitation to {association} by email?",
+    "invitationSent": "{name}'s invitation is sent.",
+    "invitationNotSent": "We couldn't send {name}'s invitation. Try again later."
   },
   "weekdays": {
     "monday": "Monday",

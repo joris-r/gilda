@@ -193,7 +193,14 @@ def page(request: Request[Any, Any, Any], template: str, **context: Any) -> Temp
     if context.get("user") is not None and session.get(OFFER_PASSWORD_KEY):
         offer = session[OFFER_PASSWORD_KEY]
         request.set_session({k: v for k, v in session.items() if k != OFFER_PASSWORD_KEY})
-    context = {"notice": shown, "notice_pending": pending, "offer_password": offer, **context}
+    context = {
+        "notice": shown,
+        "notice_pending": pending,
+        "offer_password": offer,
+        # The email a signed-out page's Sign in starts with, from the URL.
+        "sign_in_email": request.query_params.get("email", ""),
+        **context,
+    }
     return Template(template, context=_context(request, context))
 
 

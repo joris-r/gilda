@@ -22,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gilda.clock import Clock
 from gilda.core.models import (
-    AccessLink,
     Association,
     Membership,
     Role,
@@ -42,7 +41,7 @@ from gilda.core.schemas import AssociationDetail, AssociationRead, MemberRead
 from gilda.mailer import (
     EmailNotSentError,
     Language,
-    send_access_link_email,
+    send_invitation_email,
     send_sign_in_code_email,
 )
 
@@ -235,33 +234,13 @@ class AccountService:
         await self.users.update(user)
         await self.users.delete_other_sessions(user.id, kept_session_id)
 
-    async def send_access_link(self, email: str, language: Language) -> None:
-        user = await self.find_by_email(email)
-        if user is None:
-            return
-        try:
-            await send_access_link(self.access_links, user, language)
-        except EmailNotSentError:
-            # The screen shows the same: an error here would reveal that the email is known.
-            _logger.exception("Sending the access link email failed")
-
-    async def sign_in_with_link(self, token: str) -> tuple[User, AccessLink]:
+    async def look_up_access_link(self, token: str) -> str | None:
+        """The email of the user of the AccessLink with `token`, sent before sign-in codes."""
         link = await self.access_links.get_one_or_none(token=token)
         if link is None:
-            raise NotFoundException("This link is unknown or revoked.")
+            return None
         user = await self.get(link.user_id)
-        assert user is not None  # the foreign key guarantees it
-        if user.email_verified_at is None:
-            # The link reached the user's mailbox, which proves the email.
-            user.email_verified_at = self.clock.now()
-            await self.users.update(user)
-        return user, link
-
-    async def link_exists(self, link_id: UUID) -> bool:
-        return await self.access_links.exists(id=link_id)
-
-    async def revoke_link(self, user_id: UUID) -> bool:
-        return await revoke_access_link(self.access_links, user_id)
+        return None if user is None else user.email
 
 
 async def promote_if_last_manager(memberships: MembershipRepository, leaving: Membership) -> None:
@@ -278,32 +257,6 @@ async def promote_if_last_manager(memberships: MembershipRepository, leaving: Me
         await memberships.update(member)
 
 
-async def send_access_link(links: AccessLinkRepository, user: User, language: Language) -> None:
-    # R25: the same link until it is revoked, so older emails keep working.
-    link = await links.get_one_or_none(user_id=user.id)
-    created = link is None
-    if link is None:
-        link = await links.add(AccessLink(user_id=user.id, token=secrets.token_urlsafe(32)))
-    try:
-        send_access_link_email(user.address, link.token, language)
-    except EmailNotSentError:
-        # The link nobody received is not kept.
-        if created:
-            await links.delete(link.id)
-        raise
-
-
-async def revoke_access_link(links: AccessLinkRepository, user_id: UUID) -> bool:
-    """Deletes the user's link, with the sessions it opened; tells whether they had one. The
-    sessions are deleted at once, so a request that fails afterwards keeps them deleted."""
-    link = await links.get_one_or_none(user_id=user_id)
-    if link is None:
-        return False
-    await links.delete_sessions_opened_by(link.id)
-    await links.delete(link.id)
-    return True
-
-
 def association_read(association: Association) -> AssociationRead:
     return AssociationRead(
         id=association.id, name=association.name, slug=association.slug, role="manager"
@@ -316,7 +269,6 @@ class AssociationService:
         self.users = UserRepository(session=db_session)
         self.associations = AssociationRepository(session=db_session)
         self.memberships = MembershipRepository(session=db_session)
-        self.access_links = AccessLinkRepository(session=db_session)
 
     async def create(self, user: User, name: str, slug: str) -> AssociationRead:
         await self._check_slug_is_free(slug)
@@ -359,12 +311,6 @@ class AssociationService:
             role=cast(Role, own.role),
             members=[member_read(m) for m in members],
         )
-
-    async def with_access_link(self, members: Sequence[MemberRead]) -> set[UUID]:
-        """The user IDs of the `members` who have an access link."""
-        user_ids = [m.user_id for m in members]
-        links = await self.access_links.list(AccessLink.user_id.in_(user_ids))
-        return {link.user_id for link in links}
 
     async def update(
         self, manager: User, association_id: UUID, name: str | None, slug: str | None
@@ -423,7 +369,7 @@ class AssociationService:
         membership.role = role
         return member_read(await self.memberships.update(membership))
 
-    async def send_member_link(
+    async def send_invitation(
         self, manager: User, association_id: UUID, user_id: UUID, language: Language
     ) -> None:
         await self._manager_of(manager, association_id)
@@ -432,13 +378,14 @@ class AssociationService:
         )
         if membership is None:
             raise NotFoundException("Not a member of this association.")
+        association = membership.association
         try:
-            await send_access_link(self.access_links, membership.user, language)
+            send_invitation_email(
+                membership.user.address, association.name, association.slug, language
+            )
         except EmailNotSentError as error:
-            # The link nobody received is not kept, so Members offers no Revoke link for it.
-            await self.db_session.rollback()
             raise ServiceUnavailableException(
-                "The sign-in link could not be sent. Try again later."
+                "The invitation could not be sent. Try again later."
             ) from error
 
     async def remove_member(
@@ -459,12 +406,6 @@ class AssociationService:
             if managers == 1:
                 raise ConflictException("An association keeps at least one manager.")
         await end_membership(self.db_session, membership, hooks)
-
-    async def revoke_member_link(self, manager: User, association_id: UUID, user_id: UUID) -> bool:
-        await self._manager_of(manager, association_id)
-        if not await self.memberships.exists(user_id=user_id, association_id=association_id):
-            raise NotFoundException("Not a member of this association.")
-        return await revoke_access_link(self.access_links, user_id)
 
     async def _membership_of(self, user: User, association_id: UUID) -> Membership:
         membership = await self.memberships.get_one_or_none(

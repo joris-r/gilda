@@ -18,8 +18,6 @@ from gilda import core, home, planning, web
 from gilda.clock import Clock, clock_of
 from gilda.core.models import UserSession
 from gilda.core.pages import (
-    access,
-    access_page,
     add_member,
     change_identifier,
     change_role,
@@ -31,21 +29,17 @@ from gilda.core.pages import (
     new_association_page,
     remove_member,
     rename_association,
-    revoke_access_link,
-    revoke_member_link,
-    send_member_link,
+    send_invitation,
     send_sign_in_code,
     set_password,
     sign_in,
     sign_in_by_code,
-    sign_in_link,
-    sign_in_link_page,
     sign_out,
 )
 from gilda.core.services import MembershipEndHook
 from gilda.core.sessions import SESSION_COOKIE, SessionBackend
 from gilda.db import create_database_config, create_database_plugin
-from gilda.home.pages import confirm_on_summary, ok_on_summary
+from gilda.home.pages import access_link, confirm_on_summary, ok_on_summary
 from gilda.home.pages import home as my_associations
 from gilda.planning.pages import (
     add_absence,
@@ -113,8 +107,7 @@ def create_app(clock: Clock | None = None) -> Litestar:
             add_member,
             change_role,
             remove_member,
-            send_member_link,
-            revoke_member_link,
+            send_invitation,
             rename_association,
             change_identifier,
             delete_association,
@@ -153,13 +146,9 @@ def create_app(clock: Clock | None = None) -> Litestar:
             send_sign_in_code,
             sign_in_by_code,
             sign_out,
-            revoke_access_link,
             set_password,
             delete_account,
-            sign_in_link_page,
-            sign_in_link,
-            access_page,
-            access,
+            access_link,
             choose_language,
             kept_notice,
         ],

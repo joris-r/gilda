@@ -6,12 +6,13 @@ from datastar_py.litestar import DatastarResponse, ServerSentEventGenerator
 from litestar import Request, get, post
 from litestar.di import NamedDependency
 from litestar.exceptions import ClientException, NotFoundException, PermissionDeniedException
-from litestar.params import FromPath
+from litestar.params import FromPath, FromQuery
 from litestar.response import Template
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gilda.clock import clock_of
-from gilda.core.services import AssociationService
+from gilda.core.models import User
+from gilda.core.services import AccountService, AssociationService
 from gilda.core.sessions import find_current_user
 from gilda.home.services import HomeService
 from gilda.planning.schemas import Status
@@ -29,6 +30,28 @@ async def home(
     user = await find_current_user(request, db_session)
     if user is None:
         return page(request, "sign_in.html", message="")
+    return await _my_associations(request, db_session, user)
+
+
+@get("/access")
+async def access_link(
+    request: Request[Any, Any, Any],
+    db_session: NamedDependency[AsyncSession],
+    token: FromQuery[str] = "",
+) -> Template:
+    """A sign-in link sent before sign-in codes: Sign in, with its user's email, signed out."""
+    user = await find_current_user(request, db_session)
+    if user is not None:
+        return await _my_associations(request, db_session, user)
+    accounts = AccountService(db_session, clock_of(request))
+    # The holder of an old link learns the email of its user.
+    email = await accounts.look_up_access_link(token) if token else None
+    return page(request, "sign_in.html", message="", sign_in_email=email or "", retired=True)
+
+
+async def _my_associations(
+    request: Request[Any, Any, Any], db_session: AsyncSession, user: User
+) -> Template:
     listed = await HomeService(db_session, clock_of(request)).list_for(user)
     associations = sorted(listed, key=lambda a: name_key(a.name))
     return page(request, "my_associations.html", user=user, associations=associations)

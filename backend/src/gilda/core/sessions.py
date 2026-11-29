@@ -15,7 +15,7 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gilda.clock import clock_of
-from gilda.core.models import SESSION_LINK_KEY, SESSION_USER_KEY, AccessLink, User
+from gilda.core.models import SESSION_USER_KEY, User
 from gilda.core.services import AccountService
 from gilda.web.rendering import OFFER_PASSWORD_KEY
 
@@ -109,14 +109,11 @@ def current_session_id(request: Request[Any, Any, Any]) -> str:
 def sign_in_as(
     request: Request[Any, Any, Any],
     user: User,
-    access_link: AccessLink | None = None,
     offer_password: str | None = None,
 ) -> None:
     """Signs `user` in, under a new session ID (R16); with `offer_password`, "set" or "change",
     the next page offers the password dialog."""
     session = {SESSION_USER_KEY: str(user.id)}
-    if access_link is not None:
-        session[SESSION_LINK_KEY] = str(access_link.id)
     if offer_password is not None:
         session[OFFER_PASSWORD_KEY] = offer_password
     set_session_with_new_id(request, session)
@@ -125,12 +122,8 @@ def sign_in_as(
 async def find_current_user(
     request: Request[Any, Any, Any], db_session: AsyncSession
 ) -> User | None:
-    """The user signed in, or None; a session opened with a revoked link is signed out (R23)."""
+    """The user signed in, or None."""
     session = request.session or {}
     accounts = AccountService(db_session, clock_of(request))
     user_id = session.get(SESSION_USER_KEY)
-    user = await accounts.get_active(UUID(user_id)) if user_id else None
-    link_id = session.get(SESSION_LINK_KEY)
-    if link_id and not await accounts.link_exists(UUID(link_id)):
-        return None
-    return user
+    return await accounts.get_active(UUID(user_id)) if user_id else None

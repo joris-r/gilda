@@ -3,6 +3,7 @@ import smtplib
 import subprocess
 from email.message import EmailMessage
 from typing import Literal
+from urllib.parse import urlencode
 
 
 class EmailNotSentError(Exception):
@@ -24,15 +25,18 @@ _CODE_TEXTS: dict[Language, tuple[str, str, str]] = {
     ),
 }
 
-_ACCESS_LINK_TEXTS: dict[Language, tuple[str, str]] = {
+_INVITATION_TEXTS: dict[Language, tuple[str, str, str]] = {
     "en": (
-        "Your sign-in link",
-        "Sign in by opening this link. Keep this email: the link stays valid until you revoke it.",
+        "{association}: your volunteer schedule",
+        "You are invited to the volunteer schedule of {association}:",
+        "Sign in with this email: a code will be sent to it, or use your password if you have"
+        " chosen one.",
     ),
     "fr": (
-        "Votre lien de connexion",
-        "Connectez-vous en ouvrant ce lien. Conservez cet e-mail : le lien"
-        " reste valable jusqu'à ce que vous le révoquiez.",
+        "{association} : votre planning de bénévoles",
+        "Vous êtes invité·e au planning des bénévoles de {association} :",
+        "Connectez-vous avec cet e-mail : un code vous y sera envoyé, ou utilisez votre mot de"
+        " passe si vous en avez choisi un.",
     ),
 }
 
@@ -63,8 +67,16 @@ def send_sign_in_code_email(to_email: str, code: str, language: Language) -> Non
     _send_or_raise(message, to_email)
 
 
-def send_access_link_email(to_email: str, token: str, language: Language) -> None:
-    _send_link(to_email, "access", token, _ACCESS_LINK_TEXTS[language])
+def send_invitation_email(to_email: str, association: str, slug: str, language: Language) -> None:
+    """Invites `to_email` to the schedule of the association `association`, at `slug`."""
+    subject, invited, sign_in = _INVITATION_TEXTS[language]
+    # A header holds one line: the name's line breaks become spaces.
+    name = " ".join(association.split())
+    # The member's email travels in the link, as the invitation fills Sign in with it.
+    link = site_url(f"/association/{slug}?{urlencode({'email': to_email}, safe='@')}")
+    message = _message(to_email, subject.replace("{association}", name))
+    message.set_content(f"{invited.replace('{association}', name)}\n\n{link}\n\n{sign_in}")
+    _send_or_raise(message, to_email)
 
 
 def site_url(path: str) -> str:
@@ -78,14 +90,6 @@ def _message(to_email: str, subject: str) -> EmailMessage:
     message["From"] = os.environ.get("SMTP_FROM", "no-reply@gilda.example")
     message["To"] = to_email
     return message
-
-
-def _send_link(to_email: str, page: str, token: str, texts: tuple[str, str]) -> None:
-    link = site_url(f"/{page}?token={token}")
-    subject, text = texts
-    message = _message(to_email, subject)
-    message.set_content(f"{text}\n\n{link}")
-    _send_or_raise(message, to_email)
 
 
 def _send_or_raise(message: EmailMessage, to_email: str) -> None:

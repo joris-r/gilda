@@ -24,7 +24,6 @@
     "change": "Modifier",
     "wrong": "Mot de passe incorrect.",
     "forgot": "Mot de passe oublié ? Recevoir un code par e-mail.",
-    "emailLink": "Se connecter par un lien envoyé par e-mail",
     "open": "Aucun compte n'utilise {email}. Nous allons envoyer un code pour en créer un.",
     "sendCode": "M'envoyer un code",
     "notInvited": "Aucun compte n'utilise {email}. Ce site fonctionne sur invitation : demandez à un responsable de votre association de vous ajouter comme membre, puis reconnectez-vous.",
@@ -36,27 +35,15 @@
     "newCodeSent": "Un nouveau code a été envoyé.",
     "noName": "Indiquez votre nom affiché.",
     "wrongCode": "Code incorrect.",
-    "invalidCode": "Ce code n'est plus valable. Envoyez un nouveau code."
+    "invalidCode": "Ce code n'est plus valable. Envoyez un nouveau code.",
+    "linksRetired": "Les liens de connexion sont remplacés par des codes envoyés par e-mail."
   },
   "notFound": {
     "title": "Page introuvable",
     "back": "Retour à la page d'accueil"
   },
-  "signInLink": {
-    "title": "Se connecter par un lien envoyé par e-mail",
-    "submit": "M'envoyer un lien",
-    "sent": "Si {email} est connu ici, un lien de connexion lui a été envoyé.",
-    "back": "Retour à la connexion"
-  },
   "accessLink": {
-    "running": "Connexion en cours…",
-    "revoke": "Révoquer mon lien de connexion",
-    "confirmRevoke": "Révoquer votre lien de connexion ? Les sessions ouvertes avec lui seront déconnectées.",
-    "confirm": "Confirmer",
-    "revoked": "Votre lien de connexion est révoqué.",
-    "none": "Vous n'avez pas de lien de connexion.",
-    "invalid": "Ce lien n'est plus valide.",
-    "requestNew": "Demander un nouveau lien"
+    "invalid": "Ce lien n'est plus valide."
   },
   "myAssociations": {
     "title": "Mes associations",
@@ -81,19 +68,9 @@
     "alreadyMember": "{name} est déjà membre.",
     "showAll": "Voir les {n} membres",
     "notJoined": "pas encore connecté·e",
-    "revokeLink": "Révoquer le lien",
-    "confirmRevokeLink": "Révoquer le lien de connexion de {name} ?",
-    "linkRevoked": "Le lien de connexion de {name} est révoqué.",
-    "noLink": "{name} n'a pas de lien de connexion.",
-    "sendLink": "Envoyer le lien",
-    "linkSent": "Le lien de connexion de {name} est envoyé.",
-    "linkNotSent": "Le lien de connexion de {name} n'a pas pu être envoyé. Réessayez plus tard.",
     "edit": "Modifier {name}",
     "save": "Enregistrer",
-    "signInLink": "Lien de connexion",
-    "revoke": "Révoquer",
     "send": "Envoyer",
-    "confirmSendLink": "Envoyer le lien de connexion de {name} par e-mail ?",
     "removeMember": "Retirer de l'association",
     "confirmRemove": "Retirer {name} de l'association ? Ses inscriptions à venir sont annulées.",
     "remove": "Retirer",
@@ -109,7 +86,11 @@
     "confirmDelete": "Supprimer {name} ? Son planning et les inscriptions de ses membres sont effacés. Cette action est irréversible.",
     "typeName": "Saisissez le nom de l'association pour confirmer",
     "delete": "Supprimer",
-    "deleted": "{name} est supprimée."
+    "deleted": "{name} est supprimée.",
+    "sendInvitation": "Envoyer une invitation",
+    "confirmInvitation": "Envoyer à {name} une invitation à {association} par e-mail ?",
+    "invitationSent": "L'invitation de {name} est envoyée.",
+    "invitationNotSent": "L'invitation de {name} n'a pas pu être envoyée. Réessayez plus tard."
   },
   "weekdays": {
     "monday": "Lundi",
