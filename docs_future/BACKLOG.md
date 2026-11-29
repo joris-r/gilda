@@ -31,7 +31,7 @@ What the software gets wrong today, against the specification or the user.
 - Session cookie: set `Secure`.
 - Rate limit: one mechanism for Sign in's password attempts, the actions that send an email (Sign-in link, Forgot password, Send link) and those that build up to 520 weeks per request (More weeks, Sign up, Confirm and Cancel registration, public `POST /shared/{token}/weeks`); a lower maximum of weeks would also help.
 - Opening someone else's access link silently replaces the current session, so an attacker could get a victim working in the attacker's account; confirm first when signed in as another user.
-- /core/operations/reset-password/reset keeps the user's other sessions signed in, so a stolen session survives a password reset; revisit it.
+- /core/operations/reset-password/reset keeps the user's other sessions signed in, so a stolen session survives a password reset; revisit it. It is also a member's only remedy against /security/threats/claim-takeover.
 - Sign-in link and Forgot password send their email during the request, so the response time can reveal an account; send it in the background.
 - Abuse scenarios: one per accepted threat whose fix waits in this backlog (e.g. link-swap, a stolen session surviving a reset), showing the risk now and turning into a regression test with the fix.
 - Association deletion: archive first and erase after a delay, so a manager's mistake or a stolen session can be undone.
