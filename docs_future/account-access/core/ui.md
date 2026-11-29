@@ -15,8 +15,10 @@
 ## Header
 
 × - [menu] Signed in, at the right, the user's display name, opening a
-×   menu with the language selector, "Revoke my sign-in link" when the
-×   user has an AccessLink, "Delete my account" and "Sign out".
+×   menu with the language selector, "Set a password" when the user has
+×   none or "Change my password" when they have one, "Revoke my sign-in
+×   link" when the user has an AccessLink, "Delete my account" and "Sign
+×   out".
 - [menu] Signed in, at the right, the user's display name, opening a
   menu with the language selector, "Set a password" when the user has
   none or "Change my password" when they have one, "Delete my account"
@@ -32,13 +34,6 @@
 ×     once;
 ×   - [this-session] when this session was opened with the link, it
 ×     leads to Sign in.
-- [password] "Set a password" and "Change my password" open the dialog
-  of that name: New password and [Save], which runs
-  /core/operations/set-password with the field:
-  - [set] success: "Your password is set. Your other sessions are
-    signed out."; the menu then has "Change my password";
-  - [short] /core/operations/set-password/short-password: "Use at
-    least 8 characters."
 
 ## Sign in
 

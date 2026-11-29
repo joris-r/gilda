@@ -55,8 +55,8 @@ The managers of an association trust each other.
   by a manager, and verified, creates an account with it and signs in
   as that member.
   - Accepted: the member's account, memberships and roles included,
-    for as long as the attacker uses the session; a password reset by
-    the member does not end it.
+    for as long as the attacker uses the session, until the member sets
+    a password; a password reset alone does not end it.
 - [flood] An attacker floods the public requests that send emails.
   - Accepted: one email per request, without limit: by sign-up, to an
     address without a password, only a user's or the superuser's when
@@ -135,16 +135,20 @@ The managers of an association trust each other.
     - /core/operations/revoke-access-link
   - Accepted: the user's account, through the access link until it is
     revoked, and through the session that an unexpired confirmation or
-    reset link opens; the reset link also sets a password, which lasts
-    until the user resets it.
+    reset link opens; the reset link, or any of these sessions, also
+    sets a password, which gives access until the user sets one.
 
 ### Browser
 
 - [stolen-session] Someone with access to the browser takes over its
   session, even after a password reset.
+  - Mitigated: setting a password signs out the user's other sessions.
+    - /core/operations/set-password/set
   - Accepted: the user's account, until the session is signed out,
     unused for 14 days, replaced by a sign-in in that browser, or its
-    access link revoked, or the account deleted.
+    access link revoked, or the user sets a password or deletes their
+    account; and, through a password the attacker sets from the
+    session, until the user sets a password.
 - [stolen-manager] A stolen manager session deletes an association
   for good.
   - Accepted: every association the user manages.

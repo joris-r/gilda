@@ -182,19 +182,6 @@ Then:
     user was created, or their `email_verified_at` was none;
   - [has-password] it returns whether the user has a password.
 
-## Set password
-
-Inputs:
-- `user: /core/model/user`
-- `password: string`
-
-Cases:
-- [short-password] Password of fewer than 8 characters: refused.
-
-Then:
-- [set] After no refusal: the user's password is the one given, and
-  their sessions other than the request's are deleted.
-
 ## Delete account
 
 × - [deleted] The user's `deleted_at` is set to now, their email and

@@ -130,6 +130,19 @@ Then:
   - the user is signed in, as /core/operations/sign-in/new-session;
     their other sessions stay.
 
+## Set password
+
+Inputs:
+- `user: /core/model/user`
+- `password: string`
+
+Cases:
+- [short-password] Password of fewer than 8 characters: refused.
+
+Then:
+- [set] After no refusal: the user's password is the one given, and
+  their sessions other than the request's are deleted.
+
 ## Delete account
 
 Inputs:

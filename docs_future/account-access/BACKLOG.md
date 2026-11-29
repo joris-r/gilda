@@ -15,8 +15,7 @@ leave `docs/_design/` with the increment that removes their section.
 
 ## Outline
 
-1. Set a password: /core/operations/set-password,
-   /core/ui/header (part), /security/threats (part).
+1. Set a password done.
 2. Sign-in code: /core/model/user, /core/model/session (part),
    /core/model/emailverificationtoken, /core/model/passwordresettoken, /core/model/signincode,
    /core/model/signincodesend, /core/model/state (part),

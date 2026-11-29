@@ -31,14 +31,23 @@ Shows:
 - [title] Signed in, the path and the tabs stand for the screen's
   title; screens have no back link.
 - [menu] Signed in, at the right, the user's display name, opening a
-  menu with the language selector, "Revoke my sign-in link" when the
-  user has an AccessLink, "Delete my account" and "Sign out".
+  menu with the language selector, "Set a password" when the user has
+  none or "Change my password" when they have one, "Revoke my sign-in
+  link" when the user has an AccessLink, "Delete my account" and "Sign
+  out".
 - [signed-out] Signed out, at the right, the language selector alone.
 
 Actions:
 - [language] The language selector switches between English and
   French; the choice is kept in the browser across visits and wins
   over /ui/language/default.
+- [password] "Set a password" and "Change my password" open the dialog
+  of that name: New password and [Save], which runs
+  /core/operations/set-password with the field:
+  - [set] success: "Your password is set. Your other sessions are
+    signed out."; the menu then has "Change my password";
+  - [short] /core/operations/set-password/short-password: "Use at
+    least 8 characters."
 - [revoke] "Revoke my sign-in link" asks "Revoke your sign-in link?
   Sessions opened with it are signed out." with [Confirm]; confirming
   runs /core/operations/revoke-my-access-link:
