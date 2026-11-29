@@ -26,6 +26,8 @@ What the software gets wrong today, against the specification or the user.
 - Rate limit the actions that build up to 520 weeks per request (More weeks, Sign up, Confirm and Cancel registration, public `POST /shared/{token}/weeks`); a lower maximum of weeks would also help.
 - Abuse scenarios: one per accepted threat whose fix waits in this backlog, showing the risk now and turning into a regression test with the fix.
 - Association deletion: archive first and erase after a delay, so a manager's mistake or a stolen session can be undone.
+- security.md: split the Browser boundary into the user's own browser and a shared computer, with the threats of each (session left open, saved password, what the browser keeps after sign-out, a sign-in without the box checked).
+- Set password: ask for the current password to change it, except in the offer right after a sign-in by code, and for a fresh code to set a first one, so a session left open cannot take over the account ([stolen-session]).
 - security.md: add as a threat the member's email in the invitation link's query string (history, logs, Referer).
 - security.md: add as a threat that an old sign-in link reveals its user's email on Access link; consider purging the old access_link rows.
 
