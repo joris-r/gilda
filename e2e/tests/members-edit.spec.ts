@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Locator, type Page } from '@
 import {
   addMember,
   createAssociation,
-  latestToken,
+  emailCount,
   signedIn,
   uniqueEmail,
   datastarReady,
@@ -12,8 +12,7 @@ const GENERIC = 'Something went wrong. Try again.'
 const LAST_MANAGER = 'An association keeps at least one manager.'
 const REMOVE_CHLOE =
   'Remove Chloé from the association? Their upcoming registrations are cancelled.'
-const SEND_CHLOE = "Send Chloé's sign-in link by email?"
-const REVOKE_CHLOE = "Revoke Chloé's sign-in link?"
+const INVITE_CHLOE = 'Send Chloé an invitation to Jardin partagé by email?'
 
 /**
  * Alice signs in on `page`, creates an association, adds Chloé as volunteer (and the
@@ -75,7 +74,6 @@ async function ask(page: Page, displayName: string, action: string, question: st
 
 test.describe('Members: the edit dialog', () => {
   // /core/ui/members/edit
-  // /core/ui/members/revoke-link
   // /ui/forms/dialog
   test('the edit icon opens it, with the email, the role and its actions', async ({
     page,
@@ -91,9 +89,8 @@ test.describe('Members: the edit dialog', () => {
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Close' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Remove from the association' })).toBeVisible()
-    await expect(dialog).toContainText(/sign-in link/i)
-    await expect(dialog.getByRole('button', { name: 'Send link' })).toBeVisible()
-    await expect(dialog.getByRole('button', { name: 'Revoke link' })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Send an invitation' })).toBeVisible()
+    await expect(dialog).not.toContainText(/sign-in link/i)
   })
 
   // /core/ui/members/edit
@@ -282,36 +279,36 @@ test.describe('Members: Remove from the association', () => {
   })
 })
 
-test.describe('Members: Send link', () => {
+test.describe('Members: Send an invitation', () => {
+  // /core/ui/members/invite
   // /core/ui/members/sent
-  // /core/operations/send-access-link/sent
-  // /core/ui/members/revoke-link
+  // /core/operations/send-invitation/sent
   // /ui/forms/nested
-  test('confirming sends the link, says so and offers Revoke link', async ({ page, request }) => {
+  test('confirming sends the invitation and says so', async ({ page, request }) => {
     const chloe = await openMembers(page, request)
+    const before = await emailCount(chloe)
 
-    const confirmation = await ask(page, 'Chloé', 'Send link', SEND_CHLOE)
+    const confirmation = await ask(page, 'Chloé', 'Send an invitation', INVITE_CHLOE)
     await confirmation.getByRole('button', { name: 'Send', exact: true }).click()
 
-    await expect(page.getByText("Chloé's sign-in link is sent.")).toBeVisible()
+    await expect(page.getByText("Chloé's invitation is sent.")).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    expect(await latestToken(chloe)).toBeTruthy()
-    const dialog = await openEdit(page, 'Chloé')
-    await expect(dialog.getByRole('button', { name: 'Revoke link' })).toBeVisible()
+    await expect.poll(() => emailCount(chloe)).toBe(before + 1)
   })
 
   // /ui/forms/cancel
   test('Cancel of the confirmation changes nothing', async ({ page, request }) => {
-    await openMembers(page, request)
+    const chloe = await openMembers(page, request)
+    const before = await emailCount(chloe)
 
-    const confirmation = await ask(page, 'Chloé', 'Send link', SEND_CHLOE)
+    const confirmation = await ask(page, 'Chloé', 'Send an invitation', INVITE_CHLOE)
     await confirmation.getByRole('button', { name: 'Cancel' }).click()
 
     await expect(confirmation).toBeHidden()
-    await page.reload()
-    await datastarReady(page)
-    const dialog = await openEdit(page, 'Chloé')
-    await expect(dialog.getByRole('button', { name: 'Revoke link' })).toHaveCount(0)
+    await expect(
+      page.locator('main').getByText('Chloé').filter({ visible: true }).first(),
+    ).toBeVisible()
+    expect(await emailCount(chloe)).toBe(before)
   })
 
   // /ui/forms/failure
@@ -321,107 +318,12 @@ test.describe('Members: Send link', () => {
     request,
   }) => {
     await openMembers(page, request)
-    await page.route('**/send-link', (route) => route.abort())
+    await page.route('**/invite', (route) => route.abort())
 
-    const confirmation = await ask(page, 'Chloé', 'Send link', SEND_CHLOE)
+    const confirmation = await ask(page, 'Chloé', 'Send an invitation', INVITE_CHLOE)
     await confirmation.getByRole('button', { name: 'Send', exact: true }).click()
 
     await expect(confirmation.getByText(GENERIC)).toBeVisible()
-    await expect(confirmation).toContainText(SEND_CHLOE)
-  })
-})
-
-test.describe('Members: Revoke link', () => {
-  /** Opens Members where Chloé asked for her access link; returns its token. */
-  async function withLink(page: Page, request: APIRequestContext) {
-    const chloe = await openMembers(page, request)
-    expect((await request.post('/sign-in-link', { data: { email: chloe } })).status()).toBe(200)
-    const token = await latestToken(chloe)
-    await page.reload()
-    await datastarReady(page)
-    return token
-  }
-
-  // /core/ui/members/revoke-link
-  // /core/operations/revoke-access-link/revoked
-  // /core/ui/access-link/invalid
-  // /ui/forms/nested
-  test('confirming revokes the link, says so and hides Revoke link', async ({ page, request }) => {
-    const token = await withLink(page, request)
-
-    const confirmation = await ask(page, 'Chloé', 'Revoke link', REVOKE_CHLOE)
-    await confirmation.getByRole('button', { name: 'Revoke', exact: true }).click()
-
-    await expect(page.getByText("Chloé's sign-in link is revoked.")).toBeVisible()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-    const dialog = await openEdit(page, 'Chloé')
-    await expect(dialog.getByRole('button', { name: 'Revoke link' })).toHaveCount(0)
-    await page.goto(`/access?token=${token}`)
-    await datastarReady(page)
-    await expect(page.getByText('This link is no longer valid.')).toBeVisible()
-  })
-
-  // /core/ui/members/revoked
-  test('says the link is revoked', async ({ page, request }) => {
-    await withLink(page, request)
-
-    const confirmation = await ask(page, 'Chloé', 'Revoke link', REVOKE_CHLOE)
-    await confirmation.getByRole('button', { name: 'Revoke', exact: true }).click()
-
-    await expect(page.getByText("Chloé's sign-in link is revoked.")).toBeVisible()
-  })
-
-  // /core/ui/members/none
-  // /core/ui/members/link-leaves
-  // /core/operations/revoke-access-link/none
-  test('from a page opened before the link was revoked elsewhere, says there is none', async ({
-    page,
-    request,
-  }) => {
-    await withLink(page, request)
-    const other = await page.context().newPage()
-    await other.goto(page.url())
-    await datastarReady(other)
-    const elsewhere = await ask(other, 'Chloé', 'Revoke link', REVOKE_CHLOE)
-    await elsewhere.getByRole('button', { name: 'Revoke', exact: true }).click()
-    await expect(other.getByText("Chloé's sign-in link is revoked.")).toBeVisible()
-
-    const confirmation = await ask(page, 'Chloé', 'Revoke link', REVOKE_CHLOE)
-    await confirmation.getByRole('button', { name: 'Revoke', exact: true }).click()
-
-    await expect(page.getByText('Chloé has no sign-in link.')).toBeVisible()
-    await expect(page.getByText("Chloé's sign-in link is revoked.")).toHaveCount(0)
-    const dialog = await openEdit(page, 'Chloé')
-    await expect(dialog.getByRole('button', { name: 'Revoke link' })).toHaveCount(0)
-  })
-
-  // /ui/forms/cancel
-  test('Cancel of the confirmation changes nothing', async ({ page, request }) => {
-    await withLink(page, request)
-
-    const confirmation = await ask(page, 'Chloé', 'Revoke link', REVOKE_CHLOE)
-    await confirmation.getByRole('button', { name: 'Cancel' }).click()
-
-    await expect(confirmation).toBeHidden()
-    await page.reload()
-    await datastarReady(page)
-    const dialog = await openEdit(page, 'Chloé')
-    await expect(dialog.getByRole('button', { name: 'Revoke link' })).toBeVisible()
-  })
-
-  // /ui/forms/failure
-  // /ui/errors/generic
-  test('when the server fails: the generic error in the confirmation', async ({
-    page,
-    request,
-  }) => {
-    await withLink(page, request)
-    await page.route('**/revoke-link', (route) => route.fulfill({ status: 500, body: 'failure' }))
-
-    const confirmation = await ask(page, 'Chloé', 'Revoke link', REVOKE_CHLOE)
-    await confirmation.getByRole('button', { name: 'Revoke', exact: true }).click()
-
-    await expect(confirmation.getByText(GENERIC)).toBeVisible()
-    await expect(confirmation).toContainText(REVOKE_CHLOE)
+    await expect(confirmation).toContainText(INVITE_CHLOE)
   })
 })

@@ -1,17 +1,15 @@
+import html
 from collections.abc import Callable
 from typing import Any
 
 from tests.core.conftest import (
     add_member,
-    ask_for_link,
     create_association,
-    email_count,
-    latest_access_token,
+    legacy_access_link,
     member_line,
     members_roles,
     names_listed,
     new_code,
-    open_link,
     send_code,
     shown,
     sign_in,
@@ -80,16 +78,22 @@ def test_the_password_no_longer_signs_in(client: Any, new_client: Callable[[], A
 
 
 # /core/operations/delete-account/deleted
-# /core/ui/access-link/invalid
-def test_the_access_link_no_longer_signs_in(client: Any, new_client: Callable[[], Any]) -> None:
+# /core/operations/look-up-access-link/unknown
+def test_the_access_link_no_longer_gives_the_email(
+    client: Any, new_client: Callable[[], Any]
+) -> None:
     email = unique_email("Alice")
     sign_up(client, "Alice", email)
-    assert ask_for_link(client, email).status_code == 200
-    token = latest_access_token(email)
+    token = legacy_access_link(email)
 
     delete_account(client)
 
-    assert "This link is no longer valid." in shown(open_link(new_client(), token))
+    response = new_client().get(f"/access?token={token}")
+    assert response.status_code == 200
+    assert "Sign-in links are replaced by codes sent by email." in text_of(
+        part(response.text, "main")
+    )
+    assert email not in html.unescape(part(response.text, "main"))
 
 
 # /core/operations/delete-account/deleted
@@ -123,22 +127,6 @@ def test_the_codes_sent_to_the_email_no_longer_count(
     response = send_code(other, email)
     assert f"We sent a 6-digit code to {email}." in shown(response)
     assert "Too many codes" not in shown(response)
-
-
-# /core/operations/delete-account/deleted
-# /core/operations/request-access-link/ignored
-def test_no_email_is_sent_to_the_erased_email_anymore(
-    client: Any, new_client: Callable[[], Any]
-) -> None:
-    email = unique_email("Alice")
-    sign_up(client, "Alice", email)
-    delete_account(client)
-    before = email_count(email)
-
-    other = new_client()
-    assert ask_for_link(other, email).status_code == 200
-
-    assert email_count(email) == before
 
 
 # /core/operations/delete-account/deleted

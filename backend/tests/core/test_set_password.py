@@ -2,17 +2,16 @@ from collections.abc import Callable
 from typing import Any
 
 from tests.core.conftest import (
-    ask_for_link,
-    latest_access_token,
-    open_link,
+    legacy_access_link,
     patched,
     shown,
     sign_in,
     sign_up,
     signed_in_as,
+    signs_in_by_code,
     unique_email,
 )
-from tests.core.test_access_link import manager_with_member
+from tests.core.test_sign_in_code import manager_with_member
 from tests.page import (
     dialog_named,
     dialog_opened_by,
@@ -36,13 +35,12 @@ def signs_in(new_client: Callable[[], Any], email: str, password: str) -> bool:
     return "window.location" in shown(sign_in(new_client(), email, password))
 
 
-def chloe_signed_in_by_link(client: Any, new_client: Callable[[], Any]) -> tuple[Any, str]:
-    """Alice adds Chloé, a user without a password, who signs in with her sign-in link; returns
-    Chloé's browser and email."""
-    _, _, chloe_email = manager_with_member(client)
+def chloe_signed_in_by_code(client: Any, new_client: Callable[[], Any]) -> tuple[Any, str]:
+    """Alice adds Chloé, a user without a password, who signs in with a code; returns Chloé's
+    browser and email."""
+    _, chloe_email = manager_with_member(client)
     chloe = new_client()
-    ask_for_link(chloe, chloe_email)
-    assert "window.location" in shown(open_link(chloe, latest_access_token(chloe_email)))
+    assert "window.location" in shown(signs_in_by_code(chloe, chloe_email))
     return chloe, chloe_email
 
 
@@ -58,36 +56,24 @@ def assert_is_the_password_dialog(page: str, entry: str) -> None:
 
 class TestMenu:
     # /core/ui/header/menu
-    def test_with_a_password_and_a_link_the_menu_offers_change_my_password(
-        self, client: Any
-    ) -> None:
+    def test_with_a_password_the_menu_offers_change_my_password(self, client: Any) -> None:
         email = unique_email("Alice")
         sign_up(client, "Alice", email)
-        ask_for_link(client, email)
+        legacy_access_link(email)
 
         entries = user_menu_entries(client.get("/").text)
 
-        assert entries == [
-            "Change my password",
-            "Revoke my sign-in link",
-            "Delete my account",
-            "Sign out",
-        ]
+        assert entries == ["Change my password", "Delete my account", "Sign out"]
 
     # /core/ui/header/menu
     def test_without_a_password_the_menu_offers_set_a_password(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
-        chloe, _ = chloe_signed_in_by_link(client, new_client)
+        chloe, _ = chloe_signed_in_by_code(client, new_client)
 
         entries = user_menu_entries(chloe.get("/").text)
 
-        assert entries == [
-            "Set a password",
-            "Revoke my sign-in link",
-            "Delete my account",
-            "Sign out",
-        ]
+        assert entries == ["Set a password", "Delete my account", "Sign out"]
 
 
 class TestDialog:
@@ -101,7 +87,7 @@ class TestDialog:
     def test_set_a_password_opens_its_dialog(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
-        chloe, _ = chloe_signed_in_by_link(client, new_client)
+        chloe, _ = chloe_signed_in_by_code(client, new_client)
 
         assert_is_the_password_dialog(chloe.get("/").text, "Set a password")
 
@@ -135,7 +121,7 @@ class TestSetPassword:
     def test_a_user_without_a_password_sets_one_and_the_menu_then_offers_to_change_it(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
-        chloe, chloe_email = chloe_signed_in_by_link(client, new_client)
+        chloe, chloe_email = chloe_signed_in_by_code(client, new_client)
         assert not signs_in(new_client, chloe_email, NEW_PASSWORD)
 
         response = set_password(chloe, NEW_PASSWORD)

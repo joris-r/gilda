@@ -46,6 +46,16 @@ async function typeTheCode(page: Page, email: string, before: number) {
 }
 
 test.describe('Sign in', () => {
+  // /core/ui/sign-in/email-step
+  test("the URL's email parameter fills Email", async ({ page }) => {
+    const email = uniqueEmail('Chloe')
+
+    await openSignIn(page, `/association/jardin?email=${encodeURIComponent(email)}`)
+
+    await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue(email)
+  })
+
   // /core/ui/sign-in/wrong
   // /ui/errors/kept
   // /core/operations/sign-in/wrong

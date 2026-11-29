@@ -29,11 +29,13 @@ async function latestText(email: string, timeout = 5000): Promise<string> {
   }
 }
 
-/** Reads the latest link Mailpit caught for `email`, and returns its token. */
-export async function latestToken(email: string, timeout = 5000): Promise<string> {
-  const match = /token=([\w-]+)/.exec(await latestText(email, timeout))
-  if (!match) throw new Error(`no link with a token in the email sent to ${email}`)
-  return match[1]
+/** Reads the latest email Mailpit caught for `email`, and returns the path and query of its first
+ * link. */
+export async function latestLink(email: string, timeout = 5000): Promise<string> {
+  const match = /https?:\/\/\S+/.exec(await latestText(email, timeout))
+  if (!match) throw new Error(`no link in the email sent to ${email}`)
+  const url = new URL(match[0])
+  return url.pathname + url.search
 }
 
 /** Reads the latest sign-in code Mailpit caught for `email`: the line of six digits alone. */
@@ -153,6 +155,22 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.locator('header').getByText('My associations')).toBeVisible()
   await datastarReady(page)
+}
+
+/** Signs in on `page` with Sign in, as a user without a password, with the code sent to `email`;
+ * chooses "Not now" in the dialog "Set a password" it then offers, and waits for My
+ * associations. */
+export async function signInByCode(page: Page, email: string) {
+  await page.goto('/')
+  await datastarReady(page)
+  const before = await emailCount(email)
+  await continueWith(page, email)
+  await expect(page.getByText(`We sent a 6-digit code to ${email}.`)).toBeVisible()
+  await page.getByLabel('Code', { exact: true }).fill(await newCode(email, before))
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.locator('header').getByText('My associations')).toBeVisible()
+  await datastarReady(page)
+  await page.getByRole('dialog', { name: 'Set a password' }).getByText('Not now').click()
 }
 
 /** Creates Alice's account and signs her in on `page`; returns her email. */

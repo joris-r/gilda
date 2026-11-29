@@ -135,16 +135,6 @@ const TRIGGERS: Trigger[] = [
     fire: (page) => page.getByLabel('Language').selectOption({ label: 'Français' }),
   },
   {
-    name: 'Send me a link',
-    open: async (page) => {
-      await page.goto('/sign-in-link')
-      await datastarReady(page)
-      await page.getByLabel('Email', { exact: true }).fill(uniqueEmail('Nobody'))
-      return /^\/sign-in-link$/
-    },
-    fire: (page) => page.getByRole('button', { name: 'Send me a link' }).click(),
-  },
-  {
     name: 'My preferences: a selector',
     open: async (page, request) => {
       const slug = await associationWithSlot(page, request)
@@ -250,32 +240,6 @@ test.describe('Errors: a trigger sends its operation once', () => {
     await expectSends(page, sends)
 
     await page.getByRole('button', { name: 'Sign in' }).click()
-
-    await expectSends(page, sends, 2)
-  })
-
-  for (const failure of FAILURES) {
-    // /ui/errors/once
-    test(`Access link, opened, after a failure on the ${failure}`, async ({ page }) => {
-      const sends = await failEverySend(page, /^\/access$/, failure)
-
-      await page.goto('/access?token=unknown-token')
-      await datastarReady(page)
-
-      await expectSends(page, sends)
-    })
-  }
-
-  // /ui/errors/once
-  test('Access link, opened again after a failure, sends again', async ({ page }) => {
-    const sends = await failEverySend(page, /^\/access$/, 'network')
-    await page.goto('/access?token=unknown-token')
-    await datastarReady(page)
-    await expectSends(page, sends)
-
-    await page.reload()
-
-    await datastarReady(page)
 
     await expectSends(page, sends, 2)
   })

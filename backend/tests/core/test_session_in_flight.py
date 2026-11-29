@@ -7,10 +7,7 @@ import httpx
 import pytest
 
 from tests.core.conftest import (
-    ask_for_link,
     create_association,
-    latest_access_token,
-    open_link,
     run_sql,
     shown,
     sign_in,
@@ -156,29 +153,6 @@ class TestStaysDeleted:
 
         assert not stored(former)
         assert signed_in_as(client) == "Bob"
-
-    # /core/operations/general/stays-deleted
-    # /core/operations/revoke-my-access-link/revoked
-    @HOLDERS
-    def test_revoking_the_link_holds_while_a_request_of_a_session_it_opened_is_in_flight(
-        self,
-        server: Any,
-        client: Any,
-        new_client: Callable[[], Any],
-        holder: Callable[[Any, Any], Callable[[], None]],
-    ) -> None:
-        alice = sign_up(client, "Alice")
-        ask_for_link(client, alice["email"])
-        by_link = new_client()
-        assert open_link(by_link, latest_access_token(alice["email"])).status_code == 200
-        session_id = by_link.cookies["session"]
-        finish = holder(server, by_link)
-
-        assert client.post("/revoke-access-link").status_code == 200
-        finish()
-
-        assert not stored(session_id)
-        assert signed_in_as(by_link) is None
 
     # /core/operations/general/stays-deleted
     # /core/operations/delete-account/deleted

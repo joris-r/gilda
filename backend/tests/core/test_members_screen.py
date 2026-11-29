@@ -3,33 +3,31 @@ import re
 import time
 from collections.abc import Callable
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
 from tests.core.conftest import (
     SIGN_IN_TITLE,
     add_member,
-    ask_for_link,
     break_the_mailer,
     change_identifier,
     change_role,
     create_association,
     delete_association,
     email_count,
-    latest_access_token,
     latest_email,
+    latest_invitation_link,
     look_up_email,
     members_roles,
     names_listed,
-    open_link,
     patched,
     remove_member,
     rename_association,
-    revoke_member_link,
     run_sql,
     run_sql_rows,
     send_code,
-    send_member_link,
+    send_invitation,
     shown,
     sign_up,
     signed_in_as,
@@ -55,8 +53,6 @@ GENERIC = "Something went wrong. Try again."
 UNKNOWN = "This association does not exist or you are not a member."
 NOT_JOINED = "not joined yet"
 LAST_MANAGER = "An association keeps at least one manager."
-REVOKE_CHLOE = "Revoke Chloé's sign-in link?"
-LINK_SUBJECT = {"en": "Your sign-in link", "fr": "Votre lien de connexion"}
 NEW_NAME = "Jardin des Lilas"
 MALFORMED_SLUG = (
     "Use only lowercase letters, digits and hyphens, starting and ending with a letter or a digit."
@@ -125,27 +121,13 @@ def role_of(client: Any, association: dict[str, Any], display_name: str) -> str:
     return line_of(members_page(client, association["slug"]), display_name).lower()
 
 
-def signs_in(client: Any, token: str) -> bool:
-    """Runs the action of Access link, and tells whether it leads on, signed in."""
-    return "window.location" in shown(open_link(client, token))
-
-
 def no_email_sent(email: str, already: int = 0) -> bool:
     """Whether `email` got only `already`; an email is sent within its request."""
     return email_count(email) == already
 
 
-def with_link(client: Any, new_client: Callable[[], Any]) -> tuple[dict[str, Any], str, str]:
-    """Alice manages an association where Chloé, added by her, asked for her access link."""
-    association = managed(client)
-    email = unique_email("Chloe")
-    add_member(client, association["slug"], "Chloé", email)
-    ask_for_link(new_client(), email)
-    return association, user_id(client, association, "Chloé"), latest_access_token(email)
-
-
 def with_member(client: Any) -> tuple[dict[str, Any], str, str]:
-    """Alice manages an association where she added Chloé, who has no access link."""
+    """Alice manages an association where she added Chloé, a user without a password."""
     association = managed(client)
     email = unique_email("Chloe")
     add_member(client, association["slug"], "Chloé", email)
@@ -387,20 +369,6 @@ class TestNotJoinedYet:
         assert "window.location" in shown(signs_in_by_code(new_client(), email))
 
         assert NOT_JOINED not in line_of(members_page(client, association["slug"]), "Bruno")
-
-    # /core/ui/members/not-joined
-    # /core/operations/sign-in-by-access-link/signed-in
-    def test_leaves_once_the_member_signs_in_by_link(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        association = managed(client)
-        email = unique_email("Chloe")
-        add_member(client, association["slug"], "Chloé", email)
-        chloe = new_client()
-        ask_for_link(chloe, email)
-        open_link(chloe, latest_access_token(email))
-
-        assert NOT_JOINED not in line_of(members_page(client, association["slug"]), "Chloé")
 
 
 class TestShowAll:
@@ -1044,50 +1012,56 @@ class TestRemovingAMember:
         assert member_count(client, association) == 2
 
 
-class TestSignInLinkSection:
+def invitation_subject(name: str = NAME, language: str = "en") -> str:
+    return {
+        "en": f"{name}: your volunteer schedule",
+        "fr": f"{name} : votre planning de bénévoles",
+    }[language]
+
+
+def assert_invitation_link(link: str, slug: str, email: str) -> None:
+    """The link of an invitation leads to `/association/<slug>?email=<email>`."""
+    url = urlsplit(link)
+    assert url.path == f"/association/{slug}"
+    assert parse_qs(url.query) == {"email": [email]}
+
+
+class TestInvitationDialog:
     # /core/ui/members/edit
-    # /core/ui/members/send-link
-    def test_the_edit_dialog_offers_send_link_with_its_confirmation(self, client: Any) -> None:
+    # /core/ui/members/invite
+    def test_the_edit_dialog_offers_send_an_invitation_with_its_confirmation(
+        self, client: Any
+    ) -> None:
         association, _, _ = with_member(client)
 
         page = members_page(client, association["slug"])
 
         edit = dialog_named(page, "Chloé")
-        assert re.search(r">\s*Sign-in link\s*<", edit.html, re.IGNORECASE)
-        assert re.search(r"<button[^>]*>\s*Send link\s*</button>", edit.html)
-        confirmation = dialog_named(page, "Send Chloé's sign-in link by email?")
+        assert re.search(r"<button[^>]*>\s*Send an invitation\s*</button>", edit.html)
+        confirmation = dialog_named(page, f"Send Chloé an invitation to {NAME} by email?")
         assert re.search(r"<button[^>]*>\s*Send\s*</button>", confirmation.html)
 
-    # /core/ui/members/revoke-link
-    def test_revoke_link_shows_only_for_a_member_with_an_access_link(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        association, _, email = with_member(client)
-        slug = association["slug"]
-        assert REVOKE_CHLOE not in html.unescape(members_page(client, slug))
+    # /core/ui/members/edit
+    def test_the_edit_dialog_offers_no_sign_in_link(self, client: Any) -> None:
+        association, _, _ = with_member(client)
 
-        ask_for_link(new_client(), email)
+        edit = dialog_named(members_page(client, association["slug"]), "Chloé")
 
-        page = members_page(client, slug)
-        edit = dialog_named(page, "Chloé")
-        assert re.search(r"<button[^>]*>\s*Revoke link\s*</button>", edit.html)
-        confirmation = dialog_named(page, REVOKE_CHLOE)
-        assert re.search(r"<button[^>]*>\s*Revoke\s*</button>", confirmation.html)
+        assert "Send an invitation" in edit.text
+        assert "link" not in edit.text.lower()
 
     # /core/ui/members/edit
-    # /core/ui/members/send-link
-    # /core/ui/members/revoke-link
+    # /core/ui/members/invite
     # /core/ui/header/language
-    def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
-        association, _, _ = with_link(client, new_client)
+    def test_follows_the_language(self, client: Any) -> None:
+        association, _, _ = with_member(client)
         client.cookies.set("language", "fr")
 
         page = members_page(client, association["slug"])
 
         edit = dialog_named(page, "Chloé")
-        assert re.search(r">\s*Lien de connexion\s*<", edit.html, re.IGNORECASE)
-        assert dialogs_named(page, "Envoyer le lien de connexion de Chloé par e-mail ?")
-        assert dialogs_named(page, "Révoquer le lien de connexion de Chloé ?")
+        assert re.search(r"<button[^>]*>\s*Envoyer une invitation\s*</button>", edit.html)
+        assert dialogs_named(page, f"Envoyer à Chloé une invitation à {NAME} par e-mail ?")
 
     # /core/ui/members/volunteer
     def test_a_volunteer_sees_none(self, client: Any, new_client: Callable[[], Any]) -> None:
@@ -1095,229 +1069,130 @@ class TestSignInLinkSection:
 
         page = html.unescape(members_page(bruno, association["slug"]))
 
-        assert "Send link" not in page
-        assert "Revoke link" not in page
-        assert "Send Alice's sign-in link by email?" not in page
+        assert "Alice" in text_of(part(page, "main"))
+        assert "Send an invitation" not in page
+        assert "an invitation to" not in page
 
 
-class TestRevokingALink:
-    # /core/ui/members/revoke-link
-    # /core/ui/members/revoked
-    # /core/operations/revoke-access-link/revoked
-    def test_revokes_the_link_and_says_so(self, client: Any, new_client: Callable[[], Any]) -> None:
-        association, chloe, token = with_link(client, new_client)
-        phone = new_client()
-        open_link(phone, token)
-
-        text = shown(revoke_member_link(client, association["slug"], chloe))
-
-        assert "Chloé's sign-in link is revoked." in text
-        assert signed_in_as(phone) is None
-        assert not signs_in(new_client(), token)
-        assert REVOKE_CHLOE not in html.unescape(members_page(client, association["slug"]))
-
-    # /core/ui/members/revoke-link
-    # /core/ui/members/link-leaves
-    # /ui/forms/success
-    def test_the_dialog_no_longer_offers_revoke_link_at_once(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        association, chloe, _ = with_link(client, new_client)
-
-        text = shown(revoke_member_link(client, association["slug"], chloe))
-
-        assert "Chloé" in text
-        assert REVOKE_CHLOE not in text
-
-    # /core/ui/members/none
-    # /core/ui/members/link-leaves
-    # /core/operations/revoke-access-link/none
-    def test_a_member_without_a_link_gets_none_and_no_revoke_link(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        association, _, token = with_link(client, new_client)
-        bruno_email = unique_email("Bruno")
-        add_member(client, association["slug"], "Bruno", bruno_email)
-        bruno = user_id(client, association, "Bruno")
-
-        text = shown(revoke_member_link(client, association["slug"], bruno))
-
-        assert "Bruno has no sign-in link." in text
-        assert "is revoked." not in text
-        assert "Revoke Bruno's sign-in link?" not in text
-        assert signs_in(new_client(), token)
-        assert REVOKE_CHLOE in html.unescape(members_page(client, association["slug"]))
-
-    # /core/ui/members/none
-    # /core/ui/members/link-leaves
-    # /core/operations/revoke-access-link/none
-    def test_a_link_already_revoked_elsewhere_gets_none(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        association, chloe, _ = with_link(client, new_client)
-        shown(revoke_member_link(client, association["slug"], chloe))
-
-        text = shown(revoke_member_link(client, association["slug"], chloe))
-
-        assert "Chloé has no sign-in link." in text
-        assert "is revoked." not in text
-        assert REVOKE_CHLOE not in text
-
-    # /core/operations/revoke-access-link/revoked
-    def test_keeps_the_members_password_sessions_signed_in(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        association, bruno = with_volunteer(client, new_client)
-        email = email_of(client, association, "Bruno")
-        ask_for_link(new_client(), email)
-        token = latest_access_token(email)
-
-        member = user_id(client, association, "Bruno")
-        shown(revoke_member_link(client, association["slug"], member))
-
-        assert signed_in_as(bruno) is not None
-        assert not signs_in(new_client(), token)
-
-    # /core/ui/members/revoke-link
-    # /core/ui/header/language
-    def test_the_message_follows_the_language(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        association, chloe, _ = with_link(client, new_client)
-        client.cookies.set("language", "fr")
-
-        text = shown(revoke_member_link(client, association["slug"], chloe))
-
-        assert "Le lien de connexion de Chloé est révoqué." in text
-
-    # /ui/errors/generic
-    # /core/operations/revoke-access-link/not-member
-    def test_a_user_who_is_not_a_member_shows_the_generic_error(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        association = managed(client)
-        email = unique_email("Zoe")
-        zoe = sign_up(new_client(), "Zoé", email)
-        ask_for_link(new_client(), email)
-        token = latest_access_token(email)
-
-        text = shown(revoke_member_link(client, association["slug"], zoe["id"]))
-
-        assert GENERIC in text
-        assert "is revoked." not in text
-        assert signs_in(new_client(), token)
-
-    # /core/operations/revoke-access-link/manager
-    def test_a_volunteer_revokes_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
-        association, chloe, token = with_link(client, new_client)
-        bruno = new_client()
-        bruno_email = unique_email("Bruno")
-        sign_up(bruno, "Bruno", bruno_email)
-        add_member(client, association["slug"], "Bruno", bruno_email)
-
-        response = revoke_member_link(bruno, association["slug"], chloe)
-
-        assert "is revoked." not in html.unescape(response.text)
-        assert signs_in(new_client(), token)
-
-    # /core/operations/revoke-access-link/manager
-    def test_a_non_member_revokes_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
-        association, chloe, token = with_link(client, new_client)
-        other = new_client()
-        sign_up(other, "Zoé", unique_email("Zoe"))
-
-        response = revoke_member_link(other, association["slug"], chloe)
-
-        assert "is revoked." not in html.unescape(response.text)
-        assert signs_in(new_client(), token)
-
-
-class TestSendingALink:
+class TestSendingAnInvitation:
     # /core/ui/members/sent
-    # /core/operations/send-access-link/sent
-    def test_sends_the_email_and_says_so(self, client: Any, new_client: Callable[[], Any]) -> None:
+    # /core/operations/send-invitation/sent
+    def test_sends_the_invitation_and_says_so(self, client: Any) -> None:
         association, chloe, email = with_member(client)
 
-        text = shown(send_member_link(client, association["slug"], chloe))
+        text = shown(send_invitation(client, association["slug"], chloe))
 
-        assert "Chloé's sign-in link is sent." in text
-        assert latest_email(email)["Subject"] == LINK_SUBJECT["en"]
+        assert "Chloé's invitation is sent." in text
+        sent = latest_email(email)
+        assert sent["Subject"] == invitation_subject()
+        assert NAME in sent["Text"]
+        assert_invitation_link(latest_invitation_link(email), association["slug"], email)
+
+    # /core/operations/send-invitation/sent
+    # /core/ui/access/signed-out
+    def test_the_link_opens_sign_in_at_the_association_signed_out(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        association, chloe, email = with_member(client)
+        shown(send_invitation(client, association["slug"], chloe))
+        url = urlsplit(latest_invitation_link(email))
         browser = new_client()
-        assert signs_in(browser, latest_access_token(email))
-        assert signed_in_as(browser) == "Chloé"
 
-    # /core/ui/members/revoke-link
-    # /ui/forms/success
-    def test_the_dialog_offers_revoke_link_at_once(self, client: Any) -> None:
-        association, chloe, _ = with_member(client)
+        response = browser.get(f"{url.path}?{url.query}")
 
-        text = shown(send_member_link(client, association["slug"], chloe))
+        assert response.status_code == 200
+        assert heading_of(response.text) == SIGN_IN_TITLE
+        assert signed_in_as(browser) is None
 
-        assert REVOKE_CHLOE in text
+    # /core/operations/send-invitation/sent
+    def test_the_link_of_a_renamed_association_takes_its_name_and_slug(self, client: Any) -> None:
+        association, chloe, email = with_member(client)
+        new_slug = unique_slug()
+        shown(rename_association(client, association["slug"], NEW_NAME))
+        shown(change_identifier(client, association["slug"], new_slug))
+
+        shown(send_invitation(client, new_slug, chloe))
+
+        assert latest_email(email)["Subject"] == invitation_subject(NEW_NAME)
+        assert_invitation_link(latest_invitation_link(email), new_slug, email)
 
     # /core/ui/members/sent
-    # /core/operations/send-access-link/sent
+    # /core/operations/send-invitation/sent
     # /ui/language/default
     # /ui/language/emails
     def test_the_email_and_the_message_follow_the_managers_language(self, client: Any) -> None:
         association, chloe, email = with_member(client)
 
-        response = send_member_link(
+        response = send_invitation(
             client,
             association["slug"],
             chloe,
             headers={"Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8"},
         )
 
-        assert "Le lien de connexion de Chloé est envoyé." in shown(response)
-        assert latest_email(email)["Subject"] == LINK_SUBJECT["fr"]
+        assert "L'invitation de Chloé est envoyée." in shown(response)
+        assert latest_email(email)["Subject"] == invitation_subject(language="fr")
 
-    # /core/operations/send-access-link/sent
+    # /core/operations/send-invitation/sent
     # /core/ui/header/language
     def test_the_managers_language_cookie_wins_over_their_browser(self, client: Any) -> None:
         association, chloe, email = with_member(client)
         client.cookies.set("language", "fr")
 
-        send_member_link(client, association["slug"], chloe, headers={"Accept-Language": "en"})
+        send_invitation(client, association["slug"], chloe, headers={"Accept-Language": "en"})
 
-        assert latest_email(email)["Subject"] == LINK_SUBJECT["fr"]
+        assert latest_email(email)["Subject"] == invitation_subject(language="fr")
 
-    # /core/operations/send-access-link/sent
-    # /core/operations/request-access-link/same
-    def test_sending_again_sends_the_same_link(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        association, chloe, first_token = with_link(client, new_client)
-        email = email_of(client, association, "Chloé")
+    # /core/operations/send-invitation/sent
+    def test_sending_again_sends_another_invitation(self, client: Any) -> None:
+        association, chloe, email = with_member(client)
+        shown(send_invitation(client, association["slug"], chloe))
         time.sleep(0.01)  # Mailpit orders by Created, at millisecond precision.
 
-        shown(send_member_link(client, association["slug"], chloe))
+        text = shown(send_invitation(client, association["slug"], chloe))
 
+        assert "Chloé's invitation is sent." in text
         assert email_count(email) == 2
-        assert latest_access_token(email) == first_token
 
     # /core/ui/members/sent
-    # /core/operations/send-access-link/sent
-    def test_a_manager_sends_their_own_link(self, client: Any) -> None:
+    # /core/operations/send-invitation/sent
+    def test_a_manager_invites_themself(self, client: Any) -> None:
         association, _, _ = with_member(client)
         alice = user_id(client, association, "Alice")
+        alice_email = email_of(client, association, "Alice")
+        before = email_count(alice_email)
 
-        text = shown(send_member_link(client, association["slug"], alice))
+        text = shown(send_invitation(client, association["slug"], alice))
 
-        assert "Alice's sign-in link is sent." in text
-        latest_access_token(email_of(client, association, "Alice"))
+        assert "Alice's invitation is sent." in text
+        assert email_count(alice_email) == before + 1
+        assert latest_email(alice_email)["Subject"] == invitation_subject()
+
+    # /core/operations/send-invitation/sent
+    def test_a_member_with_a_password_is_invited_too(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        association, _ = with_volunteer(client, new_client)
+        bruno = user_id(client, association, "Bruno")
+        bruno_email = email_of(client, association, "Bruno")
+
+        text = shown(send_invitation(client, association["slug"], bruno))
+
+        assert "Bruno's invitation is sent." in text
+        link = latest_invitation_link(bruno_email)
+        assert_invitation_link(link, association["slug"], bruno_email)
 
     # /core/ui/members/not-sent
-    # /core/operations/send-access-link/not-sent
+    # /core/operations/send-invitation/not-sent
     def test_when_the_email_cannot_be_sent_says_so(
         self, client: Any, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         association, chloe, email = with_member(client)
         break_the_mailer(monkeypatch)
 
-        text = shown(send_member_link(client, association["slug"], chloe))
+        text = shown(send_invitation(client, association["slug"], chloe))
 
-        assert "We couldn't send Chloé's sign-in link. Try again later." in text
+        assert "We couldn't send Chloé's invitation. Try again later." in text
         assert "is sent." not in text
         monkeypatch.undo()
         assert no_email_sent(email)
@@ -1331,47 +1206,49 @@ class TestSendingALink:
         client.cookies.set("language", "fr")
         break_the_mailer(monkeypatch)
 
-        text = shown(send_member_link(client, association["slug"], chloe))
+        text = shown(send_invitation(client, association["slug"], chloe))
 
-        assert "Le lien de connexion de Chloé n'a pas pu être envoyé. Réessayez plus tard." in text
+        assert "L'invitation de Chloé n'a pas pu être envoyée. Réessayez plus tard." in text
 
     # /ui/errors/generic
-    # /core/operations/send-access-link/not-member
+    # /core/operations/send-invitation/not-member
     def test_a_user_who_is_not_a_member_shows_the_generic_error(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         association = managed(client)
         email = unique_email("Zoe")
         zoe = sign_up(new_client(), "Zoé", email)
-        time.sleep(0.01)  # Mailpit orders by Created, at millisecond precision.
+        before = email_count(email)
 
-        text = shown(send_member_link(client, association["slug"], zoe["id"]))
+        text = shown(send_invitation(client, association["slug"], zoe["id"]))
 
         assert GENERIC in text
         assert "is sent." not in text
-        assert no_email_sent(email, already=1)  # only the confirmation email
+        assert no_email_sent(email, already=before)
 
-    # /core/operations/send-access-link/manager
+    # /core/operations/send-invitation/manager
     def test_a_volunteer_sends_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
         chloe_email = unique_email("Chloe")
         add_member(client, association["slug"], "Chloé", chloe_email)
 
-        response = send_member_link(
+        response = send_invitation(
             bruno, association["slug"], user_id(client, association, "Chloé")
         )
 
+        assert response.status_code == 200
         assert "is sent." not in html.unescape(response.text)
         assert no_email_sent(chloe_email)
 
-    # /core/operations/send-access-link/manager
+    # /core/operations/send-invitation/manager
     def test_a_non_member_sends_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, chloe, email = with_member(client)
         other = new_client()
         sign_up(other, "Zoé", unique_email("Zoe"))
 
-        response = send_member_link(other, association["slug"], chloe)
+        response = send_invitation(other, association["slug"], chloe)
 
+        assert response.status_code == 200
         assert "is sent." not in html.unescape(response.text)
         assert no_email_sent(email)
 

@@ -6,9 +6,9 @@ from typing import Any
 import pytest
 
 from tests.core.conftest import (
-    ask_for_link,
     create_association,
     heading,
+    legacy_access_link,
     names_listed,
     sign_up,
     signed_in_as,
@@ -53,45 +53,19 @@ class TestHeader:
         assert header_path(page) == ["My associations"]
 
     # /core/ui/header/menu
-    def test_the_menu_has_the_language_selector_revoke_delete_my_account_and_sign_out(
+    def test_the_menu_has_the_language_selector_delete_my_account_and_sign_out(
         self, client: Any
     ) -> None:
         email = unique_email("Alice")
         sign_up(client, "Alice", email)
-        ask_for_link(client, email)
+        legacy_access_link(email)
 
         page = client.get("/").text
 
         assert "Français" in page
-        assert "Revoke my sign-in link" in page
         assert "Delete my account" in page
         assert "Sign out" in page
-
-    # /core/ui/header/menu
-    def test_the_menu_offers_revoke_my_sign_in_link_only_with_a_link(self, client: Any) -> None:
-        email = unique_email("Alice")
-        sign_up(client, "Alice", email)
-
-        page = client.get("/").text
-
-        assert "Revoke my sign-in link" not in page
-        assert "Delete my account" in page
-        assert "Sign out" in page
-
-        ask_for_link(client, email)
-
-        assert "Revoke my sign-in link" in client.get("/").text
-
-    # /core/ui/header/revoke
-    def test_revoke_my_sign_in_link_asks_for_confirmation(self, client: Any) -> None:
-        email = unique_email("Alice")
-        sign_up(client, "Alice", email)
-        ask_for_link(client, email)
-
-        page = html.unescape(client.get("/").text)
-
-        assert "Revoke your sign-in link? Sessions opened with it are signed out." in page
-        assert re.search(r"<button[^>]*>\s*Confirm\s*</button>", page)
+        assert "sign-in link" not in html.unescape(page)
 
     # /core/ui/header/location
     # /core/ui/header/menu
@@ -99,14 +73,12 @@ class TestHeader:
     def test_follows_the_language(self, client: Any) -> None:
         email = unique_email("Alice")
         sign_up(client, "Alice", email)
-        ask_for_link(client, email)
         client.cookies.set("language", "fr")
 
         page = client.get("/").text
 
         assert "Mes associations" in part(page, "header")
         assert "Se déconnecter" in page
-        assert "Révoquer mon lien de connexion" in page
         assert "Supprimer mon compte" in page
 
     # /core/ui/header/menu
@@ -149,6 +121,7 @@ class TestNotFound:
             "/verify-email?token=anything",
             "/forgot-password",
             "/reset-password?token=anything",
+            "/sign-in-link",
         ],
     )
     def test_answers_an_html_page(self, client: Any, path: str) -> None:

@@ -387,17 +387,9 @@ test.describe('Changed identifier: My associations', () => {
 
 test.describe('Changed identifier: Members, the edit dialog', () => {
   /** Alice opens Members, where Chloé volunteers, then another tab changes the identifier. */
-  async function openMembers(page: Page, request: APIRequestContext, withLink = false) {
+  async function openMembers(page: Page, request: APIRequestContext) {
     const { slug, open } = await openScreen(page, request, '/members', 'Association')
     await addMember(page.request, slug, 'Chloé', uniqueEmail('Chloe'))
-    if (withLink) {
-      const chloe = await userIdOf(page.request, slug, 'Chloé')
-      expect(
-        (
-          await page.request.post(`/association/${slug}/members/${chloe}/send-link`, { data: {} })
-        ).status(),
-      ).toBe(200)
-    }
     await open()
     await changeIdentifierElsewhere(page, slug)
   }
@@ -450,28 +442,20 @@ test.describe('Changed identifier: Members, the edit dialog', () => {
   })
 
   // /ui/changed-identifier/actions
-  test('Send link from a screen opened before the change sends the link', async ({
+  test('Send an invitation from a screen opened before the change sends it', async ({
     page,
     request,
   }) => {
     await openMembers(page, request)
 
-    await confirm(page, 'Send link', "Send Chloé's sign-in link by email?", 'Send')
+    await confirm(
+      page,
+      'Send an invitation',
+      `Send Chloé an invitation to ${NAME} by email?`,
+      'Send',
+    )
 
-    await expect(page.getByText("Chloé's sign-in link is sent.")).toBeVisible()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-  })
-
-  // /ui/changed-identifier/actions
-  test('Revoke link from a screen opened before the change revokes the link', async ({
-    page,
-    request,
-  }) => {
-    await openMembers(page, request, true)
-
-    await confirm(page, 'Revoke link', "Revoke Chloé's sign-in link?", 'Revoke')
-
-    await expect(page.getByText("Chloé's sign-in link is revoked.")).toBeVisible()
+    await expect(page.getByText("Chloé's invitation is sent.")).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 })

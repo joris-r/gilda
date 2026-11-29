@@ -1,3 +1,4 @@
+import html
 import re
 from collections.abc import Callable
 from datetime import timedelta
@@ -114,14 +115,31 @@ class TestEmailStep:
         assert field_types(main) == {"Email": "email"}
         assert submit_names(main) == ["Continue"]
 
-    # /core/ui/sign-in/link
     # /core/ui/sign-in/email-step
-    def test_sign_in_with_an_email_link_leads_to_sign_in_link(self, client: Any) -> None:
+    def test_the_email_step_offers_no_sign_in_link(self, client: Any) -> None:
         main = part(client.get("/").text, "main")
 
-        [link] = named(main, "Sign in with an email link")
-        assert link.tag == "a"
-        assert link.get("href") == "/sign-in-link"
+        assert submit_names(main) == ["Continue"]
+        assert named(main, "Sign in with an email link") == []
+        assert "/sign-in-link" not in main
+
+    # /core/ui/sign-in/email-step
+    def test_the_urls_email_parameter_fills_email(self, client: Any) -> None:
+        email = unique_email("Chloe")
+
+        response = client.get("/association/jardin", params={"email": email})
+
+        assert response.status_code == 200
+        assert heading(response) == SIGN_IN_TITLE
+        assert email in html.unescape(part(response.text, "main"))
+
+    # /core/ui/sign-in/email-step
+    def test_the_urls_email_parameter_is_shown_safely(self, client: Any) -> None:
+        response = client.get("/", params={"email": "'\"><script>alert(1)</script>"})
+
+        assert response.status_code == 200
+        assert heading(response) == SIGN_IN_TITLE
+        assert "<script>alert(1)</script>" not in html.unescape(response.text)
 
     # /core/ui/access/signed-out
     @pytest.mark.parametrize("path", ["/association/new", "/association/jardin/members"])

@@ -8,7 +8,7 @@ import {
   emailCount,
   follow,
   latestCode,
-  latestToken,
+  latestLink,
   nameInMenu,
   newCode,
   signIn,
@@ -302,66 +302,56 @@ test.describe('Scenarios', () => {
     })
   })
 
-  // /scenarios/functional/a-volunteer-signs-in-by-link
-  test('a volunteer signs in by link', async ({ page }) => {
+  // /scenarios/functional/a-volunteer-is-invited
+  test('a volunteer is invited', async ({ page }) => {
     const association = `Jardin partagé ${Date.now()}`
     const alice = uniqueEmail('Alice')
     const chloe = uniqueEmail('Chloe')
     const chloeLine = page.locator('main').getByRole('listitem').filter({ hasText: 'Chloé' })
-    let link = ''
 
-    await test.step('1. Alice adds Chloé, who shows "not joined yet"', async () => {
+    await test.step('1. Alice adds Chloé, who shows "not joined yet", and invites her', async () => {
       await signUp(page, 'Alice', alice)
-      await follow(page.getByRole('link', { name: 'New association' }))
-      await page.getByLabel('Name', { exact: true }).fill(association)
-      await page.getByRole('button', { name: 'Create association' }).click()
-      await expect(page).toHaveURL(/\/association\/(?!new$)[\w-]+$/)
-      await datastarReady(page)
+      await createAssociation(page, association)
       await openMembers(page)
       await addMember(page, 'Chloé', chloe, 'Volunteer')
       await expect(chloeLine).toContainText('not joined yet')
+      const dialog = await editMember(page, 'Chloé')
+      await dialog.getByRole('button', { name: 'Send an invitation' }).click()
+      await page.getByRole('button', { name: 'Send', exact: true }).click()
+      await expect(page.getByText("Chloé's invitation is sent.")).toBeVisible()
       await signOut(page)
     })
 
-    await test.step('2. Chloé asks for a link and signs in with it', async () => {
-      await follow(page.getByText('Sign in with an email link', { exact: true }))
-      await page.getByLabel('Email', { exact: true }).fill(chloe)
-      await page.getByRole('button', { name: 'Send me a link' }).click()
-      await expect(page.getByText(`If ${chloe} is known here`)).toBeVisible()
-      link = `/access?token=${await latestToken(chloe)}`
-      await page.goto(link)
-      await expect(page.locator('header').getByText('My associations')).toBeVisible()
+    await test.step('2. Chloé opens the invitation and signs in with a code', async () => {
+      await page.goto(await latestLink(chloe))
       await datastarReady(page)
-      await expect(page.getByRole('listitem').filter({ hasText: association })).toContainText(
-        /volunteer/i,
-      )
-      await signOut(page)
-    })
-
-    await test.step('3. Chloé opens the link again and is signed in', async () => {
-      await page.goto(link)
-      await expect(page.locator('header').getByText('My associations')).toBeVisible()
+      await expect(
+        page.getByRole('heading', { name: 'Sign in or create an account' }),
+      ).toBeVisible()
+      await expect(page.getByLabel('Email', { exact: true })).toHaveValue(chloe)
+      const before = await emailCount(chloe)
+      await page.getByRole('button', { name: 'Continue' }).click()
+      await expect(page.getByText(`We sent a 6-digit code to ${chloe}.`)).toBeVisible()
+      await page.getByLabel('Code', { exact: true }).fill(await newCode(chloe, before))
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      const offer = page.getByRole('dialog', { name: 'Set a password' })
+      await expect(offer).toBeVisible()
       await datastarReady(page)
+      await offer.getByRole('button', { name: 'Not now' }).click()
+      await expect(offer).toBeHidden()
+      await expect(page.locator('header').getByText(association, { exact: true })).toBeVisible()
+      await expect(
+        page.locator('header nav').getByRole('link', { name: 'Schedule', exact: true }),
+      ).toHaveAttribute('aria-current', 'page')
       await signOut(page)
     })
 
-    await test.step('4. Alice sees Chloé joined and revokes her link', async () => {
+    await test.step('3. Alice sees Chloé joined', async () => {
       await signInByCode(page, alice)
       await openSchedule(page, association)
       await openMembers(page)
       await expect(chloeLine).toContainText('chloe')
       await expect(chloeLine).not.toContainText('not joined yet')
-      const dialog = await editMember(page, 'Chloé')
-      await dialog.getByRole('button', { name: 'Revoke link' }).click()
-      await page.getByRole('button', { name: 'Revoke', exact: true }).click()
-      await expect(page.getByText("Chloé's sign-in link is revoked.")).toBeVisible()
-      await signOut(page)
-    })
-
-    await test.step('5. The link is no longer valid', async () => {
-      await page.goto(link)
-      await datastarReady(page)
-      await expect(page.getByText('This link is no longer valid.')).toBeVisible()
     })
   })
 

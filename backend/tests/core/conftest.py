@@ -42,12 +42,12 @@ def latest_email(email: str, timeout: float = 5.0) -> dict[str, str]:
         time.sleep(0.2)
 
 
-def latest_access_token(email: str, timeout: float = 5.0) -> str:
-    """Reads the access link Mailpit caught for `email`, and returns its token."""
+def latest_invitation_link(email: str, timeout: float = 5.0) -> str:
+    """The link of the latest email Mailpit caught for `email`: its first `https?://` URL."""
     text = latest_email(email, timeout)["Text"]
-    match = re.search(r"/access\?token=([\w-]+)", text)
-    assert match, f"no access link in the email sent to {email}"
-    return match.group(1)
+    match = re.search(r"https?://\S+", text)
+    assert match, f"no link in the email sent to {email}"
+    return match.group(0)
 
 
 def email_count(email: str) -> int:
@@ -74,14 +74,18 @@ def client(new_client: Callable[[], Any]) -> Any:
     return new_client()
 
 
-def ask_for_link(client: Any, email: str, **kwargs: Any) -> Any:
-    """Submits Sign-in link, as the screen does."""
-    return client.post("/sign-in-link", json={"email": email}, **kwargs)
-
-
-def open_link(client: Any, token: str) -> Any:
-    """Runs the action of Access link, as the page does."""
-    return client.post("/access", json={"token": token})
+def legacy_access_link(email: str) -> str:
+    """Stores an AccessLink for the user with `email`, as one sent before sign-in codes, and
+    returns its token: no operation creates one any more."""
+    token = uuid.uuid4().hex + uuid.uuid4().hex
+    run_sql(
+        "INSERT INTO access_link (id, user_id, token)"
+        " VALUES (CAST(:id AS uuid), CAST(:user_id AS uuid), :token)",
+        id=str(uuid.uuid4()),
+        user_id=user_id_of(email),
+        token=token,
+    )
+    return token
 
 
 def patched(response: Any) -> str:
@@ -301,14 +305,9 @@ def remove_member(client: Any, slug: str, user_id: str) -> Any:
     return client.post(f"/association/{slug}/members/{user_id}/remove", json={})
 
 
-def send_member_link(client: Any, slug: str, user_id: str, **kwargs: Any) -> Any:
-    """Confirms "Send link" in the edit dialog of a member on Members."""
-    return client.post(f"/association/{slug}/members/{user_id}/send-link", json={}, **kwargs)
-
-
-def revoke_member_link(client: Any, slug: str, user_id: str) -> Any:
-    """Confirms "Revoke link" in the edit dialog of a member on Members."""
-    return client.post(f"/association/{slug}/members/{user_id}/revoke-link", json={})
+def send_invitation(client: Any, slug: str, user_id: str, **kwargs: Any) -> Any:
+    """Confirms "Send an invitation" in the edit dialog of a member on Members."""
+    return client.post(f"/association/{slug}/members/{user_id}/invite", json={}, **kwargs)
 
 
 def rename_association(client: Any, slug: str, name: str) -> Any:

@@ -13,9 +13,7 @@ from litestar.testing import TestClient
 from gilda.app import create_app
 from tests.core.conftest import (
     email_count,
-    latest_access_token,
     new_code,
-    send_member_link,
     signed_in_as,
     unique_slug,
 )
@@ -49,8 +47,8 @@ class World:
     """Alice and Bruno manage an association, each signed in on their own client; Chloé
     volunteers there, without an account. It has a
     Thursday slot, a closure, a planning period, an absence and a note of Alice's, a registration
-    of Alice's, one proposed to her by Bruno, and a share link; Bruno has an access link. Yann, who
-    has no account, has asked for a sign-in code."""
+    of Alice's, one proposed to her by Bruno, and a share link. Yann, who has no
+    account, has asked for a sign-in code."""
 
     def __init__(self, client: Any, new_client: Callable[[], Any]) -> None:
         self.new_client = new_client
@@ -81,9 +79,6 @@ class World:
         token = share_link_shown(client, self.slug)
         assert token
         self.share_token = token
-        assert GENERIC not in text_of(
-            patched(send_member_link(self.alice, self.slug, self.bruno_id))
-        )
 
     def _registered(self, as_client: Any, association: dict[str, Any], day: str) -> dict[str, Any]:
         """Registers Alice on the Thursday of `day` by her name in its menu, signed in on
@@ -96,10 +91,6 @@ class World:
             assert GENERIC not in shown(response)
 
         return {"id": added_id("registration", association["id"], register)}
-
-    @cached_property
-    def access_token(self) -> str:
-        return latest_access_token(self.bruno_email)
 
     @cached_property
     def last(self) -> dict[str, Any]:
@@ -287,7 +278,6 @@ ACTIONS: dict[str, Action] = {
     ),
     "sign out": Action("/sign-out", user=False, association=False),
     "delete account": Action("/delete-account", association=False),
-    "revoke my access link": Action("/revoke-access-link", association=False, by_bruno=True),
     "set password": Action(
         "/set-password",
         lambda w: {"password": "another long one"},
@@ -317,20 +307,6 @@ ACTIONS: dict[str, Action] = {
         wrong={"email": EMAIL, "code": TEXT, "displayName": NAME},
         kept_nothing=_code_kept,
     ),
-    "request access link": Action(
-        "/sign-in-link",
-        lambda w: {"email": w.bruno_email},
-        user=False,
-        association=False,
-        wrong={"email": EMAIL},
-    ),
-    "sign in by access link": Action(
-        "/access",
-        lambda w: {"token": w.access_token},
-        user=False,
-        association=False,
-        wrong={"token": TEXT},
-    ),
     "language": Action("/language", lambda w: {"language": "fr"}, user=False, association=False),
     "notice": Action("/notice", method="GET", user=False, association=False),
     # Associations and members
@@ -358,14 +334,9 @@ ACTIONS: dict[str, Action] = {
         params=lambda w: {"user_id": w.chloe_id},
         ids=("user_id",),
     ),
-    "send access link": Action(
-        A + "/members/{user_id:uuid}/send-link",
+    "send invitation": Action(
+        A + "/members/{user_id:uuid}/invite",
         params=lambda w: {"user_id": w.chloe_id},
-        ids=("user_id",),
-    ),
-    "revoke access link": Action(
-        A + "/members/{user_id:uuid}/revoke-link",
-        params=lambda w: {"user_id": w.bruno_id},
         ids=("user_id",),
     ),
     "rename association": Action(
@@ -535,8 +506,6 @@ UNSEEN = {
     "look up email",
     "request sign-in code",
     "sign in by code",
-    "request access link",
-    "sign in by access link",
     "language",
     "notice",
     "members' preferences again",
@@ -557,7 +526,6 @@ PAGES = {
     A + "/settings",
     A + "/availability",
     "/shared/{token:str}",
-    "/sign-in-link",
     "/access",
 }
 """The routes that answer a full page."""
