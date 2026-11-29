@@ -10,6 +10,7 @@ import {
   latestCode,
   latestLink,
   nameInMenu,
+  PASSWORD,
   newCode,
   signIn,
   uniqueEmail,
@@ -533,6 +534,61 @@ test.describe('Scenarios', () => {
 })
 
 test.describe('Abuse scenarios', () => {
+  // /scenarios/abuses/a-password-is-guessed
+  test('a password is guessed', async ({ page, browser, request }) => {
+    const alice = await createAccount(request, 'Alice')
+
+    await test.step("1. Mallory types ten wrong passwords for Alice's email", async () => {
+      await page.goto('/')
+      await datastarReady(page)
+      await continueWith(page, alice)
+      for (let tries = 0; tries < 10; tries += 1) {
+        await page.getByLabel('Password', { exact: true }).fill(`not the password ${tries}`)
+        const answered = page.waitForResponse(
+          (response) => new URL(response.url()).pathname === '/sign-in',
+        )
+        await page.getByRole('button', { name: 'Sign in' }).click()
+        expect(await (await answered).text()).toContain('Wrong password.')
+        await expect(page.getByText('Wrong password.').filter({ visible: true })).toBeVisible()
+      }
+    })
+
+    await test.step("2. Mallory types Alice's password: sign-in is paused", async () => {
+      await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await expect(
+        page
+          .getByText('Too many wrong passwords. Sign in with a code, or try again in 15 minutes.')
+          .filter({ visible: true }),
+      ).toBeVisible()
+      await expect(page.locator('header').getByText('My associations')).toBeHidden()
+    })
+
+    await test.step('3. Alice signs in with a code, and chooses "Not now"', async () => {
+      const context = await browser.newContext()
+      const alicePage = await context.newPage()
+      await alicePage.goto('/')
+      await datastarReady(alicePage)
+      await continueWith(alicePage, alice)
+      const before = await emailCount(alice)
+      await alicePage
+        .getByText('Forgot your password? Get a code by email.', { exact: true })
+        .click()
+      await expect(alicePage.getByText(`We sent a 6-digit code to ${alice}.`)).toBeVisible()
+      await alicePage.getByLabel('Code', { exact: true }).fill(await newCode(alice, before))
+      await alicePage.getByRole('button', { name: 'Sign in' }).click()
+      await expect(alicePage.locator('header').getByText('My associations')).toBeVisible()
+      await datastarReady(alicePage)
+      await alicePage
+        .getByRole('dialog', { name: 'Change my password' })
+        .getByRole('button', { name: 'Not now' })
+        .click()
+      await expect(alicePage.getByRole('dialog', { name: 'Change my password' })).toBeHidden()
+      await expect(alicePage.locator('header').getByText('My associations')).toBeVisible()
+      await context.close()
+    })
+  })
+
   // /scenarios/abuses/a-members-account-is-claimed
   test("a member's account is claimed", async ({ page }) => {
     const chloe = uniqueEmail('Chloe')

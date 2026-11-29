@@ -10,6 +10,7 @@ from tests.core.conftest import (
     members_roles,
     names_listed,
     new_code,
+    run_sql,
     send_code,
     shown,
     sign_in,
@@ -75,6 +76,36 @@ def test_the_password_no_longer_signs_in(client: Any, new_client: Callable[[], A
     browser = new_client()
     assert "Wrong password." in shown(sign_in(browser, email))
     assert signed_in_as(browser) is None
+
+
+def password_failures_of(user_id: str) -> int:
+    """How many PasswordFailures the user with `user_id` has, read from the database: no screen
+    shows them."""
+    count: int = run_sql(
+        "SELECT count(*) FROM password_failure WHERE user_id = CAST(:user_id AS uuid)",
+        user_id=user_id,
+    )
+    return count
+
+
+# /core/operations/delete-account/deleted
+def test_the_password_failures_of_the_user_are_deleted(
+    client: Any, new_client: Callable[[], Any]
+) -> None:
+    email = unique_email("Alice")
+    alice = sign_up(client, "Alice", email)
+    bruno_email = unique_email("Bruno")
+    bruno = sign_up(new_client(), "Bruno", bruno_email)
+    browser = new_client()
+    for index in range(3):
+        assert "Wrong password." in shown(sign_in(browser, email, f"not the password {index}"))
+    assert "Wrong password." in shown(sign_in(browser, bruno_email, "not the password"))
+    assert password_failures_of(alice["id"]) == 3
+
+    delete_account(client)
+
+    assert password_failures_of(alice["id"]) == 0
+    assert password_failures_of(bruno["id"]) == 1
 
 
 # /core/operations/delete-account/deleted
