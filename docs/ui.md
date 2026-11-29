@@ -84,3 +84,8 @@ Mockup in `_design/forms.html`.
   once it opens in the tab where the action ran; no other screen
   shows it, in that tab or another. Whether it shows again when that
   screen reloads is left free.
+
+## Actions
+
+- [cross-site] An action requested from another site, e.g. by a form
+  it submits or a script it runs, is refused and changes nothing.

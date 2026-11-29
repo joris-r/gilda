@@ -50,6 +50,9 @@ The managers of an association trust each other.
   - Accepted: 10 tries every 15 minutes for each email, against
     passwords of at least 8 characters; an attacker keeps an email's
     password sign-in paused; its user signs in with a code.
+- [login-csrf] Another site signs a browser in as the attacker.
+  - Mitigated: the actions refuse requests from other sites.
+    - /ui/actions/cross-site
 - [code-guess] An attacker tries sign-in codes against an email.
   - Mitigated: a code lasts 30 minutes and 5 wrong tries, and an email
     gets at most 5 codes an hour.
@@ -94,9 +97,8 @@ The managers of an association trust each other.
 ### Signed-in
 
 - [csrf] Another site makes a signed-in user's browser run an action.
-  - Accepted: any action of the user, from a site of the same
-    registrable domain only: the `session` cookie is `SameSite=Lax`,
-    the framework's default.
+  - Mitigated: the actions refuse requests from other sites.
+    - /ui/actions/cross-site
 
 ### Association
 

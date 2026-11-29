@@ -26,6 +26,8 @@ What the software gets wrong today, against the specification or the user.
 - Rate limit the actions that build up to 520 weeks per request (More weeks, Sign up, Confirm and Cancel registration, public `POST /shared/{token}/weeks`); a lower maximum of weeks would also help.
 - Abuse scenarios: one per accepted threat whose fix waits in this backlog, showing the risk now and turning into a regression test with the fix.
 - Association deletion: archive first and erase after a delay, so a manager's mistake or a stolen session can be undone.
+- security.md: add as a threat the member's email in the invitation link's query string (history, logs, Referer).
+- security.md: add as a threat that an old sign-in link reveals its user's email on Access link; consider purging the old access_link rows.
 
 ## Accessibility
 
@@ -52,3 +54,6 @@ What the software gets wrong today, against the specification or the user.
 - Register: settle a `replacing` registration of another association (today ignored, not refused).
 - Settle whether an unknown user id is malformed or not a member, and fix the variants of the Register not-member test.
 - Name the screens shown as "Slots" and "Association" so in the specification (sections "Schedule settings" and "Members", their mockups and test citations), and their URLs (`/settings`, `/members`) too.
+- CLAUDE.md: also search the tests by the markup they use to recognise a screen (e.g. an input's type) and by the routes they post to directly (e.g. `/sign-in`), next to the rule on visible text.
+- Backend suite over its 3-minute budget (3m06): share the worlds of the [shared-expiry] table test, or raise the budget.
+- End-to-end: flaky under load (Members/Changed identifier timeouts, errors-once `actionsEnded`): investigate the 5 s waits.
