@@ -294,6 +294,30 @@ def dialog_opened_by(page: str, button: Element) -> Element:
     return _detached(found[0])
 
 
+def user_menu(page: str) -> Element:
+    """The menu that the header's display name opens, by its `popovertarget`, at the top of a
+    fragment of its own, so that it reads open."""
+    root = parse(page)
+    users = [b for b in root.elements("button") if "user-button" in b.classes]
+    assert len(users) == 1, f"{len(users)} display names in the header"
+    target = users[0].get("popovertarget")
+    found = [e for e in root.elements(hidden=True) if e.get("id") == target]
+    assert len(found) == 1, f"{len(found)} menus {target}"
+    return _detached(found[0])
+
+
+def user_menu_entries(page: str) -> list[str]:
+    """The names of the buttons of the header's menu, in order."""
+    return [collapsed(b.get("aria-label") or b.text) for b in user_menu(page).elements("button")]
+
+
+def user_menu_button(page: str, name: str) -> Element:
+    """The one button `name` of the header's menu."""
+    buttons = buttons_named(user_menu(page).html, name)
+    assert len(buttons) == 1, f"{len(buttons)} buttons {name} in the menu"
+    return buttons[0]
+
+
 PATH_SEPARATOR = "\N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK}"
 """What separates the steps of the header's path."""
 

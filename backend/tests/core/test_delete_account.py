@@ -44,7 +44,7 @@ def test_delete_my_account_leads_to_sign_in(client: Any) -> None:
     response = delete_account(client)
 
     assert "window.location" in shown(response)
-    assert 'type="password"' in client.get("/").text
+    assert signed_in_as(client) is None
 
 
 # /core/ui/access/action
@@ -52,7 +52,7 @@ def test_delete_my_account_when_already_signed_out_leads_to_sign_in(client: Any)
     response = delete_account(client)
 
     assert "window.location" in shown(response)
-    assert 'type="password"' in client.get("/").text
+    assert signed_in_as(client) is None
 
 
 # /core/operations/delete-account/deleted

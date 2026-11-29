@@ -622,7 +622,7 @@ def test_revoke_my_sign_in_link_leads_to_sign_in_from_a_session_opened_with_it(
 
     assert "window.location" in page
     assert "Your sign-in link is revoked." not in page
-    assert 'type="password"' in chloe.get("/").text
+    assert signed_in_as(chloe) is None
 
 
 # /core/ui/access/action

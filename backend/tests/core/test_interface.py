@@ -31,7 +31,6 @@ class TestHeader:
         assert heading(client.get("/")) == "My associations"
         assert "Alice" in page
         assert "Sign out" in page
-        assert 'type="password"' not in page
 
     # /core/ui/header/location
     # /core/ui/header/title
@@ -129,10 +128,10 @@ class TestHeader:
 
         assert response.status_code == 200, response.text
         assert response.headers["content-type"].startswith("text/event-stream")
-        assert 'type="password"' in client.get("/").text
+        assert signed_in_as(client) is None
         stale = new_client()
         stale.cookies.set("session", session)
-        assert 'type="password"' in stale.get("/").text
+        assert signed_in_as(stale) is None
 
 
 class TestNotFound:

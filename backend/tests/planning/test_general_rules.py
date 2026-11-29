@@ -246,6 +246,14 @@ def _account_can_be_created(w: World, signals: dict[str, Any]) -> None:
         assert f"Check {email} for a confirmation link." in text_of(patched(response))
 
 
+def _password_kept(w: World) -> None:
+    """Alice still signs in with her password, on a browser of its own."""
+    response = w.new_client().post(
+        "/sign-in", json={"email": w.alice_email, "password": "correct horse"}
+    )
+    assert "window.location" in shown(response)
+
+
 def _slug_is_free(w: World, signals: dict[str, Any]) -> None:
     """The slug of a refused Create association can still be taken, by Bruno."""
     slug = signals.get("slug")
@@ -280,6 +288,13 @@ ACTIONS: dict[str, Action] = {
     "sign out": Action("/sign-out", user=False, association=False),
     "delete account": Action("/delete-account", association=False),
     "revoke my access link": Action("/revoke-access-link", association=False, by_bruno=True),
+    "set password": Action(
+        "/set-password",
+        lambda w: {"password": "another long one"},
+        association=False,
+        wrong={"password": TEXT},
+        kept_nothing=lambda w, signals: _password_kept(w),
+    ),
     "create account": Action(
         "/signup",
         lambda w: {"displayName": "Yann", "email": unique_email("Yann"), "password": "long enough"},
@@ -530,6 +545,7 @@ ACTIONS: dict[str, Action] = {
 UNSEEN = {
     "sign in",
     "sign out",
+    "set password",
     "create account",
     "resend confirmation",
     "confirm email",
