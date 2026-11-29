@@ -394,7 +394,7 @@ class TestRequestSignInCode:
         for index in range(5):
             new_code(client, email.upper() if index % 2 else email)
         last = latest_code(email)
-        clock.shift(timedelta(minutes=59))
+        clock.shift(timedelta(minutes=29))
 
         response = send_code(new_client(), email)
 

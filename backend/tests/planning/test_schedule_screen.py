@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 
 from tests.conftest import clock
-from tests.core.conftest import delete_association, unique_slug
-from tests.page import current_tabs, header_path, header_path_links, header_tabs, parse
+from tests.core.conftest import SIGN_IN_TITLE, delete_association, unique_slug
+from tests.page import current_tabs, header_path, header_path_links, header_tabs, heading_of, parse
 from tests.planning.conftest import (
     GENERIC,
     WEEKDAYS,
@@ -159,7 +159,7 @@ class TestScheduleHeader:
         response = new_client().get(f"/association/{planning.slug}")
 
         assert response.status_code == 200
-        assert 'type="password"' in response.text
+        assert heading_of(response.text) == SIGN_IN_TITLE
         assert NAME not in response.text
 
 

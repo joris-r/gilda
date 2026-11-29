@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from tests.core.conftest import (
+    SIGN_IN_TITLE,
     add_member,
     ask_for_link,
     break_the_mailer,
@@ -43,6 +44,7 @@ from tests.page import (
     header_path,
     header_path_links,
     header_tabs,
+    heading_of,
     lines_of,
     part,
     text_of,
@@ -263,7 +265,7 @@ class TestMembers:
         response = new_client().get(f"/association/{association['slug']}/members")
 
         assert response.status_code == 200
-        assert 'type="password"' in response.text
+        assert heading_of(response.text) == SIGN_IN_TITLE
         assert NAME not in response.text
 
 

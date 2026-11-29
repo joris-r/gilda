@@ -1,15 +1,15 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
-import { createAccount, latestToken, uniqueEmail, datastarReady } from './helpers'
+import { createAccount, datastarReady, emailCount, latestToken, uniqueEmail } from './helpers'
 
 const GENERIC = 'Something went wrong. Try again.'
 const LINK_INVALID = 'This link is no longer valid.'
 
-/** Creates a confirmed account for `email`, asks for its sign-in link, and returns its token. */
+/** Creates an account for `email`, asks for its sign-in link, and returns its token. */
 async function askForLink(request: APIRequestContext, email: string) {
   await createAccount(request, 'Alice', email)
-  const confirmation = await latestToken(email)
+  const before = await emailCount(email)
   await request.post('/sign-in-link', { data: { email } })
-  await expect.poll(() => latestToken(email)).not.toBe(confirmation)
+  await expect.poll(() => emailCount(email)).toBeGreaterThan(before)
   return latestToken(email)
 }
 

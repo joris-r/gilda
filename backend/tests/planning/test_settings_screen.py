@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from tests.conftest import clock
-from tests.core.conftest import delete_association, unique_slug
+from tests.core.conftest import SIGN_IN_TITLE, delete_association, unique_slug
 from tests.page import (
     buttons_named,
     current_tabs,
@@ -18,6 +18,7 @@ from tests.page import (
     header_path,
     header_path_links,
     header_tabs,
+    heading_of,
 )
 from tests.planning.conftest import (
     GENERIC,
@@ -203,7 +204,7 @@ class TestScheduleSettings:
         response = new_client().get(f"/association/{planning.slug}/settings")
 
         assert response.status_code == 200
-        assert 'type="password"' in response.text
+        assert heading_of(response.text) == SIGN_IN_TITLE
         assert NAME not in response.text
 
 

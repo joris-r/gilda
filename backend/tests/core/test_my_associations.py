@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 
 from tests.core.conftest import (
+    SIGN_IN_TITLE,
     add_member,
     create_association,
     delete_association,
@@ -20,6 +21,7 @@ from tests.page import (
     header_path,
     header_path_links,
     header_tabs,
+    heading_of,
     parse,
     part,
     text_of,
@@ -282,7 +284,7 @@ class TestNewAssociationScreen:
         response = client.get("/association/new")
 
         assert response.status_code == 200
-        assert 'type="password"' in response.text
+        assert heading_of(response.text) == SIGN_IN_TITLE
 
 
 class TestCreating:
