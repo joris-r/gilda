@@ -1,25 +1,21 @@
-import re
 import uuid
 from collections.abc import Callable
 from typing import Any
 
-import pytest
-
 from tests.core.conftest import (
     PASSWORD,
+    SIGN_IN_TITLE,
     add_member,
-    create_account,
     create_association,
     heading,
-    latest_verification_token,
     shown,
     sign_up,
     signed_in_as,
     unique_email,
 )
+from tests.page import text_of
 
-WRONG_EN = "Wrong email or password."
-WRONG_FR = "E-mail ou mot de passe incorrect."
+WRONG_EN = "Wrong password."
 
 
 def sign_in(client: Any, email: str, password: str = PASSWORD, **kwargs: Any) -> Any:
@@ -32,36 +28,12 @@ def assert_is_event_stream(response: Any) -> None:
 
 
 class TestSignIn:
-    # /core/ui/sign-in/form
-    def test_signed_out_slash_shows_the_form(self, client: Any) -> None:
+    # /core/ui/sign-in/wrong
+    def test_shows_no_wrong_password_message_until_submitted(self, client: Any) -> None:
         response = client.get("/")
 
-        assert response.status_code == 200
-        assert response.headers["content-type"].startswith("text/html")
-        assert heading(response) == "Sign in"
-        assert "Email" in response.text
-        assert "Password" in response.text
-        assert 'type="password"' in response.text
-
-    # /core/ui/sign-in/create
-    # /core/ui/sign-in/forgot
-    # /core/ui/sign-in/link
-    @pytest.mark.parametrize(
-        ("text", "path"),
-        [
-            ("Create an account", "/signup"),
-            ("Forgot your password?", "/forgot-password"),
-            ("Sign in with an email link", "/sign-in-link"),
-        ],
-    )
-    def test_links(self, client: Any, text: str, path: str) -> None:
-        page = client.get("/").text
-
-        assert re.search(rf'<a[^>]*href="{path}"[^>]*>\s*{re.escape(text)}\s*</a>', page)
-
-    # /core/ui/sign-in/wrong
-    def test_shows_no_wrong_credentials_message_until_submitted(self, client: Any) -> None:
-        assert WRONG_EN not in client.get("/").text
+        assert heading(response) == SIGN_IN_TITLE
+        assert WRONG_EN not in text_of(response.text)
 
     # /core/ui/header/signed-out
     def test_signed_out_header_has_the_language_selector(self, client: Any) -> None:
@@ -82,7 +54,7 @@ class TestSignIn:
 
         assert_is_event_stream(response)
         assert WRONG_EN in response.text
-        assert heading(client.get("/")) == "Sign in"
+        assert heading(client.get("/")) == SIGN_IN_TITLE
 
     # /core/ui/sign-in/wrong
     # /core/operations/sign-in/wrong
@@ -91,28 +63,6 @@ class TestSignIn:
 
         assert_is_event_stream(response)
         assert WRONG_EN in response.text
-
-    # /core/ui/sign-in/wrong
-    # /core/operations/sign-in/wrong
-    def test_unconfirmed_email_shows_the_same_message(self, client: Any) -> None:
-        email = unique_email("Alice")
-        assert email in create_account(client, "Alice", email).text
-        latest_verification_token(email)
-
-        response = sign_in(client, email)
-
-        assert_is_event_stream(response)
-        assert WRONG_EN in response.text
-        assert heading(client.get("/")) == "Sign in"
-
-    # /core/ui/sign-in/wrong
-    # /core/ui/header/language
-    def test_wrong_credentials_message_follows_the_language(self, client: Any) -> None:
-        client.cookies.set("language", "fr")
-
-        response = sign_in(client, unique_email("Nobody"))
-
-        assert WRONG_FR in response.text
 
     # /core/ui/sign-in/signed-in
     # /core/operations/sign-in/signed-in
@@ -156,7 +106,7 @@ class TestSignIn:
         assert client.cookies["session"] != previous
         stale = new_client()
         stale.cookies.set("session", previous)
-        assert heading(stale.get("/")) == "Sign in"
+        assert heading(stale.get("/")) == SIGN_IN_TITLE
 
     # /core/operations/sign-in/new-session
     def test_replaces_a_session_id_planted_in_the_browser(
@@ -221,4 +171,16 @@ class TestSignIn:
         response = sign_in(client, email)
 
         assert WRONG_EN in shown(response)
+        assert signed_in_as(client) is None
+
+
+class TestLeadsToSignIn:
+    # /core/ui/access/leads
+    # /core/ui/header/sign-out
+    def test_sign_out_leads_to_slash_signed_out(self, client: Any) -> None:
+        sign_up(client, "Alice")
+
+        response = client.post("/sign-out")
+
+        assert "window.location = '/'" in shown(response)
         assert signed_in_as(client) is None

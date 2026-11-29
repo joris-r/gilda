@@ -7,8 +7,8 @@ export function uniqueEmail(name: string) {
   return `${name.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.org`
 }
 
-/** Reads the latest link Mailpit caught for `email`, and returns its token. */
-export async function latestToken(email: string, timeout = 5000): Promise<string> {
+/** The text of the latest email Mailpit caught for `email`, waiting for one. */
+async function latestText(email: string, timeout = 5000): Promise<string> {
   const deadline = Date.now() + timeout
   while (true) {
     const search = await fetch(
@@ -22,13 +22,40 @@ export async function latestToken(email: string, timeout = 5000): Promise<string
       )
       const message = await fetch(`${MAILPIT_URL}/api/v1/message/${latest.ID}`)
       const { Text: text } = (await message.json()) as { Text: string }
-      const match = /token=([\w-]+)/.exec(text)
-      if (!match) throw new Error(`no link with a token in the email sent to ${email}`)
-      return match[1]
+      return text
     }
     if (Date.now() > deadline) throw new Error(`no email was sent to ${email}`)
     await new Promise((resolve) => setTimeout(resolve, 200))
   }
+}
+
+/** Reads the latest link Mailpit caught for `email`, and returns its token. */
+export async function latestToken(email: string, timeout = 5000): Promise<string> {
+  const match = /token=([\w-]+)/.exec(await latestText(email, timeout))
+  if (!match) throw new Error(`no link with a token in the email sent to ${email}`)
+  return match[1]
+}
+
+/** Reads the latest sign-in code Mailpit caught for `email`: the line of six digits alone. */
+export async function latestCode(email: string, timeout = 5000): Promise<string> {
+  const match = /^\s*(\d{6})\s*$/m.exec(await latestText(email, timeout))
+  if (!match) throw new Error(`no code in the email sent to ${email}`)
+  return match[1]
+}
+
+/** How many emails Mailpit caught for `email`. */
+export async function emailCount(email: string): Promise<number> {
+  const search = await fetch(
+    `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
+  )
+  const { messages } = (await search.json()) as { messages: unknown[] }
+  return messages.length
+}
+
+/** Waits for a new email to `email`, once `before` were caught, and returns the code it gives. */
+export async function newCode(email: string, before: number): Promise<string> {
+  await expect.poll(() => emailCount(email)).toBeGreaterThan(before)
+  return latestCode(email)
 }
 
 /** The button of the display name `name` in the Schedule's menu (`#occurrence-menu`): the
@@ -95,26 +122,33 @@ export function uniqueSlug() {
   return `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
-/** Creates the account of `displayName` with Create an account, confirms its email, and returns
- * the email; `request` is then signed in as that user. */
+/** Creates the account of `displayName` with a sign-in code, then sets its password to PASSWORD,
+ * and returns the email; `request` is then signed in as that user. */
 export async function createAccount(
   request: APIRequestContext,
   displayName = 'Alice',
   email = uniqueEmail(displayName),
 ) {
-  expect(
-    (await request.post('/signup', { data: { displayName, email, password: PASSWORD } })).status(),
-  ).toBe(200)
-  const token = await latestToken(email)
-  expect((await request.post('/verify-email', { data: { token } })).status()).toBe(200)
+  expect((await request.post('/sign-in/send-code', { data: { email } })).status()).toBe(200)
+  const code = await latestCode(email)
+  const signedIn = await request.post('/sign-in/code', { data: { email, code, displayName } })
+  expect(await signedIn.text()).toContain('window.location')
+  const set = await request.post('/set-password', { data: { password: PASSWORD } })
+  expect(await set.text()).toContain('Your password is set.')
   return email
+}
+
+/** Continues on the email step of the Sign in that `page` shows, with `email`. */
+export async function continueWith(page: Page, email: string) {
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByRole('button', { name: 'Continue' }).click()
 }
 
 /** Signs in on `page` with Sign in, and waits for My associations. */
 export async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.goto('/')
   await datastarReady(page)
-  await page.getByLabel('Email', { exact: true }).fill(email)
+  await continueWith(page, email)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.locator('header').getByText('My associations')).toBeVisible()

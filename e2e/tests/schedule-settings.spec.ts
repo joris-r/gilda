@@ -1774,12 +1774,12 @@ test.describe("Schedule settings: Members' preferences shown again", () => {
     await datastarReady(other)
     await other.locator('header').getByRole('button', { name: 'Alice' }).click()
     await other.getByRole('button', { name: 'Sign out' }).click()
-    await expect(other.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await expect(other.getByRole('heading', { name: 'Sign in or create an account' })).toBeVisible()
     await other.close()
 
     await hideThenShow(page)
 
-    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sign in or create an account' })).toBeVisible()
   })
 
   // /planning/ui/schedule-settings/preferences-again-failed

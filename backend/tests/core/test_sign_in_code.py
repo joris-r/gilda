@@ -1,0 +1,674 @@
+import re
+from collections.abc import Callable
+from datetime import timedelta
+from typing import Any
+
+import pytest
+
+from tests.conftest import clock
+from tests.core.conftest import (
+    PASSWORD,
+    SIGN_IN_TITLE,
+    add_member,
+    break_the_mailer,
+    create_association,
+    email_count,
+    heading,
+    latest_code,
+    latest_email,
+    look_up_email,
+    member_line,
+    my_associations_listed,
+    new_code,
+    patched,
+    send_code,
+    shown,
+    sign_in,
+    sign_in_by_code,
+    sign_up,
+    signed_in_as,
+    signs_in_by_code,
+    unique_email,
+)
+from tests.page import Element, parse, part, text_of, user_menu_entries
+
+NOT_JOINED = "not joined yet"
+FORGOT = "Forgot your password? Get a code by email."
+NOT_SENT = "We couldn't send the code. Try again later."
+NO_NAME = "Give your display name."
+WRONG_CODE = "Wrong code."
+INVALID = "This code is no longer valid. Send a new code."
+
+
+def code_sent(email: str) -> str:
+    return f"We sent a 6-digit code to {email}. It is valid for 30 minutes."
+
+
+def open_to(email: str) -> str:
+    return f"No account uses {email} yet. We will send a code to create one."
+
+
+def not_invited(email: str) -> str:
+    return (
+        f"No account uses {email}. This site is by invitation only: ask a manager of your "
+        "association to add you as a member, then sign in again."
+    )
+
+
+def too_many(email: str) -> str:
+    return f"Too many codes were sent to {email}. Try again in an hour."
+
+
+def shown_text(response: Any) -> str:
+    """What an action's response shows, its spaces collapsed."""
+    return text_of(patched(response))
+
+
+def field_types(fragment: str) -> dict[str, str]:
+    """The fields a piece of HTML shows, by the text of their label, with their input's type."""
+    fields = {}
+    for label in parse(fragment).elements("label"):
+        inputs = list(label.elements("input"))
+        if inputs:
+            fields[label.text] = inputs[0].get("type") or "text"
+    return fields
+
+
+def submit_names(fragment: str) -> list[str]:
+    return [b.text for b in parse(fragment).elements("button") if b.get("type") == "submit"]
+
+
+def named(fragment: str, name: str) -> list[Element]:
+    """The links and buttons a piece of HTML shows whose text is `name`."""
+    root = parse(fragment)
+    return [e for e in [*root.elements("a"), *root.elements("button")] if e.text == name]
+
+
+def manager_with_member(client: Any) -> tuple[dict[str, Any], str]:
+    """Alice manages an association where she added Chloé, a user without a password; returns
+    the association and Chloé's email."""
+    sign_up(client, "Alice")
+    association = create_association(client)
+    chloe_email = unique_email("Chloe")
+    add_member(client, association["slug"], "Chloé", chloe_email)
+    return association, chloe_email
+
+
+def invitation_only(monkeypatch: pytest.MonkeyPatch, superuser: str | None = None) -> None:
+    monkeypatch.setenv("INVITATION_ONLY", "true")
+    if superuser is None:
+        monkeypatch.delenv("SUPERUSER_EMAIL", raising=False)
+    else:
+        monkeypatch.setenv("SUPERUSER_EMAIL", superuser)
+
+
+class TestEmailStep:
+    # /core/ui/sign-in/email-step
+    # /core/ui/access/signed-out
+    def test_signed_out_slash_shows_the_email_step(self, client: Any) -> None:
+        response = client.get("/")
+
+        assert response.status_code == 200
+        assert heading(response) == SIGN_IN_TITLE
+        main = part(response.text, "main")
+        assert field_types(main) == {"Email": "email"}
+        assert submit_names(main) == ["Continue"]
+
+    # /core/ui/sign-in/link
+    # /core/ui/sign-in/email-step
+    def test_sign_in_with_an_email_link_leads_to_sign_in_link(self, client: Any) -> None:
+        main = part(client.get("/").text, "main")
+
+        [link] = named(main, "Sign in with an email link")
+        assert link.tag == "a"
+        assert link.get("href") == "/sign-in-link"
+
+    # /core/ui/access/signed-out
+    @pytest.mark.parametrize("path", ["/association/new", "/association/jardin/members"])
+    def test_shows_at_the_url_of_any_page_signed_out(self, client: Any, path: str) -> None:
+        response = client.get(path)
+
+        assert response.status_code == 200
+        assert response.url.path == path
+        assert heading(response) == SIGN_IN_TITLE
+
+
+class TestInitialState:
+    # /core/operations/initial-state/empty
+    def test_an_email_never_used_has_no_account_and_no_code(self, client: Any) -> None:
+        email = unique_email("Alice")
+
+        assert open_to(email) in shown_text(look_up_email(client, email))
+        assert INVALID in shown_text(sign_in_by_code(client, email, "123456", "Alice"))
+        assert email_count(email) == 0
+
+
+class TestLookUpEmail:
+    # /core/operations/look-up-email/password
+    # /core/ui/sign-in/continue
+    # /core/ui/sign-in/password
+    # /core/ui/sign-in/password-step
+    def test_an_email_with_a_password_shows_the_password_step(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = unique_email("Alice")
+        sign_up(new_client(), "Alice", email)
+
+        response = look_up_email(client, email)
+
+        fragment = patched(response)
+        assert email in text_of(fragment)
+        assert named(fragment, "Change")
+        assert field_types(fragment) == {"Password": "password"}
+        assert submit_names(fragment) == ["Sign in"]
+        assert named(fragment, FORGOT)
+        assert email_count(email) == 1
+
+    # /core/operations/look-up-email/password
+    # /core/model/user/email
+    def test_ignores_the_case_of_the_email(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = unique_email("Alice")
+        sign_up(new_client(), "Alice", email)
+
+        response = look_up_email(client, email.upper())
+
+        assert field_types(patched(response)) == {"Password": "password"}
+
+    # /core/operations/look-up-email/no-password
+    # /core/ui/sign-in/no-password
+    # /core/ui/sign-in/code-step
+    def test_a_member_added_by_a_manager_is_sent_a_code(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        _, chloe_email = manager_with_member(client)
+
+        response = look_up_email(new_client(), chloe_email)
+
+        fragment = patched(response)
+        assert code_sent(chloe_email) in text_of(fragment)
+        assert named(fragment, "Change")
+        assert set(field_types(fragment)) == {"Code"}
+        assert submit_names(fragment) == ["Sign in"]
+        assert named(fragment, "Send a new code")
+        assert re.fullmatch(r"\d{6}", latest_code(chloe_email))
+
+    # /core/operations/look-up-email/open
+    # /core/ui/sign-in/open
+    def test_an_email_without_an_account_offers_to_send_a_code(self, client: Any) -> None:
+        email = unique_email("Bruno")
+
+        response = look_up_email(client, email)
+
+        fragment = patched(response)
+        assert open_to(email) in text_of(fragment)
+        assert named(fragment, "Send me a code")
+        assert email_count(email) == 0
+
+    # /core/operations/look-up-email/not-invited
+    # /core/ui/sign-in/not-invited
+    def test_invitation_only_an_unknown_email_is_not_invited(
+        self, client: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        email = unique_email("Mallory")
+        invitation_only(monkeypatch, unique_email("Root"))
+
+        response = look_up_email(client, email)
+
+        assert not_invited(email) in shown_text(response)
+        assert open_to(email) not in shown_text(response)
+        assert email_count(email) == 0
+
+    # /core/operations/look-up-email/not-invited
+    # /core/ui/sign-in/not-invited
+    def test_invitation_only_without_a_superuser_an_unknown_email_is_not_invited(
+        self, client: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        email = unique_email("Mallory")
+        invitation_only(monkeypatch)
+
+        assert not_invited(email) in shown_text(look_up_email(client, email))
+
+    # /core/operations/look-up-email/open
+    def test_invitation_only_the_superuser_can_create_an_account(
+        self, client: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        email = unique_email("Root")
+        invitation_only(monkeypatch, email.upper())
+
+        assert open_to(email) in shown_text(look_up_email(client, email))
+
+    # /core/operations/look-up-email/no-password
+    def test_invitation_only_an_added_member_is_sent_a_code(
+        self, client: Any, new_client: Callable[[], Any], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _, chloe_email = manager_with_member(client)
+        invitation_only(monkeypatch)
+
+        assert code_sent(chloe_email) in shown_text(look_up_email(new_client(), chloe_email))
+
+    # /core/operations/look-up-email/open
+    @pytest.mark.parametrize("value", [None, "", "false", "yes"])
+    def test_sign_up_is_open_unless_invitation_only_is_true(
+        self, value: str | None, client: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        if value is None:
+            monkeypatch.delenv("INVITATION_ONLY", raising=False)
+        else:
+            monkeypatch.setenv("INVITATION_ONLY", value)
+        email = unique_email("Alice")
+
+        assert open_to(email) in shown_text(look_up_email(client, email))
+
+
+class TestRequestSignInCode:
+    # /core/operations/request-sign-in-code/sent
+    # /core/ui/sign-in/send
+    # /core/ui/sign-in/sent
+    # /core/ui/sign-in/code-step
+    def test_an_unknown_email_gets_a_code_and_a_display_name_field(self, client: Any) -> None:
+        email = unique_email("Bruno")
+
+        response = send_code(client, email)
+
+        fragment = patched(response)
+        assert code_sent(email) in text_of(fragment)
+        assert set(field_types(fragment)) == {"Display name", "Code"}
+        assert submit_names(fragment) == ["Sign in"]
+        assert named(fragment, "Send a new code")
+        assert re.fullmatch(r"\d{6}", latest_code(email))
+
+    # /core/operations/request-sign-in-code/sent
+    # /core/ui/sign-in/code-step
+    def test_an_email_with_an_account_gets_no_display_name_field(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = unique_email("Alice")
+        sign_up(new_client(), "Alice", email)
+
+        response = send_code(client, email)
+
+        assert code_sent(email) in shown_text(response)
+        assert set(field_types(patched(response))) == {"Code"}
+
+    # /core/operations/request-sign-in-code/sent
+    def test_the_email_gives_the_code(self, client: Any) -> None:
+        email = unique_email("Bruno")
+
+        code = new_code(client, email)
+
+        sent = latest_email(email)
+        assert sent["Subject"] == f"Your Gilda code: {code}"
+        assert re.search(rf"^\s*{code}\s*$", sent["Text"], re.MULTILINE)
+
+    # /core/operations/request-sign-in-code/sent
+    # /ui/language/emails
+    def test_the_email_is_in_the_interfaces_language(self, client: Any) -> None:
+        client.cookies.set("language", "fr")
+        email = unique_email("Bruno")
+
+        code = new_code(client, email, headers={"Accept-Language": "en"})
+
+        assert latest_email(email)["Subject"] == f"Votre code Gilda : {code}"
+
+    # /core/operations/request-sign-in-code/sent
+    # /ui/language/emails
+    def test_the_email_follows_the_browser_without_a_choice(self, client: Any) -> None:
+        email = unique_email("Bruno")
+
+        code = new_code(client, email, headers={"Accept-Language": "fr-FR,fr;q=0.9"})
+
+        assert latest_email(email)["Subject"] == f"Votre code Gilda : {code}"
+
+    # /core/operations/request-sign-in-code/sent
+    # /core/operations/sign-in-by-code/invalid
+    def test_the_code_lasts_30_minutes(self, client: Any, new_client: Callable[[], Any]) -> None:
+        first, second = unique_email("Bruno"), unique_email("Chloe")
+        first_code = new_code(client, first)
+        second_code = new_code(client, second)
+
+        clock.shift(timedelta(minutes=29))
+        early = new_client()
+        assert "window.location" in shown(sign_in_by_code(early, first, first_code, "Bruno"))
+        clock.shift(timedelta(minutes=2))
+        late = new_client()
+        response = sign_in_by_code(late, second, second_code, "Chloé")
+
+        assert INVALID in shown_text(response)
+        assert signed_in_as(late) is None
+
+    # /core/operations/request-sign-in-code/sent
+    # /core/model/signincode/single
+    # /core/operations/sign-in-by-code/wrong
+    def test_a_new_code_replaces_the_previous_one(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = unique_email("Bruno")
+        first = new_code(client, email)
+        second = new_code(client, email.upper())
+
+        if first != second:
+            response = sign_in_by_code(new_client(), email, first, "Bruno")
+            assert WRONG_CODE in shown_text(response)
+        assert "window.location" in shown(sign_in_by_code(client, email, second, "Bruno"))
+
+    # /core/operations/request-sign-in-code/sent
+    # /core/model/signincode/single
+    def test_a_new_code_starts_without_wrong_tries(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = unique_email("Bruno")
+        first = new_code(client, email)
+        wrong = "000000" if first != "000000" else "111111"
+        for _ in range(4):
+            assert WRONG_CODE in shown_text(sign_in_by_code(client, email, wrong, "Bruno"))
+        code = new_code(client, email)
+        wrong = "000000" if code != "000000" else "111111"
+        for _ in range(4):
+            assert WRONG_CODE in shown_text(sign_in_by_code(client, email, wrong, "Bruno"))
+
+        assert "window.location" in shown(sign_in_by_code(client, email, code, "Bruno"))
+
+    # /core/operations/request-sign-in-code/sent
+    # /core/model/user/email
+    def test_the_email_is_compared_ignoring_case(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = unique_email("Alice")
+        sign_up(new_client(), "Alice", email)
+        code = new_code(client, email.upper())
+
+        response = sign_in_by_code(client, email, code)
+
+        assert "window.location" in shown(response)
+        assert signed_in_as(client) == "Alice"
+
+    # /core/operations/request-sign-in-code/too-many
+    # /core/ui/sign-in/too-many
+    # /core/operations/general/refused
+    def test_a_sixth_code_within_the_hour_is_refused(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = unique_email("Bruno")
+        for index in range(5):
+            new_code(client, email.upper() if index % 2 else email)
+        last = latest_code(email)
+        clock.shift(timedelta(minutes=59))
+
+        response = send_code(new_client(), email)
+
+        assert too_many(email) in shown_text(response)
+        assert email_count(email) == 5
+        assert "window.location" in shown(sign_in_by_code(client, email, last, "Bruno"))
+
+    # /core/operations/request-sign-in-code/too-many
+    def test_codes_can_be_sent_again_an_hour_later(self, client: Any) -> None:
+        email = unique_email("Bruno")
+        for _ in range(5):
+            new_code(client, email)
+        clock.shift(timedelta(hours=1, seconds=1))
+
+        response = send_code(client, email)
+
+        assert code_sent(email) in shown_text(response)
+        assert too_many(email) not in shown_text(response)
+
+    # /core/operations/request-sign-in-code/too-many
+    def test_the_codes_of_another_email_do_not_count(self, client: Any) -> None:
+        for _ in range(5):
+            new_code(client, unique_email("Bruno"))
+        email = unique_email("Chloe")
+
+        assert code_sent(email) in shown_text(send_code(client, email))
+
+    # /core/operations/request-sign-in-code/not-sent
+    # /core/ui/sign-in/not-sent
+    # /core/operations/general/refused
+    def test_a_code_that_cannot_be_sent_is_refused_and_the_previous_one_kept(
+        self, client: Any, new_client: Callable[[], Any], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        email = unique_email("Bruno")
+        code = new_code(client, email)
+        break_the_mailer(monkeypatch)
+
+        response = send_code(client, email)
+
+        assert NOT_SENT in shown_text(response)
+        assert code_sent(email) not in shown_text(response)
+        monkeypatch.undo()
+        assert "window.location" in shown(sign_in_by_code(new_client(), email, code, "Bruno"))
+
+    # /core/operations/request-sign-in-code/not-sent
+    # /core/operations/general/refused
+    def test_a_code_that_cannot_be_sent_does_not_count(
+        self, client: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        email = unique_email("Bruno")
+        for _ in range(4):
+            new_code(client, email)
+        break_the_mailer(monkeypatch)
+        assert NOT_SENT in shown_text(send_code(client, email))
+        monkeypatch.undo()
+
+        assert code_sent(email) in shown_text(send_code(client, email))
+
+    # /core/operations/request-sign-in-code/not-invited
+    # /core/ui/sign-in/send-not-invited
+    def test_invitation_only_an_unknown_email_gets_no_code(
+        self, client: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        email = unique_email("Mallory")
+        invitation_only(monkeypatch)
+
+        response = send_code(client, email)
+
+        assert not_invited(email) in shown_text(response)
+        assert email_count(email) == 0
+
+
+class TestSignInByCode:
+    # /core/operations/sign-in-by-code/created
+    # /core/operations/sign-in-by-code/signed-in
+    # /core/ui/sign-in/code-sign-in
+    # /core/ui/sign-in/code-signed-in
+    def test_an_unknown_email_creates_its_account(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = unique_email("Bruno")
+        code = new_code(client, email)
+
+        response = sign_in_by_code(client, email, code, "Bruno")
+
+        assert "window.location" in shown(response)
+        assert signed_in_as(client) == "Bruno"
+        assert user_menu_entries(client.get("/").text)[0] == "Set a password"
+        assert my_associations_listed(client) == []
+
+    # /core/operations/sign-in-by-code/created
+    def test_the_created_account_has_its_email_confirmed(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        association, _ = manager_with_member(client)
+        email = unique_email("Bruno")
+        assert "window.location" in shown(signs_in_by_code(new_client(), email, "Bruno"))
+
+        add_member(client, association["slug"], "Someone", email)
+
+        line = member_line(client, association["slug"], email)
+        assert line.startswith(f"Bruno {email} ")
+        assert NOT_JOINED not in line
+
+    # /core/operations/sign-in-by-code/existing
+    # /core/operations/sign-in-by-code/signed-in
+    # /core/model/session/verified-user
+    def test_a_member_added_by_a_manager_signs_in_and_joins(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        association, chloe_email = manager_with_member(client)
+        chloe = new_client()
+        code = new_code(chloe, chloe_email)
+
+        response = sign_in_by_code(chloe, chloe_email, code, "Someone else")
+
+        assert "window.location" in shown(response)
+        assert signed_in_as(chloe) == "Chloé"
+        assert [a.name for a in my_associations_listed(chloe)] == [association["name"]]
+        assert NOT_JOINED not in member_line(client, association["slug"], chloe_email)
+
+    # /core/operations/sign-in-by-code/existing
+    def test_a_user_with_a_password_signs_in_and_keeps_it(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = unique_email("Alice")
+        sign_up(new_client(), "Alice", email)
+
+        response = signs_in_by_code(client, email)
+
+        assert "window.location" in shown(response)
+        assert signed_in_as(client) == "Alice"
+        assert "window.location" in shown(sign_in(new_client(), email, PASSWORD))
+
+    # /core/operations/sign-in-by-code/signed-in
+    def test_the_code_signs_in_once(self, client: Any, new_client: Callable[[], Any]) -> None:
+        email = unique_email("Bruno")
+        code = new_code(client, email)
+        assert "window.location" in shown(sign_in_by_code(client, email, code, "Bruno"))
+        other = new_client()
+
+        response = sign_in_by_code(other, email, code)
+
+        assert INVALID in shown_text(response)
+        assert signed_in_as(other) is None
+
+    # /core/operations/sign-in-by-code/signed-in
+    # /core/operations/sign-in/new-session
+    def test_replaces_the_session_the_browser_came_with(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        sign_up(client, "Mallory")
+        planted = client.cookies["session"]
+        email = unique_email("Bruno")
+        code = new_code(client, email)
+
+        response = sign_in_by_code(client, email, code, "Bruno")
+
+        assert response.cookies.get("session") not in (None, planted)
+        assert signed_in_as(client) == "Bruno"
+        stale = new_client()
+        stale.cookies.set("session", planted)
+        assert signed_in_as(stale) is None
+
+    # /core/operations/sign-in-by-code/invalid
+    # /core/ui/sign-in/invalid
+    def test_an_email_without_a_code_is_refused(self, client: Any) -> None:
+        email = unique_email("Bruno")
+
+        response = sign_in_by_code(client, email, "123456", "Bruno")
+
+        assert INVALID in shown_text(response)
+        assert signed_in_as(client) is None
+
+    # /core/operations/sign-in-by-code/wrong
+    # /core/ui/sign-in/wrong-code
+    # /core/operations/general/refused
+    def test_a_wrong_code_is_refused(self, client: Any) -> None:
+        email = unique_email("Bruno")
+        code = new_code(client, email)
+        wrong = "000000" if code != "000000" else "111111"
+
+        response = sign_in_by_code(client, email, wrong, "Bruno")
+
+        assert WRONG_CODE in shown_text(response)
+        assert signed_in_as(client) is None
+        assert "window.location" in shown(sign_in_by_code(client, email, code, "Bruno"))
+
+    # /core/operations/sign-in-by-code/wrong
+    # /core/operations/sign-in-by-code/invalid
+    # /core/ui/sign-in/invalid
+    def test_after_five_wrong_codes_the_code_is_no_longer_valid(self, client: Any) -> None:
+        email = unique_email("Bruno")
+        code = new_code(client, email)
+        wrong = "000000" if code != "000000" else "111111"
+        for _ in range(5):
+            assert WRONG_CODE in shown_text(sign_in_by_code(client, email, wrong, "Bruno"))
+
+        response = sign_in_by_code(client, email, code, "Bruno")
+
+        assert INVALID in shown_text(response)
+        assert signed_in_as(client) is None
+
+    # /core/operations/sign-in-by-code/not-invited
+    # /core/ui/sign-in/code-not-invited
+    def test_invitation_only_an_unknown_email_is_refused_and_not_created(
+        self, client: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        email = unique_email("Mallory")
+        code = new_code(client, email)
+        invitation_only(monkeypatch)
+
+        response = sign_in_by_code(client, email, code, "Mallory")
+
+        assert not_invited(email) in shown_text(response)
+        assert signed_in_as(client) is None
+        monkeypatch.undo()
+        assert open_to(email) in shown_text(look_up_email(client, email))
+
+    # /core/operations/sign-in-by-code/wrong
+    # /core/operations/sign-in-by-code/not-invited
+    def test_invitation_only_a_wrong_code_is_still_a_wrong_try(
+        self, client: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        email = unique_email("Mallory")
+        code = new_code(client, email)
+        wrong = "000000" if code != "000000" else "111111"
+        invitation_only(monkeypatch)
+        for _ in range(5):
+            assert WRONG_CODE in shown_text(sign_in_by_code(client, email, wrong, "Mallory"))
+        monkeypatch.undo()
+
+        assert INVALID in shown_text(sign_in_by_code(client, email, code, "Mallory"))
+
+    # /core/operations/sign-in-by-code/not-invited
+    # /core/operations/sign-in-by-code/no-name
+    def test_invitation_only_without_a_display_name_is_not_invited(
+        self, client: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        email = unique_email("Mallory")
+        code = new_code(client, email)
+        invitation_only(monkeypatch)
+
+        response = sign_in_by_code(client, email, code)
+
+        assert not_invited(email) in shown_text(response)
+        assert NO_NAME not in shown_text(response)
+
+    # /core/operations/sign-in-by-code/no-name
+    # /core/ui/sign-in/no-name
+    # /core/operations/general/refused
+    # /core/model/user/display-name
+    @pytest.mark.parametrize("display_name", [None, ""])
+    def test_an_unknown_email_without_a_display_name_is_refused(
+        self, client: Any, display_name: str | None
+    ) -> None:
+        email = unique_email("Bruno")
+        code = new_code(client, email)
+
+        response = sign_in_by_code(client, email, code, display_name)
+
+        assert NO_NAME in shown_text(response)
+        assert signed_in_as(client) is None
+        assert open_to(email) in shown_text(look_up_email(client, email))
+        assert "window.location" in shown(sign_in_by_code(client, email, code, "Bruno"))
+
+    # /core/operations/sign-in-by-code/existing
+    def test_an_existing_user_needs_no_display_name(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        _, chloe_email = manager_with_member(client)
+        chloe = new_client()
+
+        response = signs_in_by_code(chloe, chloe_email)
+
+        assert "window.location" in shown(response)
+        assert signed_in_as(chloe) == "Chloé"

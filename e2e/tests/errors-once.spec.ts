@@ -3,10 +3,10 @@ import {
   PASSWORD,
   actionsEnded,
   addSlot,
+  continueWith,
   createAccount,
   createAssociation,
   datastarReady,
-  latestToken,
   signedIn,
   uniqueEmail,
   watchActions,
@@ -38,9 +38,26 @@ async function expectSends(page: Page, sends: { count: number }, expected = 1) {
   expect(sends.count).toBe(expected)
 }
 
-async function fillSignIn(page: Page, email: string, password = PASSWORD) {
-  await page.getByLabel('Email', { exact: true }).fill(email)
+/** Opens Sign in on `page` and reaches the password step of a user with a password, `password`
+ * typed. */
+async function passwordStep(page: Page, request: APIRequestContext, password = PASSWORD) {
+  const email = await createAccount(request)
+  await page.goto('/')
+  await datastarReady(page)
+  await continueWith(page, email)
   await page.getByLabel('Password', { exact: true }).fill(password)
+}
+
+/** Opens Sign in on `page` and reaches the code step of an email without an account. */
+async function codeStep(page: Page) {
+  const email = uniqueEmail('Bruno')
+  await page.goto('/')
+  await datastarReady(page)
+  await continueWith(page, email)
+  await page.getByRole('button', { name: 'Send me a code' }).click()
+  await expect(page.getByText(`We sent a 6-digit code to ${email}.`)).toBeVisible()
+  await page.getByLabel('Display name', { exact: true }).fill('Bruno')
+  await page.getByLabel('Code', { exact: true }).fill('000000')
 }
 
 /** Alice signs in on `page` and creates an association with a Thursday slot; returns its slug. */
@@ -60,12 +77,40 @@ type Trigger = {
 
 const TRIGGERS: Trigger[] = [
   {
-    name: 'Sign in',
+    name: 'Sign in, on the password step',
+    open: async (page, request) => {
+      await passwordStep(page, request)
+      return /^\/sign-in$/
+    },
+    fire: (page) => page.getByRole('button', { name: 'Sign in' }).click(),
+  },
+  {
+    name: 'Continue',
     open: async (page) => {
       await page.goto('/')
       await datastarReady(page)
-      await fillSignIn(page, uniqueEmail('Nobody'))
-      return /^\/sign-in$/
+      await page.getByLabel('Email', { exact: true }).fill(uniqueEmail('Nobody'))
+      return /^\/sign-in\/email$/
+    },
+    fire: (page) => page.getByRole('button', { name: 'Continue' }).click(),
+  },
+  {
+    name: 'Send me a code',
+    open: async (page) => {
+      const email = uniqueEmail('Nobody')
+      await page.goto('/')
+      await datastarReady(page)
+      await continueWith(page, email)
+      await expect(page.getByText(`No account uses ${email} yet.`)).toBeVisible()
+      return /^\/sign-in\/send-code$/
+    },
+    fire: (page) => page.getByRole('button', { name: 'Send me a code' }).click(),
+  },
+  {
+    name: 'Sign in, on the code step',
+    open: async (page) => {
+      await codeStep(page)
+      return /^\/sign-in\/code$/
     },
     fire: (page) => page.getByRole('button', { name: 'Sign in' }).click(),
   },
@@ -88,52 +133,6 @@ const TRIGGERS: Trigger[] = [
       return /^\/language$/
     },
     fire: (page) => page.getByLabel('Language').selectOption({ label: 'Français' }),
-  },
-  {
-    name: 'Create account',
-    open: async (page) => {
-      await page.goto('/signup')
-      await datastarReady(page)
-      await page.getByLabel('Display name', { exact: true }).fill('Alice')
-      await fillSignIn(page, uniqueEmail('Alice'))
-      return /^\/signup$/
-    },
-    fire: (page) => page.getByRole('button', { name: 'Create account' }).click(),
-  },
-  {
-    name: 'Resend the email',
-    open: async (page) => {
-      await page.goto('/signup')
-      await datastarReady(page)
-      await page.getByLabel('Display name', { exact: true }).fill('Alice')
-      await fillSignIn(page, uniqueEmail('Alice'))
-      await page.getByRole('button', { name: 'Create account' }).click()
-      await expect(page.getByRole('button', { name: 'Resend the email' })).toBeVisible()
-      return /^\/signup\/resend$/
-    },
-    fire: (page) => page.getByRole('button', { name: 'Resend the email' }).click(),
-  },
-  {
-    name: 'Send a reset link',
-    open: async (page) => {
-      await page.goto('/forgot-password')
-      await datastarReady(page)
-      await page.getByLabel('Email', { exact: true }).fill(uniqueEmail('Nobody'))
-      return /^\/forgot-password$/
-    },
-    fire: (page) => page.getByRole('button', { name: 'Send a reset link' }).click(),
-  },
-  {
-    name: 'Set password',
-    open: async (page, request) => {
-      const email = await createAccount(request)
-      expect((await request.post('/forgot-password', { data: { email } })).status()).toBe(200)
-      await page.goto(`/reset-password?token=${await latestToken(email)}`)
-      await datastarReady(page)
-      await page.getByLabel('New password', { exact: true }).fill('another horse')
-      return /^\/reset-password$/
-    },
-    fire: (page) => page.getByRole('button', { name: 'Set password' }).click(),
   },
   {
     name: 'Send me a link',
@@ -228,28 +227,24 @@ test.describe('Errors: a trigger sends its operation once', () => {
   }
 
   // /ui/errors/once
-  test('Sign in, after a refusal', async ({ page }) => {
+  test('Sign in, after a refusal', async ({ page, request }) => {
     let sends = 0
     page.on('request', (sent) => {
       if (sent.method() === 'POST' && new URL(sent.url()).pathname === '/sign-in') sends += 1
     })
-    await page.goto('/')
-    await datastarReady(page)
+    await passwordStep(page, request, 'not the password')
     await watchActions(page)
-    await fillSignIn(page, uniqueEmail('Nobody'), 'not the password')
 
     await page.getByRole('button', { name: 'Sign in' }).click()
 
-    await expect(page.getByText('Wrong email or password.')).toBeVisible()
+    await expect(page.getByText('Wrong password.')).toBeVisible()
     await actionsEnded(page)
     expect(sends).toBe(1)
   })
 
   // /ui/errors/once
-  test('Sign in, triggered again after a failure, sends again', async ({ page }) => {
-    await page.goto('/')
-    await datastarReady(page)
-    await fillSignIn(page, uniqueEmail('Nobody'))
+  test('Sign in, triggered again after a failure, sends again', async ({ page, request }) => {
+    await passwordStep(page, request)
     const sends = await failEverySend(page, /^\/sign-in$/, 'network')
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expectSends(page, sends)
@@ -265,16 +260,6 @@ test.describe('Errors: a trigger sends its operation once', () => {
       const sends = await failEverySend(page, /^\/access$/, failure)
 
       await page.goto('/access?token=unknown-token')
-      await datastarReady(page)
-
-      await expectSends(page, sends)
-    })
-
-    // /ui/errors/once
-    test(`Confirm email, opened, after a failure on the ${failure}`, async ({ page }) => {
-      const sends = await failEverySend(page, /^\/verify-email$/, failure)
-
-      await page.goto('/verify-email?token=unknown-token')
       await datastarReady(page)
 
       await expectSends(page, sends)

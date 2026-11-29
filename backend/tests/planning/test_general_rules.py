@@ -12,12 +12,9 @@ from litestar.testing import TestClient
 
 from gilda.app import create_app
 from tests.core.conftest import (
-    ask_for_reset,
-    create_account,
     email_count,
     latest_access_token,
-    latest_reset_token,
-    latest_verification_token,
+    new_code,
     send_member_link,
     signed_in_as,
     unique_slug,
@@ -52,8 +49,8 @@ class World:
     """Alice and Bruno manage an association, each signed in on their own client; Chloé
     volunteers there, without an account. It has a
     Thursday slot, a closure, a planning period, an absence and a note of Alice's, a registration
-    of Alice's, one proposed to her by Bruno, and a share link; Bruno has an access link. Zoé has
-    created her account without confirming it, and Alice has asked for a password reset."""
+    of Alice's, one proposed to her by Bruno, and a share link; Bruno has an access link. Yann, who
+    has no account, has asked for a sign-in code."""
 
     def __init__(self, client: Any, new_client: Callable[[], Any]) -> None:
         self.new_client = new_client
@@ -110,22 +107,14 @@ class World:
         return self.snapshot()
 
     @cached_property
-    def zoe_email(self) -> str:
-        """The email of Zoé, who has created her account without confirming it: no screen of
-        the snapshot shows her."""
-        email = unique_email("Zoe")
-        assert create_account(self.new_client(), "Zoé", email).status_code == 200
-        return email
+    def yann_email(self) -> str:
+        """The email of Yann, who has no account: no screen of the snapshot shows him."""
+        return unique_email("Yann")
 
     @cached_property
-    def verification_token(self) -> str:
-        return latest_verification_token(self.zoe_email)
-
-    @cached_property
-    def reset_token(self) -> str:
-        """The token of the password reset Alice asks for, which no screen shows."""
-        assert ask_for_reset(self.new_client(), self.alice_email).status_code == 200
-        return latest_reset_token(self.alice_email)
+    def yann_code(self) -> str:
+        """The sign-in code Yann asks for, which no screen shows."""
+        return new_code(self.new_client(), self.yann_email)
 
     def snapshot(self) -> dict[str, Any]:
         """The state as the screens show it: the pages of the association to Alice, as their HTML
@@ -238,20 +227,31 @@ VALUE = ["sometimes"]
 WEEKDAY = ["someday"]
 
 
-def _account_can_be_created(w: World, signals: dict[str, Any]) -> None:
-    """The email of a refused Create account can still create an account."""
-    email = signals.get("email")
-    if isinstance(email, str) and "@" in email:
-        response = create_account(w.new_client(), "Yann", email)
-        assert f"Check {email} for a confirmation link." in text_of(patched(response))
-
-
 def _password_kept(w: World) -> None:
     """Alice still signs in with her password, on a browser of its own."""
     response = w.new_client().post(
         "/sign-in", json={"email": w.alice_email, "password": "correct horse"}
     )
     assert "window.location" in shown(response)
+
+
+def _code_kept(w: World, signals: dict[str, Any]) -> None:
+    """Yann's code, after a refused Sign in by code, still takes four wrong tries, then signs him
+    in; Yann then asks for a code with another email, for the next test."""
+    email, code = w.yann_email, w.yann_code
+    browser = w.new_client()
+    wrong = "000000" if code != "000000" else "111111"
+    for _ in range(4):
+        response = browser.post(
+            "/sign-in/code", json={"email": email, "code": wrong, "displayName": "Yann"}
+        )
+        assert "Wrong code." in text_of(patched(response))
+    response = browser.post(
+        "/sign-in/code", json={"email": email, "code": code, "displayName": "Yann"}
+    )
+    assert "window.location" in shown(response)
+    del w.__dict__["yann_email"]
+    del w.__dict__["yann_code"]
 
 
 def _slug_is_free(w: World, signals: dict[str, Any]) -> None:
@@ -295,41 +295,27 @@ ACTIONS: dict[str, Action] = {
         wrong={"password": TEXT},
         kept_nothing=lambda w, signals: _password_kept(w),
     ),
-    "create account": Action(
-        "/signup",
-        lambda w: {"displayName": "Yann", "email": unique_email("Yann"), "password": "long enough"},
-        user=False,
-        association=False,
-        wrong={"displayName": NAME, "email": EMAIL, "password": TEXT},
-        kept_nothing=lambda w, signals: _account_can_be_created(w, signals),
-    ),
-    "resend confirmation": Action(
-        "/signup/resend",
-        lambda w: {"email": w.zoe_email},
-        user=False,
-        association=False,
-        wrong={"email": EMAIL},
-    ),
-    "confirm email": Action(
-        "/verify-email",
-        lambda w: {"token": w.verification_token},
-        user=False,
-        association=False,
-        wrong={"token": TEXT},
-    ),
-    "request password reset": Action(
-        "/forgot-password",
+    "look up email": Action(
+        "/sign-in/email",
         lambda w: {"email": w.alice_email},
         user=False,
         association=False,
         wrong={"email": EMAIL},
     ),
-    "reset password": Action(
-        "/reset-password",
-        lambda w: {"token": w.reset_token, "password": "another long one"},
+    "request sign-in code": Action(
+        "/sign-in/send-code",
+        lambda w: {"email": unique_email("Yann")},
         user=False,
         association=False,
-        wrong={"token": TEXT, "password": TEXT},
+        wrong={"email": EMAIL},
+    ),
+    "sign in by code": Action(
+        "/sign-in/code",
+        lambda w: {"email": w.yann_email, "code": w.yann_code, "displayName": "Yann"},
+        user=False,
+        association=False,
+        wrong={"email": EMAIL, "code": TEXT, "displayName": NAME},
+        kept_nothing=_code_kept,
     ),
     "request access link": Action(
         "/sign-in-link",
@@ -546,11 +532,9 @@ UNSEEN = {
     "sign in",
     "sign out",
     "set password",
-    "create account",
-    "resend confirmation",
-    "confirm email",
-    "request password reset",
-    "reset password",
+    "look up email",
+    "request sign-in code",
+    "sign in by code",
     "request access link",
     "sign in by access link",
     "language",
@@ -573,12 +557,8 @@ PAGES = {
     A + "/settings",
     A + "/availability",
     "/shared/{token:str}",
-    "/signup",
-    "/verify-email",
-    "/forgot-password",
     "/sign-in-link",
     "/access",
-    "/reset-password",
 }
 """The routes that answer a full page."""
 
@@ -677,6 +657,7 @@ def test_each_action_succeeds_with_what_its_screen_sends(action: Action, world: 
 # /core/operations/general/signed-out
 # /core/operations/general/refused
 # /core/ui/access/action
+# /core/ui/access/leads
 @pytest.mark.parametrize("action", _rows(lambda a: a.user))
 def test_signed_out_an_action_leads_to_sign_in_and_changes_nothing(
     action: Action, refusing: World

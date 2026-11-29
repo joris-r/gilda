@@ -12,14 +12,12 @@ from tests.core.conftest import (
     break_the_mailer,
     change_identifier,
     change_role,
-    confirm_email,
-    create_account,
     create_association,
     delete_association,
     email_count,
     latest_access_token,
     latest_email,
-    latest_verification_token,
+    look_up_email,
     members_roles,
     names_listed,
     open_link,
@@ -29,10 +27,12 @@ from tests.core.conftest import (
     revoke_member_link,
     run_sql,
     run_sql_rows,
+    send_code,
     send_member_link,
     shown,
     sign_up,
     signed_in_as,
+    signs_in_by_code,
     unique_email,
     unique_slug,
 )
@@ -370,21 +370,19 @@ class TestNotJoinedYet:
         association = managed(client)
         email = unique_email("Bruno")
         add_member(client, association["slug"], "Bruno", email)
-        assert create_account(new_client(), "Bruno", email).status_code == 200
+        assert send_code(new_client(), email).status_code == 200
 
         assert NOT_JOINED in line_of(members_page(client, association["slug"]), "Bruno")
 
     # /core/ui/members/not-joined
-    # /core/operations/confirm-email/confirmed
-    def test_leaves_once_the_member_confirms_their_email(
+    # /core/operations/sign-in-by-code/existing
+    def test_leaves_once_the_member_signs_in_by_code(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         association = managed(client)
         email = unique_email("Bruno")
         add_member(client, association["slug"], "Bruno", email)
-        bruno = new_client()
-        create_account(bruno, "Bruno", email)
-        confirm_email(bruno, latest_verification_token(email))
+        assert "window.location" in shown(signs_in_by_code(new_client(), email))
 
         assert NOT_JOINED not in line_of(members_page(client, association["slug"]), "Bruno")
 
@@ -609,7 +607,7 @@ class TestAddingAMember:
         assert "manager" in line_of(members_page(client, association["slug"]), "Zoé").lower()
 
     # /core/operations/add-member/new-user
-    # /core/operations/create-account/claimed
+    # /core/operations/look-up-email/no-password
     def test_otherwise_a_new_user_without_a_password_is_created(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -617,11 +615,9 @@ class TestAddingAMember:
         email = unique_email("Chloe")
         shown(add_on_screen(client, association["slug"], "Chloé", email))
 
-        response = create_account(new_client(), "Chloé", email)
+        response = look_up_email(new_client(), email)
 
-        assert response.status_code == 200
-        assert email in shown(response)
-        assert "An account already exists" not in shown(response)
+        assert f"We sent a 6-digit code to {email}." in shown(response)
 
     # /core/operations/add-member/existing-user
     # /core/ui/members/added

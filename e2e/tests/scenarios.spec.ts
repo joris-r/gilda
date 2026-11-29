@@ -1,36 +1,80 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import {
-  PASSWORD,
+  addMember as addMemberBy,
+  continueWith,
+  createAccount,
+  createAssociation as createAssociationBy,
   datastarReady,
+  emailCount,
   follow,
+  latestCode,
   latestToken,
   nameInMenu,
+  newCode,
   signIn,
   uniqueEmail,
 } from './helpers'
 
-async function signUp(page: Page, displayName: string, email: string) {
+/** On Sign in, continues with `email` and types the code from the email; with a display name,
+ * the email has no account: it asks for the code and types the name too. With `offer`, the dialog
+ * of that name opens, and the user chooses "Not now". */
+async function signInByCode(
+  page: Page,
+  email: string,
+  { displayName, offer }: { displayName?: string; offer?: string } = {},
+) {
   await page.goto('/')
   await datastarReady(page)
-  await follow(page.getByText('Create an account', { exact: true }))
-  await page.getByLabel('Display name', { exact: true }).fill(displayName)
-  await page.getByLabel('Email', { exact: true }).fill(email)
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
-  await page.getByRole('button', { name: 'Create account' }).click()
-  await expect(page.getByText(email)).toBeVisible()
-
-  const token = await latestToken(email)
-  await page.goto(`/verify-email?token=${token}`)
+  const before = await emailCount(email)
+  await continueWith(page, email)
+  if (displayName) {
+    await page.getByRole('button', { name: 'Send me a code' }).click()
+    await page.getByLabel('Display name', { exact: true }).fill(displayName)
+  }
+  await expect(page.getByText(`We sent a 6-digit code to ${email}.`)).toBeVisible()
+  await page.getByLabel('Code', { exact: true }).fill(await newCode(email, before))
+  await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.locator('header').getByText('My associations')).toBeVisible()
   await datastarReady(page)
+  if (offer) {
+    const dialog = page.getByRole('dialog', { name: offer })
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Not now' }).click()
+    await expect(dialog).toBeHidden()
+  }
+}
+
+/** Creates the account of `displayName` with a code, and chooses "Not now" in the dialog
+ * "Set a password". */
+async function signUp(page: Page, displayName: string, email: string) {
+  await signInByCode(page, email, { displayName, offer: 'Set a password' })
 }
 
 /** Opens the menu of the signed-in user, in the header, then signs out. */
 async function signOut(page: Page) {
   await page.locator('header').getByRole('button').first().click()
   await page.getByText('Sign out', { exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sign in or create an account' })).toBeVisible()
   await datastarReady(page)
+}
+
+/** Sets or changes the password in the dialog the header's menu, or a sign-in, opened. */
+async function choosePassword(page: Page, dialogName: string, password: string) {
+  const dialog = page.getByRole('dialog', { name: dialogName })
+  await dialog.getByLabel('New password', { exact: true }).fill(password)
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(
+    page.getByText('Your password is set. Your other sessions are signed out.'),
+  ).toBeVisible()
+  await expect(dialog).toBeHidden()
+}
+
+/** Alice, with a password, manages `association`, where she added Chloé, who has never signed
+ * in. */
+async function chloeAddedBy(request: APIRequestContext, association: string, chloe: string) {
+  await createAccount(request, 'Alice')
+  const slug = await createAssociationBy(request, association)
+  await addMemberBy(request, slug, 'Chloé', chloe)
 }
 
 async function addMember(page: Page, displayName: string, email: string, role: string) {
@@ -99,7 +143,7 @@ test.describe('Scenarios', () => {
     const chloe = uniqueEmail('Chloe')
     const myLine = page.getByRole('listitem').filter({ hasText: association })
 
-    await test.step('1. Alice creates her account and the association', async () => {
+    await test.step('1. Alice creates her account with a code, then the association', async () => {
       await signUp(page, 'Alice', uniqueEmail('Alice'))
       await follow(page.getByRole('link', { name: 'New association' }))
       await page.getByLabel('Name', { exact: true }).fill(association)
@@ -116,14 +160,14 @@ test.describe('Scenarios', () => {
       await signOut(page)
     })
 
-    await test.step('3. Chloé creates her account and finds the association as volunteer', async () => {
-      await signUp(page, 'Chloé', chloe)
+    await test.step('3. Chloé signs in with a code and finds the association as volunteer', async () => {
+      await signInByCode(page, chloe, { offer: 'Set a password' })
       await expect(myLine).toContainText(/volunteer/i)
       await signOut(page)
     })
 
-    await test.step('4. Bruno creates his account and promotes Chloé', async () => {
-      await signUp(page, 'Bruno', bruno)
+    await test.step('4. Bruno signs in with a code and promotes Chloé', async () => {
+      await signInByCode(page, bruno, { offer: 'Set a password' })
       await expect(myLine).toContainText(/manager/i)
       await openSchedule(page, association)
       await openMembers(page)
@@ -134,8 +178,8 @@ test.describe('Scenarios', () => {
       await signOut(page)
     })
 
-    await test.step('5. Chloé signs in and finds the association as manager', async () => {
-      await signIn(page, chloe)
+    await test.step('5. Chloé signs in with a code and finds the association as manager', async () => {
+      await signInByCode(page, chloe)
       await expect(myLine).toContainText(/manager/i)
       await signOut(page)
     })
@@ -183,7 +227,7 @@ test.describe('Scenarios', () => {
     })
 
     await test.step('2. Chloé sees the closure and signs up for Thursday', async () => {
-      await signUp(page, 'Chloé', chloe)
+      await signInByCode(page, chloe, { offer: 'Set a password' })
       await openSchedule(page, association)
       const closedDay = page.getByRole('group', {
         name: closed.label,
@@ -199,7 +243,7 @@ test.describe('Scenarios', () => {
     })
 
     await test.step('3. Alice proposes Saturday to Chloé', async () => {
-      await signIn(page, alice)
+      await signInByCode(page, alice)
       await openSchedule(page, association)
       await occurrence(page, saturday.label, '10–13').click()
       await nameInMenu(page, 'Chloé').click()
@@ -208,7 +252,7 @@ test.describe('Scenarios', () => {
     })
 
     await test.step('4. Chloé confirms Saturday and cancels Thursday', async () => {
-      await signIn(page, chloe)
+      await signInByCode(page, chloe)
       await openSchedule(page, association)
       await occurrence(page, saturday.label, '10–13').click()
       await page.getByRole('button', { name: 'Confirm', exact: true }).click()
@@ -223,7 +267,7 @@ test.describe('Scenarios', () => {
     })
 
     await test.step('5. David signs up for Thursday, replacing Chloé', async () => {
-      await signUp(page, 'David', david)
+      await signInByCode(page, david, { offer: 'Set a password' })
       await openSchedule(page, association)
       await occurrence(page, thursday.label, '10–13').click()
       await page.getByRole('button', { name: 'Sign up', exact: true }).click()
@@ -234,37 +278,26 @@ test.describe('Scenarios', () => {
   })
 
   // /scenarios/functional/a-forgotten-password
-  test('a forgotten password', async ({ page }) => {
-    const alice = uniqueEmail('Alice')
+  test('a forgotten password', async ({ page, request }) => {
+    const alice = await createAccount(request, 'Alice')
     const newPassword = 'battery staple'
-    await signUp(page, 'Alice', alice)
-    await signOut(page)
-    const confirmation = await latestToken(alice)
 
-    await test.step('1. Alice asks for a reset link from Sign in', async () => {
-      await follow(page.getByText('Forgot your password?', { exact: true }))
-      await page.getByLabel('Email', { exact: true }).fill(alice)
-      await page.getByRole('button', { name: 'Send a reset link' }).click()
-      await expect(page.getByText(`If ${alice} has an account`)).toBeVisible()
-    })
-
-    await test.step('2. Alice opens the link and chooses a new password', async () => {
-      await expect.poll(() => latestToken(alice)).not.toBe(confirmation)
-      const token = await latestToken(alice)
-      await page.goto(`/reset-password?token=${token}`)
+    await test.step('1. Alice gets a code and chooses a new password', async () => {
+      await page.goto('/')
       await datastarReady(page)
-      await page.getByLabel('New password', { exact: true }).fill(newPassword)
-      await page.getByRole('button', { name: 'Set password' }).click()
+      await continueWith(page, alice)
+      const before = await emailCount(alice)
+      await page.getByText('Forgot your password? Get a code by email.', { exact: true }).click()
+      await expect(page.getByText(`We sent a 6-digit code to ${alice}.`)).toBeVisible()
+      await page.getByLabel('Code', { exact: true }).fill(await newCode(alice, before))
+      await page.getByRole('button', { name: 'Sign in' }).click()
       await expect(page.locator('header').getByText('My associations')).toBeVisible()
       await datastarReady(page)
+      await choosePassword(page, 'Change my password', newPassword)
       await signOut(page)
     })
 
-    await test.step('3. Alice signs in with her new password, not her old one', async () => {
-      await page.getByLabel('Email', { exact: true }).fill(alice)
-      await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
-      await page.getByRole('button', { name: 'Sign in' }).click()
-      await expect(page.getByText('Wrong email or password.')).toBeVisible()
+    await test.step('2. Alice signs in with her new password', async () => {
       await signIn(page, alice, newPassword)
     })
   })
@@ -313,7 +346,7 @@ test.describe('Scenarios', () => {
     })
 
     await test.step('4. Alice sees Chloé joined and revokes her link', async () => {
-      await signIn(page, alice)
+      await signInByCode(page, alice)
       await openSchedule(page, association)
       await openMembers(page)
       await expect(chloeLine).toContainText('chloe')
@@ -329,6 +362,56 @@ test.describe('Scenarios', () => {
       await page.goto(link)
       await datastarReady(page)
       await expect(page.getByText('This link is no longer valid.')).toBeVisible()
+    })
+  })
+
+  // /scenarios/functional/a-password-is-chosen
+  test('a password is chosen', async ({ page, request }) => {
+    const chloe = uniqueEmail('Chloe')
+    const password = 'battery staple'
+    const newPassword = 'horse battery'
+    await chloeAddedBy(request, `Jardin partagé ${Date.now()}`, chloe)
+
+    await test.step('1. She signs in with a code and sets a password', async () => {
+      await page.goto('/')
+      await datastarReady(page)
+      const before = await emailCount(chloe)
+      await continueWith(page, chloe)
+      await expect(page.getByText(`We sent a 6-digit code to ${chloe}.`)).toBeVisible()
+      await page.getByLabel('Code', { exact: true }).fill(await newCode(chloe, before))
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await expect(page.locator('header').getByText('My associations')).toBeVisible()
+      await datastarReady(page)
+      await choosePassword(page, 'Set a password', password)
+      await signOut(page)
+    })
+
+    await test.step('2. The password step shows, and she signs in with her password', async () => {
+      await continueWith(page, chloe)
+      await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
+      await page.getByLabel('Password', { exact: true }).fill(password)
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await expect(page.locator('header').getByText('My associations')).toBeVisible()
+      await datastarReady(page)
+    })
+
+    await test.step('3. From the menu, she changes her password', async () => {
+      await page.locator('header').getByRole('button', { name: 'Chloé' }).click()
+      await page.getByRole('button', { name: 'Change my password' }).click()
+      await choosePassword(page, 'Change my password', newPassword)
+      await signOut(page)
+    })
+
+    await test.step('4. Her old password is wrong, her new one signs her in', async () => {
+      await continueWith(page, chloe)
+      await page.getByLabel('Password', { exact: true }).fill(password)
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await expect(page.getByText('Wrong password.')).toBeVisible()
+      await page.getByLabel('Password', { exact: true }).fill(newPassword)
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await expect(page.locator('header').getByText('My associations')).toBeVisible()
+      await datastarReady(page)
+      await signOut(page)
     })
   })
 
@@ -377,7 +460,7 @@ test.describe('Scenarios', () => {
     })
 
     await test.step('4. Alice revokes the share link', async () => {
-      await signIn(page, alice)
+      await signInByCode(page, alice)
       await openSchedule(page, association)
       await follow(page.getByRole('link', { name: 'Slots', exact: true }))
       await page.getByRole('button', { name: 'Revoke the share link' }).click()
@@ -396,71 +479,46 @@ test.describe('Scenarios', () => {
 
 test.describe('Abuse scenarios', () => {
   // /scenarios/abuses/a-members-account-is-claimed
-  test("a member's account is claimed", async ({ page, browser }) => {
-    const association = `Jardin partagé ${Date.now()}`
-    const alice = uniqueEmail('Alice')
+  test("a member's account is claimed", async ({ page }) => {
     const chloe = uniqueEmail('Chloe')
-    const malloryPassword = 'mallory owns this'
-    const chloePassword = 'battery staple'
-    const malloryContext = await browser.newContext()
-    const mallory = await malloryContext.newPage()
-    const listed = (p: Page) => p.getByRole('listitem').filter({ hasText: association })
 
-    await test.step('1. Alice adds Chloé, who signs in by an email link', async () => {
-      await signUp(page, 'Alice', alice)
-      await createAssociation(page, association)
+    await test.step('1. Alice adds Chloé as a volunteer and signs out', async () => {
+      await signUp(page, 'Alice', uniqueEmail('Alice'))
+      await createAssociation(page, `Jardin partagé ${Date.now()}`)
       await openMembers(page)
       await addMember(page, 'Chloé', chloe, 'Volunteer')
       await signOut(page)
-      await follow(page.getByText('Sign in with an email link', { exact: true }))
-      await page.getByLabel('Email', { exact: true }).fill(chloe)
-      await page.getByRole('button', { name: 'Send me a link' }).click()
-      await expect(page.getByText(`If ${chloe} is known here`)).toBeVisible()
-      await page.goto(`/access?token=${await latestToken(chloe)}`)
-      await expect(page.locator('header').getByText('My associations')).toBeVisible()
+    })
+
+    let code = ''
+    await test.step("2. Mallory continues with Chloé's email: a code is sent to Chloé", async () => {
+      await page.goto('/')
       await datastarReady(page)
-      await signOut(page)
+      const before = await emailCount(chloe)
+      await continueWith(page, chloe)
+      await expect(page.getByText(`We sent a 6-digit code to ${chloe}.`)).toBeVisible()
+      code = await newCode(chloe, before)
     })
 
-    const accessToken = await latestToken(chloe)
-
-    await test.step("2. Mallory creates an account with Chloé's email and signs in at once", async () => {
-      await mallory.goto('/')
-      await datastarReady(mallory)
-      await follow(mallory.getByText('Create an account', { exact: true }))
-      await mallory.getByLabel('Display name', { exact: true }).fill('Mallory')
-      await mallory.getByLabel('Email', { exact: true }).fill(chloe)
-      await mallory.getByLabel('Password', { exact: true }).fill(malloryPassword)
-      await mallory.getByRole('button', { name: 'Create account' }).click()
-      await expect(mallory.getByText(chloe)).toBeVisible()
-      await signIn(mallory, chloe, malloryPassword)
-      await expect(listed(mallory)).toContainText(/volunteer/i)
-      await expect.poll(() => latestToken(chloe)).not.toBe(accessToken)
+    await test.step('3. Mallory types five wrong codes', async () => {
+      const wrong = code === '000000' ? '111111' : '000000'
+      for (let tries = 0; tries < 5; tries += 1) {
+        await page.getByLabel('Code', { exact: true }).fill(wrong)
+        const answered = page.waitForResponse(
+          (response) => new URL(response.url()).pathname === '/sign-in/code',
+        )
+        await page.getByRole('button', { name: 'Sign in' }).click()
+        await answered
+        await expect(page.getByText('Wrong code.')).toBeVisible()
+      }
     })
 
-    const confirmation = await latestToken(chloe)
-
-    await test.step('3. Chloé resets her password and is signed in', async () => {
-      await follow(page.getByText('Forgot your password?', { exact: true }))
-      await page.getByLabel('Email', { exact: true }).fill(chloe)
-      await page.getByRole('button', { name: 'Send a reset link' }).click()
-      await expect(page.getByText(`If ${chloe} has an account`)).toBeVisible()
-      await expect.poll(() => latestToken(chloe)).not.toBe(confirmation)
-      await page.goto(`/reset-password?token=${await latestToken(chloe)}`)
-      await datastarReady(page)
-      await page.getByLabel('New password', { exact: true }).fill(chloePassword)
-      await page.getByRole('button', { name: 'Set password' }).click()
-      await expect(page.locator('header').getByText('My associations')).toBeVisible()
-      await datastarReady(page)
+    await test.step('4. The right code, as if guessed, is no longer valid', async () => {
+      expect(await latestCode(chloe)).toBe(code)
+      await page.getByLabel('Code', { exact: true }).fill(code)
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await expect(page.getByText('This code is no longer valid. Send a new code.')).toBeVisible()
+      await expect(page.locator('header').getByText('My associations')).toBeHidden()
     })
-
-    await test.step('4. Mallory reloads My associations, still signed in', async () => {
-      await mallory.reload()
-      await datastarReady(mallory)
-      await expect(mallory.locator('header').getByText('My associations')).toBeVisible()
-      await expect(listed(mallory)).toBeVisible()
-    })
-
-    await malloryContext.close()
   })
 })

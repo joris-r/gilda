@@ -1,35 +1,71 @@
-import { expect, test, type Page } from '@playwright/test'
-import { PASSWORD, createAccount, uniqueEmail, datastarReady } from './helpers'
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import {
+  PASSWORD,
+  addMember,
+  continueWith,
+  createAccount,
+  createAssociation,
+  datastarReady,
+  emailCount,
+  newCode,
+  uniqueEmail,
+} from './helpers'
 
-async function submitSignIn(page: Page, email: string, password: string) {
-  await page.getByLabel('Email', { exact: true }).fill(email)
+const TITLE = 'Sign in or create an account'
+
+async function openSignIn(page: Page, path = '/') {
+  await page.goto(path)
+  await datastarReady(page)
+}
+
+/** Continues on Sign in with the email of a user with a password, and types `password`. */
+async function submitPassword(page: Page, email: string, password: string) {
+  await continueWith(page, email)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
+}
+
+/** Alice, with a password, manages an association where she added Chloé, who has never signed
+ * in; returns Chloé's email. */
+async function chloeAdded(request: APIRequestContext) {
+  await createAccount(request, 'Alice')
+  const slug = await createAssociation(request)
+  const chloe = uniqueEmail('Chloe')
+  await addMember(request, slug, 'Chloé', chloe)
+  return chloe
+}
+
+/** On the code step for `email`, types the code that `before` emails were sent before, and signs
+ * in; waits for the page it leads to. */
+async function typeTheCode(page: Page, email: string, before: number) {
+  await expect(page.getByText(`We sent a 6-digit code to ${email}.`)).toBeVisible()
+  await page.getByLabel('Code', { exact: true }).fill(await newCode(email, before))
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.locator('header').getByText('My associations')).toBeVisible()
+  await datastarReady(page)
 }
 
 test.describe('Sign in', () => {
   // /core/ui/sign-in/wrong
   // /ui/errors/kept
   // /core/operations/sign-in/wrong
-  test('wrong credentials show the message, on the same page', async ({ page }) => {
-    const email = uniqueEmail('Nobody')
-    await page.goto('/')
-    await datastarReady(page)
+  test('a wrong password shows the message, on the same page', async ({ page, request }) => {
+    const email = await createAccount(request, 'Alice')
+    await openSignIn(page)
 
-    await submitSignIn(page, email, 'not the password')
+    await submitPassword(page, email, 'not the password')
 
-    await expect(page.getByText('Wrong email or password.')).toBeVisible()
-    await expect(page.getByLabel('Email', { exact: true })).toHaveValue(email)
+    await expect(page.getByText('Wrong password.')).toBeVisible()
+    await expect(page.getByLabel('Password', { exact: true })).toHaveValue('not the password')
   })
 
   // /core/ui/sign-in/signed-in
   // /core/ui/header/sign-out
   test('success leads to My associations, and Sign out to Sign in', async ({ page, request }) => {
     const email = await createAccount(request, 'Alice')
-    await page.goto('/')
-    await datastarReady(page)
+    await openSignIn(page)
 
-    await submitSignIn(page, email, PASSWORD)
+    await submitPassword(page, email, PASSWORD)
 
     await expect(page.getByText('My associations')).toBeVisible()
     await expect(page.getByText('Alice')).toBeVisible()
@@ -38,41 +74,189 @@ test.describe('Sign in', () => {
     await page.locator('header').getByRole('button', { name: 'Alice' }).click()
     await page.getByRole('button', { name: 'Sign out' }).click()
 
-    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
   })
 
   // /core/ui/sign-in/wrong
   // /core/ui/sign-in/signed-in
   test('a wrong try, then the right password, signs in', async ({ page, request }) => {
     const email = await createAccount(request, 'Alice')
-    await page.goto('/')
-    await datastarReady(page)
+    await openSignIn(page)
 
-    await submitSignIn(page, email, 'not the password')
-    await expect(page.getByText('Wrong email or password.')).toBeVisible()
-    await submitSignIn(page, email, PASSWORD)
+    await submitPassword(page, email, 'not the password')
+    await expect(page.getByText('Wrong password.')).toBeVisible()
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
+    await page.getByRole('button', { name: 'Sign in' }).click()
 
     await expect(page.getByText('My associations')).toBeVisible()
+  })
+
+  // /core/ui/sign-in/password-step
+  test('"Change" leads back to the email step, the email kept', async ({ page, request }) => {
+    const email = await createAccount(request, 'Alice')
+    await openSignIn(page)
+    await continueWith(page, email)
+    await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
+
+    await page.getByText('Change', { exact: true }).click()
+
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue(email)
+    await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
+    await expect(page.getByLabel('Password', { exact: true })).toBeHidden()
+  })
+
+  // /core/ui/sign-in/code-step
+  test('"Change" on the code step leads back to the email step, the email kept', async ({
+    page,
+    request,
+  }) => {
+    const chloe = await chloeAdded(request)
+    await openSignIn(page)
+    await continueWith(page, chloe)
+    await expect(page.getByText(`We sent a 6-digit code to ${chloe}.`)).toBeVisible()
+
+    await page.getByText('Change', { exact: true }).click()
+
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue(chloe)
+    await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
+    await expect(page.getByLabel('Code', { exact: true })).toBeHidden()
+  })
+
+  // /core/ui/access/return
+  // /core/ui/sign-in/signed-in
+  test('signing in shows the page of its URL', async ({ page, request }) => {
+    const email = await createAccount(request, 'Alice')
+    const slug = await createAssociation(request)
+    await openSignIn(page, `/association/${slug}/members`)
+    await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+
+    await submitPassword(page, email, PASSWORD)
+
+    await expect(page.getByRole('button', { name: 'Add a member' })).toBeVisible()
+    await expect(page).toHaveURL(new RegExp(`/association/${slug}/members$`))
+  })
+
+  // /core/ui/access/return
+  // /core/ui/sign-in/code-signed-in
+  test('signing in by code shows the page of its URL', async ({ page, request }) => {
+    const chloe = await chloeAdded(request)
+    await openSignIn(page, '/association/new')
+
+    const before = await emailCount(chloe)
+    await continueWith(page, chloe)
+    await typeTheCode(page, chloe, before)
+
+    await expect(page).toHaveURL(/\/association\/new$/)
+    await expect(page.getByRole('button', { name: 'Create association' })).toBeVisible()
+  })
+})
+
+test.describe('Sign in by code', () => {
+  // /core/ui/sign-in/send
+  // /core/ui/sign-in/sent
+  test('"Send a new code" sends one, and says so', async ({ page, request }) => {
+    const chloe = await chloeAdded(request)
+    await openSignIn(page)
+    const before = await emailCount(chloe)
+    await continueWith(page, chloe)
+    await expect(page.getByText(`We sent a 6-digit code to ${chloe}.`)).toBeVisible()
+    await expect.poll(() => emailCount(chloe)).toBe(before + 1)
+    await expect(page.getByText('A new code has been sent.')).toBeHidden()
+
+    await page.getByText('Send a new code', { exact: true }).click()
+
+    await expect(page.getByText('A new code has been sent.')).toBeVisible()
+    await expect.poll(() => emailCount(chloe)).toBe(before + 2)
+  })
+
+  // /core/ui/sign-in/open
+  // /core/ui/sign-in/send
+  // /core/ui/sign-in/code-sign-in
+  // /core/ui/sign-in/offer
+  // /core/operations/sign-in-by-code/first
+  test('a new account is offered a password, "Not now" closing the dialog', async ({ page }) => {
+    const email = uniqueEmail('Bruno')
+    await openSignIn(page)
+    await continueWith(page, email)
+    await expect(page.getByText(`No account uses ${email} yet.`)).toBeVisible()
+
+    await page.getByRole('button', { name: 'Send me a code' }).click()
+    await page.getByLabel('Display name', { exact: true }).fill('Bruno')
+    await typeTheCode(page, email, 0)
+
+    const dialog = page.getByRole('dialog', { name: 'Set a password' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveCount(0)
+    await dialog.getByRole('button', { name: 'Not now' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.locator('header').getByRole('button', { name: 'Bruno' })).toBeVisible()
+  })
+
+  // /core/ui/sign-in/offer
+  // /core/operations/sign-in-by-code/first
+  test('a later sign-in by code, still without a password, offers nothing', async ({
+    page,
+    request,
+  }) => {
+    const chloe = await chloeAdded(request)
+    await openSignIn(page)
+    let before = await emailCount(chloe)
+    await continueWith(page, chloe)
+    await typeTheCode(page, chloe, before)
+    await page.getByRole('dialog', { name: 'Set a password' }).getByText('Not now').click()
+    await page.locator('header').getByRole('button', { name: 'Chloé' }).click()
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+    await datastarReady(page)
+
+    before = await emailCount(chloe)
+    await continueWith(page, chloe)
+    await typeTheCode(page, chloe, before)
+
+    await expect(page.locator('header').getByRole('button', { name: 'Chloé' })).toBeVisible()
+    // Nothing shows that the dialog will not open: give it the time to.
+    await page.waitForTimeout(500)
+    await expect(page.getByRole('dialog', { name: 'Set a password' })).toBeHidden()
+  })
+
+  // /core/ui/sign-in/change-offer
+  // /core/operations/sign-in-by-code/has-password
+  // /core/ui/sign-in/send
+  test('a user with a password, signing in by code, is offered to change it', async ({
+    page,
+    request,
+  }) => {
+    const email = await createAccount(request, 'Alice')
+    await openSignIn(page)
+    await continueWith(page, email)
+    const before = await emailCount(email)
+
+    await page.getByText('Forgot your password? Get a code by email.', { exact: true }).click()
+    await typeTheCode(page, email, before)
+
+    const dialog = page.getByRole('dialog', { name: 'Change my password' })
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Not now' }).click()
+    await expect(dialog).toBeHidden()
   })
 })
 
 test.describe('Language', () => {
   // /core/ui/header/language
   test('the language selector switches the language, and the choice is kept', async ({ page }) => {
-    await page.goto('/')
-    await datastarReady(page)
+    await openSignIn(page)
 
     await page.getByLabel('Language').selectOption({ label: 'Français' })
 
-    await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^Se connecter/ })).toBeVisible()
     await page.reload()
     await datastarReady(page)
-    await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^Se connecter/ })).toBeVisible()
     await expect(page.getByLabel('Langue')).toHaveValue('fr')
 
     await page.getByLabel('Langue').selectOption({ label: 'English' })
 
-    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
   })
 
   test.describe('in a browser that prefers French', () => {
@@ -80,24 +264,22 @@ test.describe('Language', () => {
 
     // /ui/language/default
     test('opens in French', async ({ page }) => {
-      await page.goto('/')
-      await datastarReady(page)
+      await openSignIn(page)
 
-      await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: /^Se connecter/ })).toBeVisible()
     })
 
     // /core/ui/header/language
     test('the choice wins over the browser', async ({ page }) => {
-      await page.goto('/')
-      await datastarReady(page)
+      await openSignIn(page)
 
       await page.getByLabel('Langue').selectOption({ label: 'English' })
-      await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
 
       await page.reload()
 
       await datastarReady(page)
-      await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
     })
   })
 })

@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from tests.page import Element, heading_of, lines_of, parse, part
 
 PASSWORD = "correct horse"
+SIGN_IN_TITLE = "Sign in or create an account"
 MAILPIT_URL = os.environ.get("MAILPIT_URL", "http://localhost:18025")
 
 
@@ -39,22 +40,6 @@ def latest_email(email: str, timeout: float = 5.0) -> dict[str, str]:
         if time.monotonic() > deadline:
             raise AssertionError(f"no email was sent to {email}")
         time.sleep(0.2)
-
-
-def latest_verification_token(email: str, timeout: float = 5.0) -> str:
-    """Reads the confirmation link Mailpit caught for `email`, and returns its token."""
-    text = latest_email(email, timeout)["Text"]
-    match = re.search(r"token=([\w-]+)", text)
-    assert match, f"no verification link in the email sent to {email}"
-    return match.group(1)
-
-
-def latest_reset_token(email: str, timeout: float = 5.0) -> str:
-    """Reads the reset link Mailpit caught for `email`, and returns its token."""
-    text = latest_email(email, timeout)["Text"]
-    match = re.search(r"/reset-password\?token=([\w-]+)", text)
-    assert match, f"no reset link in the email sent to {email}"
-    return match.group(1)
 
 
 def latest_access_token(email: str, timeout: float = 5.0) -> str:
@@ -87,32 +72,6 @@ def new_client(server: Any) -> Callable[[], Any]:
 @pytest.fixture
 def client(new_client: Callable[[], Any]) -> Any:
     return new_client()
-
-
-def create_account(
-    client: Any, display_name: str, email: str, password: str = PASSWORD, **kwargs: Any
-) -> Any:
-    """Submits Create an account, as the screen does."""
-    return client.post(
-        "/signup",
-        json={"displayName": display_name, "email": email, "password": password},
-        **kwargs,
-    )
-
-
-def confirm_email(client: Any, token: str) -> Any:
-    """Runs the action of Confirm email, as the page does."""
-    return client.post("/verify-email", json={"token": token})
-
-
-def ask_for_reset(client: Any, email: str, **kwargs: Any) -> Any:
-    """Submits Forgot password, as the screen does."""
-    return client.post("/forgot-password", json={"email": email}, **kwargs)
-
-
-def reset_password(client: Any, token: str, password: str) -> Any:
-    """Submits Reset password, as the screen does."""
-    return client.post("/reset-password", json={"token": token, "password": password})
 
 
 def ask_for_link(client: Any, email: str, **kwargs: Any) -> Any:
@@ -166,15 +125,66 @@ def sign_in(client: Any, email: str, password: str = PASSWORD, **kwargs: Any) ->
     return client.post("/sign-in", json={"email": email, "password": password}, **kwargs)
 
 
-def sign_up(client: Any, display_name: str, email: str | None = None) -> dict[str, Any]:
-    """Signs up, confirms the email via Mailpit, and signs in."""
-    email = email or unique_email(display_name)
-    response = create_account(client, display_name, email)
-    assert response.status_code == 200, response.text
-    assert email in response.text, response.text
+def look_up_email(client: Any, email: str, **kwargs: Any) -> Any:
+    """Submits the email step of Sign in with [Continue], as the screen does."""
+    return client.post("/sign-in/email", json={"email": email}, **kwargs)
 
-    assert confirm_email(client, latest_verification_token(email)).status_code == 200
-    assert "window.location" in shown(sign_in(client, email))
+
+def send_code(client: Any, email: str, **kwargs: Any) -> Any:
+    """Asks for a sign-in code on Sign in, as [Send me a code], "Forgot your password? Get a
+    code by email." and "Send a new code" do."""
+    return client.post("/sign-in/send-code", json={"email": email}, **kwargs)
+
+
+def sign_in_by_code(
+    client: Any, email: str, code: str, display_name: str | None = None, **kwargs: Any
+) -> Any:
+    """Submits the code step of Sign in; Display name only when given, as the screen sends it
+    only when it shows it."""
+    signals = {"email": email, "code": code}
+    if display_name is not None:
+        signals["displayName"] = display_name
+    return client.post("/sign-in/code", json=signals, **kwargs)
+
+
+def latest_code(email: str, timeout: float = 5.0) -> str:
+    """The code of the latest sign-in code email Mailpit caught for `email`: the line that holds
+    six digits alone."""
+    text = latest_email(email, timeout)["Text"]
+    match = re.search(r"^\s*(\d{6})\s*$", text, re.MULTILINE)
+    assert match, f"no code in the email sent to {email}"
+    return match.group(1)
+
+
+def new_code(client: Any, email: str, **kwargs: Any) -> str:
+    """Asks for a sign-in code for `email` on `client`'s Sign in, waits for its email, and returns
+    the code."""
+    before = email_count(email)
+    if before:
+        time.sleep(0.01)  # Mailpit orders by Created, at millisecond precision.
+    response = send_code(client, email, **kwargs)
+    assert response.status_code == 200, response.text
+    deadline = time.monotonic() + 5
+    while email_count(email) == before:
+        assert time.monotonic() < deadline, f"no code was sent to {email}: {response.text}"
+        time.sleep(0.05)
+    return latest_code(email)
+
+
+def signs_in_by_code(client: Any, email: str, display_name: str | None = None) -> Any:
+    """Asks for a code for `email` and signs in with it on `client`; returns the response of the
+    code step."""
+    code = new_code(client, email)
+    return sign_in_by_code(client, email, code, display_name)
+
+
+def sign_up(client: Any, display_name: str, email: str | None = None) -> dict[str, Any]:
+    """Creates the account of `display_name` with a code, signed in on `client`, and sets its
+    password to PASSWORD from the header."""
+    email = email or unique_email(display_name)
+    assert "window.location" in shown(signs_in_by_code(client, email, display_name))
+    response = client.post("/set-password", json={"password": PASSWORD})
+    assert "Your password is set." in shown(response), response.text
     return {"id": user_id_of(email), "display_name": display_name, "email": email}
 
 
@@ -218,7 +228,7 @@ def signed_in_as(client: Any) -> str | None:
     assert response.status_code == 200
     buttons = [b for b in parse(response.text).elements("button") if "user-button" in b.classes]
     if not buttons:
-        assert heading(response) == "Sign in", response.text
+        assert heading(response) == SIGN_IN_TITLE, response.text
         return None
     assert len(buttons) == 1, buttons
     return buttons[0].text.removesuffix(" ▾")

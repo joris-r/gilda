@@ -25,7 +25,7 @@ test.describe('Sign-in link', () => {
     await datastarReady(page)
 
     await page.getByRole('link', { name: 'Back to Sign in' }).click()
-    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sign in or create an account' })).toBeVisible()
   })
 
   // /core/ui/sign-in-link/send
@@ -96,7 +96,7 @@ test.describe('Access link', () => {
 
     await page.locator('header').getByRole('button', { name: 'Alice' }).click()
     await page.getByRole('button', { name: 'Sign out' }).click()
-    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sign in or create an account' })).toBeVisible()
 
     await page.goto(`/access?token=${token}`)
     await datastarReady(page)

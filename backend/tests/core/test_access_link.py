@@ -11,7 +11,6 @@ from tests.core.conftest import (
     add_member,
     ask_for_link,
     break_the_mailer,
-    create_account,
     create_association,
     email_count,
     heading,
@@ -20,7 +19,6 @@ from tests.core.conftest import (
     member_line,
     open_link,
     shown,
-    sign_in,
     sign_up,
     signed_in_as,
     unique_email,
@@ -377,21 +375,6 @@ class TestAccessLink:
 
         line = member_line(client, association["slug"], chloe_email)
         assert line.startswith(f"Chloé {chloe_email} ")
-
-    # /core/operations/sign-in-by-access-link/signed-in
-    # /core/operations/sign-in/signed-in
-    def test_lets_a_user_with_an_unconfirmed_email_sign_in_with_their_password(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        email = unique_email("Bruno")
-        create_account(client, "Bruno", email)
-        ask_for_link(client, email)
-
-        open_link(client, latest_access_token(email))
-
-        browser = new_client()
-        assert "window.location" in shown(sign_in(browser, email))
-        assert signed_in_as(browser) == "Bruno"
 
     # /core/operations/sign-in-by-access-link/signed-in
     def test_stays_usable(self, client: Any, new_client: Callable[[], Any]) -> None:

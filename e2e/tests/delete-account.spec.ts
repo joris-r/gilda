@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { PASSWORD, actionsEnded, datastarReady, signedIn, watchActions } from './helpers'
+import { actionsEnded, datastarReady, signedIn, watchActions } from './helpers'
 
 const GENERIC = 'Something went wrong. Try again.'
 const QUESTION =
@@ -55,19 +55,14 @@ test.describe('Header', () => {
 
 test.describe('Delete my account', () => {
   // /core/ui/header/delete
-  // /core/operations/delete-account/deleted
   test('asks for confirmation, and confirming leads to Sign in', async ({ page, request }) => {
-    const email = await signedIn(page, request)
+    await signedIn(page, request)
 
     const dialog = await askToDelete(page)
     await dialog.getByRole('button', { name: 'Delete my account' }).click()
 
-    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sign in or create an account' })).toBeVisible()
     await datastarReady(page)
-    await page.getByLabel('Email', { exact: true }).fill(email)
-    await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
-    await page.getByRole('button', { name: 'Sign in' }).click()
-    await expect(page.getByText('Wrong email or password.')).toBeVisible()
   })
 
   // /ui/forms/failure

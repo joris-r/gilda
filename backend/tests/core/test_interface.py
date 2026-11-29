@@ -145,6 +145,10 @@ class TestNotFound:
             "/a/b/c",
             "/associations/new",
             "/association/jardin/schedule",
+            "/signup",
+            "/verify-email?token=anything",
+            "/forgot-password",
+            "/reset-password?token=anything",
         ],
     )
     def test_answers_an_html_page(self, client: Any, path: str) -> None:
@@ -164,7 +168,7 @@ class TestNotFound:
             "/delete-account",
             "/revoke-access-link",
             "/language",
-            "/signup/resend",
+            "/sign-in/code",
             "/association/jardin/rename",
             "/association/jardin/identifier",
             "/association/jardin/delete",

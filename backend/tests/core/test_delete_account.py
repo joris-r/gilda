@@ -4,23 +4,21 @@ from typing import Any
 from tests.core.conftest import (
     add_member,
     ask_for_link,
-    ask_for_reset,
-    confirm_email,
-    create_account,
     create_association,
     email_count,
     latest_access_token,
-    latest_reset_token,
-    latest_verification_token,
     member_line,
     members_roles,
     names_listed,
+    new_code,
     open_link,
-    reset_password,
+    send_code,
     shown,
     sign_in,
+    sign_in_by_code,
     sign_up,
     signed_in_as,
+    signs_in_by_code,
     unique_email,
     user_id_of,
 )
@@ -77,7 +75,7 @@ def test_the_password_no_longer_signs_in(client: Any, new_client: Callable[[], A
     delete_account(client)
 
     browser = new_client()
-    assert "Wrong email or password." in shown(sign_in(browser, email))
+    assert "Wrong password." in shown(sign_in(browser, email))
     assert signed_in_as(browser) is None
 
 
@@ -95,24 +93,40 @@ def test_the_access_link_no_longer_signs_in(client: Any, new_client: Callable[[]
 
 
 # /core/operations/delete-account/deleted
-# /core/ui/reset-password/invalid
-def test_a_pending_password_reset_no_longer_works(
+# /core/operations/sign-in-by-code/invalid
+def test_a_pending_sign_in_code_no_longer_works(client: Any, new_client: Callable[[], Any]) -> None:
+    email = unique_email("Alice")
+    sign_up(client, "Alice", email)
+    code = new_code(new_client(), email)
+
+    delete_account(client)
+
+    browser = new_client()
+    response = sign_in_by_code(browser, email, code, "Alice")
+    assert "This code is no longer valid. Send a new code." in shown(response)
+    assert signed_in_as(browser) is None
+
+
+# /core/operations/delete-account/deleted
+# /core/operations/request-sign-in-code/too-many
+def test_the_codes_sent_to_the_email_no_longer_count(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
     email = unique_email("Alice")
     sign_up(client, "Alice", email)
-    ask_for_reset(client, email)
-    token = latest_reset_token(email)
+    other = new_client()
+    for _ in range(4):
+        new_code(other, email)
 
     delete_account(client)
 
-    response = reset_password(new_client(), token, "battery staple")
-    assert "This link is no longer valid." in shown(response)
+    response = send_code(other, email)
+    assert f"We sent a 6-digit code to {email}." in shown(response)
+    assert "Too many codes" not in shown(response)
 
 
 # /core/operations/delete-account/deleted
 # /core/operations/request-access-link/ignored
-# /core/operations/request-password-reset/ignored
 def test_no_email_is_sent_to_the_erased_email_anymore(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -123,23 +137,20 @@ def test_no_email_is_sent_to_the_erased_email_anymore(
 
     other = new_client()
     assert ask_for_link(other, email).status_code == 200
-    assert ask_for_reset(other, email).status_code == 200
 
     assert email_count(email) == before
 
 
 # /core/operations/delete-account/deleted
-# /core/operations/create-account/created
+# /core/operations/sign-in-by-code/created
 def test_the_email_can_be_used_by_a_new_account(client: Any, new_client: Callable[[], Any]) -> None:
     email = unique_email("Alice")
     old = sign_up(client, "Alice", email)
     delete_account(client)
 
     again = new_client()
-    create_account(again, "Alice B.", email)
+    assert "window.location" in shown(signs_in_by_code(again, email, "Alice B."))
 
-    assert confirm_email(again, latest_verification_token(email)).status_code == 200
-    assert "window.location" in shown(sign_in(again, email))
     assert signed_in_as(again) == "Alice B."
     assert user_id_of(email) != old["id"]
 
@@ -229,7 +240,7 @@ def test_the_only_member_of_an_association_can_delete_their_account(
 
     assert "window.location = '/'" in shown(response)
     assert signed_in_as(client) is None
-    assert "Wrong email or password." in shown(sign_in(new_client(), email))
+    assert "Wrong password." in shown(sign_in(new_client(), email))
     again = new_client()
     sign_up(again, "Alice", email)
     assert names_listed(again) == []

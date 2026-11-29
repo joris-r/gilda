@@ -691,12 +691,12 @@ test.describe('Schedule menu: its load', () => {
     await datastarReady(other)
     await other.locator('header').getByRole('button', { name: 'Alice' }).click()
     await other.getByRole('button', { name: 'Sign out' }).click()
-    await expect(other.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await expect(other.getByRole('heading', { name: 'Sign in or create an account' })).toBeVisible()
     await other.close()
 
     await dayGroup(page, 2).getByRole('listitem').click()
 
-    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sign in or create an account' })).toBeVisible()
   })
 })
 
@@ -815,12 +815,12 @@ test.describe('Schedule: once today changes', () => {
     await datastarReady(other)
     await other.locator('header').getByRole('button', { name: 'Alice' }).click()
     await other.getByRole('button', { name: 'Sign out' }).click()
-    await expect(other.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await expect(other.getByRole('heading', { name: 'Sign in or create an account' })).toBeVisible()
     await other.close()
 
     await nextDay(page)
 
-    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sign in or create an account' })).toBeVisible()
   })
 
   // /planning/ui/schedule/new-day-failed

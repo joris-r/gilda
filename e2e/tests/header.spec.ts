@@ -70,7 +70,7 @@ test.describe('Revoke my sign-in link', () => {
     const dialog = await askToRevoke(page)
     await dialog.getByRole('button', { name: 'Confirm' }).click()
 
-    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sign in or create an account' })).toBeVisible()
     expect(await linkStillWorks(request, token)).toBe(false)
   })
 
