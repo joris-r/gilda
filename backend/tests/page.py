@@ -318,6 +318,11 @@ def user_menu_button(page: str, name: str) -> Element:
     return buttons[0]
 
 
+def header_links(page: str) -> list[tuple[str, str | None]]:
+    """The links the header shows, each by its text and where it leads, in order."""
+    return [(link.text, link.get("href")) for link in parse(page).first("header").elements("a")]
+
+
 PATH_SEPARATOR = "\N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK}"
 """What separates the steps of the header's path."""
 

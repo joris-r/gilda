@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 
 from tests.core.conftest import (
+    SIGN_IN_TITLE,
     create_association,
     heading,
     legacy_access_link,
@@ -15,7 +16,14 @@ from tests.core.conftest import (
     unique_email,
     unique_slug,
 )
-from tests.page import header_path, header_path_links, header_tabs, part
+from tests.page import (
+    header_links,
+    header_path,
+    header_path_links,
+    header_tabs,
+    part,
+    text_of,
+)
 
 UNKNOWN_ID = "00000000-0000-4000-8000-000000000000"
 
@@ -42,6 +50,55 @@ class TestHeader:
         assert header_path(page) == ["My associations"]
         assert header_path_links(page) == {"My associations": "/"}
         assert "My associations" not in part(page, "main")
+
+    # /core/ui/header/name
+    @pytest.mark.parametrize("path", ["/", "/association/new", "/access"])
+    def test_signed_out_shows_the_name_next_to_the_logo_leading_home(
+        self, client: Any, path: str
+    ) -> None:
+        response = client.get(path)
+
+        assert response.status_code == 200
+        assert heading(response) == SIGN_IN_TITLE
+        assert ("Gilda", "/") in header_links(response.text)
+
+    # /core/ui/header/name
+    def test_not_found_shows_the_name_signed_in_or_not(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        sign_up(client, "Alice")
+
+        for as_client in (new_client(), client):
+            response = as_client.get("/nothing-here")
+            assert response.status_code == 404
+            assert ("Gilda", "/") in header_links(response.text)
+
+    # /core/ui/header/name
+    # /core/ui/header/location
+    @pytest.mark.parametrize(
+        ("screen", "path"),
+        [
+            ("my-associations", ["My associations"]),
+            ("schedule", ["My associations", "Jardin partagé des Lilas"]),
+            ("new-association", ["My associations", "New association"]),
+        ],
+    )
+    def test_with_a_path_the_name_is_not_shown(
+        self, client: Any, screen: str, path: list[str]
+    ) -> None:
+        sign_up(client, "Alice")
+        slug = create_association(client)["slug"]
+        url = {
+            "my-associations": "/",
+            "schedule": f"/association/{slug}",
+            "new-association": "/association/new",
+        }[screen]
+
+        response = client.get(url)
+
+        assert response.status_code == 200
+        assert header_path(response.text) == path
+        assert "Gilda" not in text_of(part(response.text, "header"))
 
     # /core/ui/header/tabs
     def test_my_associations_shows_no_tabs(self, client: Any) -> None:

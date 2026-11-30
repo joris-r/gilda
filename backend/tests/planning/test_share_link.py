@@ -7,7 +7,14 @@ from typing import Any
 import pytest
 
 from tests.conftest import clock
-from tests.page import buttons_named, dialog_named, dialog_opened_by, header_path, header_tabs
+from tests.page import (
+    buttons_named,
+    dialog_named,
+    dialog_opened_by,
+    header_links,
+    header_path,
+    header_tabs,
+)
 from tests.planning.conftest import (
     GENERIC,
     Planning,
@@ -501,6 +508,33 @@ class TestSharedScheduleHeader:
         assert "Alice" not in collapsed(header)
         assert "Sign out" not in page
         assert "Delete my account" not in page
+
+
+class TestSharedScheduleHeaderName:
+    # /core/ui/header/name
+    # /core/ui/header/shared
+    def test_a_valid_link_shows_the_association_name_not_gilda(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        token = shared_token(planning)
+
+        for as_client in (new_client(), client):
+            page = shared(as_client, token)
+            assert header_path(page) == [NAME]
+            assert "Gilda" not in text_of(part(page, "header"))
+
+    # /core/ui/header/name
+    # /planning/ui/shared-schedule/invalid
+    def test_an_invalid_link_shows_gilda_signed_in_or_not(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        sign_up(client, "Alice")
+
+        for as_client in (new_client(), client):
+            page = shared(as_client, "unknown-token")
+            assert INVALID in text_of(part(page, "main"))
+            assert ("Gilda", "/") in header_links(page)
 
 
 class TestSharedScheduleNoLongerValid:
