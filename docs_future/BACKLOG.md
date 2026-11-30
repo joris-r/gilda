@@ -8,6 +8,8 @@
 - pre-filling in slot creation is painful. Better: initally 9:00-10:00, when start change (+X:+Y) move end by the same amount, on new dialog : repeat previous value
 - make stand out the user own slot on the schedule (new color?), not sure about that
 - sharing of user planning for google agenda or similar
+- Sign in: focus the field to type at each step: email on opening and after "Change", password, code (display name first for a new account).
+- Dialogs: a form dialog focuses its first field, not the close button; a confirmation focuses Cancel, so Enter does not confirm a deletion.
 
 ## Fixes
 
