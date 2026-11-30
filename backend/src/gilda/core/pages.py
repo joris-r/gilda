@@ -31,18 +31,22 @@ from gilda.core.services import (
     AssociationService,
     ConflictException,
     MembershipEndHook,
+    PasswordProof,
+    PasswordRefusedError,
     SignInPausedError,
     SignInRefusedError,
 )
 from gilda.core.sessions import current_session_id, find_current_user, sign_in_as
 from gilda.web.ordering import name_key
 from gilda.web.rendering import (
+    CODE_GRANT_KEY,
     OFFER_PASSWORD_KEY,
     association_ref,
     flash,
     fragment,
     interface_language,
     page,
+    password_granted,
     read_signals_dict,
     translate,
 )
@@ -557,7 +561,7 @@ async def sign_in_by_code(
         offer = "set"
     elif signed_in.has_password:
         offer = "change"
-    sign_in_as(request, signed_in.user, shared, offer_password=offer)
+    sign_in_as(request, signed_in.user, shared, offer_password=offer, by_code=True)
     return DatastarResponse(ServerSentEventGenerator.execute_script("window.location.reload()"))
 
 
@@ -615,6 +619,36 @@ async def delete_account(
     return DatastarResponse(ServerSentEventGenerator.redirect("/"))
 
 
+_PASSWORD_REFUSALS = {
+    "paused": "password.paused",
+    "wrong-password": "signIn.wrong",
+    "invalid": "signIn.invalidCode",
+    "wrong-code": "signIn.wrongCode",
+}
+
+
+def _optional_text(signals: dict[str, Any], name: str) -> tuple[bool, str | None]:
+    """Whether the signal `name` is absent, null or a string, and its value."""
+    value = signals.get(name)
+    return value is None or isinstance(value, str), value if isinstance(value, str) else None
+
+
+def _password_proof(
+    request: Request[Any, Any, Any], user: User, code_sent: bool = False, resent: bool = False
+) -> Any:
+    """The patch of the password dialog's proof, as the session and the user now are."""
+    return ServerSentEventGenerator.patch_elements(
+        fragment(
+            request,
+            "password_proof.html",
+            user=user,
+            granted=password_granted(request),
+            code_sent=code_sent,
+            resent=resent,
+        )
+    )
+
+
 @post("/set-password", status_code=200)
 async def set_password(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
@@ -622,32 +656,88 @@ async def set_password(
     user = await find_current_user(request, db_session)
     if user is None:
         return DatastarResponse(ServerSentEventGenerator.redirect("/"))
-    password = (await read_signals_dict(request)).get("password")
-    if not isinstance(password, str):
+    signals = await read_signals_dict(request)
+    password = signals.get("password")
+    current_ok, current = _optional_text(signals, "currentPassword")
+    code_ok, code = _optional_text(signals, "code")
+    if not isinstance(password, str) or not current_ok or not code_ok:
         return _dialog_error(request, "set-password", "error")
     try:
         msgspec.convert(password, Password)
     except msgspec.ValidationError:
         return _dialog_error(request, "set-password", "password.short")
-    await AccountService(db_session, clock_of(request)).set_password(
-        user, password, current_session_id(request)
-    )
+    proof = PasswordProof(password_granted(request), current, code)
+    try:
+        user = await AccountService(db_session, clock_of(request)).set_password(
+            user, password, current_session_id(request), proof
+        )
+    except PasswordRefusedError as refused:
+        # A wrong password or code counts its try: the answer commits it.
+        if refused.reason == "no-proof":
+            message = translate(interface_language(request), "password.confirm")
+            return DatastarResponse(
+                [
+                    _password_proof(request, user),
+                    ServerSentEventGenerator.patch_elements(
+                        fragment(
+                            request,
+                            "form_error.html",
+                            message=message,
+                            error_id="set-password-error",
+                        )
+                    ),
+                ]
+            )
+        return _dialog_error(request, "set-password", _PASSWORD_REFUSALS[refused.reason])
     session = request.session or {}
-    if OFFER_PASSWORD_KEY in session:
-        # A password chosen, no page offers to choose one any more.
-        request.set_session({k: v for k, v in session.items() if k != OFFER_PASSWORD_KEY})
+    # A password chosen, no page offers to choose one any more, and the grant is spent.
+    ended = (OFFER_PASSWORD_KEY, CODE_GRANT_KEY)
+    if any(key in session for key in ended):
+        request.set_session({k: v for k, v in session.items() if k not in ended})
     message = translate(interface_language(request), "password.set")
     return DatastarResponse(
         [
             ServerSentEventGenerator.execute_script(
                 "document.getElementById('set-password').close()"
             ),
-            ServerSentEventGenerator.patch_signals({"_newPassword": ""}),
+            ServerSentEventGenerator.patch_signals(
+                {"_newPassword": "", "_currentPassword": "", "_passwordCode": ""}
+            ),
             ServerSentEventGenerator.patch_elements(
                 fragment(request, "password_set.html", user=user)
             ),
+            _password_proof(request, user),
             ServerSentEventGenerator.patch_elements(
                 fragment(request, "notice.html", message=message)
+            ),
+        ]
+    )
+
+
+@post("/set-password/send-code", status_code=200)
+async def send_password_code(
+    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
+) -> DatastarResponse:
+    user = await find_current_user(request, db_session)
+    if user is None:
+        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+    again = (await read_signals_dict(request)).get("again")
+    if not isinstance(again, bool):
+        return _dialog_error(request, "set-password", "error")
+    try:
+        await AccountService(db_session, clock_of(request)).request_code(
+            user.address, interface_language(request)
+        )
+    except SignInRefusedError as refused:
+        key = {"too-many": "signIn.tooMany", "not-sent": "signIn.notSent"}.get(
+            refused.reason, "error"
+        )
+        return _dialog_error(request, "set-password", key, email=user.address)
+    return DatastarResponse(
+        [
+            _password_proof(request, user, code_sent=True, resent=again),
+            ServerSentEventGenerator.patch_elements(
+                fragment(request, "form_error.html", message="", error_id="set-password-error")
             ),
         ]
     )

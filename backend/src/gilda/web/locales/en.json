@@ -282,7 +282,11 @@
     "new": "New password",
     "save": "Save",
     "set": "Your password is set. Your other sessions are signed out.",
-    "short": "Use at least 8 characters."
+    "short": "Use at least 8 characters.",
+    "current": "Current password",
+    "ask": "To confirm it's you, we will send a code to {email}.",
+    "confirm": "Confirm it's you to continue.",
+    "paused": "Too many wrong passwords. Sign in again with a code, or try again in 15 minutes."
   },
   "account": {
     "delete": "Delete my account",

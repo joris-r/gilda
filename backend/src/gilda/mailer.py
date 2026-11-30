@@ -15,12 +15,12 @@ Language = Literal["en", "fr"]
 _CODE_TEXTS: dict[Language, tuple[str, str, str]] = {
     "en": (
         "Your Gilda code: {code}",
-        "Type this code on Gilda to sign in. It is valid for 30 minutes.",
+        "Type this code on Gilda. It is valid for 30 minutes.",
         "If you did not ask for it, ignore this email.",
     ),
     "fr": (
         "Votre code Gilda : {code}",
-        "Saisissez ce code sur Gilda pour vous connecter. Il est valable 30 minutes.",
+        "Saisissez ce code sur Gilda. Il est valable 30 minutes.",
         "Si vous ne l'avez pas demandé, ignorez cet e-mail.",
     ),
 }

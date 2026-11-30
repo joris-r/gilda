@@ -72,6 +72,25 @@ class SignInRefusedError(Exception):
         self.reason = reason
 
 
+class PasswordRefusedError(Exception):
+    """Set password refused; `reason` names the case: no-proof, paused, wrong-password, invalid
+    or wrong-code."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+@dataclass
+class PasswordProof:
+    """What proves, to Set password, that the user of a session is its own."""
+
+    granted: bool
+    """Whether the session may set a password without proof: just opened by a code."""
+    current_password: str | None = None
+    code: str | None = None
+
+
 @dataclass
 class SignedInByCode:
     user: User
@@ -174,20 +193,7 @@ class AccountService:
         """Checks the code of `email`, creating its user if none; raises SignInRefusedError when
         refused. A wrong code counts a wrong try, which the caller commits."""
         address = email.lower()
-        # Tries of one code run one after the other, so that each counts and it signs in once.
-        record = await self.db_session.scalar(
-            select(SignInCode).where(SignInCode.email == address).with_for_update()
-        )
-        if (
-            record is None
-            or record.expires_at <= self.clock.now()
-            or record.wrong_tries >= CODE_WRONG_TRIES
-        ):
-            raise SignInRefusedError("invalid")
-        if not secrets.compare_digest(record.code.encode(), code.encode()):
-            record.wrong_tries += 1
-            await self.codes.update(record)
-            raise SignInRefusedError("wrong")
+        record = await self._check_code(address, code)
         user = await self.find_by_email(address)
         first = user is None or user.email_verified_at is None
         if user is None:
@@ -204,6 +210,26 @@ class AccountService:
         await self.codes.delete(record.id)
         return SignedInByCode(user=user, first=first, has_password=user.has_account)
 
+    async def _check_code(self, address: str, code: str) -> SignInCode:
+        """The SignInCode of `address`, when `code` is its code; raises SignInRefusedError
+        "invalid" or "wrong" otherwise. A wrong code counts a wrong try, which the caller
+        commits."""
+        # Tries of one code run one after the other, so that each counts and it is used once.
+        record = await self.db_session.scalar(
+            select(SignInCode).where(SignInCode.email == address).with_for_update()
+        )
+        if (
+            record is None
+            or record.expires_at <= self.clock.now()
+            or record.wrong_tries >= CODE_WRONG_TRIES
+        ):
+            raise SignInRefusedError("invalid")
+        if not secrets.compare_digest(record.code.encode(), code.encode()):
+            record.wrong_tries += 1
+            await self.codes.update(record)
+            raise SignInRefusedError("wrong")
+        return record
+
     async def authenticate(self, email: str, password: str) -> User:
         """The user with `email` and `password`; raises SignInPausedError after too many wrong
         passwords for them lately, NotAuthorizedException otherwise. A wrong password is stored
@@ -216,6 +242,13 @@ class AccountService:
         user = await self._lock(found.id)
         if user.password_hash is None:
             raise NotAuthorizedException("Wrong email or password.")
+        await self._check_password(user, user.password_hash, password)
+        return user
+
+    async def _check_password(self, user: User, password_hash: str, password: str) -> None:
+        """Raises SignInPausedError after too many wrong passwords for the user lately, and
+        NotAuthorizedException when `password` is not theirs, storing a PasswordFailure, which
+        the caller commits. The caller holds the user's lock."""
         now = self.clock.now()
         recent = await self.password_failures.count(
             PasswordFailure.user_id == user.id, PasswordFailure.at > now - PASSWORD_PAUSE
@@ -223,14 +256,13 @@ class AccountService:
         if recent >= PASSWORD_FAILURES:
             raise SignInPausedError
         try:
-            _hasher.verify(user.password_hash, password)
+            _hasher.verify(password_hash, password)
         except VerificationError as error:
             await self.password_failures.delete_where(
                 PasswordFailure.user_id == user.id, PasswordFailure.at <= now - PASSWORD_PAUSE
             )
             await self.password_failures.add(PasswordFailure(user_id=user.id, at=now))
             raise NotAuthorizedException("Wrong email or password.") from error
-        return user
 
     async def _lock(self, user_id: UUID) -> User:
         """The user, read again and locked until the end of the request's transaction."""
@@ -268,11 +300,46 @@ class AccountService:
         user.deleted_at = self.clock.now()
         await self.users.update(user)
 
-    async def set_password(self, user: User, password: str, kept_session_id: str) -> None:
-        """Sets the user's password, and signs out their sessions but `kept_session_id`."""
+    async def set_password(
+        self,
+        user: User,
+        password: str,
+        kept_session_id: str,
+        proof: PasswordProof,
+    ) -> User:
+        """Sets the user's password, and signs out their sessions but `kept_session_id`; returns
+        the user. Unless `proof.granted`, it needs the current password of a user with one, or
+        the code sent to the email of a user without one; raises PasswordRefusedError when
+        refused. A wrong password or code counts, which the caller commits."""
+        # After any Sign in or Set password of the user in progress, whose failures it counts.
+        user = await self._lock(user.id)
+        if not proof.granted:
+            await self._prove(user, proof)
         user.password_hash = _hasher.hash(password)
         await self.users.update(user)
         await self.users.delete_other_sessions(user.id, kept_session_id)
+        return user
+
+    async def _prove(self, user: User, proof: PasswordProof) -> None:
+        """Checks the proof of a session without a grant; raises PasswordRefusedError."""
+        if user.password_hash is not None:
+            if proof.current_password is None:
+                raise PasswordRefusedError("no-proof")
+            try:
+                await self._check_password(user, user.password_hash, proof.current_password)
+            except SignInPausedError as paused:
+                raise PasswordRefusedError("paused") from paused
+            except NotAuthorizedException as wrong:
+                raise PasswordRefusedError("wrong-password") from wrong
+            return
+        if proof.code is None or user.email is None:
+            raise PasswordRefusedError("no-proof")
+        try:
+            record = await self._check_code(user.email, proof.code)
+        except SignInRefusedError as refused:
+            reason = "invalid" if refused.reason == "invalid" else "wrong-code"
+            raise PasswordRefusedError(reason) from refused
+        await self.codes.delete(record.id)
 
     async def look_up_access_link(self, token: str) -> str | None:
         """The email of the user of the AccessLink with `token`, sent before sign-in codes."""

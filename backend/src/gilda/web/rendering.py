@@ -1,5 +1,5 @@
 import json
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -21,6 +21,10 @@ _TAB_HEADER = "x-tab"
 OFFER_PASSWORD_KEY = "offer_password"
 """The key of a session's data that asks the next page of its user to offer the password dialog,
 after a sign-in by code: "set" or "change"."""
+
+CODE_GRANT_KEY = "code_grant_until"
+"""The key of a session's data that holds until when it may set a password without proof, as an
+ISO 8601 instant: 15 minutes after the sign-in by code that opened it."""
 
 _LOCALES = Path(__file__).parent / "locales"
 _TRANSLATIONS: dict[str, dict[str, Any]] = {
@@ -179,6 +183,13 @@ def claim_notice(request: Request[Any, Any, Any]) -> str:
     return str(notice)
 
 
+def password_granted(request: Request[Any, Any, Any]) -> bool:
+    """Whether the request's session may set a password without proof: its grant is still to
+    come."""
+    until = (request.session or {}).get(CODE_GRANT_KEY)
+    return until is not None and datetime.fromisoformat(str(until)) > clock_of(request).now()
+
+
 def page(request: Request[Any, Any, Any], template: str, **context: Any) -> Template:
     """A full page; it shows the notice kept for no tab, and asks for the one kept for a tab."""
     session = request.session or {}
@@ -197,6 +208,7 @@ def page(request: Request[Any, Any, Any], template: str, **context: Any) -> Temp
         "notice": shown,
         "notice_pending": pending,
         "offer_password": offer,
+        "password_granted": password_granted(request),
         # The email a signed-out page's Sign in starts with, from the URL.
         "sign_in_email": request.query_params.get("email", ""),
         **context,

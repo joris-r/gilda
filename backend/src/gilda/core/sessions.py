@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gilda.clock import clock_of
 from gilda.core.models import SESSION_USER_KEY, User
 from gilda.core.services import AccountService
-from gilda.web.rendering import OFFER_PASSWORD_KEY
+from gilda.web.rendering import CODE_GRANT_KEY, OFFER_PASSWORD_KEY
 
 _NEW_SESSION_ID = "new_session_id"
 _LOADED_SESSION = "loaded_session"
@@ -27,6 +27,8 @@ SHARED_KEY = "shared"
 CREATED_AT_KEY = "created_at"
 """The key of a session's data that holds when it was opened, as an ISO 8601 instant."""
 SHARED_LIFETIME = timedelta(hours=6)
+CODE_GRANT = timedelta(minutes=15)
+"""How long a session opened by a sign-in by code may set a password without proof."""
 SESSION_COOKIE = "session"
 """The name of the cookie that holds the session ID."""
 
@@ -133,14 +135,19 @@ def sign_in_as(
     user: User,
     shared: bool,
     offer_password: str | None = None,
+    by_code: bool = False,
 ) -> None:
     """Signs `user` in, under a new session ID (R16), opened now and shared as `shared` says;
-    with `offer_password`, "set" or "change", the next page offers the password dialog."""
+    with `offer_password`, "set" or "change", the next page offers the password dialog; `by_code`,
+    the session is granted for a while."""
+    now = clock_of(request).now()
     session: dict[str, Any] = {
         SESSION_USER_KEY: str(user.id),
         SHARED_KEY: shared,
-        CREATED_AT_KEY: clock_of(request).now().isoformat(),
+        CREATED_AT_KEY: now.isoformat(),
     }
+    if by_code:
+        session[CODE_GRANT_KEY] = (now + CODE_GRANT).isoformat()
     if offer_password is not None:
         session[OFFER_PASSWORD_KEY] = offer_password
     set_session_with_new_id(request, session)
