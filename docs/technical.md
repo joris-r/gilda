@@ -55,8 +55,10 @@
   the language selector, then from the `Accept-Language` header.
 - Translations live in one file per language; English is the
   reference, every key has a French translation.
-- The header logo is `web/static/favicon.svg`, shown as an image; in
+- The header logo is `web/static/logo.svg`, shown as an image; in
   dark mode, its dot takes the dark accent colour.
+- The browser tab's icon is `web/static/favicon.svg`, as
+  `_design/favicon.svg` draws it, in both modes.
 
 ## Identifiers and security
 
