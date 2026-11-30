@@ -25,7 +25,11 @@
       data-on:datastar-fetch="$_failed = evt.detail.type === 'started' ? false : ['error', 'retrying', 'retries-failed'].includes(evt.detail.type) || $_failed"
     >
       <header class="top">
+        {% if self.location()|trim %}
         <a href="/" class="brand" aria-label="Gilda"><img class="logo" src="/static/favicon.svg" alt=""></a>
+        {% else %}
+        <a href="/" class="brand"><img class="logo" src="/static/favicon.svg" alt="">Gilda</a>
+        {% endif %}
         {% block location %}{% endblock %}
         <div class="top-actions">
           {% block header_actions %}{% include "language_selector.html" %}{% endblock %}
