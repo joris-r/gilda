@@ -58,4 +58,5 @@ What the software gets wrong today, against the specification or the user.
 - Backend suite over its 3-minute budget (2m53 to 3m13 for 1495 tests): the [shared-expiry] table test builds one world per action (about 25 s), and the ten slowest tests are planning tests at about 5 s each; share the table's worlds, speed up the slowest planning tests, or raise the budget.
 - End-to-end: flaky under load (Members/Changed identifier timeouts, errors-once `actionsEnded`, errors-once "Sign in, on the code step" and "Send me a code", which failed in 2 of 4 full runs after cross-site actions): investigate the 5 s waits.
 - Drop AccessLink (model, Look up access link, the email filled on Access link) once no old sign-in link is in use; Access link then shows only its notice.
-- Favicon: an opaque background so it reads on any tab colour; settle whether the header logo keeps it.
+- CLAUDE.md: to look at a throwaway page with Playwright, put it in `.playwright-mcp/`, serve that folder with one background `http.server` on a free port, and save screenshots there (Playwright refuses `file:` URLs and paths outside the project, and saves a bare file name at the project root).
+- `technical.md`: the header logo line says only its dot changes in dark mode; its ring does too.
