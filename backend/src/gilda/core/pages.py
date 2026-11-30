@@ -37,6 +37,7 @@ from gilda.core.services import (
     SignInRefusedError,
 )
 from gilda.core.sessions import current_session_id, find_current_user, sign_in_as
+from gilda.web.leaving import redirect, reload
 from gilda.web.ordering import name_key
 from gilda.web.rendering import (
     CODE_GRANT_KEY,
@@ -68,7 +69,7 @@ async def create_association(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     signals = await read_signals_dict(request)
     name, slug = signals.get("name"), signals.get("slug")
     if not (name and isinstance(name, str) and slug and isinstance(slug, str)):
@@ -81,7 +82,7 @@ async def create_association(
         await AssociationService(db_session).create(user, name, slug)
     except ConflictException:
         return _form_error(request, "association.identifierTaken")
-    return DatastarResponse(ServerSentEventGenerator.redirect(f"/association/{slug}"))
+    return DatastarResponse(redirect(f"/association/{slug}"))
 
 
 def members_in_order(members: list[MemberRead]) -> list[MemberRead]:
@@ -131,7 +132,7 @@ async def add_member(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     signals = await read_signals_dict(request)
     try:
         asked = msgspec.convert(
@@ -233,7 +234,7 @@ async def change_role(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     signals = await read_signals_dict(request)
     try:
         asked = msgspec.convert({"role": signals.get("role")}, MemberUpdate)
@@ -274,7 +275,7 @@ async def remove_member(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     associations = AssociationService(db_session)
     try:
         association = await associations.detail_by_ref(user, association_ref(request, slug))
@@ -285,7 +286,7 @@ async def remove_member(
     except (NotFoundException, PermissionDeniedException):
         return _member_error(request, user_id, "error")
     if user_id == user.id:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     language = interface_language(request)
     message = translate(language, "association.removed", name=member.display_name)
     return await _members_patched(request, associations, user, association.id, message, user_id)
@@ -300,7 +301,7 @@ async def send_invitation(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     language = interface_language(request)
     associations = AssociationService(db_session)
     try:
@@ -341,7 +342,7 @@ async def rename_association(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     name = (await read_signals_dict(request)).get("name")
     if not (name and isinstance(name, str)):
         return _dialog_error(request, "rename", "error")
@@ -377,7 +378,7 @@ async def change_identifier(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     new_slug = (await read_signals_dict(request)).get("slug")
     if not (new_slug and isinstance(new_slug, str)):
         return _dialog_error(request, "identifier", "error")
@@ -397,7 +398,7 @@ async def change_identifier(
         return _dialog_error(request, "identifier", "error")
     language = interface_language(request)
     flash(request, translate(language, "association.identifierChanged", slug=new_slug))
-    return DatastarResponse(ServerSentEventGenerator.redirect(f"/association/{new_slug}/members"))
+    return DatastarResponse(redirect(f"/association/{new_slug}/members"))
 
 
 @post("/association/{slug:str}/delete", status_code=200)
@@ -406,7 +407,7 @@ async def delete_association(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     associations = AssociationService(db_session)
     try:
         association = await associations.detail_by_ref(user, association_ref(request, slug))
@@ -415,10 +416,10 @@ async def delete_association(
         # The page no longer matches what the user may do: show it as it now is.
         current = await associations.current_slug(association_ref(request, slug))
         members = f"/association/{current}/members"
-        return DatastarResponse(ServerSentEventGenerator.redirect(members))
+        return DatastarResponse(redirect(members))
     language = interface_language(request)
     flash(request, translate(language, "association.deleted", name=association.name))
-    return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+    return DatastarResponse(redirect("/"))
 
 
 _CODE_REFUSALS = {
@@ -562,7 +563,7 @@ async def sign_in_by_code(
     elif signed_in.has_password:
         offer = "change"
     sign_in_as(request, signed_in.user, shared, offer_password=offer, by_code=True)
-    return DatastarResponse(ServerSentEventGenerator.execute_script("window.location.reload()"))
+    return DatastarResponse(reload())
 
 
 def _code_error_html(request: Request[Any, Any, Any], key: str, **values: object) -> str:
@@ -595,13 +596,13 @@ async def sign_in(
             )
         )
     sign_in_as(request, user, shared)
-    return DatastarResponse(ServerSentEventGenerator.execute_script("window.location.reload()"))
+    return DatastarResponse(reload())
 
 
 @post("/sign-out", status_code=200)
 async def sign_out(request: Request[Any, Any, Any]) -> DatastarResponse:
     request.clear_session()
-    return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+    return DatastarResponse(redirect("/"))
 
 
 @post("/delete-account", status_code=200)
@@ -616,7 +617,7 @@ async def delete_account(
             user, membership_end_hooks
         )
     request.clear_session()
-    return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+    return DatastarResponse(redirect("/"))
 
 
 _PASSWORD_REFUSALS = {
@@ -655,7 +656,7 @@ async def set_password(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     signals = await read_signals_dict(request)
     password = signals.get("password")
     current_ok, current = _optional_text(signals, "currentPassword")
@@ -720,7 +721,7 @@ async def send_password_code(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     again = (await read_signals_dict(request)).get("again")
     if not isinstance(again, bool):
         return _dialog_error(request, "set-password", "error")

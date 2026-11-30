@@ -47,6 +47,8 @@
   response that patches the page or leads to another URL; no
   connection stays open. The URLs of the actions are left to the
   implementation.
+- A page leaves for another URL once the response that leads it there
+  has ended, or after 3 s.
 - A read-only URL may answer a bare HTML fragment with plain status
   codes, where a refresh must fail silently.
 - Once Datastar has started, the layout sets `data-ready` on the body,
@@ -147,10 +149,9 @@
 - The server of the end-to-end tests reads the time from the system
   clock, shifted by a header that only it reads; a test shifts only its
   own browser's requests.
-<!-- @dev43:unsure -->
-- That server also holds back the last part of a response (the closing
-  of a stream) by the seconds a header gives, which only it reads, as a slow proxy does.
-<!-- @dev43:unsure -->
+- That server can also delay the end of a response, as a slow proxy
+  does: a request's header gives the delay in seconds, and only that
+  server reads it.
 - The end-to-end tests run on Chromium; a test of a behavior only
   Firefox shows runs on Firefox instead.
 

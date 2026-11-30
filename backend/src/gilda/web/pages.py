@@ -7,6 +7,7 @@ from litestar.exceptions import HTTPException
 from litestar.status_codes import HTTP_404_NOT_FOUND
 
 from gilda.web.actions import READ_ACTION
+from gilda.web.leaving import reload
 from gilda.web.rendering import (
     LANGUAGE_COOKIE,
     LANGUAGES,
@@ -33,9 +34,7 @@ async def choose_language(request: Request[Any, Any, Any]) -> DatastarResponse:
                 httponly=True,
             )
         )
-    return DatastarResponse(
-        ServerSentEventGenerator.execute_script("window.location.reload()"), cookies=cookies
-    )
+    return DatastarResponse(reload(), cookies=cookies)
 
 
 @get("/notice", status_code=200, opt=READ_ACTION)

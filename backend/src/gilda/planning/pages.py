@@ -47,6 +47,7 @@ from gilda.planning.services import (
     TimeOrderException,
 )
 from gilda.web.actions import READ_ACTION
+from gilda.web.leaving import redirect, reload
 from gilda.web.ordering import name_key
 from gilda.web.rendering import (
     association_ref,
@@ -172,7 +173,7 @@ async def add_slot(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     try:
         asked = _asked(await read_signals_dict(request))
     except msgspec.ValidationError:
@@ -213,7 +214,7 @@ async def edit_slot(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     error_id = "edit-slot-error"
     try:
         asked = _asked(await read_signals_dict(request))
@@ -244,7 +245,7 @@ async def delete_slot(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     try:
         association = await AssociationService(db_session).detail_by_ref(
             user, association_ref(request, slug)
@@ -299,7 +300,7 @@ async def choose_member_preference(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     error_id = "members-preferences-error"
     value = (await read_signals_dict(request)).get("value")
     if value not in ("", "preferred", "possible", "unavailable"):
@@ -361,7 +362,7 @@ async def set_period(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     error_id = "edit-period-error"
     signals = await read_signals_dict(request)
     try:
@@ -388,7 +389,7 @@ async def clear_period(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     try:
         association = await AssociationService(db_session).detail_by_ref(
             user, association_ref(request, slug)
@@ -442,7 +443,7 @@ async def add_closure(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     error_id = "add-closure-error"
     try:
         asked = _asked_closure(await read_signals_dict(request))
@@ -471,7 +472,7 @@ async def edit_closure(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     error_id = "edit-closure-error"
     try:
         asked = _asked_closure(await read_signals_dict(request))
@@ -500,7 +501,7 @@ async def delete_closure(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     try:
         association = await AssociationService(db_session).detail_by_ref(
             user, association_ref(request, slug)
@@ -561,7 +562,7 @@ async def create_share_link(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     service = PlanningService(db_session, clock_of(request))
     try:
         association = await AssociationService(db_session).detail_by_ref(
@@ -579,7 +580,7 @@ async def revoke_share_link(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     service = PlanningService(db_session, clock_of(request))
     try:
         association = await AssociationService(db_session).detail_by_ref(
@@ -634,7 +635,7 @@ async def choose_preference(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     error_id = "preferences-error"
     value = (await read_signals_dict(request)).get("value")
     if value not in ("", "preferred", "possible", "unavailable"):
@@ -712,7 +713,7 @@ async def add_absence(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     error_id = "add-absence-error"
     try:
         asked = _asked_absence(await read_signals_dict(request))
@@ -741,7 +742,7 @@ async def edit_absence(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     error_id = "edit-absence-error"
     try:
         asked = _asked_absence(await read_signals_dict(request))
@@ -770,7 +771,7 @@ async def delete_absence(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     try:
         association = await AssociationService(db_session).detail_by_ref(
             user, association_ref(request, slug)
@@ -792,7 +793,7 @@ async def save_note(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     error_id = "edit-note-error"
     text = (await read_signals_dict(request)).get("text")
     if not isinstance(text, str):
@@ -1062,7 +1063,7 @@ async def more_weeks(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     error_id = "weeks-error"
     try:
         first, last = _shown_range(await read_signals_dict(request))
@@ -1149,7 +1150,7 @@ def _gone(request: Request[Any, Any, Any]) -> DatastarResponse:
     return DatastarResponse(
         [
             ServerSentEventGenerator.patch_elements(_one_line(shown)),
-            ServerSentEventGenerator.execute_script("window.location.reload()"),
+            reload(),
         ]
     )
 
@@ -1438,7 +1439,7 @@ async def occurrence_menu(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     asked: _Menu | None = None
     try:
         signals = await read_signals_dict(request)
@@ -1496,7 +1497,7 @@ async def schedule_sign_up(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     try:
         signals = await read_signals_dict(request)
         day, start, end = _asked_occurrence(signals)
@@ -1524,7 +1525,7 @@ async def schedule_propose(
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     error_id, close = "menu-error", _CLOSE_MENU
     try:
         signals = await read_signals_dict(request)
@@ -1578,7 +1579,7 @@ async def _status_changed(
     """Confirms or cancels a registration (R7), then shows the weeks shown as they now are."""
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     error_id = "menu-error" if status == "confirmed" else "cancel-registration-error"
     try:
         first, last = _shown_range(await read_signals_dict(request))

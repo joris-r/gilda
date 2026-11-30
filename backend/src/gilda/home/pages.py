@@ -17,6 +17,7 @@ from gilda.core.sessions import find_current_user
 from gilda.home.services import HomeService
 from gilda.planning.schemas import Status
 from gilda.planning.services import PlanningService
+from gilda.web.leaving import redirect
 from gilda.web.ordering import name_key
 from gilda.web.rendering import association_ref, fragment, interface_language, page, translate
 
@@ -68,7 +69,7 @@ async def _status_changed(
     My associations now lists it."""
     user = await find_current_user(request, db_session)
     if user is None:
-        return DatastarResponse(ServerSentEventGenerator.redirect("/"))
+        return DatastarResponse(redirect("/"))
     try:
         try:
             registration = UUID(registration_id)
