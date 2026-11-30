@@ -14,7 +14,7 @@ help: ## List the targets
 
 install: ## Install the dependencies of every part
 	cd backend && uv sync
-	cd e2e && npm install && npx playwright install chromium
+	cd e2e && npm install && npx playwright install chromium firefox
 
 services-up: ## Start PostgreSQL (development and tests) and Mailpit
 	docker compose up -d --wait

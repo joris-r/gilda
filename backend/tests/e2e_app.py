@@ -1,17 +1,20 @@
 """The application the end-to-end tests run: the system clock, shifted for each request by its
 `X-Test-Clock-Shift` header, in seconds. Only this factory reads the header, so a test shifts only
-its own browser's requests."""
+its own browser's requests. A request's `X-Test-Hold-End` header, in seconds, holds back the last
+part of its response (the closing of a stream), as a slow proxy does."""
 
+import asyncio
 from contextvars import ContextVar
 from datetime import datetime, timedelta
 
 from litestar import Litestar
-from litestar.types import Receive, Scope, Send
+from litestar.types import Message, Receive, Scope, Send
 
 from gilda.app import create_app as create_gilda_app
 from gilda.clock import Clock
 
 SHIFT_HEADER = b"x-test-clock-shift"
+HOLD_HEADER = b"x-test-hold-end"
 
 _shift: ContextVar[timedelta] = ContextVar("clock_shift", default=timedelta(0))
 
@@ -23,13 +26,26 @@ class ShiftedClock(Clock):
         return super().now() + _shift.get()
 
 
-def _shift_of(scope: Scope) -> timedelta:
+def _seconds_of(scope: Scope, header: bytes) -> float:
     if scope["type"] not in ("http", "websocket"):
-        return timedelta(0)
+        return 0
     for name, value in scope["headers"]:
-        if name.lower() == SHIFT_HEADER:
-            return timedelta(seconds=float(value.decode()))
-    return timedelta(0)
+        if name.lower() == header:
+            return float(value.decode())
+    return 0
+
+
+def _held(send: Send, seconds: float) -> Send:
+    """`send`, holding back the last body message of the response by `seconds`."""
+    if not seconds:
+        return send
+
+    async def held(message: Message) -> None:
+        if message["type"] == "http.response.body" and not message.get("more_body", False):
+            await asyncio.sleep(seconds)
+        await send(message)
+
+    return held
 
 
 def create_app() -> Litestar:
@@ -38,9 +54,9 @@ def create_app() -> Litestar:
     handler = app.asgi_handler
 
     async def shifted(scope: Scope, receive: Receive, send: Send) -> None:
-        token = _shift.set(_shift_of(scope))
+        token = _shift.set(timedelta(seconds=_seconds_of(scope, SHIFT_HEADER)))
         try:
-            await handler(scope, receive, send)
+            await handler(scope, receive, _held(send, _seconds_of(scope, HOLD_HEADER)))
         finally:
             _shift.reset(token)
 

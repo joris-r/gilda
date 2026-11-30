@@ -147,6 +147,12 @@
 - The server of the end-to-end tests reads the time from the system
   clock, shifted by a header that only it reads; a test shifts only its
   own browser's requests.
+<!-- @dev43:unsure -->
+- That server also holds back the last part of a response (the closing
+  of a stream) by the seconds a header gives, which only it reads, as a slow proxy does.
+<!-- @dev43:unsure -->
+- The end-to-end tests run on Chromium; a test of a behavior only
+  Firefox shows runs on Firefox instead.
 
 ### Test levels
 

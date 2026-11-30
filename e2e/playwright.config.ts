@@ -11,7 +11,10 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${PORT}`,
     actionTimeout: 5_000,
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /\.firefox\.spec\.ts$/ },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: /\.firefox\.spec\.ts$/ },
+  ],
   webServer: {
     command:
       'uv run --directory ../backend litestar --app gilda.app:create_app database upgrade --no-prompt && ' +
