@@ -15,6 +15,8 @@ On every page; mockup in `_design/header.html`.
 
 Shows:
 - [logo] the logo, leading to `/` (not testable);
+- [name] when neither a path nor an association's name shows to the
+  right of the logo, "Gilda" next to it, leading to `/`;
 - [location] signed in, to the right of the logo, the path to where
   the user is: "My associations", leading to `/`, then:
   - My associations, Unknown association: nothing more;
@@ -26,9 +28,9 @@ Shows:
   "Association", in French "Planning", "Mes disponibilités",
   "Créneaux" and "Association", leading to those screens; the current
   screen's tab is highlighted.
-- [shared] On Shared schedule, signed in or not: the association's
-  name, leading nowhere, and the language selector alone at its right;
-  no tabs.
+- [shared] On Shared schedule with a valid link, signed in or not: the
+  association's name, leading nowhere, and the language selector alone
+  at its right; no tabs.
 - [title] Signed in, the path and the tabs stand for the screen's
   title; screens have no back link.
 - [menu] Signed in, at the right, the user's display name, opening a
