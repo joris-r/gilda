@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 import secrets
@@ -256,7 +257,7 @@ class AccountService:
         if recent >= PASSWORD_FAILURES:
             raise SignInPausedError
         try:
-            _hasher.verify(password_hash, password)
+            await asyncio.to_thread(_hasher.verify, password_hash, password)
         except VerificationError as error:
             await self.password_failures.delete_where(
                 PasswordFailure.user_id == user.id, PasswordFailure.at <= now - PASSWORD_PAUSE
@@ -315,7 +316,7 @@ class AccountService:
         user = await self._lock(user.id)
         if not proof.granted:
             await self._prove(user, proof)
-        user.password_hash = _hasher.hash(password)
+        user.password_hash = await asyncio.to_thread(_hasher.hash, password)
         await self.users.update(user)
         await self.users.delete_other_sessions(user.id, kept_session_id)
         return user
