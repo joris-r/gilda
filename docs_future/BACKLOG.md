@@ -26,9 +26,8 @@ What the software gets wrong today, against the specification or the user.
 - Rate limit the actions that build up to 520 weeks per request (More weeks, Sign up, Confirm and Cancel registration, public `POST /shared/{token}/weeks`); a lower maximum of weeks would also help.
 - Abuse scenarios: one per accepted threat whose fix waits in this backlog, showing the risk now and turning into a regression test with the fix.
 - Association deletion: archive first and erase after a delay, so a manager's mistake or a stolen session can be undone.
-- security.md: split the Browser boundary into the user's own browser and a shared computer, with the threats of each (session left open, saved password, what the browser keeps after sign-out, a sign-in without the box checked).
-- security.md: add as a threat the member's email in the invitation link's query string (history, logs, Referer).
-- security.md: add as a threat that an old sign-in link reveals its user's email on Access link; consider purging the old access_link rows.
+- Set password: refuse the most common passwords, from an offline list (10k to 100k entries).
+- security.md: add password spraying (one common password tried against many emails, which the per-email limit misses) as a threat, and rule it.
 
 ## Accessibility
 
@@ -58,3 +57,4 @@ What the software gets wrong today, against the specification or the user.
 - CLAUDE.md: also search the tests by the markup they use to recognise a screen (e.g. an input's type) and by the routes they post to directly (e.g. `/sign-in`), next to the rule on visible text.
 - Backend suite over its 3-minute budget (2m53 to 3m13 for 1495 tests): the [shared-expiry] table test builds one world per action (about 25 s), and the ten slowest tests are planning tests at about 5 s each; share the table's worlds, speed up the slowest planning tests, or raise the budget.
 - End-to-end: flaky under load (Members/Changed identifier timeouts, errors-once `actionsEnded`, errors-once "Sign in, on the code step" and "Send me a code", which failed in 2 of 4 full runs after cross-site actions): investigate the 5 s waits.
+- Drop AccessLink (model, Look up access link, the email filled on Access link) once no old sign-in link is in use; Access link then shows only its notice.

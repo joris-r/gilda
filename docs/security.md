@@ -14,7 +14,8 @@
 - A volunteer acting beyond their role.
 - A former member of an association.
 - The holder of a share link it was not meant for.
-- Someone with access to a user's inbox or browser.
+- Someone with access to a user's inbox or own browser.
+- Someone using a shared computer after a user.
 - Someone with access to the server or its backups.
 
 The managers of an association trust each other.
@@ -28,8 +29,12 @@ The managers of an association trust each other.
   members, as volunteer or manager.
 - Inbox: the email inbox, which receives the sign-in codes and the
   invitations, for whoever can read it.
-- Browser: the browser of a signed-in user, for whoever can use it.
-- Database: the stored data, for whoever can copy it.
+- Own browser: the browser of a signed-in user, for whoever can use
+  it.
+- Shared computer: a browser a user signed in on, for whoever uses it
+  after them.
+- Database: the stored data and the server's logs, for whoever can
+  copy them.
 
 ## Threats
 
@@ -80,6 +85,10 @@ The managers of an association trust each other.
   - Accepted: 5 emails an hour to each address, without limit on the
     addresses; only to a user's or the superuser's when invitation
     only.
+- [access-link-email] The holder of an old sign-in link learns its
+  user's email.
+  - Accepted: the email, on Access link, as long as the user's account
+    exists.
 
 ### Share link
 
@@ -156,16 +165,15 @@ The managers of an association trust each other.
     the inbox, until the session ends as
     /security/threats/stolen-session says.
 
-### Browser
+### Own browser
 
 - [stolen-session] Someone with access to the browser takes over its
   session.
-  - Mitigated: a session opened as on a shared computer ends after 6
-    hours; setting a password asks for the current one, or for a code
-    sent to the email when there is none, but in the 15 minutes after
-    a sign-in by code; a wrong current password counts as on Sign in;
-    and setting a password signs out the user's other sessions.
-    - /core/operations/general/shared-expiry
+  - Mitigated: setting a password asks for the current one, or for a
+    code sent to the email when there is none, but in the 15 minutes
+    after a sign-in by code; a wrong current password counts as on
+    Sign in; and setting a password signs out the user's other
+    sessions.
     - /core/operations/sign-in-by-code/grant
     - /core/operations/set-password/no-proof
     - /core/operations/set-password/paused
@@ -183,6 +191,37 @@ The managers of an association trust each other.
   for good.
   - Accepted: every association the user manages.
 
+### Shared computer
+
+- [left-open] The next user of the computer takes over a session left
+  open.
+  - Mitigated: a session opened with "Shared computer (temporary
+    sign-in)" ends 6 hours after the sign-in, and its cookie when the
+    browser closes.
+    - /core/operations/general/shared-expiry
+    - /technical/identifiers-and-security
+  - Accepted: the user's account, as
+    /security/threats/stolen-session says, the session lasting at most
+    those 6 hours.
+- [unchecked] A user signs in without checking "Shared computer
+  (temporary sign-in)", and leaves the session open.
+  - Accepted: the user's account, as
+    /security/threats/stolen-session says.
+- [saved-password] The browser saves the password, and the next user
+  signs in with it.
+  - Mitigated: with "Shared computer (temporary sign-in)" checked, the
+    browser is not offered to remember the password.
+    - /core/ui/sign-in/shared-password
+  - Accepted: the user's account, through a browser that saves the
+    password anyway, or saves one set or changed in the header's
+    dialogs.
+- [after-sign-out] The next user reads what the browser kept after
+  sign-out.
+  - Accepted: the last pages seen, through Back, until the browser
+    drops them; the URLs in the history, invitation and old sign-in
+    links included, with their user's email; the email suggested on
+    Sign in.
+
 ### Database
 
 - [database-theft] An attacker copies the database.
@@ -193,3 +232,8 @@ The managers of an association trust each other.
     session ids and codes included, stored in clear: with them it acts
     as each user with a live session or unexpired code, and reads each
     shared schedule.
+- [logged-email] Someone with access to the server's logs reads the
+  emails in the URLs opened.
+  - Accepted: the email of each user who opened an invitation or Sign
+    in with an email in its URL, as long as the logs keep it, after
+    the account's deletion included.

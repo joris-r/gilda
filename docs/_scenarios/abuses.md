@@ -34,8 +34,8 @@ knows her email.
 
 Plays /security/threats/stolen-session.
 
-Alice has an account with a password, and signed in with it on a
-computer she then left. Mallory uses that computer.
+Alice has an account with a password, and signed in with it on her
+computer, then left it. Mallory uses that computer.
 
 - Mallory, from the menu, opens "Change my password" and types a new
   password with ten wrong current passwords: "Wrong password." each
