@@ -17,7 +17,6 @@ What the software gets wrong today, against the specification or the user.
 - Wording: Unknown association's way back says where it leads: "Back to My associations"; mockup too.
 - Frontend: one failed signal per dialog, so a dialog's generic error stops also showing in the screen or menu behind it (the move and cancel dialogs of the Occurrence menu).
 - Schedule: after "Someone took this slot in the meantime.", the open Occurrence menu shows the occurrence as it now is, instead of keeping "Sign up" (and a manager's names) until it closes.
-- Spec: one notation for buttons in ui.md (core and planning write [Save], home writes "Confirm").
 - Notes: one definition of an empty note (the Occurrence menu says "more than spaces", Set note trims spaces, tabs and line breaks, My availability calls it the empty note).
 - Association: refuse a name made only of spaces, at creation and on rename.
 - Forms submit natively (GET) if submitted before Datastar starts; a slow network lets a user hit it.

@@ -42,7 +42,7 @@ Actions:
   French; the choice is kept in the browser across visits and wins
   over /ui/language/default.
 - [password] "Set a password" and "Change my password" open the dialog
-  of that name: New password and [Save], which runs
+  of that name: New password and "Save", which runs
   /core/operations/set-password with the field:
   - [set] success: "Your password is set. Your other sessions are
     signed out."; the menu then has "Change my password";
@@ -50,7 +50,7 @@ Actions:
     least 8 characters."
 - [delete] "Delete my account" asks "Delete your account? You leave
   all your associations and your upcoming registrations are cancelled.
-  This cannot be undone." with [Delete my account]; confirming runs
+  This cannot be undone." with "Delete my account"; confirming runs
   /core/operations/delete-account and leads to Sign in.
 - [sign-out] "Sign out" runs /core/operations/sign-out and leads to
   Sign in.
@@ -64,20 +64,20 @@ an email step, then a password step or a code step.
 Shows:
 - [email-step] First the email step: Email, filled with the URL's
   `email` parameter if any, "Shared computer (temporary sign-in)",
-  unchecked, and [Continue].
+  unchecked, and "Continue".
 - [password-step] The password step: the email, with "Change", leading
   back to the email step with Email and "Shared computer (temporary
-  sign-in)" kept; Password and [Sign in]; then "Forgot your password?
+  sign-in)" kept; Password and "Sign in"; then "Forgot your password?
   Get a code by email."
 - [code-step] The code step: "We sent a 6-digit code to <email>. It is
   valid for 30 minutes.", the email with "Change", as on the password
   step; Display name, when the email has no account; Code and
-  [Sign in]; then "Send a new code".
+  "Sign in"; then "Send a new code".
 - [shared-password] With "Shared computer (temporary sign-in)" checked,
   the browser is not offered to remember the password (not testable).
 
 Actions:
-- [continue] Clicking [Continue] runs /core/operations/look-up-email
+- [continue] Clicking "Continue" runs /core/operations/look-up-email
   with Email:
   - [password] /core/operations/look-up-email/password: the password
     step;
@@ -85,13 +85,13 @@ Actions:
     a code, as /core/ui/sign-in/send;
   - [open] /core/operations/look-up-email/open: "No account uses
     <email> yet. We will send a code to create one." with
-    [Send me a code], which sends a code, as /core/ui/sign-in/send;
+    "Send me a code", which sends a code, as /core/ui/sign-in/send;
   - [not-invited] /core/operations/look-up-email/not-invited: "No
     account uses <email>. This site is by invitation only: ask a
     manager of your association to add you as a member, then sign in
     again."
-- [send] "Forgot your password? Get a code by email.", [Send me a
-  code], the code sent on [Continue] and "Send a new code" run
+- [send] "Forgot your password? Get a code by email.", "Send me a
+  code", the code sent on "Continue" and "Send a new code" run
   /core/operations/request-sign-in-code with the email:
   - [sent] success: the code step, with "A new code has been sent."
     after "Send a new code";
@@ -101,27 +101,27 @@ Actions:
     couldn't send the code. Try again later.";
   - [send-not-invited] /core/operations/request-sign-in-code/not-invited:
     as /core/ui/sign-in/not-invited.
-- [sign-in] Clicking [Sign in] on the password step runs
+- [sign-in] Clicking "Sign in" on the password step runs
   /core/operations/sign-in with the email, Password and "Shared
   computer (temporary sign-in)":
   - [signed-in] success: as /core/ui/access/return;
   - [wrong] /core/operations/sign-in/wrong: "Wrong password." above
-    [Sign in];
+    "Sign in";
   - [paused] /core/operations/sign-in/paused: "Too many wrong
     passwords. Sign in with a code, or try again in 15 minutes." in
     the same place.
-- [code-sign-in] Clicking [Sign in] on the code step runs
+- [code-sign-in] Clicking "Sign in" on the code step runs
   /core/operations/sign-in-by-code with the email, Code, Display name
   when shown, and "Shared computer (temporary sign-in)":
   - [code-signed-in] success: as /core/ui/access/return;
   - [offer] success, on the first sign-in of a user without a password,
     as /core/operations/sign-in-by-code/first: the page then opens the
     dialog "Set a password" of /core/ui/header/password, with "Not
-    now" in place of Cancel;
+    now" in place of "Cancel";
   - [change-offer] success, for a user with a password, as
     /core/operations/sign-in-by-code/has-password: the page then opens
     the dialog "Change my password" of /core/ui/header/password, with
-    "Not now" in place of Cancel;
+    "Not now" in place of "Cancel";
   - [no-name] /core/operations/sign-in-by-code/no-name, or an empty
     Display name: "Give your display name.";
   - [wrong-code] /core/operations/sign-in-by-code/wrong: "Wrong code.";
@@ -148,14 +148,14 @@ At `/association/new`; mockup in `_design/new-association.html`.
 
 Shows:
 - [form] Name, Association identifier (the slug, after
-  `/association/`), [Create association] and Cancel.
+  `/association/`), "Create association" and "Cancel".
 - [follows] Until the user edits Association identifier, it holds the
   slug derived from Name, as /core/model/association defines it.
-- [enabled] The button [Create association] is enabled only when both
+- [enabled] The button "Create association" is enabled only when both
   fields are not empty.
 
 Actions:
-- [create] Clicking [Create association] runs
+- [create] Clicking "Create association" runs
   /core/operations/create-association with the fields:
   - [created] success: the new association's Schedule shows;
   - [malformed] /core/operations/create-association/malformed-slug:
@@ -163,7 +163,7 @@ Actions:
     ending with a letter or a digit.";
   - [taken] /core/operations/create-association/taken: "This
     association identifier is already taken."
-- [cancel] Cancel leads to My associations.
+- [cancel] "Cancel" leads to My associations.
 
 ## Members
 
@@ -186,30 +186,30 @@ Shows:
 
 Actions:
 - [add] "Add a member" opens the dialog "Add a member": Display name,
-  Email, Role (Volunteer by default), [Add member]. It runs
+  Email, Role (Volunteer by default), "Add member". It runs
   /core/operations/add-member with the fields:
   - [added] success: "<name> added.";
   - [already] /core/operations/add-member/already: "<name> is already
     a member."
 - [edit] The edit icon opens the dialog titled with the member's
-  display name: their email; Role and [Save]; [Send an invitation];
+  display name: their email; Role and "Save"; "Send an invitation";
   then "Remove from the association".
-- [save] Clicking [Save] with another role runs
+- [save] Clicking "Save" with another role runs
   /core/operations/change-role for the member, with Role:
   - [changed] success: "<name> is now <role>.";
   - [last-manager] /core/operations/change-role/last-manager: "An
     association keeps at least one manager."
-- [same-role] Clicking [Save] with the same role closes the dialog
+- [same-role] Clicking "Save" with the same role closes the dialog
   and changes nothing.
 - [invite] "Send an invitation" asks "Send <name> an invitation to
-  <association> by email?" with [Send]; confirming runs
+  <association> by email?" with "Send"; confirming runs
   /core/operations/send-invitation for the member:
   - [sent] success: "<name>'s invitation is sent.";
   - [not-sent] /core/operations/send-invitation/not-sent: "We couldn't
     send <name>'s invitation. Try again later."
 - [remove] "Remove from the association" asks "Remove <name> from the
   association? Their upcoming registrations are cancelled." with
-  [Remove]; confirming runs /core/operations/remove-member for the
+  "Remove"; confirming runs /core/operations/remove-member for the
   member:
   - [removed] success: "<name> is removed.";
   - [remove-last-manager] /core/operations/remove-member/last-manager: "An
@@ -217,7 +217,7 @@ Actions:
   - [themself] a manager who removes themself is led to My
     associations.
 - [rename] "Rename the association" opens the dialog "Rename the
-  association": Name, filled with the name, and [Save], enabled only
+  association": Name, filled with the name, and "Save", enabled only
   when Name is not empty.
   - [renamed] A name other than the association's current one runs
     /core/operations/update-association
@@ -228,7 +228,7 @@ Actions:
     changes nothing.
 - [change-slug] "Change the association identifier" opens the dialog
   "Change the association identifier": Association identifier, filled
-  with the slug, and [Save], enabled only when it is not empty.
+  with the slug, and "Save", enabled only when it is not empty.
   - [slug-changed] A slug other than the association's current one
     runs /core/operations/update-association
     with Association identifier alone;
@@ -241,7 +241,7 @@ Actions:
     /core/ui/new-association/taken.
 - [delete] "Delete the association" asks "Delete <name>? Its schedule
   and its members' registrations are erased. This cannot be undone."
-  with a field "Type the association's name to confirm" and [Delete],
+  with a field "Type the association's name to confirm" and "Delete",
   enabled only when the field holds exactly the <name> of the
   question, the name the screen shows, even when the association was
   renamed since the screen opened.

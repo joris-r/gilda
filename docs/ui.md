@@ -30,16 +30,16 @@ Mockup in `_design/forms.html`.
 - [icon-names] Each icon is named by its action, e.g. "Edit the
   period", "Delete the closure".
 - [dialog] A form opens in a dialog with a title, its fields, its
-  submit button, Cancel and a close button.
-- [close] Cancel, the close button and Escape close it, changing
+  submit button, "Cancel" and a close button.
+- [close] "Cancel", the close button and Escape close it, changing
   nothing.
 - [success] On success, the dialog closes and the screen shows the
   result and its message, if any.
 - [failure] On failure, the dialog stays open, with its message.
 - [confirmation] A confirmation opens in a dialog with its question,
-  its action button and Cancel, unless its screen names another
-  button for Cancel.
-  - [cancel] Cancel and Escape close it, changing nothing, even after
+  its action button and "Cancel", unless its screen names another
+  button for "Cancel".
+  - [cancel] "Cancel" and Escape close it, changing nothing, even after
     a failed try.
   - [nested] Confirming one asked from a form's dialog also closes
     that form.

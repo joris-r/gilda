@@ -26,15 +26,15 @@ Shows, top to bottom:
 
 Actions:
 - [edit-period] The period's edit icon opens the dialog "Planning
-  period": From, To, [Save]; it runs
+  period": From, To, "Save"; it runs
   /planning/operations/set-planning-period with the fields.
   - [period-order] /planning/operations/set-planning-period/order: "The
     end date can't be before the start date."
 - [clear-period] The period's delete icon shows only when a period is
-  set; it asks "Clear the planning period?" with [Clear], which runs
+  set; it asks "Clear the planning period?" with "Clear", which runs
   /planning/operations/clear-planning-period.
 - [add-closure] "Add a closure" opens the dialog "Add a closure": From,
-  To, Label, [Add closure]; it runs /planning/operations/add-closure
+  To, Label, "Add closure"; it runs /planning/operations/add-closure
   with the fields.
   - [closure-order] /planning/operations/add-closure/order: "The end
     date can't be before the start date."
@@ -43,7 +43,7 @@ Actions:
   - [closure-warning] The dialog shows "Registrations on its dates,
     from today on, become obsolete."
 - [edit-closure] A closure's edit icon opens the dialog "Edit the
-  closure", filled with the closure, with [Save]; it runs
+  closure", filled with the closure, with "Save"; it runs
   /planning/operations/edit-closure for it, with the fields.
   - [edit-closure-order] /planning/operations/edit-closure/order: "The
     end date can't be before the start date."
@@ -55,12 +55,12 @@ Actions:
 - [delete-closure] A closure's delete icon asks "Delete the closure
   "<label>"?", or, without a label, "Delete the closure of <first
   date>?", e.g. "Delete the closure of Sat 14 Nov 2026?", with
-  [Delete], which runs /planning/operations/delete-closure for
+  "Delete", which runs /planning/operations/delete-closure for
   it.
   - [delete-closure-warning] The question goes on with "Registrations
     on its dates, from today on, may stop being obsolete."
 - [add-slot] "Add a slot" opens the dialog "Add a slot": Day, From,
-  To, [Add slot]; it runs /planning/operations/add-slot with the
+  To, "Add slot"; it runs /planning/operations/add-slot with the
   fields.
   - [defaults] The dialog opens with From at 09:00 and To at 09:00.
     Changing From sets To to the same time, until the manager changes
@@ -74,7 +74,7 @@ Actions:
   - [order] /planning/operations/add-slot/order: "The end time must be
     after the start time."
 - [edit-slot] A slot's edit icon opens the dialog "Edit the slot",
-  filled with the slot, with [Save]; From and To do not follow each
+  filled with the slot, with "Save"; From and To do not follow each
   other. It runs /planning/operations/edit-slot for it, with the
   fields.
   - [edit-exists] /planning/operations/edit-slot/exists: "This slot
@@ -84,7 +84,7 @@ Actions:
   - [edit-warning] The dialog shows "Changing the day or times makes
     its registrations from today on obsolete."
 - [delete-slot] A slot's delete icon asks "Delete the slot <weekday>
-  <start>–<end>?" with [Delete], which runs
+  <start>–<end>?" with "Delete", which runs
   /planning/operations/delete-slot for it.
   - [delete-slot-warning] The question goes on with "Its registrations
     from today on become obsolete, and the members' preferences on it
@@ -92,13 +92,13 @@ Actions:
 - [create-link] "Create a share link" runs
   /planning/operations/create-share-link; when there is a link, it
   first asks "Replace the share link? The current link no longer shows
-  the Schedule." with [Replace].
+  the Schedule." with "Replace".
 - [copy] "Copy" copies the link and shows "Link copied.", in place of
   the message of an earlier Copy.
   - [copy-failed] When the browser does not copy it: "The link
     couldn't be copied. Select it to copy it." instead.
 - [revoke-link] The link's delete icon asks "Revoke the share link? It
-  no longer shows the Schedule." with [Revoke], which runs
+  no longer shows the Schedule." with "Revoke", which runs
   /planning/operations/revoke-share-link.
 - [set-preference] A cell of "Members' preferences" saves at once, as
   /planning/ui/my-availability/set, for the row's member and the
@@ -150,7 +150,7 @@ Actions:
     succeeded last, in the order the answers came, or else the value
     it opened with: a refused or failed save does not change it.
 - [add-absence] "Add an absence" opens the dialog "Add an absence":
-  From, To, [Add absence]; it runs /planning/operations/add-absence
+  From, To, "Add absence"; it runs /planning/operations/add-absence
   with the fields.
   - [absence-order] /planning/operations/add-absence/order: "The end
     date can't be before the start date."
@@ -159,7 +159,7 @@ Actions:
   - [absence-overlap] /planning/operations/add-absence/overlap: "This
     absence overlaps another one."
 - [edit-absence] An absence's edit icon opens the dialog "Edit the
-  absence", filled with it, with [Save]; it runs
+  absence", filled with it, with "Save"; it runs
   /planning/operations/edit-absence for it, with the fields.
   - [edit-absence-order] /planning/operations/edit-absence/order: "The
     end date can't be before the start date."
@@ -169,10 +169,10 @@ Actions:
     "This absence overlaps another one."
 - [delete-absence] An absence's delete icon asks "Delete the absence
   of <first> – <last>?", e.g. "Delete the absence of Mon 9 Nov 2026 –
-  Sun 15 Nov 2026?", with [Delete], which runs
+  Sun 15 Nov 2026?", with "Delete", which runs
   /planning/operations/delete-absence for it.
 - [edit-note] The note's edit icon opens the dialog "Note for the
-  managers": a multi-line Text, [Save]; it runs
+  managers": a multi-line Text, "Save"; it runs
   /planning/operations/set-note with the field.
 
 ## Schedule
@@ -232,7 +232,7 @@ Actions:
     4. [load-shown] Otherwise: the rest shows.
 - [past] In the Occurrence menu, /planning/operations/register/past
   and /planning/operations/change-registration/past: "This day is
-  past.", in the menu, or in its confirmation for Cancel registration,
+  past.", in the menu, or in its confirmation for "Cancel registration…",
   /planning/ui/occurrence-menu/move or
   /planning/ui/occurrence-menu/take-over-ask;
   the Schedule shows its weeks again at once, as
@@ -297,13 +297,13 @@ Actions:
   /planning/operations/register for that member, on the occurrence.
 - [move] On an occurrence whose registration is not cancelled, a
   member's name asks "Give this slot to <name> instead of <registered
-  name>?" with [Yes, give it] and "Keep it"; "Yes, give it" runs
+  name>?" with "Yes, give it" and "Keep it"; "Yes, give it" runs
   /planning/operations/register for that member, on the occurrence,
   replacing its registration.
   - [move-messages] The messages of its tries, "Someone took this slot
     in the meantime." included, show in its confirmation.
 - [take-over-ask] "Take over this slot…" asks "Take this slot from
-  <registered name>?" with [Yes, take it] and "Keep it"; "Yes, take
+  <registered name>?" with "Yes, take it" and "Keep it"; "Yes, take
   it" runs /planning/operations/register with the user as member, on
   the occurrence, replacing its registration.
   - [take-over-messages] The messages of its tries, "Someone took this
@@ -325,7 +325,7 @@ Actions:
   /planning/operations/change-registration on the registration,
   confirming.
 - [cancel-registration] "Cancel registration…" asks "Cancel this
-  registration?" with [Yes, cancel] and "Keep it"; "Yes, cancel" runs
+  registration?" with "Yes, cancel" and "Keep it"; "Yes, cancel" runs
   /planning/operations/change-registration on the registration,
   cancelling.
 
