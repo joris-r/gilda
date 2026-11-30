@@ -92,6 +92,8 @@ Then:
   /core/operations/sign-in-by-code/existing:
   - the SignInCode is deleted;
   - the user is signed in, as /core/operations/sign-in/new-session;
+  - [grant] the new session's `code_grant_until` is, unlike
+    /core/operations/sign-in/new-session, 15 minutes later than now;
   - [first] it returns whether this is the user's first sign-in: the
     user was created, or their `email_verified_at` was none;
   - [has-password] it returns whether the user has a password.
@@ -101,13 +103,30 @@ Then:
 Inputs:
 - `user: /core/model/user`
 - `password: string`
+- `current_password: optional string`
+- `code: optional string`
 
 Cases:
-- [short-password] Password of fewer than 8 characters: refused.
+1. [short-password] Password of fewer than 8 characters: refused.
+2. [granted] The request's session is granted: no proof is needed.
+3. [no-proof] The user has a password and no current password is
+   given, or has none and no code is given: refused.
+4. [paused] The user has a password and 10 PasswordFailures of theirs
+   in the last 15 minutes: refused.
+5. [wrong-password] The user has a password and the current password
+   is not theirs: refused; a PasswordFailure of the user, at now, is
+   stored.
+6. [invalid] The user has no password, and no SignInCode has their
+   email, or it is expired, or it has 5 wrong tries: refused.
+7. [wrong-code] The user has no password and the code is not the
+   SignInCode's: refused; the SignInCode's wrong tries grow by one.
+8. [proved] Otherwise: when the user has no password, the SignInCode
+   of their email is deleted.
 
 Then:
-- [set] After no refusal: the user's password is the one given, and
-  their sessions other than the request's are deleted.
+- [set] After no refusal: the user's password is the one given, their
+  sessions other than the request's are deleted, and the request's
+  session's `code_grant_until` is none.
 
 ## Delete account
 
@@ -139,9 +158,9 @@ Cases:
 Then:
 - [signed-in] After no refusal: the user is signed in.
   - [new-session] A session is stored for the user, created now,
-    shared as the input `shared` says, with an id no session has; the
-    `session` cookie set holds it, and the session the request came
-    with, if any, is deleted.
+    shared as the input `shared` says, without `code_grant_until`,
+    with an id no session has; the `session` cookie set holds it, and
+    the session the request came with, if any, is deleted.
 
 ## Look up access link
 
@@ -308,3 +327,10 @@ Trigger: once, when sessions gain `shared` and `created_at`.
 
 Cases:
 - [existing] Each stored session is not shared, and created now.
+
+## Migrate session grants
+
+Trigger: once, when sessions gain `code_grant_until`.
+
+Cases:
+- [existing] Each stored session has no `code_grant_until`.

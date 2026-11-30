@@ -42,12 +42,40 @@ Actions:
   French; the choice is kept in the browser across visits and wins
   over /ui/language/default.
 - [password] "Set a password" and "Change my password" open the dialog
-  of that name: New password and "Save", which runs
-  /core/operations/set-password with the field:
+  of that name: its proof, unless the request's session was granted
+  when the page was shown, then New password and "Save". The proof:
+  - [current] for a user with a password, Current password;
+  - [code] for a user without one, "To confirm it's you, we will send
+    a code to <email>." with "Send me a code"; once a code is sent,
+    "We sent a 6-digit code to <email>. It is valid for 30 minutes.",
+    Code and "Send a new code" in their place.
+- [send-code] "Send me a code" and "Send a new code" run
+  /core/operations/request-sign-in-code with the user's email:
+  - [code-sent] success: as /core/ui/header/code once a code is sent,
+    with "A new code has been sent." after "Send a new code";
+  - [code-too-many] /core/operations/request-sign-in-code/too-many:
+    "Too many codes were sent to <email>. Try again in an hour.";
+  - [code-not-sent] /core/operations/request-sign-in-code/not-sent:
+    "We couldn't send the code. Try again later."
+- [save] "Save" runs /core/operations/set-password with New password,
+  and Current password or Code when shown:
   - [set] success: "Your password is set. Your other sessions are
-    signed out."; the menu then has "Change my password";
+    signed out."; the menu then has "Change my password", whose dialog
+    shows Current password;
   - [short] /core/operations/set-password/short-password: "Use at
-    least 8 characters."
+    least 8 characters.";
+  - [no-proof] /core/operations/set-password/no-proof: the dialog
+    shows the proof for the user as they are then, with "Confirm it's
+    you to continue." above "Save";
+  - [wrong-password] /core/operations/set-password/wrong-password:
+    "Wrong password.";
+  - [paused] /core/operations/set-password/paused: "Too many wrong
+    passwords. Sign in again with a code, or try again in 15
+    minutes.";
+  - [invalid] /core/operations/set-password/invalid: "This code is no
+    longer valid. Send a new code.";
+  - [wrong-code] /core/operations/set-password/wrong-code: "Wrong
+    code."
 - [delete] "Delete my account" asks "Delete your account? You leave
   all your associations and your upcoming registrations are cancelled.
   This cannot be undone." with "Delete my account"; confirming runs

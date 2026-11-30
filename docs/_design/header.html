@@ -95,6 +95,10 @@
         </div>
         <form>
           <label>
+            Current password
+            <input type="password" autocomplete="current-password" required>
+          </label>
+          <label>
             New password
             <input type="password" autocomplete="new-password" minlength="8" required>
           </label>
@@ -107,7 +111,66 @@
             </main>
           </div>
       </div>
-      <p class="mockup-caption">“Set a password”; opened after a first sign-in by code, its Cancel reads “Not now”, as does that of “Change my password” opened after a sign-in by code with a password:</p>
+      <p class="mockup-caption">“Set a password”, before a code is sent:</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <dialog class="dialog open" open>
+        <div class="dialog-head">
+          <h2>Set a password</h2>
+          <button type="button" class="icon-button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <form>
+          <p>To confirm it's you, we will send a code to alice@example.org.</p>
+          <button type="button" class="link">Send me a code</button>
+          <label>
+            New password
+            <input type="password" autocomplete="new-password" minlength="8" required>
+          </label>
+          <div class="dialog-actions">
+            <button type="submit">Save</button>
+            <button type="button" class="link">Cancel</button>
+          </div>
+        </form>
+      </dialog>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">“Set a password”, after “Send a new code”; after “Send me a code”, without “A new code has been sent.”:</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <dialog class="dialog open" open>
+        <div class="dialog-head">
+          <h2>Set a password</h2>
+          <button type="button" class="icon-button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <form>
+          <p>We sent a 6-digit code to alice@example.org. It is valid for 30 minutes.</p>
+          <label>
+            Code
+            <input inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+          </label>
+          <button type="button" class="link">Send a new code</button>
+          <p class="hint">A new code has been sent.</p>
+          <label>
+            New password
+            <input type="password" autocomplete="new-password" minlength="8" required>
+          </label>
+          <div class="dialog-actions">
+            <button type="submit">Save</button>
+            <button type="button" class="link">Cancel</button>
+          </div>
+        </form>
+      </dialog>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">Either dialog on a page shown in the 15 minutes after a sign-in by code, without its proof; opened by that sign-in, its Cancel reads “Not now”:</p>
       <div class="screen backdrop">
       <div id="app">
             <main>
@@ -125,14 +188,14 @@
           </label>
           <div class="dialog-actions">
             <button type="submit">Save</button>
-            <button type="button" class="link">Cancel</button>
+            <button type="button" class="link">Not now</button>
           </div>
         </form>
       </dialog>
             </main>
           </div>
       </div>
-      <p class="mockup-caption">Refused, a password too short:</p>
+      <p class="mockup-caption">Refused, a wrong current password; in the same place, “Use at least 8 characters.”, “Too many wrong passwords. Sign in again with a code, or try again in 15 minutes.”, “Wrong code.”, “This code is no longer valid. Send a new code.”, “Too many codes were sent to alice@example.org. Try again in an hour.”, “We couldn't send the code. Try again later.”, and, the proof shown, “Confirm it's you to continue.”:</p>
       <div class="screen backdrop">
       <div id="app">
             <main>
@@ -145,10 +208,14 @@
         </div>
         <form>
           <label>
+            Current password
+            <input type="password" autocomplete="current-password" required>
+          </label>
+          <label>
             New password
             <input type="password" autocomplete="new-password" minlength="8" required>
           </label>
-      <p class="error">Use at least 8 characters.</p>
+      <p class="error">Wrong password.</p>
           <div class="dialog-actions">
             <button type="submit">Save</button>
             <button type="button" class="link">Cancel</button>

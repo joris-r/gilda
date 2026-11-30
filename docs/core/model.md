@@ -78,11 +78,14 @@ A browser signed in as a user.
 - `user: /core/model/user`
 - `shared: boolean`, whether it was opened as on a shared computer.
 - `created_at: /core/model/instant`
+- `code_grant_until: optional /core/model/instant`, until when it may
+  set a password without proving it is its user.
 - [verified-user] Its user's `email_verified_at` is not none.
 
 The signed-in user of a request is the user of the session whose id
 the request's `session` cookie holds; a request without one is signed
-out.
+out. A session is granted while its `code_grant_until` is later than
+now.
 
 ## Association
 
@@ -118,7 +121,7 @@ it; a member, a user with any membership in it.
 
 ## PasswordFailure
 
-A wrong password entered for a user on Sign in.
+A wrong password entered for a user on Sign in or Set password.
 
 - `user: /core/model/user`
 - `at: /core/model/instant`

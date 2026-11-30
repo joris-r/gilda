@@ -46,10 +46,13 @@ The managers of an association trust each other.
   - Mitigated: password sign-in pauses for an email after 10 wrong
     passwords in 15 minutes; the code still signs its user in.
     - /core/operations/sign-in/paused
+    - /core/operations/set-password/paused
     - /core/operations/sign-in-by-code
   - Accepted: 10 tries every 15 minutes for each email, against
-    passwords of at least 8 characters; an attacker keeps an email's
-    password sign-in paused; its user signs in with a code.
+    passwords of at least 8 characters, Sign in and Set password
+    together; an attacker keeps an email's password sign-in and
+    password change paused; its user signs in with a code, which lets
+    them change it.
 - [login-csrf] Another site signs a browser in as the attacker.
   - Mitigated: the actions refuse requests from other sites.
     - /ui/actions/cross-site
@@ -158,14 +161,24 @@ The managers of an association trust each other.
 - [stolen-session] Someone with access to the browser takes over its
   session.
   - Mitigated: a session opened as on a shared computer ends after 6
-    hours, and setting a password signs out the user's other sessions.
+    hours; setting a password asks for the current one, or for a code
+    sent to the email when there is none, but in the 15 minutes after
+    a sign-in by code; a wrong current password counts as on Sign in;
+    and setting a password signs out the user's other sessions.
     - /core/operations/general/shared-expiry
+    - /core/operations/sign-in-by-code/grant
+    - /core/operations/set-password/no-proof
+    - /core/operations/set-password/paused
+    - /core/operations/set-password/wrong-password
+    - /core/operations/set-password/invalid
+    - /core/operations/set-password/wrong-code
     - /core/operations/set-password/set
   - Accepted: the user's account, until the session is signed out,
     unused for 14 days, 6 hours old when shared, replaced by a sign-in
     in that browser, or the user sets a password or deletes their
     account; and, through a password the attacker sets from the
-    session, until the user sets a password.
+    session in the 15 minutes after a sign-in by code, until the user
+    sets a password.
 - [stolen-manager] A stolen manager session deletes an association
   for good.
   - Accepted: every association the user manages.

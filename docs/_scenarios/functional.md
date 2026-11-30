@@ -70,9 +70,22 @@ signed in.
   password is set. Your other sessions are signed out." She signs out.
 - On Sign in, she continues with her email: the password step shows.
   She signs in with her password: My associations shows.
-- From the menu, she changes her password. She signs out.
+- From the menu, she changes her password, giving her current one.
+  She signs out.
 - She signs in with her old password: "Wrong password." With her new
   one: My associations shows. She signs out.
+
+## A password set later
+
+Alice has an account without a password. It is noon in Paris.
+
+- On Sign in, she continues with her email and types the code from her
+  email. In the dialog "Set a password", she chooses "Not now".
+- Twenty minutes later, she reloads My associations. From the menu,
+  she opens "Set a password" and chooses "Send me a code". She types the code from her email and a
+  new password: "Your password is set. Your other sessions are signed
+  out." She signs out.
+- She signs in with her password: My associations shows.
 
 ## The schedule is shared
 
