@@ -67,7 +67,8 @@
   cryptographically secure generator.
 - Every sign-in code is 6 digits drawn from a cryptographically secure
   generator.
-- Passwords are stored hashed with Argon2, never in clear.
+- Passwords are stored hashed with Argon2, never in clear. The server
+  hashes and checks them off its request loop.
 - Templates escape every value they show; only authored translations
   may be marked safe.
 - Sessions are server-side, stored in PostgreSQL; the browser keeps
