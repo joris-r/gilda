@@ -59,6 +59,8 @@ class World:
         self.alice = client
         alice = sign_up(client, "Alice")
         self.alice_email, self.alice_id = alice["email"], alice["id"]
+        self.alice_codes = 1
+        """How many codes Alice was sent: the one she signed up with, then the checks'."""
         association = create_association(client)
         self.slug = association["slug"]
         self.bruno = new_client()
@@ -181,6 +183,8 @@ class Action:
     wrong: dict[str, list[Any]] = field(default_factory=dict)
     """Each signal that is an input of its operation, or of its trigger, with values not of its
     type; each is also left out."""
+    optional: dict[str, list[Any]] = field(default_factory=dict)
+    """Each signal that is an optional input of its operation, with values not of its type."""
     ids: tuple[str, ...] = ()
     """The route's parameters, besides the slug, that are inputs of its operation."""
     by_bruno: bool = False
@@ -229,6 +233,14 @@ def _password_kept(w: World) -> None:
         "/sign-in", json={"email": w.alice_email, "password": "correct horse", "shared": False}
     )
     assert "window.location" in shown(response)
+
+
+def _no_password_code(w: World) -> None:
+    """Alice was sent no code but the ones known: once a code is asked for on Sign in and
+    received, it is the only email more."""
+    new_code(w.new_client(), w.alice_email)
+    w.alice_codes += 1
+    assert email_count(w.alice_email) == w.alice_codes
 
 
 def _code_kept(w: World, signals: dict[str, Any]) -> None:
@@ -282,10 +294,18 @@ ACTIONS: dict[str, Action] = {
     "delete account": Action("/delete-account", association=False),
     "set password": Action(
         "/set-password",
-        lambda w: {"password": "another long one"},
+        lambda w: {"password": "another long one", "currentPassword": "correct horse"},
         association=False,
         wrong={"password": TEXT},
+        optional={"currentPassword": TEXT, "code": TEXT},
         kept_nothing=lambda w, signals: _password_kept(w),
+    ),
+    "send password code": Action(
+        "/set-password/send-code",
+        lambda w: {"again": False},
+        association=False,
+        wrong={"again": BOOLEAN},
+        kept_nothing=lambda w, signals: _no_password_code(w),
     ),
     "look up email": Action(
         "/sign-in/email",
@@ -510,6 +530,7 @@ UNSEEN = {
     "sign in",
     "sign out",
     "set password",
+    "send password code",
     "look up email",
     "request sign-in code",
     "sign in by code",
@@ -653,7 +674,7 @@ def _malformed(action: Action) -> list[tuple[str, dict[str, Any]]]:
     type."""
     return [
         (f"{name}={value!r}", {name: value})
-        for name, values in action.wrong.items()
+        for name, values in [*action.wrong.items(), *action.optional.items()]
         for value in values
     ] + [(f"no {name}", {name: None}) for name in action.wrong]
 

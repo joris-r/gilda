@@ -7,6 +7,7 @@ import {
   signInByCode,
   uniqueEmail,
   DATASTAR,
+  PASSWORD,
 } from './helpers'
 
 const SET = 'Your password is set. Your other sessions are signed out.'
@@ -55,6 +56,7 @@ test.describe('Set a password', () => {
     await signIn(page, email)
 
     const dialog = await openPasswordDialog(page, 'Alice', 'Change my password')
+    await dialog.getByLabel('Current password', { exact: true }).fill(PASSWORD)
     await dialog.getByLabel('New password', { exact: true }).fill('battery staple')
     await dialog.getByRole('button', { name: 'Save' }).click()
 

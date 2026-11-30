@@ -60,9 +60,11 @@ async function signOut(page: Page) {
   await datastarReady(page)
 }
 
-/** Sets or changes the password in the dialog the header's menu, or a sign-in, opened. */
-async function choosePassword(page: Page, dialogName: string, password: string) {
+/** Sets or changes the password in the dialog the header's menu, or a sign-in, opened; with
+ * `current`, types it as Current password. */
+async function choosePassword(page: Page, dialogName: string, password: string, current?: string) {
   const dialog = page.getByRole('dialog', { name: dialogName })
+  if (current) await dialog.getByLabel('Current password', { exact: true }).fill(current)
   await dialog.getByLabel('New password', { exact: true }).fill(password)
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(
@@ -390,6 +392,7 @@ test.describe('Scenarios', () => {
   })
 
   // /scenarios/functional/a-password-is-chosen
+  // /core/ui/header/save
   test('a password is chosen', async ({ page, request }) => {
     const chloe = uniqueEmail('Chloe')
     const password = 'battery staple'
@@ -419,10 +422,10 @@ test.describe('Scenarios', () => {
       await datastarReady(page)
     })
 
-    await test.step('3. From the menu, she changes her password', async () => {
+    await test.step('3. From the menu, she changes her password, giving her current one', async () => {
       await page.locator('header').getByRole('button', { name: 'Chloé' }).click()
       await page.getByRole('button', { name: 'Change my password' }).click()
-      await choosePassword(page, 'Change my password', newPassword)
+      await choosePassword(page, 'Change my password', newPassword, password)
       await signOut(page)
     })
 
@@ -436,6 +439,44 @@ test.describe('Scenarios', () => {
       await expect(page.locator('header').getByText('My associations')).toBeVisible()
       await datastarReady(page)
       await signOut(page)
+    })
+  })
+
+  // /scenarios/functional/a-password-set-later
+  // /core/ui/header/save
+  test('a password set later', async ({ page, request }) => {
+    const alice = uniqueEmail('Alice')
+    const password = 'battery staple'
+    await createAccount(request, 'Bruno')
+    const slug = await createAssociationBy(request, `Jardin partagé ${Date.now()}`)
+    await addMemberBy(request, slug, 'Alice', alice)
+    const noon = secondsToNoonInParis()
+
+    await test.step('1. At noon, Alice signs in with a code and chooses "Not now"', async () => {
+      await page.setExtraHTTPHeaders({ [CLOCK_SHIFT]: String(noon) })
+      await signInByCode(page, alice, { offer: 'Set a password' })
+    })
+
+    await test.step('2. Twenty minutes later, she sets a password with a code', async () => {
+      await page.setExtraHTTPHeaders({ [CLOCK_SHIFT]: String(noon + 20 * 60) })
+      await page.reload()
+      await datastarReady(page)
+      await page.locator('header').getByRole('button', { name: 'Alice' }).click()
+      await page.getByRole('button', { name: 'Set a password' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Set a password' })
+      await expect(
+        dialog.getByText(`To confirm it's you, we will send a code to ${alice}.`),
+      ).toBeVisible()
+      const before = await emailCount(alice)
+      await dialog.getByRole('button', { name: 'Send me a code' }).click()
+      await expect(dialog.getByText(`We sent a 6-digit code to ${alice}.`)).toBeVisible()
+      await dialog.getByLabel('Code', { exact: true }).fill(await newCode(alice, before))
+      await choosePassword(page, 'Set a password', password)
+      await signOut(page)
+    })
+
+    await test.step('3. She signs in with her password', async () => {
+      await signIn(page, alice, password)
     })
   })
 
@@ -590,6 +631,44 @@ test.describe('Abuse scenarios', () => {
       await expect(alicePage.getByRole('dialog', { name: 'Change my password' })).toBeHidden()
       await expect(alicePage.locator('header').getByText('My associations')).toBeVisible()
       await context.close()
+    })
+  })
+
+  // /scenarios/abuses/a-session-left-open
+  test('a session left open', async ({ page, request }) => {
+    const alice = await createAccount(request, 'Alice')
+    await signIn(page, alice)
+    const dialog = page.getByRole('dialog', { name: 'Change my password' })
+
+    await test.step('1. Mallory types ten wrong current passwords', async () => {
+      await page.locator('header').getByRole('button', { name: 'Alice' }).click()
+      await page.getByRole('button', { name: 'Change my password' }).click()
+      for (let tries = 0; tries < 10; tries += 1) {
+        await dialog.getByLabel('Current password', { exact: true }).fill(`not it ${tries}`)
+        await dialog.getByLabel('New password', { exact: true }).fill('mallory owns it')
+        const answered = page.waitForResponse(
+          (response) => new URL(response.url()).pathname === '/set-password',
+        )
+        await dialog.getByRole('button', { name: 'Save' }).click()
+        expect(await (await answered).text()).toContain('Wrong password.')
+        await expect(dialog.getByText('Wrong password.').filter({ visible: true })).toBeVisible()
+      }
+    })
+
+    await test.step('2. The right current password, as if guessed: the change is paused', async () => {
+      await dialog.getByLabel('Current password', { exact: true }).fill(PASSWORD)
+      await dialog.getByLabel('New password', { exact: true }).fill('mallory owns it')
+      await dialog.getByRole('button', { name: 'Save' }).click()
+      await expect(
+        dialog
+          .getByText(
+            'Too many wrong passwords. Sign in again with a code, or try again in 15 minutes.',
+          )
+          .filter({ visible: true }),
+      ).toBeVisible()
+      await expect(
+        page.getByText('Your password is set. Your other sessions are signed out.'),
+      ).toBeHidden()
     })
   })
 
