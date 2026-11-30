@@ -39,7 +39,7 @@ from gilda.core.pages import (
 )
 from gilda.core.services import MembershipEndHook
 from gilda.core.sessions import SESSION_COOKIE, SessionBackend
-from gilda.db import create_database_config, create_database_plugin
+from gilda.db import apply_migrations, create_database_config, create_database_plugin
 from gilda.home.pages import access_link, confirm_on_summary, ok_on_summary
 from gilda.home.pages import home as my_associations
 from gilda.planning.pages import (
@@ -175,3 +175,10 @@ def create_app(clock: Clock | None = None) -> Litestar:
             engine=JinjaTemplateEngine,
         ),
     )
+
+
+def create_served_app() -> Litestar:
+    """The application as served: it applies the pending migrations before serving."""
+    app = create_app()
+    app.on_startup.insert(0, apply_migrations)
+    return app

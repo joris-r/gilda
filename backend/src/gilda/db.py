@@ -1,5 +1,7 @@
+import asyncio
 import os
 
+from advanced_alchemy.alembic.commands import AlembicCommands
 from advanced_alchemy.extensions.litestar import (
     AlembicAsyncConfig,
     EngineConfig,
@@ -21,3 +23,9 @@ def create_database_config() -> SQLAlchemyAsyncConfig:
 
 def create_database_plugin(config: SQLAlchemyAsyncConfig) -> SQLAlchemyPlugin:
     return SQLAlchemyPlugin(config=config)
+
+
+async def apply_migrations() -> None:
+    """Upgrade the database to the latest migration, as `litestar database upgrade` does."""
+    # The migrations' env.py runs its own event loop, so it cannot run on the app's.
+    await asyncio.to_thread(AlembicCommands(create_database_config()).upgrade)

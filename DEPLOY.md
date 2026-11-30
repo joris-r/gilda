@@ -28,14 +28,16 @@ SUPERUSER_EMAIL=you@example.org          # optional: may sign up even when invit
 Run from `backend/`:
 
 ```sh
-uv run --no-dev uvicorn --factory gilda.app:create_app --host <host> --port <port> --proxy-headers --forwarded-allow-ips <proxy-address>
+uv run --no-dev uvicorn --factory gilda.app:create_served_app --host <host> --port <port> --proxy-headers --forwarded-allow-ips <proxy-address>
 ```
 
 The command stays on one line, without quotes, so that it pastes whole
 into a one-line field; `<proxy-address>` is the address of the
 provider's proxy, e.g. `::1`.
 
-- `--factory`: `create_app` builds the app.
+- `--factory`: `create_served_app` builds the app, which applies the
+  pending database migrations at startup, before it serves; if one
+  fails, the site does not start and the error is in its logs.
 - `--no-dev`: otherwise `uv run` installs the development tools again.
 - `--proxy-headers`: the site sees the visitors' scheme and address
   through the provider's proxy.
@@ -44,17 +46,14 @@ uvicorn, run this way, has no hot restart.
 
 ## Deploy a new version
 
-Over SSH, the variables of the site's settings are not set: export
-`DATABASE_URL` first, so that the migrations reach the database.
+Over SSH:
 
 ```sh
-export DATABASE_URL='postgresql+asyncpg://…'
-
 cd gilda/backend
 git pull
 uv sync --no-dev
-uv run --no-dev litestar --app gilda.app:create_app database upgrade --no-prompt
 ```
 
-Then restart the site so it picks up the new code. The first
+Then restart the site from the provider's panel: at startup, it
+applies the new migrations and picks up the new code. The first
 deployment follows the same steps, before the first start.
