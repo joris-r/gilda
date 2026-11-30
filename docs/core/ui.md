@@ -77,8 +77,8 @@ Shows:
   the browser is not offered to remember the password (not testable).
 
 Actions:
-- [continue] [Continue] runs /core/operations/look-up-email with
-  Email:
+- [continue] Clicking [Continue] runs /core/operations/look-up-email
+  with Email:
   - [password] /core/operations/look-up-email/password: the password
     step;
   - [no-password] /core/operations/look-up-email/no-password: it sends
@@ -101,7 +101,7 @@ Actions:
     couldn't send the code. Try again later.";
   - [send-not-invited] /core/operations/request-sign-in-code/not-invited:
     as /core/ui/sign-in/not-invited.
-- [sign-in] [Sign in] on the password step runs
+- [sign-in] Clicking [Sign in] on the password step runs
   /core/operations/sign-in with the email, Password and "Shared
   computer (temporary sign-in)":
   - [signed-in] success: as /core/ui/access/return;
@@ -110,7 +110,7 @@ Actions:
   - [paused] /core/operations/sign-in/paused: "Too many wrong
     passwords. Sign in with a code, or try again in 15 minutes." in
     the same place.
-- [code-sign-in] [Sign in] on the code step runs
+- [code-sign-in] Clicking [Sign in] on the code step runs
   /core/operations/sign-in-by-code with the email, Code, Display name
   when shown, and "Shared computer (temporary sign-in)":
   - [code-signed-in] success: as /core/ui/access/return;
@@ -151,12 +151,12 @@ Shows:
   `/association/`), [Create association] and Cancel.
 - [follows] Until the user edits Association identifier, it holds the
   slug derived from Name, as /core/model/association defines it.
-- [enabled] [Create association] is enabled only when both fields are
-  not empty.
+- [enabled] The button [Create association] is enabled only when both
+  fields are not empty.
 
 Actions:
-- [create] [Create association] runs /core/operations/create-association
-  with the fields:
+- [create] Clicking [Create association] runs
+  /core/operations/create-association with the fields:
   - [created] success: the new association's Schedule shows;
   - [malformed] /core/operations/create-association/malformed-slug:
     "Use only lowercase letters, digits and hyphens, starting and
@@ -194,13 +194,13 @@ Actions:
 - [edit] The edit icon opens the dialog titled with the member's
   display name: their email; Role and [Save]; [Send an invitation];
   then "Remove from the association".
-- [save] [Save] with another role runs /core/operations/change-role
-  for the member, with Role:
+- [save] Clicking [Save] with another role runs
+  /core/operations/change-role for the member, with Role:
   - [changed] success: "<name> is now <role>.";
   - [last-manager] /core/operations/change-role/last-manager: "An
     association keeps at least one manager."
-- [same-role] [Save] with the same role closes the dialog and changes
-  nothing.
+- [same-role] Clicking [Save] with the same role closes the dialog
+  and changes nothing.
 - [invite] "Send an invitation" asks "Send <name> an invitation to
   <association> by email?" with [Send]; confirming runs
   /core/operations/send-invitation for the member:
