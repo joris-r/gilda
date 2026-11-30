@@ -20,6 +20,7 @@ What the software gets wrong today, against the specification or the user.
 - Notes: one definition of an empty note (the Occurrence menu says "more than spaces", Set note trims spaces, tabs and line breaks, My availability calls it the empty note).
 - Association: refuse a name made only of spaces, at creation and on rename.
 - Forms submit natively (GET) if submitted before Datastar starts; a slow network lets a user hit it.
+- Frontend: a redirect answer (successful sign-in, association creation…) flashes the generic error on the real server: the navigation cuts the response stream before it closes, which Datastar reports as `retries-failed`; ignore fetch errors once a redirect has started.
 
 ## Security
 
