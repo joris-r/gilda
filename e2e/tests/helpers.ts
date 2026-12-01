@@ -90,16 +90,28 @@ export async function follow(link: Locator) {
   await leadsElsewhere(link.page(), () => link.click())
 }
 
-/** Counts, on every page `page` loads from now on, the actions Datastar starts, ends and retries. */
+/** Counts, on every page `page` loads from now on, the actions Datastar starts, ends and retries.
+ * Counts only the actions started from now on: an action already running when it is called (its
+ * result shown before its response ended) is left out. */
 export async function watchActions(page: Page) {
   const install = () => {
     const w = window as unknown as { gildaActions?: Record<string, number> }
     if (w.gildaActions) return
     const actions = { started: 0, finished: 0, retrying: 0 }
     w.gildaActions = actions
+    // The actions started and not yet finished, by the element that started them.
+    const open = new Map<Element, number>()
     document.addEventListener('datastar-fetch', (event) => {
-      const { type } = (event as CustomEvent<{ type: string }>).detail
-      if (type in actions) actions[type as keyof typeof actions] += 1
+      const { type, el } = (event as CustomEvent<{ type: string; el: Element }>).detail
+      if (!(type in actions)) return
+      if (type === 'started') {
+        open.set(el, (open.get(el) ?? 0) + 1)
+      } else {
+        const running = open.get(el) ?? 0
+        if (running === 0) return
+        if (type === 'finished') open.set(el, running - 1)
+      }
+      actions[type as keyof typeof actions] += 1
     })
   }
   await page.addInitScript(install)

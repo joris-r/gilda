@@ -233,6 +233,45 @@ test.describe('Errors: a trigger sends its operation once', () => {
   })
 
   // /ui/errors/once
+  test('Send me a code, after a failure on the network, opened before Continue ended', async ({
+    page,
+  }) => {
+    const email = uniqueEmail('Nobody')
+    await page.goto('/')
+    await datastarReady(page)
+    await page.evaluate(() => {
+      const w = window as unknown as { continueEnded?: Promise<void>; continueDone?: boolean }
+      w.continueDone = false
+      // The first action started from here on is Continue's.
+      let continueEl: Element | undefined
+      w.continueEnded = new Promise((resolve) => {
+        document.addEventListener('datastar-fetch', (event) => {
+          const { type, el } = (event as CustomEvent<{ type: string; el: Element }>).detail
+          if (type === 'started' && !continueEl) continueEl = el
+          if (type === 'finished' && el === continueEl) {
+            w.continueDone = true
+            resolve()
+          }
+        })
+      })
+    })
+    await page.setExtraHTTPHeaders({ 'X-Test-Hold-End': '0.5' })
+    await continueWith(page, email)
+    await expect(page.getByText(`No account uses ${email} yet.`)).toBeVisible()
+    await page.setExtraHTTPHeaders({})
+    const sends = await failEverySend(page, /^\/sign-in\/send-code$/, 'network')
+    expect(
+      await page.evaluate(() => (window as unknown as { continueDone: boolean }).continueDone),
+    ).toBe(false)
+
+    await page.getByRole('button', { name: 'Send me a code' }).click()
+    await expect.poll(() => sends.count).toBe(1)
+    await page.evaluate(() => (window as unknown as { continueEnded: Promise<void> }).continueEnded)
+
+    await expectSends(page, sends)
+  })
+
+  // /ui/errors/once
   test('Sign in, triggered again after a failure, sends again', async ({ page, request }) => {
     await passwordStep(page, request)
     const sends = await failEverySend(page, /^\/sign-in$/, 'network')
