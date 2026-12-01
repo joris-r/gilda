@@ -42,7 +42,7 @@ What the software gets wrong today, against the specification or the user.
 - Tooling: pin the Mailpit image in `compose.yaml` (`latest` today), so a Mailpit change stops breaking the email helpers unannounced (see deps_feedback/mailpit-01-test-quirks/).
 - Sessions: drop the `SessionBackend` subclass once Litestar saves only changed sessions and can renew the session ID (see deps_feedback/litestar-01-session-stale-save/).
 - End-to-end: return to TypeScript 7 once typescript-eslint supports it (see deps_feedback/typescript-eslint-01-ts7/).
-- Frontend: write `retry: "never"` instead of `retryMaxCount: 0` on the Datastar actions and in the lint script, now that Datastar 1.0.5 honours it (see deps_feedback/datastar-01-retry-defaults/).
+- Frontend: write `retry: 'never'` instead of `retryMaxCount: 0` on the Datastar actions and in the lint script, once Datastar signals a network failure with it (see deps_feedback/datastar-04-never-no-failure-event/).
 
 ## Code and tooling
 
