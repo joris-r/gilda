@@ -1,7 +1,7 @@
 {% from "confirmation.html" import confirmation with context %}
 {% from "form_dialog.html" import form_dialog with context %}
 {% from "password_entry.html" import password_entry, password_title with context %}
-<div data-signals="{_offer: {{ 'true' if offer_password else 'false' }}}"></div>
+<div data-signals="{_offer: {{ (true if offer_password else false)|js }}}"></div>
 <button type="button" class="user-button" popovertarget="user-menu">{{ user.display_name }} ▾</button>
 <div id="user-menu" class="user-menu" popover>
   {% include "language_selector.html" %}

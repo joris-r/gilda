@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from litestar import Request
+from litestar.plugins.jinja import JinjaTemplateEngine
 from litestar.response import Template
 from litestar.template import TemplateProtocol
 
@@ -31,6 +32,21 @@ _TRANSLATIONS: dict[str, dict[str, Any]] = {
     language: json.loads((_LOCALES / f"{language}.json").read_text(encoding="utf-8"))
     for language in LANGUAGES
 }
+
+
+def js_literal(value: object) -> str:
+    """A value as a JavaScript literal, for a Datastar expression; the template escapes it as any
+    other value. A value JSON lacks (a date, a UUID) is written as its text. As Jinja's `tojson`,
+    it writes the characters special to HTML as escapes, so that the literal holds none."""
+    literal = json.dumps(value, default=str, ensure_ascii=False)
+    for special in "<>&'":
+        literal = literal.replace(special, f"\\u{ord(special):04x}")
+    return literal
+
+
+def add_filters(engine: JinjaTemplateEngine) -> None:
+    """Registers the filters of the templates."""
+    engine.engine.filters["js"] = js_literal
 
 
 def interface_language(request: Request[Any, Any, Any]) -> Language:

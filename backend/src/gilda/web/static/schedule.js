@@ -64,6 +64,13 @@
       if (!menu.matches(':popover-open')) menu.showPopover()
       place()
     },
+    // Called by a click on an icon of the menu: its text shows under the names, in place of the
+    // text shown, or hides when it is already shown.
+    toggleText(el) {
+      const text = document.getElementById('menu-text')
+      text.hidden = !text.hidden && text.textContent === el.title
+      text.textContent = el.title
+    },
   }
 
   // What Datastar patches or runs for a click on an occurrence only counts for the last click,

@@ -5,7 +5,7 @@
    is the one the next steps send. No retry: a request that failed is sent again only when the
    user acts again. #}
 {% if retired %}<p>{{ t("signIn.linksRetired") }}</p>{% endif %}
-<div class="panel" data-signals="{_email: {{ sign_in_email|tojson|forceescape }}, _password: '', _code: '', _name: '', _shared: false, _lookedUp: '', _step: 'email', _open: false, _resent: false}">
+<div class="panel" data-signals="{_email: {{ sign_in_email|js }}, _password: '', _code: '', _name: '', _shared: false, _lookedUp: '', _step: 'email', _open: false, _resent: false}">
   <form class="stack" id="email-step" data-show="$_step === 'email'" data-on:submit="$_resent = false; @post('/sign-in/email', {payload: {email: $_email}, retryMaxCount: 0})">
     <label>
       {{ t("fields.email") }}

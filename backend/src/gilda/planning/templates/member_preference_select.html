@@ -5,7 +5,7 @@
   data-saved="{{ value or '' }}"
   {% if value %}class="preference-{{ value }}"{% endif %}
   aria-label="{{ member.display_name }}, {{ t('weekdays.' ~ slot.weekday) }} {{ slot.start }}–{{ slot.end }}"
-  data-on:change="$value = el.value; @post('/association/{{ association.slug }}/settings/preferences/{{ slot.id }}/{{ member.user_id }}', {headers: {'X-Association': '{{ association.id }}'}, filterSignals: {include: /^value$/}, retryMaxCount: 0, requestCancellation: 'disabled'})"
+  data-on:change="$value = el.value; @post('/association/' + {{ association.slug|js }} + '/settings/preferences/' + {{ slot.id|js }} + '/' + {{ member.user_id|js }}, {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^value$/}, retryMaxCount: 0, requestCancellation: 'disabled'})"
 >
   <option value=""{% if not value %} selected{% endif %}>{{ t("settings.noPreference") }}</option>
   {% for choice in ["preferred", "possible", "unavailable"] %}

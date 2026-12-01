@@ -19,7 +19,7 @@
     <button
       type="button"
       class="add"
-      data-on:click="$_copy = ''; @post('{{ action }}', {headers: {'X-Association': '{{ association.id }}'}, filterSignals: {include: /^$/}, retryMaxCount: 0})"
+      data-on:click="$_copy = ''; @post({{ action|js }}, {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})"
     >+ {{ t("settings.createShareLink") }}</button>
     {% endif %}
   </div>

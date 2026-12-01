@@ -78,6 +78,7 @@ from gilda.planning.pages import (
 from gilda.planning.services import end_membership as end_planning_membership
 from gilda.web.actions import sent_by_a_page
 from gilda.web.pages import choose_language, kept_notice, not_found
+from gilda.web.rendering import add_filters
 
 
 def membership_end_hooks(request: Request[Any, Any, Any]) -> list[MembershipEndHook]:
@@ -175,6 +176,7 @@ def create_app(clock: Clock | None = None) -> Litestar:
                 _directory_of(planning) / "templates",
             ],
             engine=JinjaTemplateEngine,
+            engine_callback=add_filters,
         ),
     )
 
