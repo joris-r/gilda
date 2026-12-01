@@ -4,6 +4,7 @@ from types import ModuleType
 from typing import Any
 
 from litestar import Litestar, Request
+from litestar.config.compression import CompressionConfig
 from litestar.datastructures import State
 from litestar.di import Provide
 from litestar.exceptions import MethodNotAllowedException, NotFoundException
@@ -165,6 +166,7 @@ def create_app(clock: Clock | None = None) -> Litestar:
         plugins=[create_database_plugin(database)],
         middleware=[DefineMiddleware(SessionMiddleware, backend=sessions)],
         guards=[sent_by_a_page],
+        compression_config=CompressionConfig(backend="gzip"),
         template_config=TemplateConfig(
             directory=[
                 _directory_of(web) / "templates",

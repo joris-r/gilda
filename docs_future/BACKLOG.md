@@ -30,6 +30,7 @@ What the software gets wrong today, against the specification or the user.
 - Association deletion: archive first and erase after a delay, so a manager's mistake or a stolen session can be undone.
 - Set password: refuse the most common passwords, from an offline list (10k to 100k entries).
 - security.md: add password spraying (one common password tried against many emails, which the per-email limit misses) as a threat, and rule it.
+- security.md: add, as accepted, the compression side channel (BREACH) on Settings, where a volunteer's stored name and the share link share a gzipped page.
 
 ## Accessibility
 

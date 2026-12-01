@@ -101,6 +101,7 @@
 - Deployment: one hosted site, served by Litestar. The served app
   applies the pending migrations at startup, before it serves, and does
   not start if one fails; the app the tests build does not migrate.
+- Responses are gzip-compressed when the browser accepts it.
 - Local development: `compose.yaml` runs Mailpit and two PostgreSQL
   servers: the development one, whose data lives in a named volume, and
   the tests' one, whose data lives in memory.
