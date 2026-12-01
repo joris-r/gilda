@@ -140,7 +140,8 @@ The managers of an association trust each other.
     - /core/operations/remove-member
 - [injection] A user's text runs as HTML or script in another user's
   browser.
-  - Mitigated: templates escape every value they show.
+  - Mitigated: templates escape every value they show, and write as a
+    JavaScript literal every value inside a Datastar expression.
     - /technical/identifiers-and-security
 - [flood-weeks] A member floods the requests that build many weeks.
   - Accepted: as many requests as sent, without limit, each building

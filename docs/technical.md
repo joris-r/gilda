@@ -73,6 +73,9 @@
   hashes and checks them off its request loop.
 - Templates escape every value they show; only authored translations
   may be marked safe.
+- A template value inside the expression of a Datastar attribute goes
+  through the `js` filter, which writes it as a JavaScript literal,
+  and is then escaped as any other value.
 - Sessions are server-side, stored in PostgreSQL; the browser keeps
   only a session identifier, in an `HttpOnly`, `Secure` and
   `SameSite=Lax` cookie.
@@ -174,5 +177,6 @@
 
 - ruff (lint and format) and mypy in strict mode for the backend; a
   check that every Datastar action in the templates sets
-  `retryMaxCount: 0`.
+  `retryMaxCount: 0`; a check that every template value inside the
+  expression of a Datastar attribute goes through `js`.
 - Prettier, ESLint and tsc for the end-to-end tests.
