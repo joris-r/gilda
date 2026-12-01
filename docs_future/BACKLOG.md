@@ -37,7 +37,6 @@ What the software gets wrong today, against the specification or the user.
 
 ## Dependencies
 
-- Dependencies: upgrade the bundled Datastar from 1.0.4 to 1.0.5, for its retry and tab visibility fixes (see deps_feedback/datastar-01-retry-defaults/).
 - Backend: replace Advanced Alchemy's deprecated repository `list()` (removed in 2.0.0) by `get_many`, then narrow the warning filter of `pyproject.toml` to the library's import-time warnings.
 - Tooling: pin the Mailpit image in `compose.yaml` (`latest` today), so a Mailpit change stops breaking the email helpers unannounced (see deps_feedback/mailpit-01-test-quirks/).
 - Sessions: drop the `SessionBackend` subclass once Litestar saves only changed sessions and can renew the session ID (see deps_feedback/litestar-01-session-stale-save/).
@@ -59,6 +58,7 @@ What the software gets wrong today, against the specification or the user.
 - CLAUDE.md: also search the tests by the markup they use to recognise a screen (e.g. an input's type) and by the routes they post to directly (e.g. `/sign-in`), next to the rule on visible text.
 - Backend suite over its 3-minute budget (2m53 to 3m13 for 1495 tests): the [shared-expiry] table test builds one world per action (about 25 s), and the ten slowest tests are planning tests at about 5 s each; share the table's worlds, speed up the slowest planning tests, or raise the budget.
 - End-to-end: hash passwords with Argon2 at its minimal cost in the end-to-end app, as the backend tests do, for more time to spare under load.
+- End-to-end: "Send me a code, after a failure on the network" (errors-once) failed once in three full runs on Datastar 1.0.5 (an action never reported `finished`) and never alone; check whether it fails under load, on 1.0.4 too.
 - Drop AccessLink (model, Look up access link, the email filled on Access link) once no old sign-in link is in use; Access link then shows only its notice.
 - CLAUDE.md: to look at a throwaway page with Playwright, put it in `.playwright-mcp/`, serve that folder with one background `http.server` on a free port, and save screenshots there (Playwright refuses `file:` URLs and paths outside the project, and saves a bare file name at the project root).
 - `technical.md`: the header logo line says only its dot changes in dark mode; its ring does too.

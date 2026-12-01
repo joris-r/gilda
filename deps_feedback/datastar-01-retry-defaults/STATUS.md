@@ -9,8 +9,7 @@
     fails on an action without it;
   - `e2e/tests/errors-once.spec.ts`, and the helpers of
     `e2e/tests/helpers.ts` that wait for an action's end.
-- **Backlog:** Dependencies: upgrade the bundled Datastar from 1.0.4 to
-  1.0.5.
+- **Backlog:** none.
 - **Done when:** Datastar stops resending one-shot actions by default,
   or lets an application set the retry options once for every action.
   The per-action option and its lint check can then go; the tests stay,

@@ -4,9 +4,10 @@ Material for the maintainers of Datastar.
 
 ## Versions
 
-- Datastar 1.0.4, the bundle the application ships, with datastar-py
+- Datastar 1.0.5, the bundle the application ships, with datastar-py
   1.0.3
-- Datastar 1.0.5, checked with the same reproduction
+- Datastar 1.0.4, the bundle it shipped before, checked with the same
+  reproduction
 - Reproduced in Chromium, driven by Playwright
 
 ## Fixed in 1.0.5

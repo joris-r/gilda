@@ -4,8 +4,9 @@ Material for the maintainers of Datastar.
 
 ## Versions
 
-- Datastar 1.0.4, the bundle the application ships, with datastar-py
-  1.0.3
+- Datastar 1.0.4, with datastar-py 1.0.3
+- Datastar 1.0.5, the bundle the application ships: not run again; its
+  source still has no handling of the page's unload or navigation
 - Reproduced in Firefox 157 (Playwright build); not in Chromium
 
 ## What happens
