@@ -66,6 +66,8 @@ Actions:
     shows Current password;
   - [short] /core/operations/set-password/short-password: "Use at
     least 8 characters.";
+  - [common] /core/operations/set-password/common-password: "This
+    password is too common. Choose another.";
   - [no-proof] /core/operations/set-password/no-proof: the dialog
     shows the proof for the user as they are then, with "Confirm it's
     you to continue." above "Save";

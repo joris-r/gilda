@@ -49,15 +49,17 @@ The managers of an association trust each other.
     a password, and, invitation only, whether it may create one.
 - [password-guess] An attacker tries passwords against an email.
   - Mitigated: password sign-in pauses for an email after 10 wrong
-    passwords in 15 minutes; the code still signs its user in.
+    passwords in 15 minutes; the code still signs its user in; a
+    common password is refused.
     - /core/operations/sign-in/paused
     - /core/operations/set-password/paused
     - /core/operations/sign-in-by-code
-  - Accepted: 10 tries every 15 minutes for each email, against
-    passwords of at least 8 characters, Sign in and Set password
-    together; an attacker keeps an email's password sign-in and
-    password change paused; its user signs in with a code, which lets
-    them change it.
+    - /core/operations/set-password/common-password
+  - Accepted: 10 tries every 15 minutes for each email, Sign in and
+    Set password together, against passwords of at least 8 characters,
+    none of the common ones except those set before they were refused;
+    an attacker keeps an email's password sign-in and password change
+    paused; its user signs in with a code, which lets them change it.
 - [login-csrf] Another site signs a browser in as the attacker.
   - Mitigated: the actions refuse requests from other sites.
     - /ui/actions/cross-site
@@ -226,10 +228,13 @@ The managers of an association trust each other.
 ### Database
 
 - [database-theft] An attacker copies the database.
-  - Mitigated: passwords are stored hashed.
+  - Mitigated: passwords are stored hashed; a common password is
+    refused.
     - /technical/identifiers-and-security
+    - /core/operations/set-password/common-password
   - Accepted: the password hashes, to guess offline, against Argon2
-    and passwords of at least 8 characters; everything else, the
+    and passwords of at least 8 characters, none of the common ones
+    except those set before they were refused; everything else, the
     session ids and codes included, stored in clear: with them it acts
     as each user with a live session or unexpired code, and reads each
     shared schedule.

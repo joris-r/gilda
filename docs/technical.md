@@ -71,6 +71,13 @@
   generator.
 - Passwords are stored hashed with Argon2, never in clear. The server
   hashes and checks them off its request loop.
+- The common passwords are the entries of at least 8 characters of
+  SecLists' `Passwords/Common-Credentials/100k-most-used-passwords-NCSC.txt`
+  (https://github.com/danielmiessler/SecLists, MIT licence, commit
+  `1a7bb9127eca9e6ff2fc0301c597fe6e16a0cb56`), shipped with the
+  backend. The list was first published by the UK National Cyber
+  Security Centre in 2019, from the breached passwords of Have I Been
+  Pwned.
 - Templates escape every value they show; only authored translations
   may be marked safe.
 - A template value inside the expression of a Datastar attribute goes

@@ -108,19 +108,21 @@ Inputs:
 
 Cases:
 1. [short-password] Password of fewer than 8 characters: refused.
-2. [granted] The request's session is granted: no proof is needed.
-3. [no-proof] The user has a password and no current password is
+2. [common-password] Password that, ignoring case, is one of the
+   common passwords (/technical/identifiers-and-security): refused.
+3. [granted] The request's session is granted: no proof is needed.
+4. [no-proof] The user has a password and no current password is
    given, or has none and no code is given: refused.
-4. [paused] The user has a password and 10 PasswordFailures of theirs
+5. [paused] The user has a password and 10 PasswordFailures of theirs
    in the last 15 minutes: refused.
-5. [wrong-password] The user has a password and the current password
+6. [wrong-password] The user has a password and the current password
    is not theirs: refused; a PasswordFailure of the user, at now, is
    stored.
-6. [invalid] The user has no password, and no SignInCode has their
+7. [invalid] The user has no password, and no SignInCode has their
    email, or it is expired, or it has 5 wrong tries: refused.
-7. [wrong-code] The user has no password and the code is not the
+8. [wrong-code] The user has no password and the code is not the
    SignInCode's: refused; the SignInCode's wrong tries grow by one.
-8. [proved] Otherwise: when the user has no password, the SignInCode
+9. [proved] Otherwise: when the user has no password, the SignInCode
    of their email is deleted.
 
 Then:
