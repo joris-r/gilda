@@ -154,7 +154,7 @@ Actions:
     /core/operations/sign-in-by-code/has-password: the page then opens
     the dialog "Change my password" of /core/ui/header/password, with
     "Not now" in place of "Cancel";
-  - [no-name] /core/operations/sign-in-by-code/no-name, or an empty
+  - [no-name] /core/operations/sign-in-by-code/no-name, or a blank
     Display name: "Give your display name.";
   - [wrong-code] /core/operations/sign-in-by-code/wrong: "Wrong code.";
   - [invalid] /core/operations/sign-in-by-code/invalid: "This code is
@@ -183,8 +183,8 @@ Shows:
   `/association/`), "Create association" and "Cancel".
 - [follows] Until the user edits Association identifier, it holds the
   slug derived from Name, as /core/model/association defines it.
-- [enabled] The button "Create association" is enabled only when both
-  fields are not empty.
+- [enabled] The button "Create association" is enabled only when Name
+  is not blank and Association identifier is not empty.
 
 Actions:
 - [create] Clicking "Create association" runs
@@ -250,14 +250,14 @@ Actions:
     associations.
 - [rename] "Rename the association" opens the dialog "Rename the
   association": Name, filled with the name, and "Save", enabled only
-  when Name is not empty.
-  - [renamed] A name other than the association's current one runs
-    /core/operations/update-association
+  when Name is not blank.
+  - [renamed] A Name whose trimmed form is other than the association's
+    current name runs /core/operations/update-association
     with Name alone;
     on success, the header shows the new name, and "The association is
-    now <name>."
-  - [same-name] The association's current name closes the dialog and
-    changes nothing.
+    now <name>.", with the name as stored.
+  - [same-name] A Name whose trimmed form is the association's current
+    name closes the dialog and changes nothing.
 - [change-slug] "Change the association identifier" opens the dialog
   "Change the association identifier": Association identifier, filled
   with the slug, and "Save", enabled only when it is not empty.

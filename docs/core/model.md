@@ -10,6 +10,17 @@ A string identifying an entity.
 
 A date and a time, to the second.
 
+## Name
+
+A string naming an association or a user.
+
+- [trimmed] Neither empty nor starting or ending with a space, a tab
+  or a line break.
+
+The trimmed form of a string is the string without the spaces, tabs
+and line breaks at its ends. A string is blank when its trimmed form
+is empty.
+
 ## Configuration
 
 Read from the environment when the software starts.
@@ -24,8 +35,7 @@ A person known to the system. Their account is what the system holds
 about them.
 
 - `id: /core/model/id`
-- `display_name: string`, may be a pseudonym.
-  - [display-name] Not empty.
+- `display_name: /core/model/name`, may be a pseudonym.
 - `email: optional string`, none once the account is deleted.
   - [email] No two users have the same email.
 - `password: optional string`, what the user signs in with, along with
@@ -92,8 +102,7 @@ now.
 A legal entity or an informal collective.
 
 - `id: /core/model/id`
-- `name: string`
-  - [name] Not empty.
+- `name: /core/model/name`
 - `slug: string`, identifies the association in its screens' URLs.
   - [slug-format] 1 to 50 lowercase letters, digits and hyphens,
     starting and ending with a letter or a digit.

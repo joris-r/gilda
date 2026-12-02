@@ -9,8 +9,10 @@ association of the screen.
 - [refused] A refused operation changes nothing, but what its case
   says.
 - [malformed] An input other than `user` and `association` missing or
-  not of its type, a display name or a name that is empty, or an email
-  that is not valid: refused.
+  not of its type, a display name or a name that is blank, as
+  /core/model/name defines it, or an email that is not valid: refused.
+- [trimmed] A display name or a name given is stored as its trimmed
+  form.
 - [signed-out] Signed out, an operation with an input `user`:
   refused.
 - [unknown-association] An input `association` that does not exist:
@@ -336,3 +338,14 @@ Trigger: once, when sessions gain `code_grant_until`.
 
 Cases:
 - [existing] Each stored session has no `code_grant_until`.
+
+## Migrate names
+
+Trigger: once, when names became trimmed.
+
+Cases:
+- [trimmed] Each association's name and each user's display name
+  becomes its trimmed form, except:
+  - [blank-association] a blank association name becomes the
+    association's slug;
+  - [blank-user] a blank display name becomes `Jane Doe`.
