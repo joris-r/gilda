@@ -354,3 +354,41 @@ class TestNotFound:
 
         assert response.status_code == 404
         assert names_listed(bruno) == []
+
+
+class TestNoJavaScript:
+    # /ui/no-javascript/notice
+    @pytest.mark.parametrize(
+        ("language", "notice"),
+        [
+            ("en", "Gilda needs JavaScript to work. Please enable it in your browser."),
+            (
+                "fr",
+                "Gilda a besoin de JavaScript pour fonctionner. "
+                "Veuillez l'activer dans votre navigateur.",
+            ),
+        ],
+    )
+    @pytest.mark.parametrize(
+        ("path", "status"), [("/", 200), ("/association/new", 200), ("/nothing-here", 404)]
+    )
+    def test_every_page_has_the_notice_above_the_header_in_the_language(
+        self, client: Any, path: str, status: int, language: str, notice: str
+    ) -> None:
+        client.cookies.set("language", language)
+
+        response = client.get(path)
+
+        assert response.status_code == status
+        assert text_of(part(response.text, "noscript")) == notice
+        assert response.text.index("<noscript") < response.text.index("<header")
+
+    # /ui/no-javascript/notice
+    def test_a_signed_in_page_has_the_notice_above_the_header(self, client: Any) -> None:
+        sign_up(client, "Alice")
+
+        response = client.get("/")
+
+        assert response.status_code == 200
+        assert text_of(part(response.text, "noscript")).startswith("Gilda needs JavaScript")
+        assert response.text.index("<noscript") < response.text.index("<header")
