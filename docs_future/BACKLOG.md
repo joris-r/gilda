@@ -28,7 +28,6 @@ What the software gets wrong today, against the specification or the user.
 - Rate limit the actions that build up to 520 weeks per request (More weeks, Sign up, Confirm and Cancel registration, public `POST /shared/{token}/weeks`); a lower maximum of weeks would also help.
 - Abuse scenarios: one per accepted threat whose fix waits in this backlog, showing the risk now and turning into a regression test with the fix.
 - Association deletion: archive first and erase after a delay, so a manager's mistake or a stolen session can be undone.
-- Set password: refuse the most common passwords, from an offline list (10k to 100k entries).
 - security.md: add password spraying (one common password tried against many emails, which the per-email limit misses) as a threat, and rule it.
 - security.md: add, as accepted, the compression side channel (BREACH) on Settings, where a volunteer's stored name and the share link share a gzipped page.
 

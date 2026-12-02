@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from gilda.clock import clock_of
 from gilda.core.models import User
+from gilda.core.passwords import is_common
 from gilda.core.schemas import (
     AssociationDetail,
     Email,
@@ -667,6 +668,8 @@ async def set_password(
         msgspec.convert(password, Password)
     except msgspec.ValidationError:
         return _dialog_error(request, "set-password", "password.short")
+    if is_common(password):
+        return _dialog_error(request, "set-password", "password.common")
     proof = PasswordProof(password_granted(request), current, code)
     try:
         user = await AccountService(db_session, clock_of(request)).set_password(
