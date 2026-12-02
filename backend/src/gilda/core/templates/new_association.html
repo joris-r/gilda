@@ -26,7 +26,7 @@
   </label>
   {% include "form_error.html" %}
   <div class="dialog-actions">
-    <button type="submit" disabled data-attr:disabled="!$name || !$slug">{{ t("myAssociations.submit") }}</button>
+    <button type="submit" disabled data-attr:disabled="!/[^ \t\n\r]/.test($name) || !$slug">{{ t("myAssociations.submit") }}</button>
     <a href="/">{{ t("dialog.cancel") }}</a>
   </div>
 </form>

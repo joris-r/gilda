@@ -26,6 +26,7 @@ from gilda.core.schemas import (
     MemberUpdate,
     Password,
     Slug,
+    given_name,
 )
 from gilda.core.services import (
     AccountService,
@@ -72,8 +73,8 @@ async def create_association(
     if user is None:
         return DatastarResponse(redirect("/"))
     signals = await read_signals_dict(request)
-    name, slug = signals.get("name"), signals.get("slug")
-    if not (name and isinstance(name, str) and slug and isinstance(slug, str)):
+    name, slug = given_name(signals.get("name")), signals.get("slug")
+    if not (name and slug and isinstance(slug, str)):
         return _form_error(request, "error")
     try:
         msgspec.convert(slug, Slug)
@@ -146,6 +147,10 @@ async def add_member(
         )
     except msgspec.ValidationError:
         return _form_error(request, "error")
+    display_name = given_name(asked.display_name)
+    if display_name is None:
+        return _form_error(request, "error")
+    asked = msgspec.structs.replace(asked, display_name=display_name)
     associations = AssociationService(db_session)
     try:
         association = await associations.detail_by_ref(user, association_ref(request, slug))
@@ -344,8 +349,8 @@ async def rename_association(
     user = await find_current_user(request, db_session)
     if user is None:
         return DatastarResponse(redirect("/"))
-    name = (await read_signals_dict(request)).get("name")
-    if not (name and isinstance(name, str)):
+    name = given_name((await read_signals_dict(request)).get("name"))
+    if name is None:
         return _dialog_error(request, "rename", "error")
     associations = AssociationService(db_session)
     try:
@@ -545,6 +550,10 @@ async def sign_in_by_code(
         or not isinstance(shared, bool)
     ):
         return _code_error(request, "error")
+    if display_name is not None:
+        display_name = given_name(display_name)
+        if display_name is None:
+            return _code_error(request, _CODE_REFUSALS["no-name"])
     try:
         signed_in = await AccountService(db_session, clock_of(request)).sign_in_by_code(
             email, code, display_name

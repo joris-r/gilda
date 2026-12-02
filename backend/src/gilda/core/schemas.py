@@ -10,6 +10,17 @@ Email = Annotated[str, msgspec.Meta(pattern=r"^[^@\s]+@[^@\s]+$")]
 Password = Annotated[str, msgspec.Meta(min_length=8)]
 Slug = Annotated[str, msgspec.Meta(pattern=r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?\Z", max_length=50)]
 
+NAME_ENDS = " \t\n\r"
+"""What a name loses at its ends before it is stored: spaces, tabs and line breaks."""
+
+
+def given_name(value: object) -> str | None:
+    """The name or display name `value` as it is stored, or None when it is not a string or is
+    blank."""
+    if not isinstance(value, str):
+        return None
+    return value.strip(NAME_ENDS) or None
+
 
 class AssociationRead(msgspec.Struct):
     id: UUID

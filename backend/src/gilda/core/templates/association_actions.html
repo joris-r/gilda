@@ -40,7 +40,7 @@
     {% with error_id = "rename-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
     <div class="dialog-actions">
-      <button type="submit" data-attr:disabled="!$name">{{ t("association.save") }}</button>
+      <button type="submit" data-attr:disabled="!/[^ \t\n\r]/.test($name)">{{ t("association.save") }}</button>
       <button type="button" class="link" commandfor="rename" command="close">{{ t("dialog.cancel") }}</button>
     </div>
   </form>
