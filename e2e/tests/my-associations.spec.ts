@@ -228,7 +228,9 @@ test.describe('New association', () => {
   })
 
   // /core/ui/new-association/enabled
-  test('Create association is enabled only when both fields are not empty', async ({ page }) => {
+  test('Create association is enabled only when Name is not blank and Association identifier not empty', async ({
+    page,
+  }) => {
     await expect(createButton(page)).toBeDisabled()
 
     await nameField(page).fill('Jardin')
@@ -240,6 +242,12 @@ test.describe('New association', () => {
     await nameField(page).fill('')
     await identifierField(page).fill('jardin')
     await expect(createButton(page)).toBeDisabled()
+
+    await nameField(page).fill(' \t ')
+    await expect(createButton(page)).toBeDisabled()
+
+    await nameField(page).fill(' Jardin ')
+    await expect(createButton(page)).toBeEnabled()
   })
 
   // /core/ui/new-association/created

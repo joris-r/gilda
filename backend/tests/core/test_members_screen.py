@@ -1379,6 +1379,26 @@ class TestRenamingTheAssociation:
         assert GENERIC not in text
         assert name_of(client, association) == NAME
 
+    # /core/ui/members/same-name
+    def test_the_same_name_between_spaces_changes_nothing(self, client: Any) -> None:
+        association = managed(client)
+
+        text = shown(rename_association(client, association["slug"], f" \t{NAME}\n "))
+
+        assert "is now" not in text
+        assert GENERIC not in text
+        page = members_page(client, association["slug"])
+        field = next(dialog_named(page, "Rename the association").elements("input", hidden=True))
+        assert field.get("value") == NAME
+
+    # /core/ui/members/renamed
+    def test_another_name_between_spaces_says_the_name_as_stored(self, client: Any) -> None:
+        association = managed(client)
+
+        text = shown(rename_association(client, association["slug"], f" \t{NEW_NAME}\n "))
+
+        assert f"The association is now {NEW_NAME}." in text
+
     # /core/ui/members/renamed
     # /core/operations/update-association/renamed
     def test_accepts_the_name_of_another_association(self, client: Any) -> None:
@@ -1429,9 +1449,9 @@ class TestRenamingTheAssociation:
         assert f"L'association s'appelle désormais {NEW_NAME}." in text
 
     # /ui/errors/generic
-    # /core/model/association/name
-    @pytest.mark.parametrize("body", [{}, {"name": ""}])
-    def test_a_missing_or_empty_name_shows_the_generic_error_and_changes_nothing(
+    # /core/model/name/trimmed
+    @pytest.mark.parametrize("body", [{}, {"name": ""}, {"name": " \t\n "}])
+    def test_a_missing_or_blank_name_shows_the_generic_error_and_changes_nothing(
         self, client: Any, body: dict[str, str]
     ) -> None:
         association = managed(client)

@@ -50,7 +50,7 @@ function openDelete(page: Page) {
 test.describe('Members: Rename the association', () => {
   // /core/ui/members/rename
   // /ui/forms/dialog
-  test('its dialog shows the name, with Save enabled only when Name is not empty', async ({
+  test('its dialog shows the name, with Save enabled only when Name is not blank', async ({
     page,
     request,
   }) => {
@@ -64,6 +64,10 @@ test.describe('Members: Rename the association', () => {
     await expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled()
     await name.fill('')
     await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await name.fill(' \t ')
+    await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await name.fill(' Jardin ')
+    await expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled()
   })
 
   // /core/ui/members/renamed
@@ -102,6 +106,22 @@ test.describe('Members: Rename the association', () => {
     await dialog.getByRole('button', { name: 'Save' }).click()
 
     await expect(dialog).toBeHidden()
+    await expect(page.getByText(/is now/)).toHaveCount(0)
+  })
+
+  // /core/ui/members/same-name
+  test('Save with the same name between spaces closes the dialog and says nothing', async ({
+    page,
+    request,
+  }) => {
+    await openMembers(page, request)
+
+    const dialog = await openRename(page)
+    await dialog.getByLabel('Name', { exact: true }).fill(` ${NAME} `)
+    await dialog.getByRole('button', { name: 'Save' }).click()
+
+    await expect(dialog).toBeHidden()
+    await expect(page.locator('header').getByRole('link', { name: NAME })).toBeVisible()
     await expect(page.getByText(/is now/)).toHaveCount(0)
   })
 

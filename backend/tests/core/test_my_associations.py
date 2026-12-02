@@ -398,13 +398,14 @@ class TestCreating:
         assert MALFORMED_FR in shown(create_on_screen(client, NAME, "Jardin"))
         assert TAKEN_FR in shown(create_on_screen(client, NAME, slug))
 
-    # /core/model/association/name
+    # /core/model/name/trimmed
     # /core/model/association/slug-format
     # /core/operations/general/refused
     @pytest.mark.parametrize(
         "body",
         [
             {"name": "", "slug": "a-slug"},
+            {"name": " \t\n ", "slug": "a-slug"},
             {"slug": "a-slug"},
             {"name": NAME, "slug": ""},
             {"name": NAME},
@@ -422,8 +423,11 @@ class TestCreating:
         assert names_listed(client) == []
 
     # /ui/errors/generic
-    # /core/model/association/name
-    def test_an_empty_name_shows_the_generic_error_message(self, client: Any) -> None:
+    # /core/model/name/trimmed
+    @pytest.mark.parametrize("name", ["", " \t\n "])
+    def test_an_empty_or_blank_name_shows_the_generic_error_message(
+        self, client: Any, name: str
+    ) -> None:
         sign_up(client, "Alice")
 
-        assert GENERIC in shown(create_on_screen(client, "", unique_slug()))
+        assert GENERIC in shown(create_on_screen(client, name, unique_slug()))

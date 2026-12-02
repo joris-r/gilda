@@ -192,6 +192,9 @@ class Action:
     kept_nothing: Callable[[World, dict[str, Any]], None] | None = None
     """Checks, once the action was refused with these signals, what the snapshot does not
     show."""
+    names: dict[str, Callable[[World, dict[str, Any]], str]] = field(default_factory=dict)
+    """Each signal that is a name or a display name, with how a screen shows it, ends included,
+    once the action succeeded with these signals."""
 
     def path(self, world: World, slug: str | None = None, **changed: str) -> str:
         values = {"slug": world.slug if slug is None else slug, **self.params(world), **changed}
@@ -220,7 +223,7 @@ DATE = ["not a date"]
 TIME = ["25:00"]
 TEXT = [12]
 EMAIL = ["not an email", 12]
-NAME = ["", 12]
+NAME = ["", " \t\n ", 12]
 ROLE = ["owner"]
 VALUE = ["sometimes"]
 WEEKDAY = ["someday"]
@@ -257,6 +260,35 @@ def _code_kept(w: World, signals: dict[str, Any]) -> None:
     assert "window.location" in shown(response)
     del w.__dict__["yann_email"]
     del w.__dict__["yann_code"]
+
+
+def _member_label(w: World, email: str) -> str:
+    """The display name of the member with `email`, as the label of their edit icon on Alice's
+    Members screen shows it."""
+    page = parse(w.alice.get(f"/association/{w.slug}/members").text)
+    for item in page.elements("li"):
+        if email in item.text:
+            label = next(b.get("aria-label") for b in item.elements("button", hidden=True))
+            assert label and label.startswith("Edit "), label
+            return label.removeprefix("Edit ")
+    raise AssertionError(f"no member {email}")
+
+
+def _signed_in_name(w: World, signals: dict[str, Any]) -> str:
+    """The display name of who signed in with `signals`, once Alice adds their email to her
+    association."""
+    add_member(w.alice, w.slug, "Someone else", signals["email"])
+    return _member_label(w, signals["email"])
+
+
+def _association_name(w: World, slug: str) -> str:
+    """The name of the association `slug`, as the rename dialog of its Members screen fills
+    Name with it."""
+    page = parse(w.alice.get(f"/association/{slug}/members").text)
+    field_ = next(i for i in page.elements("input", hidden=True) if i.has("data-bind:name"))
+    value = field_.get("value")
+    assert value is not None
+    return value
 
 
 def _slug_is_free(w: World, signals: dict[str, Any]) -> None:
@@ -333,6 +365,7 @@ ACTIONS: dict[str, Action] = {
         association=False,
         wrong={"email": EMAIL, "code": TEXT, "displayName": NAME, "shared": BOOLEAN},
         kept_nothing=_code_kept,
+        names={"displayName": _signed_in_name},
     ),
     "language": Action("/language", lambda w: {"language": "fr"}, user=False, association=False),
     "notice": Action("/notice", method="GET", user=False, association=False),
@@ -343,11 +376,13 @@ ACTIONS: dict[str, Action] = {
         association=False,
         wrong={"name": NAME, "slug": TEXT},
         kept_nothing=lambda w, signals: _slug_is_free(w, signals),
+        names={"name": lambda w, signals: _association_name(w, signals["slug"])},
     ),
     "add member": Action(
         A + "/members",
         lambda w: {"displayName": "Yann", "email": unique_email("Yann"), "role": "volunteer"},
         wrong={"displayName": NAME, "email": EMAIL, "role": ROLE},
+        names={"displayName": lambda w, signals: _member_label(w, signals["email"])},
     ),
     "change role": Action(
         A + "/members/{user_id:uuid}/role",
@@ -367,7 +402,10 @@ ACTIONS: dict[str, Action] = {
         ids=("user_id",),
     ),
     "rename association": Action(
-        A + "/rename", lambda w: {"name": "Les Lilas"}, wrong={"name": NAME}
+        A + "/rename",
+        lambda w: {"name": "Les Lilas"},
+        wrong={"name": NAME},
+        names={"name": lambda w, signals: _association_name(w, w.slug)},
     ),
     "change identifier": Action(
         A + "/identifier", lambda w: {"slug": unique_slug()}, wrong={"slug": TEXT}
@@ -725,6 +763,38 @@ def test_an_input_missing_or_not_of_its_type_is_refused_and_changes_nothing(
         assert signed_in_as(as_client) is None
     if action.kept_nothing:
         action.kept_nothing(refusing, signals)
+
+
+def _name_rows() -> list[Any]:
+    return [
+        pytest.param(action, signal, id=f"{key}: {signal}")
+        for key, action in ACTIONS.items()
+        for signal in action.names
+    ]
+
+
+def test_every_name_signal_says_how_a_screen_shows_it() -> None:
+    for key, action in ACTIONS.items():
+        named = {signal for signal, values in action.wrong.items() if values is NAME}
+        assert set(action.names) == named, key
+    assert _name_rows()
+
+
+# /core/operations/general/trimmed
+# /core/model/name/trimmed
+@pytest.mark.parametrize(("action", "signal"), _name_rows())
+def test_a_name_given_is_stored_as_its_trimmed_form(
+    action: Action, signal: str, bare_world: World
+) -> None:
+    signals = action.signals(bare_world)
+    name = f"{signals[signal]}  à"
+    signals[signal] = f" \t{name}\n "
+
+    response = action.run(_signed_in(action, bare_world), bare_world, signals)
+
+    assert response.status_code in (200, 204), response.text
+    assert GENERIC not in text_of(response.text)
+    assert action.names[signal](bare_world, signals) == name
 
 
 def _id_rows() -> list[Any]:

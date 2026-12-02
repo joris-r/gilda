@@ -665,8 +665,8 @@ class TestSignInByCode:
     # /core/operations/sign-in-by-code/no-name
     # /core/ui/sign-in/no-name
     # /core/operations/general/refused
-    # /core/model/user/display-name
-    @pytest.mark.parametrize("display_name", [None, ""])
+    # /core/model/name/trimmed
+    @pytest.mark.parametrize("display_name", [None, "", " \t\n "])
     def test_an_unknown_email_without_a_display_name_is_refused(
         self, client: Any, display_name: str | None
     ) -> None:
