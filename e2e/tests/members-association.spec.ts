@@ -66,6 +66,10 @@ test.describe('Members: Rename the association', () => {
     await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
     await name.fill(' \t ')
     await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+    for (const blank of ['\u00a0', '\u200b', '\u200c', '\u200d', '\u2060', '\ufeff']) {
+      await name.fill(blank)
+      await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+    }
     await name.fill(' Jardin ')
     await expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled()
   })

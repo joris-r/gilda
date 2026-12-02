@@ -246,6 +246,11 @@ test.describe('New association', () => {
     await nameField(page).fill(' \t ')
     await expect(createButton(page)).toBeDisabled()
 
+    for (const blank of ['\u00a0', '\u200b', '\u200c', '\u200d', '\u2060', '\ufeff']) {
+      await nameField(page).fill(blank)
+      await expect(createButton(page)).toBeDisabled()
+    }
+
     await nameField(page).fill(' Jardin ')
     await expect(createButton(page)).toBeEnabled()
   })

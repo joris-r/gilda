@@ -223,7 +223,7 @@ DATE = ["not a date"]
 TIME = ["25:00"]
 TEXT = [12]
 EMAIL = ["not an email", 12]
-NAME = ["", " \t\n ", 12]
+NAME = ["", " \t\n ", "\u00a0\u2003", "\u200b", "\u200c\u200d\u2060\ufeff", 12]
 ROLE = ["owner"]
 VALUE = ["sometimes"]
 WEEKDAY = ["someday"]
@@ -789,6 +789,40 @@ def test_a_name_given_is_stored_as_its_trimmed_form(
     signals = action.signals(bare_world)
     name = f"{signals[signal]}  à"
     signals[signal] = f" \t{name}\n "
+
+    response = action.run(_signed_in(action, bare_world), bare_world, signals)
+
+    assert response.status_code in (200, 204), response.text
+    assert GENERIC not in text_of(response.text)
+    assert action.names[signal](bare_world, signals) == name
+
+
+# /core/operations/general/trimmed
+# /core/model/name/trimmed
+@pytest.mark.parametrize(("action", "signal"), _name_rows())
+def test_a_name_given_is_stored_without_the_invisible_characters_at_its_ends(
+    action: Action, signal: str, bare_world: World
+) -> None:
+    signals = action.signals(bare_world)
+    name = f"{signals[signal]}\u200b à"
+    signals[signal] = f"\u00a0\u200b{name}\u2060\ufeff\u3000"
+
+    response = action.run(_signed_in(action, bare_world), bare_world, signals)
+
+    assert response.status_code in (200, 204), response.text
+    assert GENERIC not in text_of(response.text)
+    assert action.names[signal](bare_world, signals) == name
+
+
+# /core/operations/general/trimmed
+# /core/model/name/trimmed
+@pytest.mark.parametrize(("action", "signal"), _name_rows())
+def test_a_character_that_is_not_blank_is_kept_at_the_ends_of_a_name(
+    action: Action, signal: str, bare_world: World
+) -> None:
+    signals = action.signals(bare_world)
+    name = f"\u001f{signals[signal]}\u180e"
+    signals[signal] = name
 
     response = action.run(_signed_in(action, bare_world), bare_world, signals)
 

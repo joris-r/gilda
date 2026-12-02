@@ -10,6 +10,7 @@ from tests.core.test_association_slug_migration import (
 )
 
 BEFORE_NAMES = "4a7c2e9b1d36"
+BEFORE_INVISIBLE = "7c4e2a9d5b18"
 
 
 def _row_id(index: int) -> str:
@@ -21,13 +22,16 @@ def _quoted(value: str) -> str:
 
 
 def names_after_migrating(
-    url: str, associations: list[tuple[str, str]], users: list[str]
+    url: str,
+    associations: list[tuple[str, str]],
+    users: list[str],
+    before: str = BEFORE_NAMES,
 ) -> tuple[list[str], list[str]]:
     """Stores, before names were trimmed, the associations `(name, slug)` and the users of
     `users`' display names, the last one with a deleted account; migrates to the head, and
     reads the names back from the database, which no application serves, so no screen shows
     them."""
-    upgrade(url, BEFORE_NAMES)
+    upgrade(url, before)
     statements = [
         "INSERT INTO association (id, name, slug, timezone) VALUES"
         f" ('{_row_id(index)}', '{_quoted(name)}', '{slug}', 'Europe/Paris')"
@@ -77,4 +81,27 @@ def test_trims_the_stored_names_and_replaces_the_blank_ones(
     )
 
     assert association_names == ["Jardin des Lilas", "Atelier  vélo", "les-lilas"]
+    assert display_names == ["Bruno", "Chloé", "Jane Doe", "Jane Doe", "Jane Doe"]
+
+
+# /core/operations/migrate-invisible-names/again
+# /core/operations/migrate-names/trimmed
+# /core/operations/migrate-names/blank-association
+# /core/operations/migrate-names/blank-user
+# /core/model/name/trimmed
+def test_trims_the_invisible_ends_of_the_stored_names_and_replaces_the_blank_ones(
+    scratch_database: str,  # noqa: F811
+) -> None:
+    association_names, display_names = names_after_migrating(
+        scratch_database,
+        [
+            ("\u00a0\u200bJardin des Lilas\ufeff\u3000", "jardin-des-lilas"),
+            ("Atelier\u200b vélo", "atelier-velo"),
+            ("\u00a0\u200c\u200d\u2060", "les-lilas"),
+        ],
+        ["\u200b Bruno\u00a0", "Chloé", "\u200b", "\u00a0\u2003", "\ufeff"],
+        before=BEFORE_INVISIBLE,
+    )
+
+    assert association_names == ["Jardin des Lilas", "Atelier\u200b vélo", "les-lilas"]
     assert display_names == ["Bruno", "Chloé", "Jane Doe", "Jane Doe", "Jane Doe"]
