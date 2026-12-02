@@ -10,8 +10,14 @@ Email = Annotated[str, msgspec.Meta(pattern=r"^[^@\s]+@[^@\s]+$")]
 Password = Annotated[str, msgspec.Meta(min_length=8)]
 Slug = Annotated[str, msgspec.Meta(pattern=r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?\Z", max_length=50)]
 
-NAME_ENDS = " \t\n\r"
-"""What a name loses at its ends before it is stored: spaces, tabs and line breaks."""
+NAME_ENDS = (
+    "\t\n\x0b\x0c\r \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009"
+    "\u200a\u2028\u2029\u202f\u205f\u3000"
+    "\u200b\u200c\u200d\u2060\ufeff"
+)
+"""What a name loses at its ends before it is stored: the blank characters, the Unicode
+White_Space ones and the invisible format ones. The templates' `[^...]` tests of a name hold the
+same set."""
 
 
 def given_name(value: object) -> str | None:
