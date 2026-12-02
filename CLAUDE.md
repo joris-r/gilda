@@ -3,8 +3,14 @@
 This project follows the Dev43 process. Before any work, load the
 `dev43:core` skill and follow it.
 
+If the `dev43:core` skill is missing, ask the human to install the Dev43
+plugin from https://github.com/joris-r/dev43
+(marketplace `joris-r/dev43`, plugin `dev43@dev43`).
 
-# Project 
+
+# Project instructions
+
+## Running tests and checks
 
 Run tests and quality checks only through the Makefile targets
 (`make test-backend`, `make lint`…): they set the environment and start
@@ -19,9 +25,17 @@ target: `PYTEST_ADDOPTS="-n0 tests/core" make test-backend`.
 To pass options to Playwright, set `E2E_ARGS`:
 `make test-e2e E2E_ARGS="tests/members.spec.ts"`.
 
+Never stop a run with `pkill -f` or `pgrep -f`: the pattern matches
+the shell's own command line and kills it, and the run's server stays
+up, so the next run fails on its port. Find the pid (`ss -ltnp | grep
+8001`) and `kill` it. Run a suite longer than the foreground timeout
+(2 minutes) in the background.
+
 In a worktree other than the main one, run `make` with
 `COMPOSE_PROJECT_NAME=gilda`, or Compose starts a second set of
 containers on the same ports.
+
+## Writing tests
 
 A test of a newly served page asserts its status, as the Not found page
 shares its header.
@@ -40,6 +54,8 @@ Paris.
 Tests read from the database only what no screen shows (ids, rows
 already erased).
 
+## Changing what a screen shows
+
 When a change alters what a screen shows, search the tests also by the
 visible text (in English and in French) and by the helpers that build
 it, not only by the paths they cite: a test may check the text without
@@ -47,13 +63,17 @@ citing the path. Search also by the markup a test uses to recognise a
 screen (e.g. an input's type) and by the routes it posts to directly
 (e.g. `/sign-in`).
 
+## Looking at a page
+
 To look at a throwaway page with Playwright, put it in
 `.playwright-mcp/`, serve that folder with one background `http.server`
 on a free port, and save the screenshots there: Playwright refuses
 `file:` URLs and paths outside the project, and saves a bare file name
 at the project root.
 
-Releases: the version says what the operator must do, it is not semver.
+## Releases
+
+The version says what the operator must do, it is not semver.
 Major for a new feature (schedule management is the existing one), minor
 when a database migration runs, patch otherwise; the highest applies
 when several do. Decide the bump from the commits since the last tag.
@@ -66,6 +86,8 @@ a line `Migration.`
 A release is a dedicated commit, `[release] <version>`, that changes only
 `CHANGELOG.md`, with the state trailers and Next `Pause`. Tag it
 `v<version>`, annotated (`git tag -a`). Never push: the human does.
+
+## Dependencies
 
 `deps_feedback/` holds the issues found in the project's dependencies,
 one folder per issue, named `<dependency>-<nn>-<subject>`. Take them
