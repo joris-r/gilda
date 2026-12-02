@@ -56,9 +56,7 @@ What the software gets wrong today, against the specification or the user.
 - Register: settle a `replacing` registration of another association (today ignored, not refused).
 - Settle whether an unknown user id is malformed or not a member, and fix the variants of the Register not-member test.
 - Name the screens shown as "Slots" and "Association" so in the specification (sections "Schedule settings" and "Members", their mockups and test citations), and their URLs (`/settings`, `/members`) too.
-- CLAUDE.md: also search the tests by the markup they use to recognise a screen (e.g. an input's type) and by the routes they post to directly (e.g. `/sign-in`), next to the rule on visible text.
 - Backend suite over its 3-minute budget (2m53 to 3m13 for 1495 tests): the [shared-expiry] table test builds one world per action (about 25 s), and the ten slowest tests are planning tests at about 5 s each; share the table's worlds, speed up the slowest planning tests, or raise the budget.
 - End-to-end: hash passwords with Argon2 at its minimal cost in the end-to-end app, as the backend tests do, for more time to spare under load.
 - Drop AccessLink (model, Look up access link, the email filled on Access link) once no old sign-in link is in use; Access link then shows only its notice.
-- CLAUDE.md: to look at a throwaway page with Playwright, put it in `.playwright-mcp/`, serve that folder with one background `http.server` on a free port, and save screenshots there (Playwright refuses `file:` URLs and paths outside the project, and saves a bare file name at the project root).
 - `technical.md`: the header logo line says only its dot changes in dark mode; its ring does too.

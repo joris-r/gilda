@@ -43,7 +43,15 @@ already erased).
 When a change alters what a screen shows, search the tests also by the
 visible text (in English and in French) and by the helpers that build
 it, not only by the paths they cite: a test may check the text without
-citing the path.
+citing the path. Search also by the markup a test uses to recognise a
+screen (e.g. an input's type) and by the routes it posts to directly
+(e.g. `/sign-in`).
+
+To look at a throwaway page with Playwright, put it in
+`.playwright-mcp/`, serve that folder with one background `http.server`
+on a free port, and save the screenshots there: Playwright refuses
+`file:` URLs and paths outside the project, and saves a bare file name
+at the project root.
 
 `deps_feedback/` holds the issues found in the project's dependencies,
 one folder per issue, named `<dependency>-<nn>-<subject>`. Take them
