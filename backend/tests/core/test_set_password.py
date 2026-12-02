@@ -38,6 +38,7 @@ from tests.page import (
 NEW_PASSWORD = "battery staple"
 SET = "Your password is set. Your other sessions are signed out."
 SHORT = "Use at least 8 characters."
+COMMON = "This password is too common. Choose another."
 CONFIRM = "Confirm it's you to continue."
 WRONG = "Wrong password."
 PAUSED = "Too many wrong passwords. Sign in again with a code, or try again in 15 minutes."
@@ -373,10 +374,10 @@ class TestSetPassword:
     ) -> None:
         email = alice_with_a_password(client)
 
-        response = set_password(client, "12345678", PASSWORD)
+        response = set_password(client, "8 chars!", PASSWORD)
 
         assert SET in said(response)
-        assert signs_in(new_client, email, "12345678")
+        assert signs_in(new_client, email, "8 chars!")
 
     # /core/operations/set-password/short-password
     # /core/ui/header/short
@@ -413,6 +414,90 @@ class TestSetPassword:
         assert CONFIRM not in said(no_proof)
         assert SET in said(set_password(client, NEW_PASSWORD, PASSWORD))
         assert signs_in(new_client, email, NEW_PASSWORD)
+
+
+class TestCommonPassword:
+    # /core/operations/set-password/common-password
+    # /core/ui/header/common
+    @pytest.mark.parametrize(
+        "password",
+        [
+            "password1",  # near the top of the list
+            "crossroad",  # its last entry of at least 8 characters
+            "ganja123",  # an entry of exactly 8 characters
+        ],
+    )
+    def test_a_common_password_is_refused_and_changes_nothing(
+        self, client: Any, new_client: Callable[[], Any], password: str
+    ) -> None:
+        email = alice_with_a_password(client)
+        other = new_client()
+        assert signs_in(lambda: other, email, PASSWORD)
+
+        response = set_password(client, password, PASSWORD)
+
+        page = said(response)
+        assert COMMON in page
+        assert SET not in page
+        assert signed_in_as(client) == "Alice"
+        assert signed_in_as(other) == "Alice"
+        assert signs_in(new_client, email, PASSWORD)
+        assert not signs_in(new_client, email, password)
+
+    # /core/operations/set-password/common-password
+    @pytest.mark.parametrize("password", ["PaSsWoRd1", "CROSSROAD", "Ganja123"])
+    def test_a_common_password_in_other_case_is_refused(
+        self, client: Any, new_client: Callable[[], Any], password: str
+    ) -> None:
+        email = alice_with_a_password(client)
+
+        response = set_password(client, password, PASSWORD)
+
+        assert COMMON in said(response)
+        assert signs_in(new_client, email, PASSWORD)
+
+    # /core/operations/set-password/common-password
+    # /core/operations/set-password/set
+    def test_a_password_that_only_contains_a_common_one_is_set(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = alice_with_a_password(client)
+
+        response = set_password(client, "my crossroad", PASSWORD)
+
+        assert SET in said(response)
+        assert signs_in(new_client, email, "my crossroad")
+
+    # /core/operations/set-password/common-password
+    def test_a_common_password_is_refused_before_its_proof_is_read(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = alice_with_a_password(client)
+
+        for index in range(10):
+            response = set_password(client, "password1", f"not the password {index}")
+            assert COMMON in said(response)
+            assert WRONG not in said(response)
+        no_proof = set_password(client, "password1")
+
+        assert COMMON in said(no_proof)
+        assert CONFIRM not in said(no_proof)
+        assert SET in said(set_password(client, NEW_PASSWORD, PASSWORD))
+        assert signs_in(new_client, email, NEW_PASSWORD)
+
+    # /core/operations/set-password/common-password
+    # /core/operations/set-password/granted
+    def test_a_user_without_a_password_cannot_set_a_common_one(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        chloe, chloe_email = chloe_signed_in_by_code(client, new_client)
+
+        response = set_password(chloe, "password1")
+
+        assert COMMON in said(response)
+        assert SET not in said(response)
+        assert not signs_in(new_client, chloe_email, "password1")
+        assert SET in said(set_password(chloe, NEW_PASSWORD))
 
 
 class TestGrant:
