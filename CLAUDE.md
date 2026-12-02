@@ -25,6 +25,12 @@ target: `PYTEST_ADDOPTS="-n0 tests/core" make test-backend`.
 To pass options to Playwright, set `E2E_ARGS`:
 `make test-e2e E2E_ARGS="tests/members.spec.ts"`.
 
+While working, run only the tests relevant to the change: the new and
+changed tests, and the tests of the code touched, found as "Changing
+what a screen shows" says. Rerun failures alone (`--lf` in pytest,
+`--last-failed` in Playwright). Run the full `make test` and
+`make lint` before every hand-over and every exit commit.
+
 Never stop a run with `pkill -f` or `pgrep -f`: the pattern matches
 the shell's own command line and kills it, and the run's server stays
 up, so the next run fails on its port. Find the pid (`ss -ltnp | grep
