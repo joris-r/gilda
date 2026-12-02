@@ -46,6 +46,9 @@ Mockup in `_design/forms.html`.
 - [fresh] The message of a refused or failed try in a dialog, the
   generic error included, shows in that dialog only, until the next
   try or the dialog closes: opened again, the dialog shows none.
+- [native] Until Datastar has started, the browser running no scripts
+  included, sending a form does nothing: the page stays, what was typed
+  stays, and no field reaches the URL.
 - [managers] Only managers see the buttons and icons that create, edit
   or delete an association's data; a member's own data, on My
   availability, has them for every member.
@@ -68,7 +71,11 @@ Mockup in `_design/no-javascript.html`.
 
 - [notice] On every page, when the browser runs no scripts, a notice
   shows above the header, as /contents/no-javascript-notice.
-- [absent] When the browser runs scripts, no notice shows.
+- [not-started] On every page, while the browser runs scripts, the
+  page has finished loading and Datastar has not started, a notice
+  shows above the header, as /contents/not-started-notice.
+- [absent] When the browser runs scripts, no notice shows before the
+  page has finished loading, nor once Datastar has started.
 
 ## Name order
 

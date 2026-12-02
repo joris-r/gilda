@@ -77,3 +77,18 @@ scripts that Gilda cannot work, and what to do.
   browser."
 - French: "Gilda a besoin de JavaScript pour fonctionner. Veuillez
   l'activer dans votre navigateur."
+
+## Not started notice
+
+Shown by /ui/no-javascript/not-started. Goal: tell a visitor whose
+browser runs scripts but could not start Gilda's that Gilda cannot work,
+and what to do.
+
+- One sentence saying that Gilda could not start, then one asking to
+  reload the page and, if it happens again, to check that nothing in
+  the browser blocks its scripts. In the interface's language.
+- English: "Gilda could not start. Reload the page; if this keeps
+  happening, check that nothing in your browser blocks its scripts."
+- French: "Gilda n'a pas pu démarrer. Rechargez la page ; si cela se
+  reproduit, vérifiez que rien dans votre navigateur ne bloque ses
+  scripts."

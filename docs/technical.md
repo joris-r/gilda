@@ -44,6 +44,8 @@
   through `datastar-py`. The Datastar script is a static file of the
   repository; no npm and no build step.
 - The interface needs JavaScript: without it, no action runs.
+- A form's own markup keeps the browser from sending it natively; a
+  script alone does not.
 - Each URL answers a full page. Each action answers a short-lived SSE
   response that patches the page or leads to another URL; no
   connection stays open. The URLs of the actions are left to the

@@ -224,6 +224,10 @@ The managers of an association trust each other.
     drops them; the URLs in the history, invitation and old sign-in
     links included, with their user's email; the email suggested on
     Sign in.
+- [secret-in-url] The next user reads in the history what a form put
+  in its URL, a password or a code included.
+  - Mitigated: a form is never sent by the browser itself.
+    - /ui/forms/native
 
 ### Database
 
@@ -243,3 +247,7 @@ The managers of an association trust each other.
   - Accepted: the email of each user who opened an invitation or Sign
     in with an email in its URL, as long as the logs keep it, after
     the account's deletion included.
+- [logged-secret] Someone with access to the server's logs reads what
+  a form put in its URL, a password or a code included.
+  - Mitigated: a form is never sent by the browser itself.
+    - /ui/forms/native

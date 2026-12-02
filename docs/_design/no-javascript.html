@@ -11,9 +11,31 @@
   <body>
     <div class="mockup">
       <p class="mockup-title">No JavaScript</p>
-      <p class="mockup-caption">The notice, above the header, on any page; here, Not found:</p>
+      <p class="mockup-caption">Scripts disabled: the notice, above the header, on any page; here, Not found:</p>
       <div class="screen">
       <p class="noscript-notice">Gilda needs JavaScript to work. Please enable it in your browser.</p>
+      <div id="app">
+            <header class="top">
+              <a href="#" class="brand"><img class="logo" src="logo.svg" alt="">Gilda</a>
+              <div class="top-actions">
+                <label>
+        Language
+        <select>
+          <option value="en" selected>English</option>
+          <option value="fr">Français</option>
+        </select>
+      </label>
+              </div>
+            </header>
+            <main>
+              <h1>Page not found</h1>
+              <a href="#">Back to the home page</a>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">Scripts running, Datastar not started: the other notice, in the same place:</p>
+      <div class="screen">
+      <p class="noscript-notice">Gilda could not start. Reload the page; if this keeps happening, check that nothing in your browser blocks its scripts.</p>
       <div id="app">
             <header class="top">
               <a href="#" class="brand"><img class="logo" src="logo.svg" alt="">Gilda</a>
