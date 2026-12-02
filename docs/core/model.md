@@ -14,12 +14,17 @@ A date and a time, to the second.
 
 A string naming an association or a user.
 
-- [trimmed] Neither empty nor starting or ending with a space, a tab
-  or a line break.
+- [trimmed] Neither empty nor starting or ending with a blank
+  character.
 
-The trimmed form of a string is the string without the spaces, tabs
-and line breaks at its ends. A string is blank when its trimmed form
-is empty.
+A blank character is a character with the Unicode property
+White_Space (a space, a tab, a line break, a non-breaking space…), or
+one of U+200B zero-width space, U+200C zero-width non-joiner, U+200D
+zero-width joiner, U+2060 word joiner, U+FEFF byte-order mark.
+
+The trimmed form of a string is the string without the blank
+characters at its ends. A string is blank when its trimmed form is
+empty.
 
 ## Configuration
 

@@ -349,3 +349,11 @@ Cases:
   - [blank-association] a blank association name becomes the
     association's slug;
   - [blank-user] a blank display name becomes `Jane Doe`.
+
+## Migrate invisible names
+
+Trigger: once, when the blank characters grew to those of
+/core/model/name.
+
+Cases:
+- [again] /core/operations/migrate-names applies.
