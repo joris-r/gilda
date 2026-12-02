@@ -271,6 +271,7 @@
   },
   "tryAgain": "Try again",
   "error": "Something went wrong. Try again.",
+  "noscript": "Gilda needs JavaScript to work. Please enable it in your browser.",
   "dialog": {
     "close": "Close",
     "cancel": "Cancel",

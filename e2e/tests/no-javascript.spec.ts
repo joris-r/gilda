@@ -11,6 +11,7 @@ test.describe('No JavaScript', () => {
     test('the notice shows above the header', async ({ page }) => {
       await page.goto('/nothing-here')
 
+      // @dev43:unsure
       const notice = page.getByText(NOTICE)
       await expect(notice).toBeVisible()
       await expect(page.locator('header')).toBeVisible()

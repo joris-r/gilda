@@ -271,6 +271,7 @@
   },
   "tryAgain": "Réessayer",
   "error": "Une erreur est survenue. Réessayez.",
+  "noscript": "Gilda a besoin de JavaScript pour fonctionner. Veuillez l'activer dans votre navigateur.",
   "dialog": {
     "close": "Fermer",
     "cancel": "Annuler",
