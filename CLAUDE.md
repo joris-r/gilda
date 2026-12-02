@@ -53,6 +53,20 @@ on a free port, and save the screenshots there: Playwright refuses
 `file:` URLs and paths outside the project, and saves a bare file name
 at the project root.
 
+Releases: the version says what the operator must do, it is not semver.
+Major for a new feature (schedule management is the existing one), minor
+when a database migration runs, patch otherwise; the highest applies
+when several do. Decide the bump from the commits since the last tag.
+
+`CHANGELOG.md` holds one section per version, newest first, headed
+`## 1.2.3 (YYYY-MM-DD)`, listing the changes of that version alone, in
+plain lines a user understands. A minor release starts its section with
+a line `Migration.`
+
+A release is a dedicated commit, `[release] <version>`, that changes only
+`CHANGELOG.md`, with the state trailers and Next `Pause`. Tag it
+`v<version>`, annotated (`git tag -a`). Never push: the human does.
+
 `deps_feedback/` holds the issues found in the project's dependencies,
 one folder per issue, named `<dependency>-<nn>-<subject>`. Take them
 into account. Each folder's `STATUS.md` says whether the issue is
