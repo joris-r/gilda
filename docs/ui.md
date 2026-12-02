@@ -62,6 +62,14 @@ Mockup in `_design/forms.html`.
   opening again when the page runs it on opening, or another event its
   screen names as a trigger.
 
+## No JavaScript
+
+Mockup in `_design/no-javascript.html`.
+
+- [notice] On every page, when the browser runs no scripts, a notice
+  shows above the header, as /contents/no-javascript-notice.
+- [absent] When the browser runs scripts, no notice shows.
+
 ## Name order
 
 - [names] Wherever a screen sorts by name, names are sorted

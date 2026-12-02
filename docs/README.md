@@ -8,7 +8,8 @@
 - [_design/](_design/): mockups of the pages and components, as static
   HTML pages, their look in `style.css`, checked by eye.
 - [ui.md](ui.md): what every screen shares: Not found, language,
-  forms, errors, name order, changed identifier, notices, actions.
+  forms, errors, no JavaScript, name order, changed identifier, notices,
+  actions.
 - [contents.md](contents.md): the authored text, the emails.
 - [_scenarios/](_scenarios/): end to end, in
   [functional.md](_scenarios/functional.md) typical use, in

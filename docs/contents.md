@@ -1,7 +1,7 @@
 # Contents
 
-The emails. Each is sent in the interface's language, as
-/ui/language/emails; the English text, then the French.
+The emails and the notices. Each email is sent in the interface's
+language, as /ui/language/emails; the English text, then the French.
 
 ## Invitation email
 
@@ -65,3 +65,15 @@ Saisissez ce code sur Gilda. Il est valable 30 minutes.
 
 Si vous ne l'avez pas demandé, ignorez cet e-mail.
 ```
+
+## No JavaScript notice
+
+Shown by /ui/no-javascript/notice. Goal: tell a visitor whose browser runs no
+scripts that Gilda cannot work, and what to do.
+
+- One sentence saying that Gilda needs JavaScript, then one asking to
+  enable it in the browser. In the interface's language.
+- English: "Gilda needs JavaScript to work. Please enable it in your
+  browser."
+- French: "Gilda a besoin de JavaScript pour fonctionner. Veuillez
+  l'activer dans votre navigateur."

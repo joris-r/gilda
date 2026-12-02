@@ -37,6 +37,15 @@ a {
   color: var(--accent);
 }
 
+.noscript-notice {
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--warn-soft);
+  color: var(--fg);
+  border-bottom: 1px solid var(--warn);
+  text-align: center;
+}
+
 .top {
   position: sticky;
   top: 0;
