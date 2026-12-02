@@ -19,6 +19,14 @@
   </head>
   <body>
     <noscript><p class="noscript-notice">{{ t("noscript") }}</p></noscript>
+    {# Shown once the page has loaded if Datastar has not started by then; hidden by the style as
+       soon as it starts. The short wait lets Datastar's delayed data-init run after the load. #}
+    <p class="noscript-notice not-started" id="not-started" hidden>{{ t("notStarted") }}</p>
+    <script>
+      window.addEventListener('load', () => setTimeout(() => {
+        if (!document.body.dataset.ready) document.getElementById('not-started').hidden = false
+      }, 200))
+    </script>
     <div
       id="app"
       data-signals="{_failed: false}"

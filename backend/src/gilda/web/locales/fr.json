@@ -272,6 +272,7 @@
   "tryAgain": "Réessayer",
   "error": "Une erreur est survenue. Réessayez.",
   "noscript": "Gilda a besoin de JavaScript pour fonctionner. Veuillez l'activer dans votre navigateur.",
+  "notStarted": "Gilda n'a pas pu démarrer. Rechargez la page ; si cela se reproduit, vérifiez que rien dans votre navigateur ne bloque ses scripts.",
   "dialog": {
     "close": "Fermer",
     "cancel": "Annuler",

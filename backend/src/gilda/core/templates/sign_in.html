@@ -6,7 +6,7 @@
    user acts again. #}
 {% if retired %}<p>{{ t("signIn.linksRetired") }}</p>{% endif %}
 <div class="panel" data-signals="{_email: {{ sign_in_email|js }}, _password: '', _code: '', _name: '', _shared: false, _lookedUp: '', _step: 'email', _open: false, _resent: false}">
-  <form class="stack" id="email-step" data-show="$_step === 'email'" data-on:submit="$_resent = false; @post('/sign-in/email', {payload: {email: $_email}, retryMaxCount: 0})">
+  <form action="javascript:void(0)" class="stack" id="email-step" data-show="$_step === 'email'" data-on:submit="$_resent = false; @post('/sign-in/email', {payload: {email: $_email}, retryMaxCount: 0})">
     <label>
       {{ t("fields.email") }}
       <input data-bind:_email type="email" autocomplete="email" required data-on:input="$_open = false; document.getElementById('sign-in-answer').replaceChildren()">

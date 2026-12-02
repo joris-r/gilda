@@ -3,7 +3,7 @@
 {% block location %}<p class="where"><a href="/">{{ t("myAssociations.title") }}</a><span class="sep">›</span>{{ t("myAssociations.create") }}</p>{% endblock %}
 {% block main %}
 {# No retry: a request that failed after creating would come back as "already taken". #}
-<form
+<form action="javascript:void(0)"
   class="panel"
   data-signals="{_slugEdited: false}"
   data-on:submit="@post('/association/new', {filterSignals: {exclude: /^language$/}, retryMaxCount: 0})"

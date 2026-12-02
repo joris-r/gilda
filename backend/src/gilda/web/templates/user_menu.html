@@ -13,7 +13,7 @@
 {{ confirmation("delete-account", t("account.confirmDelete"), t("account.delete"), "/delete-account") }}
 {% call form_dialog("set-password", password_title(user)) %}
 {# No retry: a request that failed must not go through later, once the dialog is cancelled. #}
-<form data-on:submit="@post('/set-password', {payload: {password: $_newPassword, currentPassword: $_proof === 'current' ? $_currentPassword : null, code: $_proof === 'code' ? $_passwordCode : null}, retryMaxCount: 0})">
+<form action="javascript:void(0)" data-on:submit="@post('/set-password', {payload: {password: $_newPassword, currentPassword: $_proof === 'current' ? $_currentPassword : null, code: $_proof === 'code' ? $_passwordCode : null}, retryMaxCount: 0})">
   {% with granted = password_granted, code_sent = false, resent = false %}{% include "password_proof.html" %}{% endwith %}
   <label>
     {{ t("password.new") }}

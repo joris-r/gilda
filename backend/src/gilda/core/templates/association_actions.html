@@ -32,7 +32,7 @@
   </div>
   {% call form_dialog("rename", t("association.renameAssociation")) %}
   {# No retry: a request that failed must not go through later, once the dialog is cancelled. #}
-  <form data-on:submit="@post({{ at|js }} + '/rename', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^name$/}, retryMaxCount: 0})">
+  <form action="javascript:void(0)" data-on:submit="@post({{ at|js }} + '/rename', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^name$/}, retryMaxCount: 0})">
     <label>
       {{ t("fields.name") }}
       <input data-bind:name value="{{ association.name }}" autocomplete="off">
@@ -46,7 +46,7 @@
   </form>
   {% endcall %}
   {% call form_dialog("identifier", t("association.changeIdentifier")) %}
-  <form data-on:submit="@post({{ at|js }} + '/identifier', {headers: {'X-Association': {{ association.id|js }}, 'X-Tab': window.gildaTab}, filterSignals: {include: /^slug$/}, retryMaxCount: 0})">
+  <form action="javascript:void(0)" data-on:submit="@post({{ at|js }} + '/identifier', {headers: {'X-Association': {{ association.id|js }}, 'X-Tab': window.gildaTab}, filterSignals: {include: /^slug$/}, retryMaxCount: 0})">
     <label>
       {{ t("fields.associationIdentifier") }}
       <span class="slug-field">
