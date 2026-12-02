@@ -39,7 +39,7 @@ test-e2e: services-up ## Run the end-to-end tests; E2E_ARGS passes options to Pl
 	cd e2e && npm test -- $(E2E_ARGS)
 
 lint: ## Run every quality check, changing nothing
-	cd backend && uv run ruff check && uv run ruff format --check && uv run mypy && uv run python scripts/check_datastar_once.py && uv run python scripts/check_datastar_js.py
+	cd backend && uv run ruff check && uv run ruff format --check && uv run mypy && uv run python scripts/check_datastar_once.py && uv run python scripts/check_datastar_js.py && uv run python scripts/check_form_action.py
 	cd e2e && npm run lint
 
 format: ## Fix lint and formatting where possible

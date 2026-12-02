@@ -188,5 +188,7 @@
 - ruff (lint and format) and mypy in strict mode for the backend; a
   check that every Datastar action in the templates sets
   `retryMaxCount: 0`; a check that every template value inside the
-  expression of a Datastar attribute goes through `js`.
+  expression of a Datastar attribute goes through `js`; a check that
+  every form in the templates has `action="javascript:void(0)"` and no
+  `formaction` overrides it.
 - Prettier, ESLint and tsc for the end-to-end tests.
