@@ -16,6 +16,7 @@ from gilda.app import create_app
 from tests.conftest import browser_of, clock
 from tests.core.conftest import (
     email_count,
+    email_of_length,
     latest_email,
     new_code,
     signed_in_as,
@@ -220,10 +221,21 @@ class Action:
 
 
 DATE = ["not a date"]
+LABEL = [12, "x" * 201, "\U0001f600" * 201]
 TIME = ["25:00"]
 TEXT = [12]
-EMAIL = ["not an email", 12]
-NAME = ["", " \t\n ", "\u00a0\u2003", "\u200b", "\u200c\u200d\u2060\ufeff", 12]
+EMAIL = ["not an email", 12, email_of_length(321)]
+NAME = [
+    "",
+    " \t\n ",
+    "\u00a0\u2003",
+    "\u200b",
+    "\u200c\u200d\u2060\ufeff",
+    12,
+    "a" * 101,
+    "\U0001f600" * 101,
+    f" \t{'a' * 100}b\n ",
+]
 ROLE = ["owner"]
 VALUE = ["sometimes"]
 WEEKDAY = ["someday"]
@@ -442,7 +454,7 @@ ACTIONS: dict[str, Action] = {
             "last": day_of_week("friday", 7),
             "label": "Été",
         },
-        wrong={"first": DATE, "last": DATE, "label": TEXT},
+        wrong={"first": DATE, "last": DATE, "label": LABEL},
     ),
     "edit closure": Action(
         A + "/settings/closures/{closure_id:str}/edit",
@@ -452,7 +464,7 @@ ACTIONS: dict[str, Action] = {
             "label": "Été",
         },
         lambda w: {"closure_id": w.closure["id"]},
-        wrong={"first": DATE, "last": DATE, "label": TEXT},
+        wrong={"first": DATE, "last": DATE, "label": LABEL},
         ids=("closure_id",),
     ),
     "delete closure": Action(
@@ -708,11 +720,18 @@ def test_signed_out_an_action_leads_to_sign_in_and_changes_nothing(
         action.kept_nothing(refusing, signals)
 
 
+def _brief(value: Any) -> str:
+    """`value` for a test's name, a long text cut short."""
+    if isinstance(value, str) and len(value) > 30:
+        return f"{value[:3]!r}... of {len(value)} characters"
+    return repr(value)
+
+
 def _malformed(action: Action) -> list[tuple[str, dict[str, Any]]]:
     """Each way to send `action` an input missing, empty where it must not be, or not of its
     type."""
     return [
-        (f"{name}={value!r}", {name: value})
+        (f"{name}={_brief(value)}", {name: value})
         for name, values in [*action.wrong.items(), *action.optional.items()]
         for value in values
     ] + [(f"no {name}", {name: None}) for name in action.wrong]
@@ -741,6 +760,11 @@ def _malformed_rows() -> list[Any]:
 
 # /core/operations/general/malformed
 # /core/operations/general/refused
+# /core/model/name/long
+# /core/model/user/email-long
+# /planning/operations/add-closure/label-long
+# /planning/operations/edit-closure/label-long
+# /planning/model/closure/label-long
 @pytest.mark.parametrize(("action", "changes"), _malformed_rows())
 def test_an_input_missing_or_not_of_its_type_is_refused_and_changes_nothing(
     action: Action, changes: dict[str, Any], refusing: World
@@ -824,6 +848,24 @@ def test_a_character_that_is_not_blank_is_kept_at_the_ends_of_a_name(
     signals = action.signals(bare_world)
     name = f"\u001f{signals[signal]}\u180e"
     signals[signal] = name
+
+    response = action.run(_signed_in(action, bare_world), bare_world, signals)
+
+    assert response.status_code in (200, 204), response.text
+    assert GENERIC not in text_of(response.text)
+    assert action.names[signal](bare_world, signals) == name
+
+
+# /core/operations/general/trimmed
+# /core/model/name/long
+@pytest.mark.parametrize("character", ["a", "\U0001f600"])
+@pytest.mark.parametrize(("action", "signal"), _name_rows())
+def test_a_name_of_100_characters_is_stored_in_full(
+    action: Action, signal: str, character: str, bare_world: World
+) -> None:
+    signals = action.signals(bare_world)
+    name = character * 100
+    signals[signal] = f" \t{name}\n "
 
     response = action.run(_signed_in(action, bare_world), bare_world, signals)
 

@@ -15,6 +15,7 @@ from tests.page import (
     current_tabs,
     dialog_named,
     dialog_opened_by,
+    field_limits,
     header_path,
     header_path_links,
     header_tabs,
@@ -1153,6 +1154,36 @@ class TestClosures:
         planning.add_closure("2037-11-14", "2037-11-14")
 
         assert closures_shown(client, planning.slug) == ["Sat 14 Nov 2037"]
+
+    # /planning/operations/add-closure/label-long
+    # /planning/operations/edit-closure/label-long
+    # /planning/model/closure/label-long
+    @pytest.mark.parametrize("label", ["x" * 200, "\U0001f600" * 200])
+    def test_a_label_of_200_characters_is_stored_by_add_and_edit(
+        self, client: Any, new_client: Callable[[], Any], label: str
+    ) -> None:
+        planning = Planning(client, new_client)
+        planning.add_closure("2037-11-14", "2037-11-14", label)
+        closure = planning.add_closure("2037-12-24", "2038-01-01", "Fêtes")
+        planning.edit_closure(closure, "2037-12-24", "2038-01-01", label)
+
+        lines = closures_shown(client, planning.slug)
+
+        assert len(lines) == 2
+        assert all(line.endswith(label) for line in lines)
+
+    # /planning/ui/schedule-settings/add-closure
+    # /planning/ui/schedule-settings/edit-closure
+    # /ui/forms/limits
+    def test_the_closure_dialogs_limit_the_label_to_200_characters(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
+        page = settings_page(client, planning.slug)
+
+        for title in ("Add a closure", "Edit the closure"):
+            assert field_limits(dialog_titled(page, title))["Label"] == 200, title
 
     # /planning/ui/schedule-settings/closures
     def test_without_a_closure_shows_none(self, client: Any, new_client: Callable[[], Any]) -> None:

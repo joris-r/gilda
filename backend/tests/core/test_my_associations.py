@@ -18,6 +18,7 @@ from tests.core.conftest import (
     unique_slug,
 )
 from tests.page import (
+    field_limits,
     header_path,
     header_path_links,
     header_tabs,
@@ -226,6 +227,14 @@ class TestNewAssociationScreen:
         assert re.search(r"<label[^>]*>\s*Association identifier\b", page)
         assert "/association/" in text_of(page)
         assert re.search(r"<button[^>]*>\s*Create association\s*</button>", page)
+
+    # /ui/forms/limits
+    def test_the_form_limits_name_to_100_characters(self, client: Any) -> None:
+        sign_up(client, "Alice")
+
+        page = part(new_association(client), "main")
+
+        assert field_limits(page)["Name"] == 100
 
     # /core/ui/new-association/cancel
     def test_cancel_leads_to_my_associations(self, client: Any) -> None:

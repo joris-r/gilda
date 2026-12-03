@@ -107,6 +107,39 @@ class TestPasswordPause:
         assert "window.location" in patched(response)
         assert signed_in_as(client) == "Alice"
 
+    # /core/operations/sign-in/long-password
+    # /core/ui/sign-in/wrong
+    def test_a_password_of_129_characters_is_refused_and_counts_as_no_wrong_password(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = unique_email("Alice")
+        sign_up(new_client(), "Alice", email)
+
+        for index in range(12):
+            response = sign_in(client, email, f"{index:03}" + "\U0001f600" * 126)
+            assert WRONG in shown_text(response)
+            assert PAUSED not in shown_text(response)
+        response = sign_in(client, email, PASSWORD)
+
+        assert PAUSED not in shown_text(response)
+        assert "window.location" in patched(response)
+        assert signed_in_as(client) == "Alice"
+
+    # /core/operations/sign-in/wrong
+    # /core/operations/sign-in/paused
+    def test_wrong_passwords_of_128_characters_pause_sign_in(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = unique_email("Alice")
+        sign_up(new_client(), "Alice", email)
+        for index in range(10):
+            assert WRONG in shown_text(sign_in(client, email, f"{index:03}" + "x" * 125))
+
+        response = sign_in(client, email)
+
+        assert PAUSED in shown_text(response)
+        assert signed_in_as(client) is None
+
     # /core/operations/sign-in/wrong
     # /core/operations/sign-in/paused
     def test_an_email_without_a_password_never_pauses(

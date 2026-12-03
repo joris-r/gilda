@@ -38,6 +38,7 @@ from tests.page import (
 NEW_PASSWORD = "battery staple"
 SET = "Your password is set. Your other sessions are signed out."
 SHORT = "Use at least 8 characters."
+LONG = "Use at most 128 characters."
 COMMON = "This password is too common. Choose another."
 CONFIRM = "Confirm it's you to continue."
 WRONG = "Wrong password."
@@ -414,6 +415,55 @@ class TestSetPassword:
         assert CONFIRM not in said(no_proof)
         assert SET in said(set_password(client, NEW_PASSWORD, PASSWORD))
         assert signs_in(new_client, email, NEW_PASSWORD)
+
+    # /core/operations/set-password/long-password
+    # /core/ui/header/long
+    def test_a_password_of_129_characters_is_refused_and_changes_nothing(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = alice_with_a_password(client)
+        other = new_client()
+        assert signs_in(lambda: other, email, PASSWORD)
+
+        response = set_password(client, "\U0001f600" * 129, PASSWORD)
+
+        page = said(response)
+        assert LONG in page
+        assert SET not in page
+        assert signed_in_as(client) == "Alice"
+        assert signed_in_as(other) == "Alice"
+        assert signs_in(new_client, email, PASSWORD)
+
+    # /core/operations/set-password/long-password
+    def test_a_long_password_is_refused_before_its_proof_is_read(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = alice_with_a_password(client)
+
+        for index in range(10):
+            response = set_password(client, "x" * 129, f"not the password {index}")
+            assert LONG in said(response)
+            assert WRONG not in said(response)
+        no_proof = set_password(client, "x" * 129)
+
+        assert LONG in said(no_proof)
+        assert CONFIRM not in said(no_proof)
+        assert SET in said(set_password(client, NEW_PASSWORD, PASSWORD))
+        assert signs_in(new_client, email, NEW_PASSWORD)
+
+    # /core/operations/set-password/long-password
+    # /core/operations/set-password/set
+    @pytest.mark.parametrize("password", ["x" * 128, "\U0001f600" * 128])
+    def test_a_password_of_128_characters_is_set(
+        self, client: Any, new_client: Callable[[], Any], password: str
+    ) -> None:
+        email = alice_with_a_password(client)
+
+        response = set_password(client, password, PASSWORD)
+
+        assert SET in said(response)
+        assert signs_in(new_client, email, password)
+        assert not signs_in(new_client, email, PASSWORD)
 
 
 class TestCommonPassword:

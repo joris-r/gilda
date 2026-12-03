@@ -16,6 +16,7 @@ from tests.core.conftest import (
     create_association,
     delete_association,
     email_count,
+    email_of_length,
     latest_email,
     latest_invitation_link,
     look_up_email,
@@ -39,6 +40,7 @@ from tests.page import (
     current_tabs,
     dialog_named,
     dialogs_named,
+    field_limits,
     header_path,
     header_path_links,
     header_tabs,
@@ -420,6 +422,26 @@ class TestAsAManager:
         assert re.search(r'<option[^>]*value="manager"', form)
         assert re.search(r"<button[^>]*>\s*Add member\s*</button>", form)
         assert re.search(r"<button[^>]*>\s*Cancel\s*</button>", form)
+
+    # /ui/forms/limits
+    def test_the_add_a_member_dialog_limits_display_name_and_email(self, client: Any) -> None:
+        association = managed(client)
+
+        form = dialog_named(members_page(client, association["slug"]), "Add a member").html
+
+        limits = field_limits(form)
+        assert limits["Display name"] == 100
+        assert limits["Email"] == 320
+
+    # /core/model/user/email-long
+    def test_an_email_of_320_characters_is_added(self, client: Any) -> None:
+        association = managed(client)
+        slug = association["slug"]
+        email = email_of_length(320)
+
+        add_member(client, slug, "Yann", email)
+
+        assert email in members_page(client, slug)
 
     # /core/ui/members/manager
     # /ui/forms/icon-names
@@ -1299,6 +1321,14 @@ class TestAssociationActions:
         dialog = dialog_named(members_page(client, association["slug"]), "Rename the association")
 
         assert re.search(r"<label[^>]*>\s*Name\b", dialog.html)
+
+    # /ui/forms/limits
+    def test_the_rename_dialog_limits_name_to_100_characters(self, client: Any) -> None:
+        association = managed(client)
+
+        dialog = dialog_named(members_page(client, association["slug"]), "Rename the association")
+
+        assert field_limits(dialog.html)["Name"] == 100
 
     # /core/ui/members/change-slug
     def test_change_the_association_identifier_opens_its_dialog(self, client: Any) -> None:

@@ -31,7 +31,7 @@ from tests.core.conftest import (
     signs_in_by_code,
     unique_email,
 )
-from tests.page import Element, parse, part, text_of, user_menu_entries
+from tests.page import Element, field_limits, parse, part, text_of, user_menu_entries
 
 NOT_JOINED = "not joined yet"
 FORGOT = "Forgot your password? Get a code by email."
@@ -115,6 +115,12 @@ class TestEmailStep:
         main = part(response.text, "main")
         assert field_types(main) == {"Email": "email", SHARED: "checkbox"}
         assert submit_names(main) == ["Continue"]
+
+    # /ui/forms/limits
+    def test_the_email_step_limits_email_to_320_characters(self, client: Any) -> None:
+        main = part(client.get("/").text, "main")
+
+        assert field_limits(main)["Email"] == 320
 
     # /core/ui/sign-in/email-step
     def test_the_email_step_offers_no_sign_in_link(self, client: Any) -> None:
@@ -297,6 +303,12 @@ class TestRequestSignInCode:
         assert submit_names(fragment) == ["Sign in"]
         assert named(fragment, "Send a new code")
         assert re.fullmatch(r"\d{6}", latest_code(email))
+
+    # /ui/forms/limits
+    def test_the_code_step_limits_display_name_to_100_characters(self, client: Any) -> None:
+        fragment = patched(send_code(client, unique_email("Bruno")))
+
+        assert field_limits(fragment)["Display name"] == 100
 
     # /core/operations/request-sign-in-code/sent
     # /core/ui/sign-in/code-step

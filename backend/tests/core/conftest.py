@@ -375,3 +375,10 @@ def my_associations_listed(client: Any) -> list[Listed]:
 def names_listed(client: Any) -> list[str]:
     """The names of the associations that My associations lists, in order."""
     return [association.name for association in my_associations_listed(client)]
+
+
+def email_of_length(length: int) -> str:
+    """A valid address of `length` characters: a one-letter local part, then a domain of labels of
+    at most 60 letters."""
+    domain = "".join("." if index % 61 == 60 else "b" for index in range(length - 2))
+    return f"a@{domain}"

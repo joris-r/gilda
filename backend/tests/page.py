@@ -218,6 +218,18 @@ def parse(fragment: str) -> Element:
     return parser.root
 
 
+def field_limits(fragment: str) -> dict[str, int | None]:
+    """The fields a piece of HTML shows, by the text of their label, with the `maxlength` of
+    their input: None when it has none."""
+    limits: dict[str, int | None] = {}
+    for label in parse(fragment).elements("label"):
+        for field in label.elements("input"):
+            value = field.get("maxlength")
+            limits[label.text] = None if value is None else int(value)
+            break
+    return limits
+
+
 def text_of(fragment: str) -> str:
     """What a piece of HTML shows, its spaces collapsed."""
     return parse(fragment).text
