@@ -24,6 +24,7 @@ from tests.planning.conftest import (
     day_label,
     day_of_week,
     day_shown,
+    delete_note,
     headings_of,
     icon_names_of,
     names_offered,
@@ -984,33 +985,37 @@ class TestNoteIcon:
         assert any(name.startswith("Absent du ") for name in names)
 
     # /planning/ui/occurrence-menu/note
-    # /planning/operations/set-note/set
-    def test_a_note_of_only_tabs_and_line_breaks_shows_no_icon(
+    def test_a_member_without_a_note_shows_no_icon_while_one_with_a_note_does(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         planning, thursday = free_thursday(client, new_client)
-        write_note(planning.bruno_client, planning, "\t\n  \n")
+        write_note(planning.bruno_client, planning, NOTE)
+
+        assert icons_of(client, planning.slug, thursday, "Bruno") == [NOTE]
+        assert icons_of(client, planning.slug, thursday, "Chloé") == []
+
+    # /planning/ui/occurrence-menu/note
+    # /planning/operations/delete-note/deleted
+    def test_a_deleted_note_shows_no_icon(self, client: Any, new_client: Callable[[], Any]) -> None:
+        planning, thursday = free_thursday(client, new_client)
+        write_note(planning.bruno_client, planning, NOTE)
+        assert icons_of(client, planning.slug, thursday, "Bruno") == [NOTE]
+
+        shown(delete_note(planning.bruno_client, planning.slug))
 
         assert icons_of(client, planning.slug, thursday, "Bruno") == []
 
     # /planning/ui/occurrence-menu/note
-    def test_the_note_keeps_its_lines(self, client: Any, new_client: Callable[[], Any]) -> None:
-        planning, thursday = free_thursday(client, new_client)
-        write_note(planning.bruno_client, planning, "Mornings only.\nNever on Sundays.")
-
-        icons = icons_of(client, planning.slug, thursday, "Bruno")
-
-        assert icons == ["Mornings only.\nNever on Sundays."]
-
-    # /planning/ui/occurrence-menu/note
-    @pytest.mark.parametrize("text", ["", "   "])
-    def test_an_empty_note_or_one_of_only_spaces_shows_no_icon(
-        self, client: Any, new_client: Callable[[], Any], text: str
+    # /planning/operations/set-note/blank
+    def test_a_refused_blank_text_leaves_the_note_and_its_icon(
+        self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         planning, thursday = free_thursday(client, new_client)
-        write_note(planning.bruno_client, planning, text)
+        write_note(planning.bruno_client, planning, NOTE)
 
-        assert icons_of(client, planning.slug, thursday, "Bruno") == []
+        shown(save_note(planning.bruno_client, planning.slug, "\t\n  \n"))
+
+        assert icons_of(client, planning.slug, thursday, "Bruno") == [NOTE]
 
     # /planning/ui/occurrence-menu/note
     def test_a_note_in_another_association_shows_no_icon(

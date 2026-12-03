@@ -211,6 +211,7 @@ class TestNotFound:
             "/association/jardin/availability/preferences/00000000-0000-4000-8000-000000000000",
             "/association/jardin/availability/absences",
             "/association/jardin/availability/note",
+            "/association/jardin/availability/note/delete",
             "/association/jardin/weeks",
             "/association/jardin/settings/share-link",
             "/association/jardin/settings/share-link/revoke",

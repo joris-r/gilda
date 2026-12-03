@@ -371,6 +371,11 @@ def save_note(as_client: Any, slug: str, text: str) -> Any:
     return as_client.post(f"/association/{slug}/availability/note", json={"text": text})
 
 
+def delete_note(as_client: Any, slug: str) -> Any:
+    """Confirms "Delete the note" on My availability."""
+    return as_client.post(f"/association/{slug}/availability/note/delete", json={})
+
+
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 

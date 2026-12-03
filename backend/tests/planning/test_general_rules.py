@@ -498,6 +498,7 @@ ACTIONS: dict[str, Action] = {
     "set note": Action(
         A + "/availability/note", lambda w: {"text": "Evenings"}, wrong={"text": TEXT}
     ),
+    "delete note": Action(A + "/availability/note/delete"),
     # Schedule
     "more weeks": Action(
         A + "/weeks",

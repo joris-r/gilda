@@ -33,6 +33,7 @@ from tests.planning.conftest import (
     availability_section,
     create_association,
     delete_absence,
+    delete_note,
     edit_absence,
     lines_of,
     notes_offered,
@@ -1475,6 +1476,12 @@ class TestDeletingAnAbsence:
         assert absences_shown(planning.bruno_client, planning.slug) == [NOV]
 
 
+NOTE_BLANK = "The note can't be empty."
+NOTE_LINE = "The note must be on one line."
+NOTE_LONG = "The note can't be longer than 200 characters."
+LINE_BREAKS = ["\n", "\r", "\r\n", "\x0b", "\x0c", "\x85", "\u2028", "\u2029"]
+
+
 class TestNoteForTheManagers:
     # /planning/ui/my-availability/note
     def test_shows_the_note(self, client: Any, new_client: Callable[[], Any]) -> None:
@@ -1484,25 +1491,9 @@ class TestNoteForTheManagers:
         assert note_shown(planning.bruno_client, planning.slug) == f"Note for the managers {NOTE}"
 
     # /planning/ui/my-availability/note
-    def test_shows_each_line_of_a_note_of_several(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        planning = Planning(client, new_client)
-        write_note(planning.bruno_client, planning, "Mornings only.\nNever on Sundays.")
-
-        shown_text = note_shown(planning.bruno_client, planning.slug)
-
-        assert shown_text == "Note for the managers Mornings only. Never on Sundays."
-
-    # /planning/ui/my-availability/note
     # /planning/ui/my-availability/none
-    @pytest.mark.parametrize("text", [None, ""])
-    def test_without_a_note_shows_none(
-        self, client: Any, new_client: Callable[[], Any], text: str | None
-    ) -> None:
+    def test_without_a_note_shows_none(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
-        if text is not None:
-            write_note(planning.bruno_client, planning, text)
 
         assert note_shown(planning.bruno_client, planning.slug) == "Note for the managers None"
 
@@ -1563,7 +1554,7 @@ class TestNoteDialog:
 
     # /planning/ui/my-availability/edit-note
     # /ui/forms/dialog
-    def test_the_dialog_is_note_for_the_managers_with_a_multi_line_text_and_save(
+    def test_the_dialog_is_note_for_the_managers_with_a_one_line_text_and_save(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         planning = Planning(client, new_client)
@@ -1572,7 +1563,8 @@ class TestNoteDialog:
         form = dialog_titled(page, "Note for the managers")
 
         assert re.search(r'<button[^>]*aria-label="Close"', form)
-        assert re.search(r"<label[^>]*>\s*Text\b.*?<textarea", form, re.DOTALL)
+        assert re.search(r"<label[^>]*>\s*Text\b.*?<input\b[^>]*type=\"text\"", form, re.DOTALL)
+        assert "<textarea" not in form
         assert re.search(r"<button[^>]*>\s*Save\s*</button>", form)
         assert re.search(r"<button[^>]*>\s*Cancel\s*</button>", form)
 
@@ -1588,6 +1580,33 @@ class TestNoteDialog:
 
         assert 'aria-label="Modifier la note"' in page
         assert re.search(r"<label[^>]*>\s*Texte\b", form)
+
+    # /planning/ui/my-availability/delete-note
+    # /ui/forms/confirmation
+    def test_the_delete_icon_asks_to_delete_the_note(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        write_note(planning.bruno_client, planning, NOTE)
+
+        page = availability_page(planning.bruno_client, planning.slug)
+
+        [icon] = buttons_named(part(page, "main"), "Delete the note")
+        assert icon.get("data-question") == "Delete the note?"
+        dialog = dialog_opened_by(page, icon)
+        assert re.search(r"<button[^>]*>\s*Delete\s*</button>", dialog.html)
+
+    # /planning/ui/my-availability/delete-note
+    # /planning/ui/my-availability/edit-note
+    def test_without_a_note_there_is_no_delete_icon_but_the_edit_icon(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+
+        section = section_html(planning.bruno_client, planning.slug, "Note for the managers")
+
+        assert len(re.findall(r'<button[^>]*aria-label="Edit the note"', section)) == 1
+        assert 'aria-label="Delete the note"' not in section
 
 
 class TestSavingTheNote:
@@ -1607,21 +1626,21 @@ class TestSavingTheNote:
         assert notes_stored(planning)[planning.bruno["id"]] == NOTE
 
     # /planning/operations/set-note/set
-    def test_keeps_its_lines(self, client: Any, new_client: Callable[[], Any]) -> None:
-        planning = Planning(client, new_client)
-
-        shown(save_note(planning.bruno_client, planning.slug, "Mornings only.\nNever on Sundays."))
-
-        stored_text = notes_stored(planning)[planning.bruno["id"]]
-        assert stored_text == "Mornings only.\nNever on Sundays."
-
-    # /planning/operations/set-note/set
-    def test_trims_its_leading_and_trailing_spaces_tabs_and_line_breaks(
-        self, client: Any, new_client: Callable[[], Any]
+    # /planning/model/note/text
+    @pytest.mark.parametrize(
+        "padded",
+        [
+            " \t\n Pairs, please.\n\t ",
+            "\u00a0\u200bPairs, please.\ufeff\u3000",
+            "\u2028Pairs, please.\r\n",
+        ],
+    )
+    def test_trims_its_blank_characters_at_both_ends(
+        self, client: Any, new_client: Callable[[], Any], padded: str
     ) -> None:
         planning = Planning(client, new_client)
 
-        shown(save_note(planning.bruno_client, planning.slug, " \t\n Pairs, please.\n\t "))
+        shown(save_note(planning.bruno_client, planning.slug, padded))
 
         assert notes_stored(planning)[planning.bruno["id"]] == "Pairs, please."
         assert note_shown(planning.bruno_client, planning.slug) == (
@@ -1632,23 +1651,10 @@ class TestSavingTheNote:
     def test_keeps_the_spaces_inside(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
-        shown(save_note(planning.bruno_client, planning.slug, "\nMornings  only.\n\nNever. "))
+        shown(save_note(planning.bruno_client, planning.slug, " Mornings  only. "))
 
         stored_text = notes_stored(planning)[planning.bruno["id"]]
-        assert stored_text == "Mornings  only.\n\nNever."
-
-    # /planning/operations/set-note/set
-    # /planning/ui/my-availability/none
-    def test_a_text_of_only_spaces_tabs_and_line_breaks_empties_it(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        planning = Planning(client, new_client)
-        write_note(planning.bruno_client, planning, NOTE)
-
-        shown(save_note(planning.bruno_client, planning.slug, " \t\n  \n"))
-
-        assert note_shown(planning.bruno_client, planning.slug) == "Note for the managers None"
-        assert notes_stored(planning)[planning.bruno["id"]] == ""
+        assert stored_text == "Mornings  only."
 
     # /planning/operations/set-note/set
     # /planning/model/note/single
@@ -1664,20 +1670,6 @@ class TestSavingTheNote:
         assert notes_stored(planning)[planning.bruno["id"]] == "Mornings only."
 
     # /planning/operations/set-note/set
-    # /planning/ui/my-availability/none
-    def test_an_empty_text_empties_it_and_shows_none(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        planning = Planning(client, new_client)
-        write_note(planning.bruno_client, planning, NOTE)
-
-        text = shown(save_note(planning.bruno_client, planning.slug, ""))
-
-        assert "None" in text
-        assert note_shown(planning.bruno_client, planning.slug) == "Note for the managers None"
-        assert notes_stored(planning)[planning.bruno["id"]] == ""
-
-    # /planning/operations/set-note/set
     # /planning/ui/my-availability/own
     def test_saves_only_the_members_own(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
@@ -1689,6 +1681,105 @@ class TestSavingTheNote:
             planning.bruno["id"]: "",
             planning.chloe["id"]: "",
         }
+
+    # /planning/operations/set-note/blank
+    # /planning/ui/my-availability/note-blank
+    @pytest.mark.parametrize(
+        "blank", ["", "   ", " \t\n  \n", "\u00a0\u200b\u2003\ufeff", "\u200c\u200d\u2060"]
+    )
+    def test_a_blank_text_says_so_and_changes_nothing(
+        self, client: Any, new_client: Callable[[], Any], blank: str
+    ) -> None:
+        planning = Planning(client, new_client)
+        write_note(planning.bruno_client, planning, NOTE)
+
+        text = shown(save_note(planning.bruno_client, planning.slug, blank))
+
+        assert NOTE_BLANK in text
+        assert GENERIC not in text
+        assert notes_stored(planning)[planning.bruno["id"]] == NOTE
+
+    # /planning/operations/set-note/blank
+    # /planning/ui/my-availability/note-blank
+    def test_a_blank_text_without_a_note_stores_none(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+
+        text = shown(save_note(planning.bruno_client, planning.slug, "  "))
+
+        assert NOTE_BLANK in text
+        assert notes_stored(planning)[planning.bruno["id"]] == ""
+        assert note_shown(planning.bruno_client, planning.slug) == "Note for the managers None"
+
+    # /planning/operations/set-note/line
+    # /planning/ui/my-availability/note-line
+    @pytest.mark.parametrize("line_break", LINE_BREAKS)
+    def test_a_line_break_inside_says_so_and_changes_nothing(
+        self, client: Any, new_client: Callable[[], Any], line_break: str
+    ) -> None:
+        planning = Planning(client, new_client)
+        write_note(planning.bruno_client, planning, NOTE)
+
+        text = shown(
+            save_note(planning.bruno_client, planning.slug, f"Mornings only.{line_break}Never.")
+        )
+
+        assert NOTE_LINE in text
+        assert GENERIC not in text
+        assert notes_stored(planning)[planning.bruno["id"]] == NOTE
+
+    # /planning/operations/set-note/line
+    # /planning/operations/set-note/long
+    def test_a_line_break_inside_of_a_text_too_long_says_the_line_not_the_length(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+
+        text = shown(save_note(planning.bruno_client, planning.slug, "x" * 150 + "\n" + "y" * 100))
+
+        assert NOTE_LINE in text
+        assert NOTE_LONG not in text
+        assert notes_stored(planning)[planning.bruno["id"]] == ""
+
+    # /planning/operations/set-note/long
+    # /planning/ui/my-availability/note-long
+    def test_a_text_of_201_characters_says_so_and_changes_nothing(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        write_note(planning.bruno_client, planning, NOTE)
+
+        text = shown(save_note(planning.bruno_client, planning.slug, "x" * 201))
+
+        assert NOTE_LONG in text
+        assert GENERIC not in text
+        assert notes_stored(planning)[planning.bruno["id"]] == NOTE
+
+    # /planning/operations/set-note/long
+    # /planning/operations/set-note/set
+    def test_a_text_of_200_characters_is_saved(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+
+        text = shown(save_note(planning.bruno_client, planning.slug, "x" * 200))
+
+        assert NOTE_LONG not in text
+        assert notes_stored(planning)[planning.bruno["id"]] == "x" * 200
+
+    # /planning/operations/set-note/long
+    # /planning/operations/set-note/set
+    def test_the_length_is_counted_after_trimming_and_in_code_points(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        emojis = "\U0001f600" * 200
+
+        text = shown(save_note(planning.bruno_client, planning.slug, f"  \n{emojis}\t "))
+
+        assert NOTE_LONG not in text
+        assert notes_stored(planning)[planning.bruno["id"]] == emojis
 
     # /ui/errors/generic
     # /core/operations/general/refused
@@ -1713,3 +1804,74 @@ class TestSavingTheNote:
         save_note(other_user(new_client), planning.slug, NOTE)
 
         assert set(notes_stored(planning).values()) == {""}
+
+
+class TestDeletingTheNote:
+    # /planning/ui/my-availability/delete-note
+    # /planning/operations/delete-note/deleted
+    # /planning/ui/my-availability/none
+    # /ui/forms/success
+    def test_deletes_it_and_the_screen_shows_none_at_once(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        write_note(planning.bruno_client, planning, NOTE)
+
+        text = shown(delete_note(planning.bruno_client, planning.slug))
+
+        assert GENERIC not in text
+        assert "None" in text
+        assert NOTE not in text
+        assert note_shown(planning.bruno_client, planning.slug) == "Note for the managers None"
+        assert notes_stored(planning)[planning.bruno["id"]] == ""
+
+    # /planning/operations/delete-note/deleted
+    # /planning/ui/my-availability/own
+    def test_deletes_only_the_members_own(self, client: Any, new_client: Callable[[], Any]) -> None:
+        planning = Planning(client, new_client)
+        write_note(planning.bruno_client, planning, NOTE)
+        write_note(client, planning, "Mornings only.")
+
+        shown(delete_note(planning.bruno_client, planning.slug))
+
+        assert notes_stored(planning) == {
+            planning.alice["id"]: "Mornings only.",
+            planning.bruno["id"]: "",
+            planning.chloe["id"]: "",
+        }
+
+    # /planning/operations/delete-note/deleted
+    def test_deletes_only_the_note_of_its_association(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        other = create_association(client, "Repair Café Belleville", unique_slug())
+        write_note(client, planning, NOTE)
+        shown(save_note(client, other["slug"], "Elsewhere."))
+
+        shown(delete_note(client, other["slug"]))
+
+        assert note_shown(client, other["slug"]) == "Note for the managers None"
+        assert note_shown(client, planning.slug) == f"Note for the managers {NOTE}"
+
+    # /planning/operations/delete-note/deleted
+    def test_without_a_note_it_deletes_nothing_and_shows_no_error(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        write_note(client, planning, NOTE)
+
+        text = shown(delete_note(planning.bruno_client, planning.slug))
+
+        assert GENERIC not in text
+        assert note_shown(planning.bruno_client, planning.slug) == "Note for the managers None"
+        assert note_shown(client, planning.slug) == f"Note for the managers {NOTE}"
+
+    # /planning/operations/delete-note/member
+    def test_a_non_member_deletes_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
+        planning = Planning(client, new_client)
+        write_note(planning.bruno_client, planning, NOTE)
+
+        delete_note(other_user(new_client), planning.slug)
+
+        assert notes_stored(planning)[planning.bruno["id"]] == NOTE

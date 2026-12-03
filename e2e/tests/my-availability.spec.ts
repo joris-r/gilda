@@ -466,21 +466,17 @@ test.describe('My availability: Note for the managers', () => {
 
   // /planning/ui/my-availability/edit-note
   // /planning/operations/set-note/set
-  test('the Text takes several lines, kept once saved', async ({ page, request }) => {
+  test('the Text is one line: Enter saves it, trimmed', async ({ page, request }) => {
     await openAvailability(page, request, [])
-    let dialog = await openNote(page)
-    await noteText(dialog).fill('Mornings only.')
+    const dialog = await openNote(page)
+    await noteText(dialog).fill('  Mornings only.  ')
     await noteText(dialog).press('Enter')
-    await noteText(dialog).pressSequentially('Never on Sundays.')
-    await dialog.getByRole('button', { name: 'Save' }).click()
+
     await expect(dialog).toBeHidden()
-
+    await expect(inNote(page, 'Mornings only.')).toBeVisible()
     await page.reload()
-
     await datastarReady(page)
-    dialog = await openNote(page)
-
-    await expect(noteText(dialog)).toHaveValue('Mornings only.\nNever on Sundays.')
+    await expect(inNote(page, 'Mornings only.')).toBeVisible()
   })
 
   // /planning/ui/my-availability/edit-note
@@ -496,18 +492,73 @@ test.describe('My availability: Note for the managers', () => {
     await expect(noteText(dialog)).toHaveValue('Mornings only.')
   })
 
-  // /planning/ui/my-availability/none
-  // /planning/operations/set-note/set
-  test('saving an empty Text shows "None"', async ({ page, request }) => {
+  // /planning/ui/my-availability/note-blank
+  // /planning/operations/set-note/blank
+  test("saving a blank Text says the note can't be empty and keeps the note", async ({
+    page,
+    request,
+  }) => {
     await openAvailability(page, request, [], { note: NOTE })
 
     const dialog = await openNote(page)
-    await noteText(dialog).fill('')
+    await noteText(dialog).fill('   ')
     await dialog.getByRole('button', { name: 'Save' }).click()
 
-    await expect(dialog).toBeHidden()
+    await expect(dialog.getByText("The note can't be empty.")).toBeVisible()
+    await expect(dialog).toBeVisible()
+    await expect(inNote(page, NOTE)).toBeVisible()
+  })
+
+  // /planning/ui/my-availability/note-long
+  // /planning/operations/set-note/long
+  test('saving a Text of 201 characters says so and keeps the note', async ({ page, request }) => {
+    await openAvailability(page, request, [], { note: NOTE })
+
+    const dialog = await openNote(page)
+    await noteText(dialog).fill('x'.repeat(201))
+    await dialog.getByRole('button', { name: 'Save' }).click()
+
+    await expect(dialog.getByText("The note can't be longer than 200 characters.")).toBeVisible()
+    await expect(inNote(page, NOTE)).toBeVisible()
+  })
+
+  // /planning/ui/my-availability/note-line
+  // /planning/operations/set-note/line
+  test('a line break sent in the Text says the note must be on one line', async ({
+    page,
+    request,
+  }) => {
+    await openAvailability(page, request, [], { note: NOTE })
+    await page.route('**/availability/note', async (route) => {
+      const body = JSON.parse(route.request().postData() ?? '{}')
+      await route.continue({ postData: JSON.stringify({ ...body, text: 'Mornings.\nNever.' }) })
+    })
+
+    const dialog = await openNote(page)
+    await dialog.getByRole('button', { name: 'Save' }).click()
+
+    await expect(dialog.getByText('The note must be on one line.')).toBeVisible()
+    await expect(inNote(page, NOTE)).toBeVisible()
+  })
+
+  // /planning/ui/my-availability/delete-note
+  // /planning/operations/delete-note/deleted
+  // /planning/ui/my-availability/none
+  test('the delete icon asks, then Delete shows "None"', async ({ page, request }) => {
+    await openAvailability(page, request, [], { note: NOTE })
+
+    await page.getByRole('button', { name: 'Delete the note' }).click()
+    const confirmation = page.getByRole('dialog', { name: 'Delete the note?', exact: true })
+    await expect(confirmation).toBeVisible()
+    await confirmation.getByRole('button', { name: 'Delete', exact: true }).click()
+
+    await expect(confirmation).toBeHidden()
     await expect(inNote(page, 'None')).toBeVisible()
     await expect(inNote(page, NOTE)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Delete the note' })).toHaveCount(0)
+    await page.reload()
+    await datastarReady(page)
+    await expect(inNote(page, 'None')).toBeVisible()
   })
 
   for (const way of ['Cancel', 'Escape']) {
