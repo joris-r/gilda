@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gilda.clock import Clock
 from gilda.core.models import Association, Membership, User
 from gilda.core.repositories import MembershipRepository
+from gilda.core.schemas import NAME_ENDS
 from gilda.core.services import ConflictException
 from gilda.planning.models import (
     Absence,
@@ -67,6 +68,22 @@ class DatePastException(ConflictException):
 
 class TimeOrderException(ConflictException):
     """The start is not before the end."""
+
+
+class NoteBlankException(ConflictException):
+    pass
+
+
+class NoteLineException(ConflictException):
+    pass
+
+
+class NoteLongException(ConflictException):
+    pass
+
+
+NOTE_LINE_BREAKS = "\n\x0b\x0c\r\x85\u2028\u2029"
+NOTE_MAX = 200
 
 
 class AbsenceOrderException(ConflictException):
@@ -434,9 +451,19 @@ class PlanningService:
 
     async def set_note(self, user: User, association_id: UUID, text: str) -> NoteData:
         await self._membership_of(user, association_id)
-        text = text.strip(" \t\r\n")
+        text = text.strip(NAME_ENDS)
+        if not text:
+            raise NoteBlankException("The note must not be empty.")
+        if any(c in NOTE_LINE_BREAKS for c in text):
+            raise NoteLineException("The note must be on one line.")
+        if len(text) > NOTE_MAX:
+            raise NoteLongException("The note is too long.")
         await self.notes.set_text(association_id, user.id, text)
         return NoteData(text=text)
+
+    async def delete_note(self, user: User, association_id: UUID) -> None:
+        await self._membership_of(user, association_id)
+        await self.notes.delete_where(association_id=association_id, user_id=user.id)
 
     # Planning period
 

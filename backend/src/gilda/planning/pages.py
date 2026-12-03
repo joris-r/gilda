@@ -13,7 +13,6 @@ from litestar.di import NamedDependency
 from litestar.exceptions import ClientException, NotFoundException, PermissionDeniedException
 from litestar.params import FromPath
 from litestar.response import Response, Template
-from markupsafe import Markup, escape
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gilda.clock import clock_of
@@ -41,6 +40,9 @@ from gilda.planning.services import (
     AbsencePastException,
     DateOrderException,
     DatePastException,
+    NoteBlankException,
+    NoteLineException,
+    NoteLongException,
     PastException,
     PlanningService,
     TakenException,
@@ -67,6 +69,12 @@ _ABSENCE_MESSAGES = {
     AbsenceOverlapException: "availability.absenceOverlap",
 }
 _ABSENCE_REFUSALS = tuple(_ABSENCE_MESSAGES)
+_NOTE_MESSAGES = {
+    NoteBlankException: "availability.noteBlank",
+    NoteLineException: "availability.noteLine",
+    NoteLongException: "availability.noteLong",
+}
+_NOTE_REFUSALS = tuple(_NOTE_MESSAGES)
 _DATE_MESSAGES = {
     DateOrderException: "settings.dateOrder",
     DatePastException: "settings.datePast",
@@ -805,12 +813,37 @@ async def save_note(
         saved = await PlanningService(db_session, clock_of(request)).set_note(
             user, association.id, text
         )
+    except _NOTE_REFUSALS as refusal:
+        return _error(request, error_id, _NOTE_MESSAGES[type(refusal)])
     except _REFUSALS:
         return _error(request, error_id, "error")
-    text = saved.text
-    shown = fragment(request, "availability_note.html", note=text)
-    # The note's lines are <br> in `shown`, so putting it on one line keeps them.
-    return _patched("edit-note", shown, ServerSentEventGenerator.patch_signals({"_note": text}))
+    return _note_patched("edit-note", _note_fragment(request, saved.text), saved.text)
+
+
+def _note_fragment(request: Request[Any, Any, Any], text: str) -> str:
+    """The note as it shows, with the icon to delete it when there is one."""
+    return fragment(request, "availability_note.html", note=text)
+
+
+def _note_patched(dialog: str, shown: str, text: str) -> DatastarResponse:
+    return _patched(dialog, shown, ServerSentEventGenerator.patch_signals({"_note": text}))
+
+
+@post("/association/{slug:str}/availability/note/delete", status_code=200)
+async def delete_note(
+    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
+) -> DatastarResponse:
+    user = await find_current_user(request, db_session)
+    if user is None:
+        return DatastarResponse(redirect("/"))
+    try:
+        association = await AssociationService(db_session).detail_by_ref(
+            user, association_ref(request, slug)
+        )
+        await PlanningService(db_session, clock_of(request)).delete_note(user, association.id)
+    except _REFUSALS:
+        return _error(request, "delete-note-error", "error")
+    return _note_patched("delete-note", _note_fragment(request, ""), "")
 
 
 # Schedule
@@ -1220,8 +1253,8 @@ class _Name:
     preference: PreferenceValue | None
     # The text of the absence icon, or "" when the member is not absent.
     absence: str
-    # The text of the note icon, as an attribute value that keeps the note's lines, or "".
-    note: Markup
+    # The text of the note icon, or "".
+    note: str
 
     @property
     def look(self) -> str:
@@ -1297,12 +1330,6 @@ _PREFERENCE_ORDER: dict[PreferenceValue | None, int] = {
 }
 
 
-def _note_attribute(note: str) -> Markup:
-    """The note, escaped for an attribute, its line breaks as character references, so that
-    they survive the response being sent on one line."""
-    return escape(note).replace("\r", Markup("&#13;")).replace("\n", Markup("&#10;"))
-
-
 def _names(
     language: Language, association: AssociationDetail, facts: list[MemberFacts]
 ) -> list[_Name]:
@@ -1330,7 +1357,7 @@ def _names(
                 count=fact.count,
                 preference=fact.preference,
                 absence=absence,
-                note=_note_attribute(fact.note) if fact.note.strip() else Markup(""),
+                note=fact.note,
             )
         )
     return sorted(

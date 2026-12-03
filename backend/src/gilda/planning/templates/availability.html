@@ -73,26 +73,13 @@
   </dialog>
 </section>
 {# text is the dialog's; _note is the note as last saved, which the dialog opens with. #}
-<section data-signals='{"text": "", "_note": {{ note|js }}}'>
-  <div class="section-head">
-    <h2>{{ t("availability.note") }}</h2>
-    <button
-      type="button"
-      class="icon-button"
-      aria-label="{{ t('availability.editNote') }}"
-      commandfor="edit-note"
-      command="show-modal"
-      data-on:click="$text = $_note; $_failed = false; document.getElementById('edit-note-error').hidden = true"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>
-    </button>
-  </div>
+<section data-signals='{"text": "", "_note": {{ note|js }}, "_question": ""}'>
   {% include "availability_note.html" %}
   {% call form_dialog("edit-note", t("availability.note")) %}
   <form action="javascript:void(0)" data-on:submit="@post({{ availability|js }} + '/note', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^text$/}, retryMaxCount: 0})">
     <label>
       {{ t("availability.text") }}
-      <textarea rows="4" data-bind:text></textarea>
+      <input type="text" data-bind:text>
     </label>
     {% with error_id = "edit-note-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
@@ -102,5 +89,15 @@
     </div>
   </form>
   {% endcall %}
+  {# As the confirmation macro, but asking the question the icon carries. #}
+  <dialog id="delete-note" class="dialog" aria-labelledby="delete-note-question">
+    <p id="delete-note-question" data-text="$_question"></p>
+    <div class="dialog-actions">
+      <button type="button" data-on:click="@post({{ availability|js }} + '/note/delete', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("settings.deleteAction") }}</button>
+      <button type="button" class="link" commandfor="delete-note" command="close">{{ t("dialog.cancel") }}</button>
+    </div>
+    {% with error_id = "delete-note-error", message = "" %}{% include "form_error.html" %}{% endwith %}
+    <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
+  </dialog>
 </section>
 {% endblock %}

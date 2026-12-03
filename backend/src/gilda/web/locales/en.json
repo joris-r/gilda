@@ -232,6 +232,11 @@
     "note": "Note for the managers",
     "noNote": "None",
     "editNote": "Edit the note",
+    "noteBlank": "The note can't be empty.",
+    "noteLine": "The note must be on one line.",
+    "noteLong": "The note can't be longer than 200 characters.",
+    "deleteNote": "Delete the note",
+    "confirmDeleteNote": "Delete the note?",
     "text": "Text"
   },
   "preferences": {

@@ -232,6 +232,11 @@
     "note": "Note pour les responsables",
     "noNote": "Aucune",
     "editNote": "Modifier la note",
+    "noteBlank": "La note ne peut pas être vide.",
+    "noteLine": "La note doit tenir sur une seule ligne.",
+    "noteLong": "La note ne peut pas dépasser 200 caractères.",
+    "deleteNote": "Supprimer la note",
+    "confirmDeleteNote": "Supprimer la note ?",
     "text": "Texte"
   },
   "preferences": {

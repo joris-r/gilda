@@ -1,7 +1,35 @@
-{# The note as it shows, each of its lines kept. #}
+{# The note with its icons: one line, edited and deleted from here. #}
 <div id="note">
-  {% if note.strip() %}
-  <p class="note">{% for line in note.splitlines() %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+  <div class="section-head">
+    <h2>{{ t("availability.note") }}</h2>
+    <div class="line-actions">
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="{{ t('availability.editNote') }}"
+        commandfor="edit-note"
+        command="show-modal"
+        data-on:click="$text = $_note; $_failed = false; document.getElementById('edit-note-error').hidden = true"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>
+      </button>
+      {% if note %}
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="{{ t('availability.deleteNote') }}"
+        commandfor="delete-note"
+        command="show-modal"
+        data-question="{{ t('availability.confirmDeleteNote') }}"
+        data-on:click="$_question = el.dataset.question; $_failed = false; document.getElementById('delete-note-error').hidden = true"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+      </button>
+      {% endif %}
+    </div>
+  </div>
+  {% if note %}
+  <p class="note">{{ note }}</p>
   {% else %}
   <p class="hint">{{ t("availability.noNote") }}</p>
   {% endif %}
