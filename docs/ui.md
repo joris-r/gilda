@@ -29,6 +29,9 @@ Mockup in `_design/forms.html`.
 - [delete] A delete icon on a line asks for confirmation.
 - [icon-names] Each icon is named by its action, e.g. "Edit the
   period", "Delete the closure".
+- [limits] The fields Name, Display name, Label and Email hold at most
+  100, 100, 200 and 320 characters: the browser takes no more, and a
+  request that exceeds them shows the generic error.
 - [dialog] A form opens in a dialog with a title, its fields, its
   submit button, "Cancel" and a close button.
 - [close] "Cancel", the close button and Escape close it, changing

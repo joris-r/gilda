@@ -87,6 +87,14 @@ The managers of an association trust each other.
   - Accepted: 5 emails an hour to each address, without limit on the
     addresses; only to a user's or the superuser's when invitation
     only.
+- [oversized] An attacker sends an oversized password to make the server
+  hash it, or an oversized email.
+  - Mitigated: a password of more than 128 characters and an email of
+    more than 320 are refused before any hashing or storage.
+    - /core/operations/sign-in/long-password
+    - /core/operations/set-password/long-password
+    - /core/operations/general/malformed
+  - Accepted: the size of the request itself, which no limit bounds.
 - [access-link-email] The holder of an old sign-in link learns its
   user's email.
   - Accepted: the email, on Access link, as long as the user's account

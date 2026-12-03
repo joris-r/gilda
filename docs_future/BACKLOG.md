@@ -18,6 +18,7 @@ What the software gets wrong today, against the specification or the user.
 - Fix: Add/Edit closure refuse a missing label; Propose refuses a non-string user_id instead of answering 500 (/core/operations/general/malformed); remove the xfail marks.
 - Wording: Unknown association's way back says where it leads: "Back to My associations"; mockup too.
 - Frontend: one failed signal per dialog, so a dialog's generic error stops also showing in the screen or menu behind it (the move and cancel dialogs of the Occurrence menu).
+- Names: check what happens when two members of one association have the same display name (nothing forbids it; the members list, the schedule and the registrations may not tell them apart).
 - Schedule: after "Someone took this slot in the meantime.", the open Occurrence menu shows the occurrence as it now is, instead of keeping "Sign up" (and a manager's names) until it closes.
 - Names: a maximum length for display names and association names (none today, as the note had none).
 
@@ -25,6 +26,7 @@ What the software gets wrong today, against the specification or the user.
 
 - Rate limit the actions that build up to 520 weeks per request (More weeks, Sign up, Confirm and Cancel registration, public `POST /shared/{token}/weeks`); a lower maximum of weeks would also help.
 - Abuse scenarios: one per accepted threat whose fix waits in this backlog, showing the risk now and turning into a regression test with the fix.
+- Request body size: cap it (the app sets no limit today; check the reverse proxy too), so a huge request is refused before it is read.
 - Association deletion: archive first and erase after a delay, so a manager's mistake or a stolen session can be undone.
 - security.md: add password spraying (one common password tried against many emails, which the per-email limit misses) as a threat, and rule it.
 - security.md: add, as accepted, the compression side channel (BREACH) on Settings, where a volunteer's stored name and the share link share a gzipped page.

@@ -27,6 +27,7 @@ A period of whole days when an association is closed.
 - `first: date`, `last: date`
   - [order] Last on or after first.
 - `label: string`, empty when it has none.
+  - [label-long] At most 200 characters (Unicode code points).
 
 ## Planning period
 

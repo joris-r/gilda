@@ -9,8 +9,9 @@ association of the screen.
 - [refused] A refused operation changes nothing, but what its case
   says.
 - [malformed] An input other than `user` and `association` missing or
-  not of its type, a display name or a name that is blank, as
-  /core/model/name defines it, or an email that is not valid: refused.
+  not of its type, a display name or a name whose trimmed form is not
+  a /core/model/name, or an email that is not valid or is longer than
+  /core/model/user/email-long allows: refused.
 - [trimmed] A display name or a name given is stored as its trimmed
   form.
 - [signed-out] Signed out, an operation with an input `user`:
@@ -110,21 +111,23 @@ Inputs:
 
 Cases:
 1. [short-password] Password of fewer than 8 characters: refused.
-2. [common-password] Password that, ignoring case, is one of the
+2. [long-password] Password of more than 128 characters (Unicode code
+   points): refused.
+3. [common-password] Password that, ignoring case, is one of the
    common passwords (/technical/identifiers-and-security): refused.
-3. [granted] The request's session is granted: no proof is needed.
-4. [no-proof] The user has a password and no current password is
+4. [granted] The request's session is granted: no proof is needed.
+5. [no-proof] The user has a password and no current password is
    given, or has none and no code is given: refused.
-5. [paused] The user has a password and 10 PasswordFailures of theirs
+6. [paused] The user has a password and 10 PasswordFailures of theirs
    in the last 15 minutes: refused.
-6. [wrong-password] The user has a password and the current password
+7. [wrong-password] The user has a password and the current password
    is not theirs: refused; a PasswordFailure of the user, at now, is
    stored.
-7. [invalid] The user has no password, and no SignInCode has their
+8. [invalid] The user has no password, and no SignInCode has their
    email, or it is expired, or it has 5 wrong tries: refused.
-8. [wrong-code] The user has no password and the code is not the
+9. [wrong-code] The user has no password and the code is not the
    SignInCode's: refused; the SignInCode's wrong tries grow by one.
-9. [proved] Otherwise: when the user has no password, the SignInCode
+10. [proved] Otherwise: when the user has no password, the SignInCode
    of their email is deleted.
 
 Then:
@@ -155,7 +158,10 @@ Inputs:
 Cases:
 1. [paused] 10 PasswordFailures of the user with this email in the
    last 15 minutes: refused.
-2. [wrong] Email of no user, or of a user without a password, or wrong
+2. [long-password] Password of more than 128 characters (Unicode code
+   points): refused, the same way as /core/operations/sign-in/wrong;
+   no PasswordFailure is stored.
+3. [wrong] Email of no user, or of a user without a password, or wrong
    password: refused, the same way in every case; with a wrong
    password, a PasswordFailure of the user, at now, is stored.
 
@@ -357,3 +363,12 @@ Trigger: once, when the blank characters grew to those of
 
 Cases:
 - [again] /core/operations/migrate-names applies.
+
+## Migrate name lengths
+
+Trigger: once, when names got a maximum length.
+
+Cases:
+- [cut] Each association's name and each user's display name longer
+  than 100 characters becomes its first 100 characters, trimmed
+  again.

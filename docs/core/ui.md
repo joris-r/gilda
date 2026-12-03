@@ -66,6 +66,8 @@ Actions:
     shows Current password;
   - [short] /core/operations/set-password/short-password: "Use at
     least 8 characters.";
+  - [long] /core/operations/set-password/long-password: "Use at most
+    128 characters.";
   - [common] /core/operations/set-password/common-password: "This
     password is too common. Choose another.";
   - [no-proof] /core/operations/set-password/no-proof: the dialog
@@ -137,7 +139,8 @@ Actions:
   /core/operations/sign-in with the email, Password and "Shared
   computer (temporary sign-in)":
   - [signed-in] success: as /core/ui/access/return;
-  - [wrong] /core/operations/sign-in/wrong: "Wrong password." above
+  - [wrong] /core/operations/sign-in/wrong or
+    /core/operations/sign-in/long-password: "Wrong password." above
     "Sign in";
   - [paused] /core/operations/sign-in/paused: "Too many wrong
     passwords. Sign in with a code, or try again in 15 minutes." in

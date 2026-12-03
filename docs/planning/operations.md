@@ -82,6 +82,8 @@ Cases:
 1. [manager] /core/operations/general/manager applies.
 2. [order] Last before first: refused.
 3. [past] Last before today: refused.
+4. [label-long] Label of more than 200 characters (Unicode code
+   points): refused.
 
 Then:
 - [added] After no refusal: a closure is stored with the dates and
@@ -102,6 +104,8 @@ Cases:
 2. [unknown] /planning/operations/general/unknown applies.
 3. [order] Last before first: refused.
 4. [past] Last before today: refused.
+5. [label-long] Label of more than 200 characters (Unicode code
+   points): refused.
 
 Then:
 - [edited] After no refusal: the closure takes the dates and label.
@@ -431,3 +435,11 @@ Cases:
   run of blank characters that holds a line break replaced by one
   space, then cut to 200 characters and trimmed again; the note is
   deleted when that text is empty.
+
+## Migrate closure labels
+
+Trigger: once, when closure labels got a maximum length.
+
+Cases:
+- [cut] Each closure's label longer than 200 characters becomes its
+  first 200 characters.

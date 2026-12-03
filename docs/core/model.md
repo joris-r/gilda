@@ -16,6 +16,7 @@ A string naming an association or a user.
 
 - [trimmed] Neither empty nor starting or ending with a blank
   character.
+- [long] At most 100 characters (Unicode code points).
 
 A blank character is a character with the Unicode property
 White_Space (a space, a tab, a line break, a non-breaking space…), or
@@ -43,6 +44,7 @@ about them.
 - `display_name: /core/model/name`, may be a pseudonym.
 - `email: optional string`, none once the account is deleted.
   - [email] No two users have the same email.
+  - [email-long] At most 320 characters (Unicode code points).
 - `password: optional string`, what the user signs in with, along with
   their email; none for a user who never chose one.
   - [verified-password] None while `email_verified_at` is none.
