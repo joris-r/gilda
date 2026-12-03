@@ -134,7 +134,7 @@ Shows, top to bottom:
 - [absences] ABSENCES: the absences ending today or later, by first
   date; earlier ones do not show.
 - [note] NOTE FOR THE MANAGERS: the note.
-- [none] With no slot, no absence shown or an empty note, the section
+- [none] With no slot, no absence shown or no note, the section
   shows "None".
 - [french] In French: "Mes préférences", "Préféré", "Possible",
   "Indisponible", "Absences", "Ajouter une absence", "Note pour les
@@ -172,8 +172,16 @@ Actions:
   Sun 15 Nov 2026?", with "Delete", which runs
   /planning/operations/delete-absence for it.
 - [edit-note] The note's edit icon opens the dialog "Note for the
-  managers": a multi-line Text, "Save"; it runs
+  managers": a one-line Text, "Save"; it runs
   /planning/operations/set-note with the field.
+  - [note-blank] /planning/operations/set-note/blank: "The note can't
+    be empty."
+  - [note-line] /planning/operations/set-note/line: "The note must be
+    on one line."
+  - [note-long] /planning/operations/set-note/long: "The note can't be
+    longer than 200 characters."
+- [delete-note] With a note, its delete icon asks "Delete the note?"
+  with "Delete", which runs /planning/operations/delete-note.
 
 ## Schedule
 
@@ -271,7 +279,7 @@ Shows:
     date, e.g. "Absent Mon 9 Nov 2026 – Sun 15 Nov 2026"; in French,
     "Absent du lun. 9 nov. 2026 au dim. 15 nov. 2026".
   - [absent-day] For an absence of a single day: "Absent <date>".
-  - [note] A member whose note holds more than spaces has a note icon
+  - [note] A member who has a note has a note icon
     named "Note", in French "Note", whose text is the note, given as
     its description.
   - [order] The names are sorted by the member's preference for the

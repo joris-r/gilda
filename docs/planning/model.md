@@ -78,8 +78,13 @@ A member's standing instructions for the managers.
 - `association: /core/model/association`
 - `user: /core/model/user`
   - [member] A member of the association.
-- `text: string`, empty by default.
+- `text: string`
+  - [text] Neither blank nor starting or ending with a blank character
+    (/core/model/name), on one line, at most 200 characters (Unicode code points).
 - [single] At most one per member and association.
+
+A line break is U+000A, U+000B, U+000C, U+000D, U+0085, U+2028 or
+U+2029.
 
 ## Registration
 

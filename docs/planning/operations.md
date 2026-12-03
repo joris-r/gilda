@@ -248,9 +248,23 @@ Inputs:
 
 Cases:
 1. [member] /core/operations/general/member applies.
-2. [set] Otherwise: the user's note in the association is the text
-   without its leading and trailing spaces, tabs and line breaks,
-   replacing the previous one.
+2. [blank] The text is blank: refused.
+3. [line] The trimmed text holds a line break: refused.
+4. [long] The trimmed text, with no line break, is longer than 200
+   characters: refused.
+5. [set] Otherwise: the user's note in the association is the trimmed
+   text, replacing the previous one.
+
+## Delete note
+
+Inputs:
+- `user: /core/model/user`
+- `association: /core/model/association`
+
+Cases:
+1. [member] /core/operations/general/member applies.
+2. [deleted] Otherwise: the user's note in the association is deleted,
+   if there is one.
 
 ## Get schedule
 
@@ -407,3 +421,13 @@ Trigger: with /core/operations/delete-association.
 Cases:
 - [planning] Its slots, closures, planning period, preferences,
   absences, notes, share link and registrations are erased.
+
+## Migrate notes
+
+Trigger: once, when notes became one line of at most 200 characters.
+
+Cases:
+- [existing] Each stored note's text becomes its trimmed form with each
+  run of blank characters that holds a line break replaced by one
+  space, then cut to 200 characters and trimmed again; the note is
+  deleted when that text is empty.

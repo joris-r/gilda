@@ -76,9 +76,14 @@
       <section>
         <div class="section-head">
           <h2>Note for the managers</h2>
-          <button type="button" class="icon-button" aria-label="Edit the note">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"></path></svg>
-          </button>
+          <div class="line-actions">
+            <button type="button" class="icon-button" aria-label="Edit the note">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"></path></svg>
+            </button>
+            <button type="button" class="icon-button" aria-label="Delete the note">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg>
+            </button>
+          </div>
         </div>
       <div>
         <p class="note">Always group my registrations in pairs.</p>
@@ -164,7 +169,7 @@
         <form>
           <label>
             Text
-            <textarea rows="4">Always group my registrations in pairs.</textarea>
+            <input type="text" value="Always group my registrations in pairs.">
           </label>
           <div class="dialog-actions">
             <button type="submit">Save</button>
