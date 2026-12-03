@@ -31,6 +31,14 @@ retry only idempotent methods unless told otherwise (RFC 9110, 9.2.2).
 The developer does not see it coming: nothing in the action says it
 may be sent again, and it shows only on a flaky network.
 
+Only a network error starts a resend: a response that ends normally,
+whatever its status, is not retried under `retry: "auto"`. So the
+server cannot prevent a resend by closing its responses differently.
+To make a resend harmless, an application has to deduplicate the
+requests itself, for instance with an idempotency key created once per
+user action and checked by the server. That is a table of keys and a
+key on every action, for a risk the application did not choose.
+
 ## Reproduction
 
 Save the script next to `datastar.js`, run `python3 repro.py

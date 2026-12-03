@@ -35,4 +35,12 @@ before start:
 ```
 
 An action could still override it with its own options, e.g. a
-long-lived `@get` stream keeping `retry: "auto"`.
+long-lived `@get` stream that reconnects with `retry: "always"`.
+
+Set on the script, the default also works per page, as each page loads
+its own script. But the exception is still an action, not a page: even
+a page with live collaboration usually holds a single long-lived
+stream, opened at load, through which the server pushes every change.
+That stream reconnects and resumes from `Last-Event-ID`. The page's
+other actions send a change in a short request whose result comes back
+through the stream, and must not be resent, as on any other page.
