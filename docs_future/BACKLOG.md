@@ -19,7 +19,6 @@ What the software gets wrong today, against the specification or the user.
 - Wording: Unknown association's way back says where it leads: "Back to My associations"; mockup too.
 - Frontend: one failed signal per dialog, so a dialog's generic error stops also showing in the screen or menu behind it (the move and cancel dialogs of the Occurrence menu).
 - Names: check what happens when two members of one association have the same display name (nothing forbids it; the members list, the schedule and the registrations may not tell them apart).
-- Schedule: after "Someone took this slot in the meantime.", the open Occurrence menu shows the occurrence as it now is, instead of keeping "Sign up" (and a manager's names) until it closes.
 
 ## Security
 

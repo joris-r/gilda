@@ -1422,16 +1422,27 @@ async def _refused_weeks(
     last: date,
     error_id: str,
     key: str,
+    asked: _Menu | None = None,
 ) -> DatastarResponse:
     """The message of a refused try, whose menu or confirmation stays open, and the weeks as
-    they now are."""
+    they now are; with `asked`, the menu too, as it now is."""
     message = translate(interface_language(request), key)
     error = ServerSentEventGenerator.patch_elements(
         fragment(request, "form_error.html", message=message, error_id=error_id)
     )
-    return DatastarResponse(
-        [error, await _weeks_event(request, service, user, association, first, last)]
+    weeks = await _weeks_event(request, service, user, association, first, last)
+    if asked is None:
+        return DatastarResponse([error, weeks])
+    if error_id == "menu-error":
+        menu = await _load_menu(request, service, user, association, asked, first, last, message)
+        return DatastarResponse([*menu, weeks])
+    # Patching the menu closes its confirmations: the one of the try opens again.
+    dialog = error_id.replace("-error", "", 1)
+    reopen = ServerSentEventGenerator.execute_script(
+        f"const d = document.getElementById({dialog!r}); if (d && !d.open) d.showModal()"
     )
+    menu = await _load_menu(request, service, user, association, asked, first, last)
+    return DatastarResponse([*menu, error, weeks, reopen])
 
 
 def _menu_message(request: Request[Any, Any, Any], asked: _Menu | None, key: str) -> DatastarEvent:
@@ -1463,6 +1474,61 @@ _CLOSE_MENU = "document.getElementById('occurrence-menu').hidePopover()"
 _CLOSE_CANCEL = "document.getElementById('cancel-registration').close()"
 
 
+async def _load_menu(
+    request: Request[Any, Any, Any],
+    service: PlanningService,
+    user: User,
+    association: AssociationDetail,
+    asked: _Menu,
+    first: date,
+    last: date,
+    message: str = "",
+) -> list[DatastarEvent]:
+    """The events that show the menu of `asked` as it now is, `message` in it; or its title and
+    "This day is past.", with the weeks as they now are; or its title and the generic error."""
+    try:
+        if asked.date < _today(request, association):
+            return [
+                _menu_message(request, asked, "schedule.past"),
+                await _weeks_event(request, service, user, association, first, last),
+            ]
+        schedule = await service.schedule(user, association.id, asked.date, asked.date)
+        manages = association.role == "manager"
+        menu = _menu_of(schedule, user, manages, asked)
+        if manages and (menu.sign_up or menu.taken_by is not None):
+            facts = await service.member_facts(
+                user, association.id, asked.date, asked.start, asked.end
+            )
+            facts = [f for f in facts if f.user_id != menu.taken_by]
+            menu.names = _names(interface_language(request), association, facts)
+        if menu.taken_by is not None:
+            menu.taken_by_name = next(
+                (m.display_name for m in association.members if m.user_id == menu.taken_by), ""
+            )
+    except _REFUSALS:
+        return [_menu_message(request, asked, "error")]
+    weeks = {"from": first.isoformat(), "to": last.isoformat()}
+    context = {
+        "association": association,
+        "menu": menu,
+        "weeks": weeks,
+        "message": message,
+        "user_id": user.id,
+    }
+    events = [
+        ServerSentEventGenerator.patch_elements(
+            _one_line(fragment(request, "schedule_menu.html", **context))
+        )
+    ]
+    if menu.cancel:
+        events.append(
+            ServerSentEventGenerator.patch_elements(
+                _one_line(fragment(request, "schedule_cancel.html", **context))
+            )
+        )
+    return events
+
+
 @post("/association/{slug:str}/menu", status_code=200)
 async def occurrence_menu(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
@@ -1484,41 +1550,11 @@ async def occurrence_menu(
         else:
             opened = await service.schedule(user, association.id, None, None)
             first, last = opened.from_, opened.to
-        if day < _today(request, association):
-            return await _past_in_menu(request, service, user, association, first, last, asked)
-        schedule = await service.schedule(user, association.id, day, day)
-        manages = association.role == "manager"
-        menu = _menu_of(schedule, user, manages, asked)
-        if manages and (menu.sign_up or menu.taken_by is not None):
-            facts = await service.member_facts(user, association.id, day, start, end)
-            facts = [f for f in facts if f.user_id != menu.taken_by]
-            menu.names = _names(interface_language(request), association, facts)
-        if menu.taken_by is not None:
-            menu.taken_by_name = next(
-                (m.display_name for m in association.members if m.user_id == menu.taken_by), ""
-            )
     except _REFUSALS:
         return DatastarResponse(_menu_message(request, asked, "error"))
-    weeks = {"from": first.isoformat(), "to": last.isoformat()}
-    context = {
-        "association": association,
-        "menu": menu,
-        "weeks": weeks,
-        "message": "",
-        "user_id": user.id,
-    }
-    events = [
-        ServerSentEventGenerator.patch_elements(
-            _one_line(fragment(request, "schedule_menu.html", **context))
-        )
-    ]
-    if menu.cancel:
-        events.append(
-            ServerSentEventGenerator.patch_elements(
-                _one_line(fragment(request, "schedule_cancel.html", **context))
-            )
-        )
-    return DatastarResponse(events)
+    return DatastarResponse(
+        await _load_menu(request, service, user, association, asked, first, last)
+    )
 
 
 @post("/association/{slug:str}/sign-up", status_code=200)
@@ -1539,7 +1575,15 @@ async def schedule_sign_up(
         await service.register(user, association.id, user.id, day, start, end)
     except TakenException:
         return await _refused_weeks(
-            request, service, user, association, first, last, "menu-error", "schedule.taken"
+            request,
+            service,
+            user,
+            association,
+            first,
+            last,
+            "menu-error",
+            "schedule.taken",
+            _Menu(date=day, start=start, end=end),
         )
     except PastException:
         asked = _Menu(date=day, start=start, end=end)
@@ -1585,7 +1629,15 @@ async def schedule_propose(
         await service.register(user, association.id, user_id, day, start, end, replaced)
     except TakenException:
         return await _refused_weeks(
-            request, service, user, association, first, last, error_id, "schedule.taken"
+            request,
+            service,
+            user,
+            association,
+            first,
+            last,
+            error_id,
+            "schedule.taken",
+            _Menu(date=day, start=start, end=end),
         )
     except PastException:
         if error_id == "menu-error":
