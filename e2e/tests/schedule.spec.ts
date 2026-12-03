@@ -726,6 +726,34 @@ test.describe('Schedule menu: taken', () => {
     await expect(dayGroup(page, 2).getByRole('listitem')).toHaveText(/^\s*Bruno\s*\?\s*$/)
     await expect(menuTitle(page, 2)).toBeVisible()
   })
+
+  // /planning/ui/occurrence-menu/taken-menu
+  test('after "Someone took this slot in the meantime." the open menu shows the occurrence as it now is', async ({
+    page,
+    request,
+  }) => {
+    const slug = await openManagersSchedule(page, request)
+    await dayGroup(page, 2).getByRole('listitem').click()
+    await expect(menuTitle(page, 2)).toBeVisible()
+    await propose(
+      page.request,
+      slug,
+      await userIdOf(page.request, slug, 'Bruno'),
+      dayOfWeek(4, 2).iso,
+      '10:00',
+      '13:00',
+    )
+
+    await nameInMenu(page, 'Alice').click()
+
+    await expect(menu(page).getByText(TAKEN).filter({ visible: true })).toBeVisible()
+    await expect(
+      menu(page).getByRole('button', { name: 'Cancel registration…' }).filter({ visible: true }),
+    ).toBeVisible()
+    await expect(
+      menu(page).getByRole('button', { name: 'Sign up' }).filter({ visible: true }),
+    ).toHaveCount(0)
+  })
 })
 
 /** Moves the browser's clock two days on and lets a minute pass, as a page left open past

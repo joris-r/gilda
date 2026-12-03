@@ -1134,6 +1134,80 @@ class TestSignUp:
 
         assert "Quelqu'un a pris ce créneau entre-temps." in text
 
+    # /planning/ui/occurrence-menu/taken-menu
+    def test_the_menu_loads_again_and_keeps_the_message(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday = thursday_planning(client, new_client)
+        planning.registered(planning.chloe_client, planning.chloe, thursday, "10:00", "13:00")
+
+        text = shown(sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00"))
+
+        assert "Take over this slot…" in text_of(text)
+        assert "Sign up" not in text_of(text)
+        assert f"{day_label(thursday)} · 10–13" in text_of(text)
+        assert_in_element(text, "menu-error", TAKEN)
+
+    # /planning/ui/occurrence-menu/taken-menu
+    def test_a_manager_s_menu_loads_again_with_the_names_of_a_taken_occurrence(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday = thursday_planning(client, new_client)
+        planning.registered(planning.chloe_client, planning.chloe, thursday, "10:00", "13:00")
+
+        text = shown(propose_bruno(client, planning, thursday))
+
+        assert_in_element(text, "menu-error", TAKEN)
+        assert "Propose to:" in text_of(text)
+        assert "Cancel registration…" in text_of(text)
+        assert "Sign up" not in text_of(text)
+
+    # /planning/ui/occurrence-menu/taken-menu
+    # /planning/ui/occurrence-menu/move-messages
+    def test_the_menu_loads_again_when_the_message_shows_in_a_confirmation(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday = thursday_planning(client, new_client)
+        registration = planning.registered(
+            planning.chloe_client, planning.chloe, thursday, "10:00", "13:00"
+        )
+        planning.cancel(planning.chloe_client, registration)
+        planning.registered(planning.chloe_client, planning.chloe, thursday, "10:00", "13:00")
+
+        text = shown(
+            propose(
+                client,
+                planning.slug,
+                planning.bruno["id"],
+                thursday,
+                "10:00",
+                "13:00",
+                replacing=registration["id"],
+            )
+        )
+
+        assert_in_element(text, f"move-error-{planning.bruno['id']}", TAKEN)
+        assert "Propose to:" in text_of(text)
+        assert "Cancel registration…" in text_of(text)
+
+    # /planning/ui/occurrence-menu/taken-menu
+    # /planning/ui/occurrence-menu/take-over-messages
+    def test_the_menu_loads_again_when_a_take_over_is_refused_as_taken(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday = thursday_planning(client, new_client)
+        registration = planning.registered(
+            planning.chloe_client, planning.chloe, thursday, "10:00", "13:00"
+        )
+        planning.cancel(planning.chloe_client, registration)
+        planning.registered(client, planning.alice, thursday, "10:00", "13:00")
+
+        text = take_over(planning.bruno_client, planning, registration, planning.bruno, thursday)
+
+        assert_in_element(text, TAKE_OVER_ERROR, TAKEN)
+        assert "Take over this slot…" in text_of(text)
+        assert f"{day_label(thursday)} · 10–13" in text_of(text)
+
     # /planning/operations/register/taken
     # /planning/operations/register/self
     def test_an_occurrence_whose_registration_was_cancelled_takes_a_new_one(
