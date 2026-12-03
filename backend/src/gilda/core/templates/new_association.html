@@ -15,6 +15,7 @@
       data-bind:name
       data-on:input="if (!$_slugEdited) $slug = evt.target.value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 50).replace(/-$/, '')"
       autocomplete="off"
+      maxlength="100"
     >
   </label>
   <label>

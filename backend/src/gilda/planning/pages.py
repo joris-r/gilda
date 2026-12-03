@@ -23,6 +23,7 @@ from gilda.core.services import AssociationService, ConflictException
 from gilda.core.sessions import find_current_user
 from gilda.mailer import Language, site_url
 from gilda.planning.schemas import (
+    LABEL_MAX,
     AbsenceCreate,
     AbsenceRead,
     ClosureCreate,
@@ -434,6 +435,8 @@ def _asked_closure(signals: dict[str, Any]) -> ClosureCreate:
     label = signals.get("label")
     if label is not None and not isinstance(label, str):
         raise msgspec.ValidationError("The label must be text.")
+    if label is not None and len(label) > LABEL_MAX:
+        raise msgspec.ValidationError("The label is too long.")
     asked.label = (label or "").strip() or None
     return asked
 

@@ -290,6 +290,7 @@
     "save": "Enregistrer",
     "set": "Votre mot de passe est enregistré. Vos autres sessions sont déconnectées.",
     "short": "Utilisez au moins 8 caractères.",
+    "long": "Utilisez au plus 128 caractères.",
     "common": "Ce mot de passe est trop courant. Choisissez-en un autre.",
     "current": "Mot de passe actuel",
     "ask": "Pour confirmer que c'est bien vous, nous allons envoyer un code à {email}.",

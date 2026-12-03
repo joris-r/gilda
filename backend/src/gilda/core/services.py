@@ -40,7 +40,7 @@ from gilda.core.repositories import (
     SignInCodeSendRepository,
     UserRepository,
 )
-from gilda.core.schemas import AssociationDetail, AssociationRead, MemberRead
+from gilda.core.schemas import PASSWORD_MAX, AssociationDetail, AssociationRead, MemberRead
 from gilda.mailer import (
     EmailNotSentError,
     Language,
@@ -243,20 +243,30 @@ class AccountService:
         user = await self._lock(found.id)
         if user.password_hash is None:
             raise NotAuthorizedException("Wrong email or password.")
-        await self._check_password(user, user.password_hash, password)
+        await self._check_password(user, user.password_hash, password, count_long=False)
         return user
 
-    async def _check_password(self, user: User, password_hash: str, password: str) -> None:
+    async def _check_password(
+        self, user: User, password_hash: str, password: str, count_long: bool = True
+    ) -> None:
         """Raises SignInPausedError after too many wrong passwords for the user lately, and
         NotAuthorizedException when `password` is not theirs, storing a PasswordFailure, which
-        the caller commits. The caller holds the user's lock."""
+        the caller commits; a password longer than PASSWORD_MAX is wrong without being hashed, and
+        with `count_long` false, it stores no PasswordFailure. The caller holds the user's
+        lock."""
         now = self.clock.now()
         recent = await self.password_failures.count(
             PasswordFailure.user_id == user.id, PasswordFailure.at > now - PASSWORD_PAUSE
         )
         if recent >= PASSWORD_FAILURES:
             raise SignInPausedError
+        oversized = len(password) > PASSWORD_MAX
+        if oversized and not count_long:
+            raise NotAuthorizedException("Wrong email or password.")
         try:
+            if oversized:
+                # No password is that long: it is wrong, without being hashed.
+                raise VerificationError
             await asyncio.to_thread(_hasher.verify, password_hash, password)
         except VerificationError as error:
             await self.password_failures.delete_where(

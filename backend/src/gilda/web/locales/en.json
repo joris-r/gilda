@@ -290,6 +290,7 @@
     "save": "Save",
     "set": "Your password is set. Your other sessions are signed out.",
     "short": "Use at least 8 characters.",
+    "long": "Use at most 128 characters.",
     "common": "This password is too common. Choose another.",
     "current": "Current password",
     "ask": "To confirm it's you, we will send a code to {email}.",

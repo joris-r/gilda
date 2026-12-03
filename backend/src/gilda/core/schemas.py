@@ -6,8 +6,11 @@ import msgspec
 from gilda.core.models import Role
 
 NonEmpty = Annotated[str, msgspec.Meta(min_length=1)]
-Email = Annotated[str, msgspec.Meta(pattern=r"^[^@\s]+@[^@\s]+$")]
+Email = Annotated[str, msgspec.Meta(pattern=r"^[^@\s]+@[^@\s]+$", max_length=320)]
 Password = Annotated[str, msgspec.Meta(min_length=8)]
+PASSWORD_MAX = 128
+EMAIL_MAX = 320
+NAME_MAX = 100
 Slug = Annotated[str, msgspec.Meta(pattern=r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?\Z", max_length=50)]
 
 NAME_ENDS = (
@@ -22,10 +25,11 @@ same set."""
 
 def given_name(value: object) -> str | None:
     """The name or display name `value` as it is stored, or None when it is not a string or is
-    blank."""
+    blank or longer than NAME_MAX."""
     if not isinstance(value, str):
         return None
-    return value.strip(NAME_ENDS) or None
+    trimmed = value.strip(NAME_ENDS)
+    return trimmed if 0 < len(trimmed) <= NAME_MAX else None
 
 
 class AssociationRead(msgspec.Struct):

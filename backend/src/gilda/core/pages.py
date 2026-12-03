@@ -19,6 +19,9 @@ from gilda.clock import clock_of
 from gilda.core.models import User
 from gilda.core.passwords import is_common
 from gilda.core.schemas import (
+    EMAIL_MAX,
+    NAME_ENDS,
+    PASSWORD_MAX,
     AssociationDetail,
     Email,
     MemberCreate,
@@ -148,7 +151,7 @@ async def add_member(
     except msgspec.ValidationError:
         return _form_error(request, "error")
     display_name = given_name(asked.display_name)
-    if display_name is None:
+    if display_name is None or _within_limit(asked.email) is None:
         return _form_error(request, "error")
     asked = msgspec.structs.replace(asked, display_name=display_name)
     associations = AssociationService(db_session)
@@ -438,9 +441,15 @@ _CODE_REFUSALS = {
 def _sign_in_email(signals: dict[str, Any]) -> str | None:
     """The email of an action of Sign in, or None when it is not one."""
     try:
-        return msgspec.convert(signals.get("email"), Email)
+        email = msgspec.convert(signals.get("email"), Email)
     except msgspec.ValidationError:
         return None
+    return _within_limit(email)
+
+
+def _within_limit(email: str) -> str | None:
+    """`email`, or None when its lowercase form, the one stored, exceeds the limit."""
+    return email if len(email.lower()) <= EMAIL_MAX else None
 
 
 def _message(request: Request[Any, Any, Any], key: str, **values: object) -> str:
@@ -551,9 +560,13 @@ async def sign_in_by_code(
     ):
         return _code_error(request, "error")
     if display_name is not None:
-        display_name = given_name(display_name)
-        if display_name is None:
+        given = given_name(display_name)
+        if given is None:
+            # A blank name asks for one; a name beyond its limit is not one a screen sends.
+            if display_name.strip(NAME_ENDS):
+                return _code_error(request, "error")
             return _code_error(request, _CODE_REFUSALS["no-name"])
+        display_name = given
     try:
         signed_in = await AccountService(db_session, clock_of(request)).sign_in_by_code(
             email, code, display_name
@@ -595,7 +608,7 @@ async def sign_in(
         return _form_error(request, "error")
     try:
         user = await AccountService(db_session, clock_of(request)).authenticate(
-            str(signals.get("email", "")), str(signals.get("password", ""))
+            str(signals.get("email", ""))[: EMAIL_MAX + 1], str(signals.get("password", ""))
         )
     except (NotAuthorizedException, SignInPausedError) as refusal:
         key = "signIn.paused" if isinstance(refusal, SignInPausedError) else "signIn.wrong"
@@ -673,6 +686,8 @@ async def set_password(
     code_ok, code = _optional_text(signals, "code")
     if not isinstance(password, str) or not current_ok or not code_ok:
         return _dialog_error(request, "set-password", "error")
+    if len(password) > PASSWORD_MAX:
+        return _dialog_error(request, "set-password", "password.long")
     try:
         msgspec.convert(password, Password)
     except msgspec.ValidationError:

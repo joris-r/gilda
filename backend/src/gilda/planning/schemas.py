@@ -24,6 +24,9 @@ class SlotRead(msgspec.Struct):
     end: str
 
 
+LABEL_MAX = 200
+
+
 class ClosureCreate(msgspec.Struct):
     first: date
     last: date

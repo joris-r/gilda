@@ -7,7 +7,7 @@
     {% if new_account %}
     <label>
       {{ t("fields.displayName") }}
-      <input data-bind:_name autocomplete="name" required>
+      <input data-bind:_name autocomplete="name" maxlength="100" required>
     </label>
     {% endif %}
     <label>

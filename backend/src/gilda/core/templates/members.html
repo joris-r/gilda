@@ -10,12 +10,12 @@
 <form action="javascript:void(0)" data-on:submit="@post('/association/' + {{ association.slug|js }} + '/members', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {exclude: /^language$/}, retryMaxCount: 0})">
   <label>
     {{ t("fields.displayName") }}
-    <input data-bind:display-name autocomplete="off" required>
+    <input data-bind:display-name autocomplete="off" maxlength="100" required>
   </label>
   <label>
     {{ t("fields.email") }}
     {# Not type="email": the browser would refuse an address with accents, e.g. chloé@example.org. #}
-    <input data-bind:email inputmode="email" autocomplete="off" required>
+    <input data-bind:email inputmode="email" autocomplete="off" maxlength="320" required>
   </label>
   <label>
     {{ t("fields.role") }}
