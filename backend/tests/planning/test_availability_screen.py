@@ -297,7 +297,7 @@ class TestMyAvailabilityHeader:
 
 class TestUnknownAssociation:
     # /core/ui/unknown-association/shown
-    def test_an_unknown_slug_says_so_with_a_way_to_my_associations(self, client: Any) -> None:
+    def test_an_unknown_slug_says_so_with_a_way_back_to_my_associations(self, client: Any) -> None:
         sign_up(client, "Alice")
 
         response = client.get(f"/association/{unique_slug()}/availability")
@@ -305,7 +305,7 @@ class TestUnknownAssociation:
         assert response.status_code == 200
         main = html.unescape(part(response.text, "main"))
         assert UNKNOWN in main
-        assert re.search(r'<a[^>]*href="/"[^>]*>\s*My associations\s*</a>', main)
+        assert re.search(r'<a[^>]*href="/"[^>]*>\s*Back to My associations\s*</a>', main)
         assert "Page not found" not in response.text
 
     # /core/ui/unknown-association/shown
