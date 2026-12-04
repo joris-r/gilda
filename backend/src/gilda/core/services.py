@@ -31,6 +31,7 @@ from gilda.core.models import (
     SignInCodeSend,
     User,
 )
+from gilda.core.names import settle_member_name
 from gilda.core.repositories import (
     AccessLinkRepository,
     AssociationRepository,
@@ -109,6 +110,16 @@ def invitation_only() -> bool:
     return os.environ.get("INVITATION_ONLY") == "true"
 
 
+class AlreadyMemberError(ClientException):
+    """The user added is a member already, under `name`."""
+
+    status_code = HTTP_409_CONFLICT
+
+    def __init__(self, name: str) -> None:
+        super().__init__(f"{name} is already a member.")
+        self.name = name
+
+
 class ConflictException(ClientException):
     status_code = HTTP_409_CONFLICT
 
@@ -129,7 +140,7 @@ def member_read(membership: Membership) -> MemberRead:
     user = membership.user
     return MemberRead(
         user_id=user.id,
-        display_name=user.display_name,
+        name=membership.member_name,
         email=user.address,
         email_verified=user.email_verified,
         role=cast(Role, membership.role),
@@ -463,12 +474,24 @@ class AssociationService:
             user = await self.users.add(
                 User(display_name=display_name, email=email.lower(), password_hash=None)
             )
-        elif await self.memberships.exists(user_id=user.id, association_id=association_id):
-            raise ConflictException(f"{user.display_name} is already a member.")
+        else:
+            existing = await self.memberships.get_one_or_none(
+                user_id=user.id, association_id=association_id
+            )
+            if existing is not None:
+                raise AlreadyMemberError(existing.member_name)
         membership = await self.memberships.add(
-            Membership(user_id=user.id, association_id=association_id, role=role),
+            Membership(
+                user_id=user.id,
+                association_id=association_id,
+                role=role,
+                local_name=None if display_name == user.display_name else display_name,
+            ),
             auto_refresh=True,
         )
+        members = await self.memberships.list(association_id=association_id)
+        settle_member_name(members, next(m for m in members if m.id == membership.id))
+        await self.db_session.flush()
         return member_read(membership)
 
     async def change_role(

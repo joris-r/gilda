@@ -5,7 +5,7 @@ from advanced_alchemy.base import UUIDv7Base
 from sqlalchemy import ForeignKey, Index, SmallInteger, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from gilda.core.models import User
+from gilda.core.models import Membership, User
 
 
 class Slot(UUIDv7Base):
@@ -61,6 +61,15 @@ class Registration(UUIDv7Base):
     status: Mapped[str] = mapped_column(String(16))
 
     user: Mapped[User] = relationship(lazy="joined")
+    # The user's membership in the association, none once it ended.
+    membership: Mapped[Membership | None] = relationship(
+        primaryjoin=(
+            "and_(foreign(Registration.user_id) == Membership.user_id,"
+            " foreign(Registration.association_id) == Membership.association_id)"
+        ),
+        viewonly=True,
+        lazy="joined",
+    )
 
 
 class Preference(UUIDv7Base):

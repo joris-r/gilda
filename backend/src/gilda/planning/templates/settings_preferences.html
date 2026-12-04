@@ -14,7 +14,7 @@
       <tbody>
         {% for member in members %}
         <tr>
-          <th scope="row">{{ member.display_name }}</th>
+          <th scope="row">{{ member.name }}</th>
           {% for slot in slots %}
           <td>{% include "member_preference_select.html" %}</td>
           {% endfor %}

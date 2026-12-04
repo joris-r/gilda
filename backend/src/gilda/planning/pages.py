@@ -990,7 +990,7 @@ def _weeks_view(schedule: ScheduleRead, period: PlanningPeriodData | None, today
                 date=occurrence.date,
                 start=occurrence.start,
                 end=occurrence.end,
-                name=registration.display_name if registration else None,
+                name=registration.name if registration else None,
                 status=registration.status if registration else "free",
                 obsolete=False,
             )
@@ -1001,7 +1001,7 @@ def _weeks_view(schedule: ScheduleRead, period: PlanningPeriodData | None, today
                 date=obsolete.date,
                 start=obsolete.start,
                 end=obsolete.end,
-                name=obsolete.display_name,
+                name=obsolete.name,
                 status=obsolete.status,
                 obsolete=True,
             )
@@ -1339,7 +1339,7 @@ def _names(
     language: Language, association: AssociationDetail, facts: list[MemberFacts]
 ) -> list[_Name]:
     """The members' names of the manager's menu, sorted by R27."""
-    display_names = {m.user_id: m.display_name for m in association.members}
+    display_names = {m.user_id: m.name for m in association.members}
     names = []
     for fact in facts:
         absence = ""
@@ -1505,7 +1505,7 @@ async def _load_menu(
             menu.names = _names(interface_language(request), association, facts)
         if menu.taken_by is not None:
             menu.taken_by_name = next(
-                (m.display_name for m in association.members if m.user_id == menu.taken_by), ""
+                (m.name for m in association.members if m.user_id == menu.taken_by), ""
             )
     except _REFUSALS:
         return [_menu_message(request, asked, "error")]

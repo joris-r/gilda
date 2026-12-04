@@ -51,7 +51,8 @@ class MemberUpdate(msgspec.Struct):
 
 class MemberRead(msgspec.Struct):
     user_id: UUID
-    display_name: str
+    name: str
+    """The member name."""
     email: str
     email_verified: bool
     role: Role

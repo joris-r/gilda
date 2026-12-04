@@ -144,11 +144,18 @@ def preference_read(preference: Preference) -> PreferenceRead:
     )
 
 
+def registration_name(registration: Registration) -> str:
+    """The member name of the registration's user while they are a member, else their display
+    name."""
+    member = registration.membership
+    return member.member_name if member is not None else registration.user.display_name
+
+
 def registration_read(registration: Registration) -> RegistrationRead:
     return RegistrationRead(
         id=registration.id,
         user_id=registration.user_id,
-        display_name=registration.user.display_name,
+        name=registration_name(registration),
         status=cast(Status, registration.status),
         date=registration.date,
         start=clock(registration.start),
@@ -160,7 +167,7 @@ def occurrence_registration(registration: Registration) -> OccurrenceRegistratio
     return OccurrenceRegistration(
         id=registration.id,
         user_id=registration.user_id,
-        display_name=registration.user.display_name,
+        name=registration_name(registration),
         status=cast(Status, registration.status),
     )
 

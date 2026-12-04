@@ -85,7 +85,8 @@ class PlanningPeriodSummary(msgspec.Struct):
 class RegistrationRead(msgspec.Struct):
     id: UUID
     user_id: UUID
-    display_name: str
+    name: str
+    """The member name of its user, else their display name."""
     status: Status
     date: date
     start: str
@@ -95,7 +96,8 @@ class RegistrationRead(msgspec.Struct):
 class OccurrenceRegistration(msgspec.Struct):
     id: UUID
     user_id: UUID
-    display_name: str
+    name: str
+    """The member name of its user, else their display name."""
     status: Status
 
 

@@ -6,7 +6,7 @@
     {% for member in members %}
     <li{% if loop.index > 5 %} style="display: none" data-show="$_showAll"{% endif %}>
       <div>
-        {{ member.display_name }}
+        {{ member.name }}
         {% if not member.email_verified %}<span class="no-account">{{ t("association.notJoined") }}</span>{% endif %}
         <div class="sub">{{ member.email }}</div>
       </div>
@@ -16,7 +16,7 @@
         <button
           type="button"
           class="icon-button"
-          aria-label="{{ t('association.edit', name=member.display_name) }}"
+          aria-label="{{ t('association.edit', name=member.name) }}"
           commandfor="edit-{{ member.user_id }}"
           command="show-modal"
           data-on:click="$role = {{ member.role|js }}; $_failed = false; document.getElementById('edit-' + {{ member.user_id|js }} + '-error').hidden = true"
@@ -36,7 +36,7 @@
   {% if manages %}
   {% for member in members %}
   {% set id = "edit-" ~ member.user_id %}
-  {% call form_dialog(id, member.display_name) %}
+  {% call form_dialog(id, member.name) %}
   <p class="sub">{{ member.email }}</p>
   {# No retry: a request that failed must not go through later, once the dialog is cancelled. #}
   <form action="javascript:void(0)" data-on:submit="@post('/association/' + {{ association.slug|js }} + '/members/' + {{ member.user_id|js }} + '/role', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^role$/}, retryMaxCount: 0})">
@@ -63,13 +63,13 @@
   {% endcall %}
   {{ confirmation(
     "invite-" ~ member.user_id,
-    t("association.confirmInvitation", name=member.display_name, association=association.name),
+    t("association.confirmInvitation", name=member.name, association=association.name),
     t("association.send"),
     "/association/" ~ association.slug ~ "/members/" ~ member.user_id ~ "/invite",
   ) }}
   {{ confirmation(
     "remove-" ~ member.user_id,
-    t("association.confirmRemove", name=member.display_name),
+    t("association.confirmRemove", name=member.name),
     t("association.remove"),
     "/association/" ~ association.slug ~ "/members/" ~ member.user_id ~ "/remove",
   ) }}

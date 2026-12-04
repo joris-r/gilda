@@ -33,6 +33,7 @@ from gilda.core.schemas import (
 )
 from gilda.core.services import (
     AccountService,
+    AlreadyMemberError,
     AssociationService,
     ConflictException,
     MembershipEndHook,
@@ -91,8 +92,8 @@ async def create_association(
 
 
 def members_in_order(members: list[MemberRead]) -> list[MemberRead]:
-    """Managers first, then by display name."""
-    return sorted(members, key=lambda m: (m.role != "manager", name_key(m.display_name)))
+    """Managers first, then by member name."""
+    return sorted(members, key=lambda m: (m.role != "manager", name_key(m.name)))
 
 
 async def _members_list(
@@ -160,13 +161,13 @@ async def add_member(
         added = await associations.add_member(
             user, association.id, asked.display_name, asked.email, asked.role
         )
-    except ConflictException:
-        return _form_error(request, "association.alreadyMember", name=asked.display_name)
+    except AlreadyMemberError as error:
+        return _form_error(request, "association.alreadyMember", name=error.name)
     except (NotFoundException, PermissionDeniedException):
         return _form_error(request, "error")
     now = await associations.detail(user, association.id)
     listed = await _members_list(request, associations, now)
-    message = translate(interface_language(request), "association.added", name=added.display_name)
+    message = translate(interface_language(request), "association.added", name=added.name)
     return DatastarResponse(
         [
             ServerSentEventGenerator.patch_elements(listed),
@@ -268,7 +269,7 @@ async def change_role(
     message = translate(
         language,
         "association.roleChanged",
-        name=member.display_name,
+        name=member.name,
         role=translate(language, f"roleNames.{asked.role}"),
     )
     return await _members_patched(request, associations, user, association.id, message, user_id)
@@ -297,7 +298,7 @@ async def remove_member(
     if user_id == user.id:
         return DatastarResponse(redirect("/"))
     language = interface_language(request)
-    message = translate(language, "association.removed", name=member.display_name)
+    message = translate(language, "association.removed", name=member.name)
     return await _members_patched(request, associations, user, association.id, message, user_id)
 
 
@@ -318,12 +319,10 @@ async def send_invitation(
         member = _member(association.members, user_id)
         await associations.send_invitation(user, association.id, user_id, language)
     except ServiceUnavailableException:
-        return _member_error(
-            request, user_id, "association.invitationNotSent", name=member.display_name
-        )
+        return _member_error(request, user_id, "association.invitationNotSent", name=member.name)
     except (NotFoundException, PermissionDeniedException):
         return _member_error(request, user_id, "error")
-    message = translate(language, "association.invitationSent", name=member.display_name)
+    message = translate(language, "association.invitationSent", name=member.name)
     return await _members_patched(request, associations, user, association.id, message, user_id)
 
 

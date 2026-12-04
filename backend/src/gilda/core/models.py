@@ -50,9 +50,15 @@ class Membership(UUIDv7Base):
     user_id: Mapped[UUID] = mapped_column(ForeignKey("user_account.id", ondelete="CASCADE"))
     association_id: Mapped[UUID] = mapped_column(ForeignKey("association.id", ondelete="CASCADE"))
     role: Mapped[str] = mapped_column(String(16))
+    # The member's name in the association when it is not their display name.
+    local_name: Mapped[str | None]
 
     user: Mapped[User] = relationship(lazy="joined")
     association: Mapped[Association] = relationship(lazy="joined")
+
+    @property
+    def member_name(self) -> str:
+        return self.local_name or self.user.display_name
 
 
 class SignInCode(UUIDv7Base):
