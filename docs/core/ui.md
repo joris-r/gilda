@@ -219,6 +219,8 @@ Shows:
 - [volunteer] To a volunteer: the members and their roles, without
   "Add a member", the edit icons, "Rename the association", "Change
   the association identifier" and "Delete the association".
+- [own] To every member, on their own line: an icon "Change my name
+  here".
 
 Actions:
 - [names] A member's <name> in this screen's labels, messages and
@@ -289,6 +291,21 @@ Actions:
   - [delete-refused] Refused: Members shows again, as it now is.
   - [deleted-name] The <name> of "<name> is deleted." is the
     association's name when it was deleted.
+- [local-name] "Change my name here" opens the dialog "My name in
+  <association>": "Other members see this name here.", Name, filled
+  with the user's member name, and "Save", enabled only
+  when Name is not blank; with a local name, also "Use my display name
+  (<display name>)".
+  - [local-saved] "Save" with a Name whose trimmed form is other than
+    the user's member name, letter for letter, runs
+    /core/operations/set-local-name with Name; "Use my display name"
+    runs it without a name. On success, the list shows the user's new
+    member name, and "You are <name> here.", with the name as stored.
+  - [local-same] "Save" with a Name whose trimmed form is the user's
+    member name, letter for letter, closes the dialog and
+    changes nothing.
+  - [local-taken] /core/operations/set-local-name/taken: "Another
+    member already has this name here, or one too close to it."
 
 ## Unknown association
 

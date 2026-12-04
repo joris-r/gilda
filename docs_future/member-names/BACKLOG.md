@@ -8,8 +8,7 @@ change their display name.
 ## Outline
 
 1. Local names done.
-2. Change my local name: /core/operations/set-local-name,
-   /core/ui/members, /security/threats (part), `_design/members.html`.
+2. Change my local name done.
 3. Change my display name: /core/operations/change-display-name,
    /core/ui/header, /security/threats, `_design/header.html`.
 
@@ -21,3 +20,4 @@ change their display name.
 ## For the human
 
 - Concurrent uniqueness: two simultaneous "Add a member" requests with the same name in one association can both pass, so a lock per association, or a unique index on lower(member name), would keep /core/model/membership/distinct-names.
+- Renaming only the case: a member named "Alice-2" cannot change it to "alice-2" while another member's display name is "Alice", as /core/operations/set-local-name/same compares letter for letter and /core/operations/set-local-name/taken compares variants ignoring case.

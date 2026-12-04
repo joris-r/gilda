@@ -41,6 +41,9 @@
             </div>
             <div class="line-actions">
               <span class="role manager">Manager</span>
+              <button type="button" class="icon-button" aria-label="Change my name here">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6"></path></svg>
+              </button>
               <button type="button" class="icon-button" aria-label="Edit Alice">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"></path></svg>
               </button>
@@ -191,6 +194,91 @@
             </main>
           </div>
       </div>
+      <p class="mockup-caption">“Change my name here”, as Alice, who has no local name, so “Use my display name” does not show:</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <dialog class="dialog open" open>
+        <div class="dialog-head">
+          <h2>My name in Jardin partagé des Lilas</h2>
+          <button type="button" class="icon-button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <p class="sub">Other members see this name here.</p>
+        <form>
+          <label>
+            Name
+            <input value="Alice" autocomplete="off">
+          </label>
+          <div class="dialog-actions">
+            <button type="submit">Save</button>
+            <button type="button" class="link">Cancel</button>
+          </div>
+        </form>
+      </dialog>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">“Change my name here”, as Alice once her local name is Alice-2, so “Use my display name” shows:</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <dialog class="dialog open" open>
+        <div class="dialog-head">
+          <h2>My name in Jardin partagé des Lilas</h2>
+          <button type="button" class="icon-button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <p class="sub">Other members see this name here.</p>
+        <form>
+          <label>
+            Name
+            <input value="Alice-2" autocomplete="off">
+          </label>
+          <div class="dialog-actions">
+            <button type="submit">Save</button>
+            <button type="button" class="link">Cancel</button>
+          </div>
+        </form>
+        <div class="dialog-actions">
+          <button type="button" class="link">Use my display name (Alice)</button>
+        </div>
+      </dialog>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">The name refused:</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <dialog class="dialog open" open>
+        <div class="dialog-head">
+          <h2>My name in Jardin partagé des Lilas</h2>
+          <button type="button" class="icon-button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <p class="sub">Other members see this name here.</p>
+        <form>
+          <label>
+            Name
+            <input value="Bruno" autocomplete="off">
+          </label>
+      <p class="error">Another member already has this name here, or one too close to it.</p>
+          <div class="dialog-actions">
+            <button type="submit">Save</button>
+            <button type="button" class="link">Cancel</button>
+          </div>
+        </form>
+        <div class="dialog-actions">
+          <button type="button" class="link">Use my display name (Alice)</button>
+        </div>
+      </dialog>
+            </main>
+          </div>
+      </div>
       <p class="mockup-caption">Rename dialog:</p>
       <div class="screen backdrop">
       <div id="app">
@@ -322,6 +410,9 @@
             </div>
             <div class="line-actions">
               <span class="role manager">Manager</span>
+              <button type="button" class="icon-button" aria-label="Change my name here">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6"></path></svg>
+              </button>
               <button type="button" class="icon-button" aria-label="Edit Alice">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"></path></svg>
               </button>
@@ -465,6 +556,9 @@
             </div>
             <div class="line-actions">
               <span class="role volunteer">Volunteer</span>
+              <button type="button" class="icon-button" aria-label="Change my name here">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6"></path></svg>
+              </button>
             </div>
           </li>
           <li>
@@ -592,6 +686,9 @@
             </div>
             <div class="line-actions">
               <span class="role manager">Manager</span>
+              <button type="button" class="icon-button" aria-label="Change my name here">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6"></path></svg>
+              </button>
               <button type="button" class="icon-button" aria-label="Edit Alice">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"></path></svg>
               </button>
@@ -669,7 +766,7 @@
             </main>
           </div>
       </div>
-      <p class="mockup-note">The other messages take the same place: “Chloé added.”, “Chloé is now manager.”, “Chloé is removed.”, “The association is now Jardin partagé des Lilas.”, “The association identifier is now jardin-partage.”</p>
+      <p class="mockup-note">The other messages take the same place: “Chloé added.”, “Chloé is now manager.”, “Chloé is removed.”, “You are Ali here.”, “The association is now Jardin partagé des Lilas.”, “The association identifier is now jardin-partage.”</p>
     </div>
   </body>
 </html>
