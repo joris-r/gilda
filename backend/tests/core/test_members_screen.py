@@ -619,15 +619,16 @@ class TestAddingAMember:
     ) -> None:
         association = managed(client)
         email = unique_email("Bruno")
-        sign_up(new_client(), "Bruno", email)
+        bruno = new_client()
+        sign_up(bruno, "Bruno", email)
 
         text = shown(add_on_screen(client, association["slug"], "Someone else", email.upper()))
 
-        assert "Bruno added." in text
+        assert "Someone else added." in text
         page = members_page(client, association["slug"])
-        assert email in line_of(page, "Bruno")
-        assert NOT_JOINED not in line_of(page, "Bruno")
-        assert "Someone else" not in page
+        assert email in line_of(page, "Someone else")
+        assert NOT_JOINED not in line_of(page, "Someone else")
+        assert signed_in_as(bruno) == "Bruno"
 
     # /core/operations/add-member/existing-user
     def test_a_user_added_to_two_associations_is_one_user(self, client: Any) -> None:
@@ -639,9 +640,12 @@ class TestAddingAMember:
 
         shown(add_on_screen(client, second["slug"], "Chloé B.", email))
 
-        page = members_page(client, second["slug"])
-        assert email in line_of(page, "Chloé")
-        assert "Chloé B." not in page
+        assert email in line_of(members_page(client, first["slug"]), "Chloé")
+        assert email in line_of(members_page(client, second["slug"]), "Chloé B.")
+        assert (
+            run_sql("SELECT count(*) FROM user_account WHERE email = :token", token=email.lower())
+            == 1
+        )
 
     # /core/ui/members/already
     # /core/operations/add-member/already

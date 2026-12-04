@@ -522,12 +522,14 @@ class TestSignInByCode:
     ) -> None:
         association, _ = manager_with_member(client)
         email = unique_email("Bruno")
-        assert "window.location" in shown(signs_in_by_code(new_client(), email, "Bruno"))
+        bruno = new_client()
+        assert "window.location" in shown(signs_in_by_code(bruno, email, "Bruno"))
 
         add_member(client, association["slug"], "Someone", email)
 
+        assert signed_in_as(bruno) == "Bruno"
         line = member_line(client, association["slug"], email)
-        assert line.startswith(f"Bruno {email} ")
+        assert line.startswith(f"Someone {email} ")
         assert NOT_JOINED not in line
 
     # /core/operations/sign-in-by-code/existing

@@ -262,7 +262,7 @@ class TestAddingAnExistingUser:
 
         shown(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
 
-        assert names_shown(client, association) == ["Alice", "Bruno-2", "Brunette"]
+        assert names_shown(client, association) == ["Alice", "Brunette", "Bruno-2"]
 
 
 class TestMembersScreen:

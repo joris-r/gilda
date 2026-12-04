@@ -2,7 +2,9 @@
 actions of the screens. The table is compared with the routes of the application, so that a new
 action cannot miss its row."""
 
+import html
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
@@ -20,6 +22,7 @@ from tests.core.conftest import (
     latest_email,
     new_code,
     signed_in_as,
+    signs_in_by_code,
     unique_slug,
 )
 from tests.core.test_session_in_flight import hold, stored
@@ -287,10 +290,14 @@ def _member_label(w: World, email: str) -> str:
 
 
 def _signed_in_name(w: World, signals: dict[str, Any]) -> str:
-    """The display name of who signed in with `signals`, once Alice adds their email to her
-    association."""
-    add_member(w.alice, w.slug, "Someone else", signals["email"])
-    return _member_label(w, signals["email"])
+    """The display name of who signed in with `signals`, as the header shows it once they sign in
+    again on a browser of their own."""
+    browser = w.new_client()
+    signs_in_by_code(browser, signals["email"])
+    # The parser collapses the spaces inside a name, as a browser does; the name is read as sent.
+    found = re.search(r'class="user-button"[^>]*>(.*?) ▾</button>', browser.get("/").text, re.S)
+    assert found, "not signed in"
+    return html.unescape(found.group(1))
 
 
 def _association_name(w: World, slug: str) -> str:

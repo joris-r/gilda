@@ -172,7 +172,7 @@ def test_registrations_of_other_members_and_associations_stay(
     remove(planning, planning.bruno)
 
     assert registration_on(planning, chloe_day) == "[Chloé]"
-    assert registration_on(other, chloe_day) == "[Bruno ?]"
+    assert registration_on(other, chloe_day) == "[Bruno-2 ?]"
 
 
 def chosen(planning: Planning, as_client: Any, slot: dict[str, Any], value: str) -> None:
