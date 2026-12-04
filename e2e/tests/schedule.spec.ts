@@ -564,6 +564,44 @@ test.describe('Schedule menu: the Occurrence menu of a manager', () => {
     await expect(dialog.getByText(GENERIC).filter({ visible: true })).toHaveCount(0)
   })
 
+  // /ui/forms/fresh
+  // /planning/ui/occurrence-menu/fresh
+  test('the generic error of a failed give-the-slot shows in its dialog only', async ({
+    page,
+    request,
+  }) => {
+    await openManagersSchedule(page, request)
+    await dayGroup(page, 1).getByRole('listitem').click()
+    await page.route('**/propose', (route) => route.fulfill({ status: 500, body: 'failure' }))
+    await nameInMenu(page, 'Bruno').click()
+    const dialog = page
+      .getByRole('dialog')
+      .filter({ hasText: 'Give this slot to Bruno instead of Alice?' })
+
+    await dialog.getByRole('button', { name: 'Yes, give it' }).click()
+
+    await expect(dialog.getByText(GENERIC).filter({ visible: true })).toBeVisible()
+    await expect(page.getByText(GENERIC).filter({ visible: true })).toHaveCount(1)
+  })
+
+  // /ui/forms/fresh
+  // /planning/ui/occurrence-menu/fresh
+  test('the generic error of a failed cancellation shows in its dialog only', async ({
+    page,
+    request,
+  }) => {
+    await openSchedule(page, request)
+    await dayGroup(page, 1).getByRole('listitem').click()
+    await page.route('**/cancel', (route) => route.fulfill({ status: 500, body: 'failure' }))
+    await page.getByRole('button', { name: 'Cancel registration…' }).click()
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Cancel this registration?' })
+
+    await dialog.getByRole('button', { name: 'Yes, cancel' }).click()
+
+    await expect(dialog.getByText(GENERIC).filter({ visible: true })).toBeVisible()
+    await expect(page.getByText(GENERIC).filter({ visible: true })).toHaveCount(1)
+  })
+
   // /planning/ui/occurrence-menu/fresh
   test('opened again, the menu shows no message of an earlier try', async ({ page, request }) => {
     const slug = await openManagersSchedule(page, request)

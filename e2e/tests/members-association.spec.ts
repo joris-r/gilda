@@ -216,6 +216,19 @@ test.describe('Members: a form opened again', () => {
   })
 
   // /ui/forms/fresh
+  test('the generic error of a failed try shows in its dialog only', async ({ page, request }) => {
+    await openMembers(page, request)
+    await page.route('**/rename', (route) => route.fulfill({ status: 500, body: 'failure' }))
+
+    const dialog = await openRename(page)
+    await dialog.getByLabel('Name', { exact: true }).fill('Jardin des Lilas')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+
+    await expect(dialog.getByText(GENERIC).filter({ visible: true })).toBeVisible()
+    await expect(page.getByText(GENERIC).filter({ visible: true })).toHaveCount(1)
+  })
+
+  // /ui/forms/fresh
   test('Escape closes a failed form, which opens again with no message', async ({
     page,
     request,
