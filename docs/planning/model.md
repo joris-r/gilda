@@ -109,6 +109,8 @@ A registration that is not cancelled is obsolete when no occurrence
 has its date, start and end. A member's registration count is the
 number of their registrations dated within the planning period, both
 dates included, `proposed` or `confirmed`, and not obsolete.
+A registration's name is the member name of its user in the
+association while they are a member of it, else their display name.
 
 ## ShareLink
 

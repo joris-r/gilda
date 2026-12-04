@@ -7,11 +7,7 @@ change their display name.
 
 ## Outline
 
-1. Local names: /core/model/membership, /core/operations/general,
-   /core/operations/add-member, /core/operations/migrate-member-names,
-   /core/ui/members (part), /planning/model/registration,
-   /planning/operations/remove-member, /planning/ui/schedule,
-   /planning/ui/occurrence-menu, /home/ui/my-associations.
+1. Local names done.
 2. Change my local name: /core/operations/set-local-name,
    /core/ui/members, /security/threats (part), `_design/members.html`.
 3. Change my display name: /core/operations/change-display-name,

@@ -404,7 +404,7 @@ Cases:
   - the member's registrations in the association dated today or
     later and not cancelled become cancelled;
   - their preferences, absences and note there are deleted;
-  - their other registrations stay, with their display name.
+  - their other registrations stay.
 
 ## Delete account
 

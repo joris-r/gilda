@@ -15,7 +15,7 @@ Shows, top to bottom:
 - [share-link] To managers only, SHARE LINK: the link, or "None". In
   French: "Lien de partage".
 - [preferences] To managers only, "Members' preferences": one row per
-  member, one column per slot, each cell a selector of the member's
+  member, labelled with the member name, one column per slot, each cell a selector of the member's
   preference on the slot. In French: "Préférences des membres".
   - [preferences-none] Without a slot: "None".
   - [preferences-order] Its rows follow the order of
@@ -201,7 +201,7 @@ Shows:
   line "Planning end · <date>" just after the week that holds its last
   date. A line whose week is not shown is not shown. Lines at the same
   place come in this order: Planning end, Today, Planning start.
-- [occurrence] An occurrence shows the display name of its
+- [occurrence] An occurrence shows the name of its
   registration, as /planning/operations/get-schedule/registration, and
   no times:
   - proposed: followed by "?";
@@ -269,7 +269,7 @@ mockup in `_design/occurrence-menu.html`.
 Shows:
 - [title] Its day and times, e.g. "Thu 29 Oct · 10–13".
 - [free] Free or cancelled: "Sign up"; to a manager, also the
-  members' display names, under "Propose to:".
+  members' member names, under "Propose to:".
   - [count] Each name is followed by the member's registration count
     in parentheses, e.g. "Alice (2)"; without a planning period, no
     count.
@@ -286,13 +286,13 @@ Shows:
     occurrence's slot: Preferred, Possible, none stated, Unavailable,
     then absent members whatever their preference; then by fewest
     registrations, as /planning/model/registration defines the count;
-    then by display name, as /ui/name-order.
+    then by member name, as /ui/name-order.
 - [confirm] A proposed registration that is not obsolete, the user's
   own, or any to a manager: "Confirm".
 - [cancel] A registration that is not cancelled, the user's own, or
   any to a manager: "Cancel registration…".
 - [taken-names] An occurrence whose registration is not cancelled, to
-  a manager: also the members' display names but that of the
+  a manager: also the members' member names but that of the
   registration's member, as /planning/ui/occurrence-menu/free shows
   them.
 - [take-over] An occurrence whose registration is not cancelled and
@@ -301,11 +301,12 @@ Shows:
 Actions:
 - [sign-up] "Sign up" runs /planning/operations/register with the user
   as member, on the occurrence.
-- [propose] On a free or cancelled occurrence, a member's name runs
-  /planning/operations/register for that member, on the occurrence.
+- [propose] On a free or cancelled occurrence, a member's member name
+  runs /planning/operations/register for that member, on the
+  occurrence.
 - [move] On an occurrence whose registration is not cancelled, a
-  member's name asks "Give this slot to <name> instead of <registered
-  name>?" with "Yes, give it" and "Keep it"; "Yes, give it" runs
+  member's member name asks "Give this slot to <name> instead of
+  <registered name>?", <name> being that member name, with "Yes, give it" and "Keep it"; "Yes, give it" runs
   /planning/operations/register for that member, on the occurrence,
   replacing its registration.
   - [move-messages] The messages of its tries, "Someone took this slot

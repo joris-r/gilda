@@ -206,8 +206,8 @@ Actions:
 At `/association/<slug>/members`; mockups in `_design/members.html`.
 
 Shows:
-- [list] the members, managers first, then by display name; each with
-  their display name, email and role.
+- [list] the members, managers first, then by member name; each with
+  their member name, email and role.
 - [not-joined] A member whose email is not confirmed shows "not joined
   yet".
 - [first-five] With more than 5 members, the first 5 show, then "Show
@@ -221,14 +221,17 @@ Shows:
   the association identifier" and "Delete the association".
 
 Actions:
+- [names] A member's <name> in this screen's labels, messages and
+  questions is their member name, as it is after the operation; for an
+  operation that ends their membership, as it was before.
 - [add] "Add a member" opens the dialog "Add a member": Display name,
   Email, Role (Volunteer by default), "Add member". It runs
   /core/operations/add-member with the fields:
   - [added] success: "<name> added.";
   - [already] /core/operations/add-member/already: "<name> is already
-    a member."
+    a member.", <name> being the existing member's member name.
 - [edit] The edit icon opens the dialog titled with the member's
-  display name: their email; Role and "Save"; "Send an invitation";
+  member name: their email; Role and "Save"; "Send an invitation";
   then "Remove from the association".
 - [save] Clicking "Save" with another role runs
   /core/operations/change-role for the member, with Role:

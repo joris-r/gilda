@@ -21,7 +21,7 @@ The summary of an association shows:
 - [upcoming] then its upcoming registrations; a proposed one is marked
   "?" and has "Confirm";
 - [registration] each registration shows its date and times, then its
-  display name, then its action;
+  name, then its action;
 - [no-registration] when the association has a planning period that
   ends today or later and the user's registration count in it is 0:
   "No registration yet for the planning period, <dates>." and "Choose
