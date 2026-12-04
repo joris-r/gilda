@@ -517,6 +517,7 @@ class TestSignInByCode:
         assert my_associations_listed(client) == []
 
     # /core/operations/sign-in-by-code/created
+    # /core/operations/add-member/existing-user
     def test_the_created_account_has_its_email_confirmed(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
