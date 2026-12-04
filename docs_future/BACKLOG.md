@@ -16,7 +16,6 @@
 What the software gets wrong today, against the specification or the user.
 
 - Fix: Add/Edit closure refuse a missing label; Propose refuses a non-string user_id instead of answering 500 (/core/operations/general/malformed); remove the xfail marks.
-- Wording: Unknown association's way back says where it leads: "Back to My associations"; mockup too.
 - Names: check what happens when two members of one association have the same display name (nothing forbids it; the members list, the schedule and the registrations may not tell them apart).
 
 ## Security
@@ -54,6 +53,7 @@ What the software gets wrong today, against the specification or the user.
 - Settle whether an unknown user id is malformed or not a member, and fix the variants of the Register not-member test.
 - Name the screens shown as "Slots" and "Association" so in the specification (sections "Schedule settings" and "Members", their mockups and test citations), and their URLs (`/settings`, `/members`) too.
 - Backend suite over its 3-minute budget (2m53 to 3m13 for 1495 tests): the [shared-expiry] table test builds one world per action (about 25 s), and the ten slowest tests are planning tests at about 5 s each; share the table's worlds, speed up the slowest planning tests, or raise the budget.
+- Backend: add a per-test timeout (`pytest-timeout`, about 60 s), so a hung test fails and names itself (the full run once stalled at 98% for over 10 minutes).
 - End-to-end: hash passwords with Argon2 at its minimal cost in the end-to-end app, as the backend tests do, for more time to spare under load.
 - Drop AccessLink (model, Look up access link, the email filled on Access link) once no old sign-in link is in use; Access link then shows only its notice.
 - `technical.md`: the header logo line says only its dot changes in dark mode; its ring does too.

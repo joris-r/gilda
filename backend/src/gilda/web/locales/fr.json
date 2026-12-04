@@ -84,6 +84,7 @@
     "identifierInvalid": "Utilisez uniquement des lettres minuscules, des chiffres et des tirets, en commençant et en finissant par une lettre ou un chiffre.",
     "identifierTaken": "Cet identifiant d'association est déjà pris.",
     "unknown": "Cette association n'existe pas ou vous n'en êtes pas membre.",
+    "unknownBack": "Retour à Mes associations",
     "deleteAssociation": "Supprimer l'association",
     "confirmDelete": "Supprimer {name} ? Son planning et les inscriptions de ses membres sont effacés. Cette action est irréversible.",
     "typeName": "Saisissez le nom de l'association pour confirmer",

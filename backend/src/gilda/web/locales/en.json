@@ -84,6 +84,7 @@
     "identifierInvalid": "Use only lowercase letters, digits and hyphens, starting and ending with a letter or a digit.",
     "identifierTaken": "This association identifier is already taken.",
     "unknown": "This association does not exist or you are not a member.",
+    "unknownBack": "Back to My associations",
     "deleteAssociation": "Delete the association",
     "confirmDelete": "Delete {name}? Its schedule and its members' registrations are erased. This cannot be undone.",
     "typeName": "Type the association's name to confirm",
