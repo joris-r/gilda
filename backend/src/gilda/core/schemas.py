@@ -65,3 +65,7 @@ class AssociationDetail(msgspec.Struct):
     timezone: str
     role: Role
     members: list[MemberRead]
+    user_id: UUID
+    """The user who asks."""
+    display_name: str
+    """The display name of that user."""

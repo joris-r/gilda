@@ -181,6 +181,46 @@ async def add_member(
     )
 
 
+@post("/association/{slug:str}/local-name", status_code=200)
+async def set_local_name(
+    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
+) -> DatastarResponse:
+    user = await find_current_user(request, db_session)
+    if user is None:
+        return DatastarResponse(redirect("/"))
+    given = (await read_signals_dict(request)).get("localName")
+    local_name = None if given is None else given_name(given)
+    if given is not None and local_name is None:
+        return _dialog_error(request, "local-name", "error")
+    associations = AssociationService(db_session)
+    try:
+        association = await associations.detail_by_ref(user, association_ref(request, slug))
+        before = _member(association.members, user.id).name
+        await associations.set_local_name(user, association.id, local_name)
+    except ConflictException:
+        return _dialog_error(request, "local-name", "association.localNameTaken")
+    except (NotFoundException, PermissionDeniedException):
+        return _dialog_error(request, "local-name", "error")
+    now = await associations.detail(user, association.id)
+    name = _member(now.members, user.id).name
+    if name == before:
+        return _closed("local-name")
+    message = translate(interface_language(request), "association.localNameSaved", name=name)
+    return DatastarResponse(
+        [
+            ServerSentEventGenerator.execute_script(
+                "document.getElementById('local-name').close()"
+            ),
+            ServerSentEventGenerator.patch_elements(
+                await _members_list(request, associations, now)
+            ),
+            ServerSentEventGenerator.patch_elements(
+                fragment(request, "notice.html", message=message)
+            ),
+        ]
+    )
+
+
 def _member(members: list[MemberRead], user_id: UUID) -> MemberRead:
     found = next((m for m in members if m.user_id == user_id), None)
     if found is None:

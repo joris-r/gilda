@@ -31,7 +31,7 @@ from gilda.core.models import (
     SignInCodeSend,
     User,
 )
-from gilda.core.names import settle_member_name
+from gilda.core.names import is_variant, same_name, settle_member_name
 from gilda.core.repositories import (
     AccessLinkRepository,
     AssociationRepository,
@@ -439,6 +439,8 @@ class AssociationService:
             timezone=own.association.timezone,
             role=cast(Role, own.role),
             members=[member_read(m) for m in members],
+            user_id=own.user_id,
+            display_name=own.user.display_name,
         )
 
     async def update(
@@ -493,6 +495,24 @@ class AssociationService:
         settle_member_name(members, next(m for m in members if m.id == membership.id))
         await self.db_session.flush()
         return member_read(membership)
+
+    async def set_local_name(
+        self, user: User, association_id: UUID, local_name: str | None
+    ) -> None:
+        """/core/operations/set-local-name: `local_name` is already trimmed."""
+        own = await self._membership_of(user, association_id)
+        new_name = local_name or user.display_name
+        if new_name == own.member_name:
+            return
+        members = await self.memberships.list(association_id=association_id)
+        others = [m for m in members if m.id != own.id]
+        if any(
+            same_name(m.member_name, new_name) or is_variant(new_name, m.user.display_name)
+            for m in others
+        ):
+            raise ConflictException("This name is taken.")
+        own.local_name = None if new_name == user.display_name else new_name
+        await self.db_session.flush()
 
     async def change_role(
         self, manager: User, association_id: UUID, user_id: UUID, role: Role

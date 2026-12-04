@@ -14,8 +14,7 @@ change their display name.
 
 ## Lessons
 
-- 2, 3: tests that add an existing user under another display name now read it as the local name; to read a user's own display name, sign in again on a browser and read the header's raw HTML (`test_general_rules._signed_in_name`), as the parser collapses spaces in a name.
-- 2: a local name that is another member's member name, or a variant of another's display name, stays refused by /core/operations/set-local-name/taken.
+- 3: the Members list and the "Use my display name (...)" label read the signed-in user's `display_name` from `AssociationDetail`, so a display-name change must refresh them; `_member_label` in `test_general_rules.py` picks the "Edit ..." button because own lines hold two buttons.
 
 ## For the human
 
