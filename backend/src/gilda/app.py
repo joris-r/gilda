@@ -20,6 +20,7 @@ from gilda.clock import Clock, clock_of
 from gilda.core.models import UserSession
 from gilda.core.pages import (
     add_member,
+    change_display_name,
     change_identifier,
     change_role,
     create_association,
@@ -158,6 +159,7 @@ def create_app(clock: Clock | None = None) -> Litestar:
             sign_out,
             set_password,
             send_password_code,
+            change_display_name,
             delete_account,
             access_link,
             choose_language,

@@ -48,6 +48,7 @@ from gilda.mailer import (
     send_invitation_email,
     send_sign_in_code_email,
 )
+from gilda.web.ordering import name_key
 
 _logger = logging.getLogger(__name__)
 _hasher = PasswordHasher()
@@ -122,6 +123,15 @@ class AlreadyMemberError(ClientException):
 
 class ConflictException(ClientException):
     status_code = HTTP_409_CONFLICT
+
+
+class DisplayNameTakenError(ConflictException):
+    """/core/operations/change-display-name/taken: `association` is the name of the first
+    association, by name, that refuses."""
+
+    def __init__(self, association: str) -> None:
+        super().__init__("This name is taken.")
+        self.association = association
 
 
 # What another domain does when a user's membership of an association ends (R28).
@@ -506,12 +516,39 @@ class AssociationService:
             return
         members = await self.memberships.list(association_id=association_id)
         others = [m for m in members if m.id != own.id]
-        if any(
+        if not same_name(new_name, own.member_name) and any(
             same_name(m.member_name, new_name) or is_variant(new_name, m.user.display_name)
             for m in others
         ):
             raise ConflictException("This name is taken.")
         own.local_name = None if new_name == user.display_name else new_name
+        await self.db_session.flush()
+
+    async def change_display_name(self, user: User, display_name: str) -> None:
+        """/core/operations/change-display-name: `display_name` is already trimmed."""
+        if display_name == user.display_name:
+            return
+        own = await self.memberships.list(user_id=user.id)
+        refusing: list[str] = []
+        for membership in own:
+            if membership.local_name is not None:
+                continue
+            members = await self.memberships.list(association_id=membership.association_id)
+            if any(
+                m.id != membership.id
+                and (
+                    same_name(m.member_name, display_name)
+                    or is_variant(display_name, m.user.display_name)
+                )
+                for m in members
+            ):
+                refusing.append(membership.association.name)
+        if refusing:
+            raise DisplayNameTakenError(min(refusing, key=name_key))
+        user.display_name = display_name
+        for membership in own:
+            if membership.local_name == display_name:
+                membership.local_name = None
         await self.db_session.flush()
 
     async def change_role(

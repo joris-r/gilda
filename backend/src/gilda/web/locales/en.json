@@ -305,6 +305,9 @@
     "paused": "Too many wrong passwords. Sign in again with a code, or try again in 15 minutes."
   },
   "account": {
+    "changeName": "Change my name",
+    "nameChanged": "You are now {name}.",
+    "nameTaken": "Another member of {association} already has this name, or one too close to it.",
     "delete": "Delete my account",
     "confirmDelete": "Delete your account? You leave all your associations and your upcoming registrations are cancelled. This cannot be undone."
   },

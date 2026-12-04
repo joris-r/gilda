@@ -305,6 +305,9 @@
     "paused": "Trop de mots de passe incorrects. Reconnectez-vous avec un code, ou réessayez dans 15 minutes."
   },
   "account": {
+    "changeName": "Changer mon nom",
+    "nameChanged": "Vous êtes maintenant {name}.",
+    "nameTaken": "Un autre membre de {association} a déjà ce nom, ou un nom trop proche.",
     "delete": "Supprimer mon compte",
     "confirmDelete": "Supprimer votre compte ? Vous quittez toutes vos associations et vos inscriptions à venir sont annulées. C'est irréversible."
   },

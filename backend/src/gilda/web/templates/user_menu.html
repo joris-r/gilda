@@ -2,15 +2,31 @@
 {% from "form_dialog.html" import form_dialog with context %}
 {% from "password_entry.html" import password_entry, password_title with context %}
 <div data-signals="{_offer: {{ (true if offer_password else false)|js }}}"></div>
-<button type="button" class="user-button" popovertarget="user-menu">{{ user.display_name }} ▾</button>
+{% include "user_button.html" %}
 <div id="user-menu" class="user-menu" popover>
   {% include "language_selector.html" %}
   {{ password_entry(user) }}
+  <button type="button" class="link" commandfor="change-name" command="show-modal" data-on:click="$_displayName = {{ user.display_name|js }}; $_failed = false; document.getElementById('change-name-error').hidden = true">{{ t("account.changeName") }}</button>
   <button type="button" class="link" commandfor="delete-account" command="show-modal" data-on:click="$_failed = false">{{ t("account.delete") }}</button>
   {# No retry: a request that failed is sent again only when the user acts again. #}
   <button type="button" class="link" data-on:click="@post('/sign-out', {retryMaxCount: 0})">{{ t("signOut") }}</button>
 </div>
 {{ confirmation("delete-account", t("account.confirmDelete"), t("account.delete"), "/delete-account") }}
+{% call form_dialog("change-name", t("account.changeName")) %}
+{# No retry: a request that failed must not go through later, once the dialog is cancelled. #}
+<form action="javascript:void(0)" data-on:submit="@post('/display-name', {payload: {displayName: $_displayName}, retryMaxCount: 0})">
+  <label>
+    {{ t("fields.displayName") }}
+    <input data-bind:_display-name value="{{ user.display_name }}" autocomplete="off" maxlength="100">
+  </label>
+  {% with error_id = "change-name-error", message = "" %}{% include "form_error.html" %}{% endwith %}
+  <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
+  <div class="dialog-actions">
+    <button type="submit" data-attr:disabled="!/[^\t-\r \u0085\u00a0\u1680\u2000-\u200d\u2028\u2029\u202f\u205f\u2060\u3000\ufeff]/.test($_displayName)">{{ t("association.save") }}</button>
+    <button type="button" class="link" commandfor="change-name" command="close">{{ t("dialog.cancel") }}</button>
+  </div>
+</form>
+{% endcall %}
 {% call form_dialog("set-password", password_title(user)) %}
 {# No retry: a request that failed must not go through later, once the dialog is cancelled. #}
 <form action="javascript:void(0)" data-on:submit="@post('/set-password', {payload: {password: $_newPassword, currentPassword: $_proof === 'current' ? $_currentPassword : null, code: $_proof === 'code' ? $_passwordCode : null}, retryMaxCount: 0})">

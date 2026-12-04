@@ -36,6 +36,7 @@ from gilda.core.services import (
     AlreadyMemberError,
     AssociationService,
     ConflictException,
+    DisplayNameTakenError,
     MembershipEndHook,
     PasswordProof,
     PasswordRefusedError,
@@ -665,6 +666,44 @@ async def sign_in(
 async def sign_out(request: Request[Any, Any, Any]) -> DatastarResponse:
     request.clear_session()
     return DatastarResponse(redirect("/"))
+
+
+@post("/display-name", status_code=200)
+async def change_display_name(
+    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
+) -> DatastarResponse:
+    user = await find_current_user(request, db_session)
+    if user is None:
+        return DatastarResponse(redirect("/"))
+    display_name = given_name((await read_signals_dict(request)).get("displayName"))
+    if display_name is None:
+        return _dialog_error(request, "change-name", "error")
+    if display_name == user.display_name:
+        return _closed("change-name")
+    language = interface_language(request)
+    try:
+        await AssociationService(db_session).change_display_name(user, display_name)
+    except DisplayNameTakenError as taken:
+        return _dialog_error(
+            request, "change-name", "account.nameTaken", association=taken.association
+        )
+    return DatastarResponse(
+        [
+            ServerSentEventGenerator.execute_script(
+                "document.getElementById('change-name').close()"
+            ),
+            ServerSentEventGenerator.patch_elements(
+                fragment(request, "user_button.html", user=user)
+            ),
+            ServerSentEventGenerator.patch_elements(
+                fragment(
+                    request,
+                    "notice.html",
+                    message=translate(language, "account.nameChanged", name=user.display_name),
+                )
+            ),
+        ]
+    )
 
 
 @post("/delete-account", status_code=200)
