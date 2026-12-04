@@ -28,6 +28,7 @@
         </select>
       </label>
         <button type="button" class="link">Change my password</button>
+        <button type="button" class="link">Change my name</button>
         <button type="button" class="link">Delete my account</button>
         <button type="button" class="link">Sign out</button>
       </div>
@@ -80,6 +81,32 @@
       </label>
               </div>
             </header>
+          </div>
+      </div>
+      <p class="mockup-caption">“Change my name”, refused:</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <dialog class="dialog open" open>
+        <div class="dialog-head">
+          <h2>Change my name</h2>
+          <button type="button" class="icon-button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <form>
+          <label>
+            Display name
+            <input value="Bruno" autocomplete="off">
+          </label>
+      <p class="error">Another member of Jardin partagé des Lilas already has this name, or one too close to it.</p>
+          <div class="dialog-actions">
+            <button type="submit">Save</button>
+            <button type="button" class="link">Cancel</button>
+          </div>
+        </form>
+      </dialog>
+            </main>
           </div>
       </div>
       <p class="mockup-caption">“Change my password”:</p>
@@ -233,6 +260,7 @@
         </main>
       </div>
       </div>
+      <p class="mockup-note">A name changed shows “You are now Ali.” where “Your password is set. Your other sessions are signed out.” shows above.</p>
     </div>
   </body>
 </html>

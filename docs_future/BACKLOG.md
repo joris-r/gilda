@@ -15,7 +15,7 @@
 
 What the software gets wrong today, against the specification or the user.
 
-- Names: members of one association who share a display name are not told apart; carried out by docs_future/member-names/.
+- Nothing To Report
 
 ## Security
 
@@ -25,6 +25,7 @@ What the software gets wrong today, against the specification or the user.
 - Association deletion: archive first and erase after a delay, so a manager's mistake or a stolen session can be undone.
 - security.md: add password spraying (one common password tried against many emails, which the per-email limit misses) as a threat, and rule it.
 - security.md: add, as accepted, the compression side channel (BREACH) on Settings, where a volunteer's stored name and the share link share a gzipped page.
+- Names: two simultaneous "Add a member" requests with the same name in one association can both pass; a lock per association, or a unique index on lower(member name), would keep /core/model/membership/distinct-names.
 
 ## Accessibility
 
