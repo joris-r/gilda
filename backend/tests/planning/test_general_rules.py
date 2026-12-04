@@ -283,10 +283,18 @@ def _member_label(w: World, email: str) -> str:
     page = parse(w.alice.get(f"/association/{w.slug}/members").text)
     for item in page.elements("li"):
         if email in item.text:
-            label = next(b.get("aria-label") for b in item.elements("button", hidden=True))
-            assert label and label.startswith("Edit "), label
+            label = next(
+                label
+                for b in item.elements("button", hidden=True)
+                if (label := b.get("aria-label")) and label.startswith("Edit ")
+            )
             return label.removeprefix("Edit ")
     raise AssertionError(f"no member {email}")
+
+
+def _own_member_name(w: World) -> str:
+    """Alice's member name, as the label of her edit icon on her Members screen shows it."""
+    return _member_label(w, w.alice_email)
 
 
 def _signed_in_name(w: World, signals: dict[str, Any]) -> str:
@@ -419,6 +427,12 @@ ACTIONS: dict[str, Action] = {
         A + "/members/{user_id:uuid}/invite",
         params=lambda w: {"user_id": w.chloe_id},
         ids=("user_id",),
+    ),
+    "set local name": Action(
+        A + "/local-name",
+        lambda w: {"localName": "Alicia"},
+        optional={"localName": NAME},
+        names={"localName": lambda w, signals: _own_member_name(w)},
     ),
     "rename association": Action(
         A + "/rename",
@@ -798,7 +812,11 @@ def _name_rows() -> list[Any]:
 
 def test_every_name_signal_says_how_a_screen_shows_it() -> None:
     for key, action in ACTIONS.items():
-        named = {signal for signal, values in action.wrong.items() if values is NAME}
+        named = {
+            signal
+            for signal, values in [*action.wrong.items(), *action.optional.items()]
+            if values is NAME
+        }
         assert set(action.names) == named, key
     assert _name_rows()
 

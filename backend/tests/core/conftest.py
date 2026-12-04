@@ -382,3 +382,9 @@ def email_of_length(length: int) -> str:
     at most 60 letters."""
     domain = "".join("." if index % 61 == 60 else "b" for index in range(length - 2))
     return f"a@{domain}"
+
+
+def set_local_name(client: Any, slug: str, local_name: str | None) -> Any:
+    """Saves "My name in <association>" on Members with `local_name`; "Use my display name" sends
+    none."""
+    return client.post(f"/association/{slug}/local-name", json={"localName": local_name})
