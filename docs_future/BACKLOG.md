@@ -15,7 +15,7 @@
 
 What the software gets wrong today, against the specification or the user.
 
-- Names: check what happens when two members of one association have the same display name (nothing forbids it; the members list, the schedule and the registrations may not tell them apart).
+- Names: members of one association who share a display name are not told apart; carried out by docs_future/member-names/.
 
 ## Security
 
