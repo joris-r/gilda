@@ -32,7 +32,8 @@ Shows:
   association's name, leading nowhere, and the language selector alone
   at its right; no tabs.
 - [title] Signed in, the path and the tabs stand for the screen's
-  title; screens have no back link.
+  title; screens have no back link, except Unknown association and
+  Not found.
 - [menu] Signed in, at the right, the user's display name, opening a
   menu with the language selector, "Set a password" when the user has
   none or "Change my password" when they have one, "Delete my account"
@@ -292,5 +293,6 @@ Mockup in `_design/unknown-association.html`.
 
 - [shown] A screen of an association whose slug is unknown, or of
   which the user is not a member, shows "This association does not
-  exist or you are not a member." with a way to My associations.
+  exist or you are not a member.", then "Back to My associations",
+  leading to My associations.
 - [status] It answers 200.
