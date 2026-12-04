@@ -432,7 +432,9 @@ async def _closures_patched(
 def _asked_closure(signals: dict[str, Any]) -> ClosureCreate:
     """The closure of a dialog; an empty Label means none."""
     asked = msgspec.convert({k: signals.get(k) for k in ("first", "last")}, ClosureCreate)
-    label = signals.get("label")
+    if "label" not in signals:
+        raise msgspec.ValidationError("The label is missing.")
+    label = signals["label"]
     if label is not None and not isinstance(label, str):
         raise msgspec.ValidationError("The label must be text.")
     if label is not None and len(label) > LABEL_MAX:
@@ -1611,7 +1613,7 @@ async def schedule_propose(
             user_id = UUID(signals.get("user_id"))
             replacing = signals.get("replacing")
             replaced = None if replacing is None else UUID(replacing)
-        except (TypeError, ValueError) as error:
+        except (TypeError, ValueError, AttributeError) as error:
             raise ClientException("Give the member's user_id.") from error
         take_over_close = f"document.getElementById('take-over').close(); {_CLOSE_MENU}"
         if replaced is not None and signals.get("take_over") is True:

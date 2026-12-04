@@ -15,7 +15,6 @@
 
 What the software gets wrong today, against the specification or the user.
 
-- Fix: Add/Edit closure refuse a missing label; Propose refuses a non-string user_id instead of answering 500 (/core/operations/general/malformed); remove the xfail marks.
 - Names: check what happens when two members of one association have the same display name (nothing forbids it; the members list, the schedule and the registrations may not tell them apart).
 
 ## Security

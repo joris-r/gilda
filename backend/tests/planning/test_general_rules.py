@@ -737,21 +737,12 @@ def _malformed(action: Action) -> list[tuple[str, dict[str, Any]]]:
     ] + [(f"no {name}", {name: None}) for name in action.wrong]
 
 
-BROKEN = {"add closure: no label", "edit closure: no label", "propose: user_id=12"}
-"""The cases the application does not refuse yet, as /core/operations/general/malformed says:
-the closure is stored without a label, and Propose answers 500."""
-
-
 def _malformed_rows() -> list[Any]:
-    broken = pytest.mark.xfail(
-        strict=True, reason="not refused yet, as /core/operations/general/malformed says"
-    )
     return [
         pytest.param(
             action,
             changes,
             id=f"{name}: {variant}",
-            marks=[broken] if f"{name}: {variant}" in BROKEN else [],
         )
         for name, action in ACTIONS.items()
         for variant, changes in _malformed(action)
