@@ -1,0 +1,31 @@
+# Home overview
+
+My associations shows what is coming for the user and what waits on
+them: it answers (Confirm, OK) but changes no plans. Each slot leads to
+the Schedule, opened at it; the listing ends where the Schedule's
+first weeks end; the next 7 days come first. The Schedule opens at
+today and marks the user's own slots. A new absence that covers the
+user's registrations offers to cancel them.
+
+## Outline
+
+1. Schedule at today, own slots: /planning/ui/schedule (part),
+   /planning/ui/shared-schedule, /design (part),
+   `_design/schedule.html` (part), `_design/style.css` (part).
+2. Slot → Schedule: /home/operations/list-my-associations (part),
+   /home/ui/my-associations (part), /planning/ui/schedule (part),
+   /design (part),
+   `_design/my-associations.html` (part), `_design/schedule.html`
+   (part), `_design/style.css` (part).
+3. Soon and later: /home/ui/my-associations (part), /design (part),
+   `_design/my-associations.html` (part), `_design/style.css` (part).
+4. Absence and slots: /planning/model/absence,
+   /planning/operations/add-absence, /planning/operations/edit-absence,
+   /planning/operations/cancel-absence-registrations,
+   /planning/ui/my-availability, /planning/ui/schedule,
+   /home/operations/list-my-associations, /home/ui/my-associations,
+   /security/threats, /design, `_design/schedule.html`,
+   `_design/my-associations.html`, `_design/my-availability.html`,
+   `_design/style.css`.
+
+## Lessons
