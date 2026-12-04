@@ -384,6 +384,11 @@ def email_of_length(length: int) -> str:
     return f"a@{domain}"
 
 
+def change_display_name(client: Any, display_name: str) -> Any:
+    """Saves the dialog "Change my name" of the header with `display_name`."""
+    return client.post("/display-name", json={"displayName": display_name})
+
+
 def set_local_name(client: Any, slug: str, local_name: str | None) -> Any:
     """Saves "My name in <association>" on Members with `local_name`; "Use my display name" sends
     none."""

@@ -359,6 +359,13 @@ ACTIONS: dict[str, Action] = {
         optional={"currentPassword": TEXT, "code": TEXT},
         kept_nothing=lambda w, signals: _password_kept(w),
     ),
+    "change display name": Action(
+        "/display-name",
+        lambda w: {"displayName": "Alicia"},
+        association=False,
+        wrong={"displayName": NAME},
+        names={"displayName": lambda w, signals: _signed_in_name(w, {"email": w.alice_email})},
+    ),
     "send password code": Action(
         "/set-password/send-code",
         lambda w: {"again": False},

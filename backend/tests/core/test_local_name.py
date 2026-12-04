@@ -203,6 +203,23 @@ class TestSame:
         assert names_shown(client, association) == ["Alice-1", "Alice-2"]
 
 
+class TestOwnName:
+    # /core/operations/set-local-name/taken
+    # /core/operations/set-local-name/set
+    def test_the_own_member_name_in_other_letters_is_not_taken(self, client: Any) -> None:
+        association = managed(client)
+        slug = association["slug"]
+        add_member(client, slug, "Alice", unique_email("Alice"))
+        assert names_shown(client, association) == ["Alice-1", "Alice-2"]
+
+        text = shown(set_local_name(client, slug, "alice-1"))
+
+        assert TAKEN not in text
+        assert "You are alice-1 here." in text
+        assert names_shown(client, association) == ["alice-1", "Alice-2"]
+        assert_distinct_names(association)
+
+
 class TestTaken:
     # /core/operations/set-local-name/taken
     # /core/ui/members/local-taken

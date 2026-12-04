@@ -176,7 +176,12 @@ class TestMenu:
 
         entries = user_menu_entries(client.get("/").text)
 
-        assert entries == ["Change my password", "Delete my account", "Sign out"]
+        assert entries == [
+            "Change my password",
+            "Change my name",
+            "Delete my account",
+            "Sign out",
+        ]
 
     # /core/ui/header/menu
     def test_without_a_password_the_menu_offers_set_a_password(
@@ -186,7 +191,12 @@ class TestMenu:
 
         entries = user_menu_entries(chloe.get("/").text)
 
-        assert entries == ["Set a password", "Delete my account", "Sign out"]
+        assert entries == [
+            "Set a password",
+            "Change my name",
+            "Delete my account",
+            "Sign out",
+        ]
 
 
 class TestDialog:
