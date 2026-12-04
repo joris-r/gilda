@@ -513,6 +513,11 @@ button.link {
   color: var(--danger);
 }
 
+/* While a dialog is open, only its own copy of the generic error shows. */
+body:has(dialog:modal) .error:not(dialog *) {
+  display: none !important;
+}
+
 .ok {
   margin: 0;
   color: var(--accent);

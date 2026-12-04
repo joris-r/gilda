@@ -17,7 +17,6 @@ What the software gets wrong today, against the specification or the user.
 
 - Fix: Add/Edit closure refuse a missing label; Propose refuses a non-string user_id instead of answering 500 (/core/operations/general/malformed); remove the xfail marks.
 - Wording: Unknown association's way back says where it leads: "Back to My associations"; mockup too.
-- Frontend: one failed signal per dialog, so a dialog's generic error stops also showing in the screen or menu behind it (the move and cancel dialogs of the Occurrence menu).
 - Names: check what happens when two members of one association have the same display name (nothing forbids it; the members list, the schedule and the registrations may not tell them apart).
 
 ## Security
