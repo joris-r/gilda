@@ -24,3 +24,15 @@ cancel them.
    `_design/style.css`.
 
 ## Lessons
+
+- 3, 4: the tests read a registration line whole; an older test that checks how a line ends
+  (`endswith(name)`, as test_escapes_the_display_name and test_member_names did) breaks when a
+  note or "›" is added: search the tests by `.lines` and `endswith`, not only by the visible text.
+- 4: schedule.js rings, among several obsolete registrations of one slot, the one with the class
+  `mine`: keep `mine` on obsolete registrations when adding the absence icon.
+
+## For the human
+
+- CLAUDE.md, "Changing what a screen shows": also search the tests by the readers that compare a
+  whole line or its end (e.g. `.lines`, `endswith`), as such a test breaks when text is added to
+  the line without citing its path.
