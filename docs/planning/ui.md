@@ -196,6 +196,12 @@ Shows:
   only with the current week.
 - [today] A line "Today · <date>" separates the past weeks from the
   current week.
+- [own] An occurrence whose registration is the user's and not
+  cancelled, or an obsolete registration of the user's, stands out
+  from the others.
+- [scroll-today] On opening, the window is scrolled so that the Today
+  line is at its top, below the header; without a Today line, the
+  Schedule opens at its top.
 - [period-lines] When a planning period is set, a line "Planning start
   · <date>" sits just before the week that holds its first date, and a
   line "Planning end · <date>" just after the week that holds its last
@@ -348,7 +354,7 @@ At `/shared/<token>`, signed in or not; mockup in
 - [shown] It shows the association's Schedule as a member sees it,
   from /planning/operations/get-shared-schedule with the token,
   without the links to the other screens; clicking an occurrence opens
-  no menu.
+  no menu, and no occurrence stands out as the user's.
 - [new-day] Once today changes while it is open, it shows its weeks
   again as /planning/ui/schedule/new-day, from
   /planning/operations/get-shared-schedule with the token and their

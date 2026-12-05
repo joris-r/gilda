@@ -10,9 +10,7 @@ cancel them.
 
 ## Outline
 
-1. Schedule at today, own slots: /planning/ui/schedule (part),
-   /planning/ui/shared-schedule, /design (part),
-   `_design/schedule.html` (part), `_design/style.css` (part).
+1. Schedule at today, own slots done.
 2. Slot → Schedule, no Confirm: /home/operations/list-my-associations (part),
    /home/ui/my-associations (part), /planning/ui/schedule (part),
    /design (part),
