@@ -96,6 +96,11 @@ def bruno_lines(planning: Planning) -> list[str]:
     return entry(planning.bruno_client).lines
 
 
+def bruno_rows(planning: Planning) -> list[str]:
+    """Bruno's registrations, with "Later" where it shows among them."""
+    return entry(planning.bruno_client).rows
+
+
 def upcoming(planning: Planning) -> list[str]:
     return [line for line in bruno_lines(planning) if NO_LONGER not in line]
 
@@ -151,8 +156,9 @@ def other_user(new_client: Callable[[], Any]) -> Any:
 
 
 class TestMyAssociations:
+    # /home/ui/my-associations/soon
+    # /home/ui/my-associations/later
     # /home/ui/my-associations/obsolete
-    # /home/ui/my-associations/upcoming
     # /home/ui/my-associations/proposed
     # /home/ui/my-associations/registration
     # /home/ui/my-associations/until
@@ -171,7 +177,7 @@ class TestMyAssociations:
         create_association(planning.bruno_client, "Atelier vélo")
 
         jardin = entry(planning.bruno_client)
-        assert jardin.lines == [obsolete_line(8), confirmed_line(1), proposed_line(10)]
+        assert jardin.rows == [confirmed_line(1), "Later", obsolete_line(8), proposed_line(10)]
         assert "Until Sun 6 Dec 2026" in jardin.text
         assert "No upcoming registration" not in jardin.text
         assert "No registration yet" not in jardin.text
@@ -189,8 +195,9 @@ class TestMyAssociations:
         assert "Choose your slots" not in atelier.text
         assert "Until" not in atelier.text
 
+    # /home/ui/my-associations/soon
+    # /home/ui/my-associations/later
     # /home/ui/my-associations/obsolete
-    # /home/ui/my-associations/upcoming
     # /home/ui/my-associations/proposed
     # /home/ui/my-associations/until
     # /home/ui/my-associations/no-registration
@@ -208,9 +215,10 @@ class TestMyAssociations:
         planning.bruno_client.cookies.set("language", "fr")
 
         jardin = entry(planning.bruno_client)
-        assert jardin.lines == [
-            "jeu. 12 nov. 2026, 10:00–13:00 Bruno : ce créneau n'a plus lieu. OK ›",
+        assert jardin.rows == [
             "jeu. 5 nov. 2026, 10:00–13:00 Bruno ›",
+            "Plus tard",
+            "jeu. 12 nov. 2026, 10:00–13:00 Bruno : ce créneau n'a plus lieu. OK ›",
             "sam. 14 nov. 2026, 10:00–13:00 Bruno ? : proposé, à confirmer ou annuler. ›",
         ]
         assert "Jusqu'au dim. 6 déc. 2026" in jardin.text
@@ -231,7 +239,7 @@ class TestMyAssociations:
         assert bruno_lines(planning) == []
         assert NO_UPCOMING in entry(planning.bruno_client).text
 
-    # /home/ui/my-associations/upcoming
+    # /home/ui/my-associations/soon
     # /home/ui/my-associations/registration
     def test_a_confirmed_registration_has_no_mark_and_no_action(self, planning: Planning) -> None:
         confirmed(planning, 1)
@@ -254,15 +262,115 @@ class TestMyAssociations:
         assert entry(client).lines[0].endswith(" <b>Alice</b> ›")
 
 
-class TestObsolete:
-    # /home/ui/my-associations/obsolete
-    def test_obsolete_registrations_come_first(self, planning: Planning) -> None:
+class TestSoonAndLater:
+    # /home/ui/my-associations/soon
+    def test_the_next_seven_days_obsolete_and_upcoming_together_by_date_then_start(
+        self, planning: Planning
+    ) -> None:
+        early = slot_on(3, planning, "08:00", "09:00")
+        late = slot_on(3, planning, "14:00", "16:00")
         confirmed(planning, 1)
+        proposed(planning, 2)
+        confirmed(planning, 3, "08:00", "09:00")
+        confirmed(planning, 3)
+        confirmed(planning, 3, "14:00", "16:00")
+        planning.add_closure(day(1), day(1))
+        planning.delete_slot(early)
+        planning.delete_slot(late)
+
+        assert bruno_rows(planning) == [
+            obsolete_line(1),
+            proposed_line(2),
+            obsolete_line(3, "08:00", "09:00"),
+            confirmed_line(3),
+            obsolete_line(3, "14:00", "16:00"),
+        ]
+
+    # /home/ui/my-associations/soon
+    # /home/ui/my-associations/later
+    def test_six_days_after_today_comes_first_seven_days_after_is_later(
+        self, planning: Planning
+    ) -> None:
+        confirmed(planning, 7)
+        confirmed(planning, 6)
+        confirmed(planning, 0)
+
+        assert bruno_rows(planning) == [
+            confirmed_line(0),
+            confirmed_line(6),
+            "Later",
+            confirmed_line(7),
+        ]
+
+    # /home/ui/my-associations/later
+    def test_the_later_ones_obsolete_and_upcoming_together_by_date_then_start(
+        self, planning: Planning
+    ) -> None:
+        late = slot_on(10, planning, "14:00", "16:00")
+        confirmed(planning, 1)
+        proposed(planning, 9)
+        confirmed(planning, 8)
+        confirmed(planning, 10, "14:00", "16:00")
+        confirmed(planning, 10)
+        planning.add_closure(day(8), day(8))
+        planning.delete_slot(late)
+
+        assert bruno_rows(planning) == [
+            confirmed_line(1),
+            "Later",
+            obsolete_line(8),
+            proposed_line(9),
+            confirmed_line(10),
+            obsolete_line(10, "14:00", "16:00"),
+        ]
+
+    # /home/ui/my-associations/later
+    def test_with_only_later_ones_later_comes_first(self, planning: Planning) -> None:
+        proposed(planning, 7)
+
+        assert bruno_rows(planning) == ["Later", proposed_line(7)]
+
+    # /home/ui/my-associations/later
+    # /home/ui/my-associations/obsolete
+    def test_an_obsolete_one_alone_is_later_too(self, planning: Planning) -> None:
+        confirmed(planning, 8)
+        planning.add_closure(day(8), day(8))
+
+        assert bruno_rows(planning) == ["Later", obsolete_line(8)]
+
+    # /home/ui/my-associations/soon
+    # /home/ui/my-associations/later
+    def test_without_later_ones_no_later(self, planning: Planning) -> None:
+        confirmed(planning, 6)
         confirmed(planning, 5)
         planning.add_closure(day(5), day(5))
 
-        assert bruno_lines(planning) == [obsolete_line(5), confirmed_line(1)]
+        listed_entry = entry(planning.bruno_client)
+        assert listed_entry.rows == [obsolete_line(5), confirmed_line(6)]
+        assert "Later" not in listed_entry.text
 
+    # /home/ui/my-associations/soon
+    # /home/ui/my-associations/later
+    def test_a_later_one_comes_first_once_within_six_days_of_today(
+        self, planning: Planning
+    ) -> None:
+        confirmed(planning, 1)
+        confirmed(planning, 8)
+        assert bruno_rows(planning) == [confirmed_line(1), "Later", confirmed_line(8)]
+
+        # Thursday 5 November, at noon in Paris.
+        clock.move_to(datetime(2026, 11, 5, 11, 0, tzinfo=UTC))
+
+        assert bruno_rows(planning) == [confirmed_line(1), "Later", confirmed_line(8)]
+
+        # Friday 6 November, at noon in Paris: the registration of 12 November is six days
+        # after today.
+        clock.move_to(datetime(2026, 11, 6, 11, 0, tzinfo=UTC))
+
+        assert bruno_rows(planning) == [confirmed_line(8)]
+
+
+class TestObsolete:
     # /home/operations/list-my-associations/obsolete
     # /planning/model/registration
     def test_a_removed_slot_makes_its_registrations_obsolete(self, planning: Planning) -> None:

@@ -341,19 +341,47 @@ class Listed(NamedTuple):
     """What it shows outside its registrations, its spaces collapsed."""
     lines: list[str]
     """What each of its registrations shows, in order, its spaces collapsed."""
+    rows: list[str]
+    """Its lines, with the "Later" heading, in either language, where it shows among them."""
+
+
+LATER = ("Later", "Plus tard")
+"""The heading of the registrations after the next 7 days, in English and in French."""
+
+_REGISTRATION = "\x00"
 
 
 def listed(fragment: str) -> list[Listed]:
-    """The associations that a piece of HTML lists, each an outermost `<li>` whose nested `<li>`
-    are its registrations."""
+    """The associations that a piece of HTML lists, each an outermost `<li>` whose innermost
+    nested `<li>` holding a link are its registrations."""
     associations = []
     for item in parse(fragment).outermost("li"):
-        registrations = item.outermost("li")
+        registrations = [
+            li
+            for li in item.elements("li")
+            if next(li.elements("a"), None) and not next(li.elements("li"), None)
+        ]
         links = [link for link in item.elements("a") if not _within(link, registrations)]
         name = links[0].text if links else ""
-        text = item.text_with(lambda e: "" if e.tag == "li" else None)
-        associations.append(Listed(name, text, [line.text for line in registrations]))
+        text = item.text_with(lambda e, found=registrations: "" if _is_one_of(e, found) else None)
+        lines = [line.text for line in registrations]
+        associations.append(Listed(name, text, lines, _rows(item, registrations, lines)))
     return associations
+
+
+def _rows(item: Element, registrations: list[Element], lines: list[str]) -> list[str]:
+    """`lines`, with the "Later" heading inserted where the item shows it among them."""
+    whole = item.text_with(lambda e: _REGISTRATION if _is_one_of(e, registrations) else None)
+    rows = list(lines)
+    for before, between in reversed(list(enumerate(whole.split(_REGISTRATION)))):
+        for heading in LATER:
+            if re.search(rf"(^| ){heading}( |$)", between):
+                rows.insert(before, heading)
+    return rows
+
+
+def _is_one_of(element: Element, elements: list[Element]) -> bool:
+    return any(element is other for other in elements)
 
 
 def _within(element: Element, ancestors: list[Element]) -> bool:
