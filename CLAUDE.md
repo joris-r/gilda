@@ -31,6 +31,10 @@ what a screen shows" says. Rerun failures alone (`--lf` in pytest,
 `--last-failed` in Playwright). Run the full `make test` and
 `make lint` before every hand-over and every exit commit.
 
+A change that touches only `docs/`, `docs_future/`, `deps_feedback/`
+or `CLAUDE.md` runs neither `make test` nor `make lint`; the Dev43
+script checks suffice.
+
 Never stop a run with `pkill -f` or `pgrep -f`: the pattern matches
 the shell's own command line and kills it, and the run's server stays
 up, so the next run fails on its port. Find the pid (`ss -ltnp | grep
