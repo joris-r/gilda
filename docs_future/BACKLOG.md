@@ -61,6 +61,10 @@ What the software gets wrong today, against the specification or the user.
 - Settle whether an unknown user id is malformed or not a member, and fix the variants of the Register not-member test.
 - Name the screens shown as "Slots" and "Association" so in the specification (sections "Schedule settings" and "Members", their mockups and test citations), and their URLs (`/settings`, `/members`) too.
 - Backend suite over its 3-minute budget (2m53 to 3m13 for 1495 tests): the [shared-expiry] table test builds one world per action (about 25 s), and the ten slowest tests are planning tests at about 5 s each; share the table's worlds, speed up the slowest planning tests, or raise the budget.
+- Backend tests: find what keeps a worker's `server` fixture from shutting down at the end of a run (its event loop waits forever; the stall at 98-99 %, now 60 s and a false failure on the worker's last test).
+- Backend tests: read the sent emails from an in-memory recorder instead of Mailpit, a few tests keeping real SMTP; Mailpit searches under load time out (`ReadTimeout` in `email_count`) and every sign-up waits on them (changes `technical.md`).
+- Backend: a rare 500 in `test_share_link.py` (TestSharedWeeksAgain, a link that is gone, "replaced") during a full run; find its cause.
+- `CLAUDE.md`: a full run that passed on the same code and tests stands for the next hand-over or exit commit, instead of running again.
 - End-to-end: hash passwords with Argon2 at its minimal cost in the end-to-end app, as the backend tests do, for more time to spare under load.
 - Drop AccessLink (model, Look up access link, the email filled on Access link) once no old sign-in link is in use; Access link then shows only its notice.
 - `technical.md`: the header logo line says only its dot changes in dark mode; its ring does too.
