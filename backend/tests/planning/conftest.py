@@ -435,6 +435,19 @@ def opens_menu(fragment: str, day: str) -> bool:
     return next(_day_group(fragment, day).elements("button"), None) is not None
 
 
+def own_in(fragment: str, day: str) -> list[str]:
+    """The occurrences and obsolete registrations on `day`, in a piece of the Schedule, that
+    stand out as the user's, each as its text: an `<li>` with the class `mine`, as the mockups
+    mark them."""
+    return [li.text for li in _day_group(fragment, day).elements("li") if "mine" in li.classes]
+
+
+def own_shown(as_client: Any, slug: str, day: str) -> list[str]:
+    """The occurrences and obsolete registrations on `day` that stand out as the user's on the
+    Schedule, as own_in reads them."""
+    return own_in(part(schedule_page(as_client, slug), "main"), day)
+
+
 def schedule_shown(as_client: Any, slug: str) -> list[str | Week]:
     """The lines and weeks the Schedule shows, as schedule_entries reads them."""
     return schedule_entries(part(schedule_page(as_client, slug), "main"))

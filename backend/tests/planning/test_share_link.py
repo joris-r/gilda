@@ -23,6 +23,8 @@ from tests.planning.conftest import (
     day_in,
     day_of_week,
     headings_of,
+    own_in,
+    own_shown,
     part,
     revoke_share_link,
     schedule_entries,
@@ -408,6 +410,29 @@ class TestSharedSchedule:
         entries = shared_entries(planning.bruno_client, token)
 
         assert entries == schedule_shown(planning.bruno_client, planning.slug)
+
+    # /planning/ui/shared-schedule/shown
+    def test_no_occurrence_stands_out_as_the_users(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        filled(planning)
+        thursday = day_of_week("thursday")
+        token = shared_token(planning)
+        weeks = (day_of_week("monday", -1), day_of_week("sunday", 4))
+
+        page = part(shared(planning.bruno_client, token), "main")
+        more = shown(shared_weeks(planning.bruno_client, token, *weeks))
+        again = shared_weeks_again(planning.bruno_client, token, *weeks)
+
+        assert own_shown(planning.bruno_client, planning.slug, thursday) == ["Bruno"]
+        assert day_in(schedule_entries(page), thursday) == "[Bruno]"
+        assert own_in(page, thursday) == []
+        assert day_in(schedule_entries(more), thursday) == "[Bruno]"
+        assert own_in(more, thursday) == []
+        assert again.status_code == 200
+        assert day_in(schedule_entries(again.text), thursday) == "[Bruno]"
+        assert own_in(again.text, thursday) == []
 
     # /planning/operations/get-shared-schedule/schedule
     # /planning/ui/schedule/empty

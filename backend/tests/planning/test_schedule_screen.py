@@ -23,6 +23,8 @@ from tests.planning.conftest import (
     headings_of,
     more_weeks,
     opens_menu,
+    own_in,
+    own_shown,
     part,
     schedule_entries,
     schedule_page,
@@ -30,6 +32,7 @@ from tests.planning.conftest import (
     set_period,
     shown,
     sign_up,
+    sign_up_for,
     text_of,
     unique_email,
     weeks_again,
@@ -1429,3 +1432,128 @@ class TestMoreWeeks:
 
         assert "window.location" in text
         assert "Week" not in text
+
+
+class TestOwnOccurrences:
+    """Which occurrences and obsolete registrations stand out as the user's."""
+
+    # /planning/ui/schedule/own
+    def test_the_users_registration_stands_out_to_them_alone(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        planning.add_slot("thursday", "10:00", "13:00")
+        bruno_day, chloe_day, free_day = thursdays(1, 3)
+        planning.registered(planning.bruno_client, planning.bruno, bruno_day, "10:00", "13:00")
+        planning.registered(planning.chloe_client, planning.chloe, chloe_day, "10:00", "13:00")
+
+        assert day_shown(planning.bruno_client, planning.slug, chloe_day) == "[Chloé]"
+        assert own_shown(planning.bruno_client, planning.slug, bruno_day) == ["Bruno"]
+        assert own_shown(planning.bruno_client, planning.slug, chloe_day) == []
+        assert own_shown(planning.bruno_client, planning.slug, free_day) == []
+        assert own_shown(planning.chloe_client, planning.slug, bruno_day) == []
+        assert own_shown(planning.chloe_client, planning.slug, chloe_day) == ["Chloé"]
+        assert own_shown(client, planning.slug, bruno_day) == []
+        assert own_shown(client, planning.slug, chloe_day) == []
+
+    # /planning/ui/schedule/own
+    def test_a_registration_proposed_to_the_user_stands_out_to_them(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        planning.add_slot("thursday", "10:00", "13:00")
+        thursday = day_of_week("thursday")
+        planning.registered(client, planning.bruno, thursday, "10:00", "13:00")
+
+        assert own_shown(planning.bruno_client, planning.slug, thursday) == ["Bruno ?"]
+        assert day_shown(client, planning.slug, thursday) == "[Bruno ?]"
+        assert own_shown(client, planning.slug, thursday) == []
+
+    # /planning/ui/schedule/own
+    def test_the_users_cancelled_registration_does_not_stand_out(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        planning.add_slot("thursday", "10:00", "13:00")
+        thursday, other = thursdays(1, 2)
+        registration = planning.registered(
+            planning.bruno_client, planning.bruno, thursday, "10:00", "13:00"
+        )
+        planning.registered(planning.bruno_client, planning.bruno, other, "10:00", "13:00")
+        cancelled(planning, planning.bruno_client, registration)
+
+        assert day_shown(planning.bruno_client, planning.slug, thursday) == "[~~Bruno~~]"
+        assert own_shown(planning.bruno_client, planning.slug, thursday) == []
+        assert own_shown(planning.bruno_client, planning.slug, other) == ["Bruno"]
+
+    # /planning/ui/schedule/own
+    def test_the_users_obsolete_registration_stands_out_to_them(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        slot = planning.add_slot("thursday", "10:00", "13:00")
+        thursday = day_of_week("thursday")
+        planning.registered(planning.bruno_client, planning.bruno, thursday, "10:00", "13:00")
+        planning.delete_slot(slot)
+
+        assert own_shown(planning.bruno_client, planning.slug, thursday) == ["Bruno obsolete"]
+        assert day_shown(planning.chloe_client, planning.slug, thursday) == "[Bruno obsolete]"
+        assert own_shown(planning.chloe_client, planning.slug, thursday) == []
+
+    # /planning/ui/schedule/own
+    def test_the_users_past_registration_stands_out_to_them(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        planning.add_slot("thursday", "10:00", "13:00")
+        # Noon in Paris on Monday 9 November 2026, then on Friday 13 November.
+        clock.move_to(datetime(2026, 11, 9, 11, 0, tzinfo=UTC))
+        planning.registered(planning.bruno_client, planning.bruno, "2026-11-12", "10:00", "13:00")
+        clock.move_to(datetime(2026, 11, 13, 11, 0, tzinfo=UTC))
+
+        page = part(schedule_page(planning.bruno_client, planning.slug), "main")
+
+        assert not opens_menu(page, "2026-11-12")
+        assert own_in(page, "2026-11-12") == ["Bruno"]
+        assert own_shown(planning.chloe_client, planning.slug, "2026-11-12") == []
+
+    # /planning/ui/schedule/own
+    # /planning/ui/schedule/more
+    def test_in_the_weeks_more_weeks_adds(self, thursdays_on_now: Planning) -> None:
+        planning = thursdays_on_now
+        planning.registered(planning.bruno_client, planning.bruno, "2026-12-17", "10:00", "13:00")
+
+        bruno = shown(more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13"))
+        chloe = shown(more_weeks(planning.chloe_client, planning.slug, "2026-11-02", "2026-12-13"))
+
+        assert own_in(bruno, "2026-12-17") == ["Bruno"]
+        assert day_in(schedule_entries(chloe), "2026-12-17") == "[Bruno]"
+        assert own_in(chloe, "2026-12-17") == []
+
+    # /planning/ui/schedule/own
+    # /planning/ui/schedule/new-day
+    def test_in_the_weeks_shown_again(self, thursdays_on_now: Planning) -> None:
+        planning = thursdays_on_now
+        planning.registered(planning.bruno_client, planning.bruno, "2026-11-12", "10:00", "13:00")
+
+        bruno = weeks_again(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13")
+        chloe = weeks_again(planning.chloe_client, planning.slug, "2026-11-02", "2026-12-13")
+
+        assert bruno.status_code == 200
+        assert own_in(bruno.text, "2026-11-12") == ["Bruno"]
+        assert day_in(schedule_entries(chloe.text), "2026-11-12") == "[Bruno]"
+        assert own_in(chloe.text, "2026-11-12") == []
+
+    # /planning/ui/schedule/own
+    # /planning/ui/occurrence-menu/closes
+    def test_an_occurrence_the_user_signs_up_for_stands_out_at_once(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        planning.add_slot("thursday", "10:00", "13:00")
+        thursday = day_of_week("thursday")
+
+        text = shown(sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00"))
+
+        assert day_in(schedule_entries(text), thursday) == "[Bruno]"
+        assert own_in(text, thursday) == ["Bruno"]

@@ -137,6 +137,51 @@ test.describe('Schedule', () => {
   })
 })
 
+test.describe('Schedule: opening at today', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 400 })
+  })
+
+  /** How far the top of the Today line is below the bottom of the header, in pixels. */
+  async function todayBelowHeader(page: Page) {
+    const line = await page
+      .locator('main')
+      .getByText(/^Today · /)
+      .filter({ visible: true })
+      .boundingBox()
+    const header = await page.getByRole('banner').boundingBox()
+    expect(line).not.toBeNull()
+    expect(header).not.toBeNull()
+    return line!.y - (header!.y + header!.height)
+  }
+
+  // /planning/ui/schedule/scroll-today
+  test('it opens scrolled so that the Today line is at the top, below the header', async ({
+    page,
+    request,
+  }) => {
+    await openSchedule(page, request)
+
+    await expect.poll(async () => Math.abs(await todayBelowHeader(page))).toBeLessThanOrEqual(1)
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  })
+
+  // /planning/ui/schedule/scroll-today
+  test('without a Today line, it opens at its top', async ({ page, request }) => {
+    await signedIn(page, request)
+    const slug = await createAssociation(page.request)
+
+    await page.goto(`/association/${slug}`)
+    await datastarReady(page)
+
+    await expect(
+      page.locator('main').getByText('No openings in these weeks.').filter({ visible: true }),
+    ).toBeVisible()
+    await expect(page.locator('main').getByText(/^Today · /)).toHaveCount(0)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  })
+})
+
 function dayGroup(page: Page, weeksAhead: number) {
   return page.getByRole('group', { name: dayOfWeek(4, weeksAhead).label, exact: true })
 }
