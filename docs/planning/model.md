@@ -120,7 +120,7 @@ An association's read-only link to its Schedule.
 - `token: string`, random.
   - [token] Unique.
 - [single] At most one per association.
-- [lasting] It does not expire (not testable).
+- [!lasting] It does not expire.
 
 ## State
 

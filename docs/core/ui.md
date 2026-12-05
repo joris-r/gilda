@@ -14,7 +14,7 @@
 On every page; mockup in `_design/header.html`.
 
 Shows:
-- [logo] the logo, leading to `/` (not testable);
+- [!logo] the logo, leading to `/`;
 - [name] when neither a path nor an association's name shows to the
   right of the logo, "Gilda" next to it, leading to `/`;
 - [location] signed in, to the right of the logo, the path to where
@@ -119,8 +119,8 @@ Shows:
   valid for 30 minutes.", the email with "Change", as on the password
   step; Display name, when the email has no account; Code and
   "Sign in"; then "Send a new code".
-- [shared-password] With "Shared computer (temporary sign-in)" checked,
-  the browser is not offered to remember the password (not testable).
+- [!shared-password] With "Shared computer (temporary sign-in)" checked,
+  the browser is not offered to remember the password.
 
 Actions:
 - [continue] Clicking "Continue" runs /core/operations/look-up-email
