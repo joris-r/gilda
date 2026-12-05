@@ -251,7 +251,7 @@ class TestMyAssociations:
         page = client.get("/").text
 
         assert "<b>Alice</b>" not in page
-        assert entry(client).lines[0].endswith(" <b>Alice</b>")
+        assert entry(client).lines[0].endswith(" <b>Alice</b> ›")
 
 
 class TestObsolete:
