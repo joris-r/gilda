@@ -43,6 +43,16 @@
     }
   }
 
+  // On opening, the Today line sits at the top of the window, below the header; without it, the
+  // Schedule stays at its top.
+  history.scrollRestoration = 'manual'
+  const todayLine = document.querySelector('#weeks > .line.today')
+  if (todayLine) {
+    const header = document.querySelector('header.top')
+    const below = header ? header.getBoundingClientRect().height : 0
+    window.scrollTo(0, todayLine.getBoundingClientRect().top + window.scrollY - below)
+  }
+
   if (menu) {
     new MutationObserver(place).observe(menu, { childList: true, subtree: true })
     menu.addEventListener('toggle', place)

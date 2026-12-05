@@ -869,6 +869,7 @@ class _Item:
     name: str | None
     status: str
     obsolete: bool
+    mine: bool
     lane: int = 0
     lanes: int = 1
     top: float = 0
@@ -978,7 +979,11 @@ def _with_lanes(items: list[_Item]) -> list[_Item]:
     return items
 
 
-def _weeks_view(schedule: ScheduleRead, period: PlanningPeriodData | None, today: date) -> _Weeks:
+def _weeks_view(
+    schedule: ScheduleRead, period: PlanningPeriodData | None, today: date, viewer: UUID | None
+) -> _Weeks:
+    """The weeks of `schedule`; those of `viewer`'s registrations that stand out are marked as
+    theirs, none on a Shared schedule, where `viewer` is None."""
     first = schedule.from_ - timedelta(days=schedule.from_.weekday())
     last = schedule.to + timedelta(days=6 - schedule.to.weekday())
     view = _Weeks(first=first, last=last, today=today, period=period)
@@ -993,6 +998,9 @@ def _weeks_view(schedule: ScheduleRead, period: PlanningPeriodData | None, today
                 name=registration.name if registration else None,
                 status=registration.status if registration else "free",
                 obsolete=False,
+                mine=registration is not None
+                and registration.user_id == viewer
+                and registration.status != "cancelled",
             )
         )
     for obsolete in schedule.obsolete:
@@ -1004,6 +1012,7 @@ def _weeks_view(schedule: ScheduleRead, period: PlanningPeriodData | None, today
                 name=obsolete.name,
                 status=obsolete.status,
                 obsolete=True,
+                mine=obsolete.user_id == viewer,
             )
         )
     items = [item for day in by_date.values() for item in _with_lanes(day)]
@@ -1077,7 +1086,7 @@ async def schedule_page(
         "schedule.html",
         user=user,
         association=association,
-        view=_weeks_view(schedule, period, _today(request, association)),
+        view=_weeks_view(schedule, period, _today(request, association), user.id),
     )
 
 
@@ -1119,7 +1128,7 @@ async def more_weeks(
         request,
         "schedule_weeks.html",
         association=association,
-        view=_weeks_view(schedule, period, _today(request, association)),
+        view=_weeks_view(schedule, period, _today(request, association), user.id),
     )
     return DatastarResponse(ServerSentEventGenerator.patch_elements(_one_line(shown)))
 
@@ -1155,7 +1164,7 @@ async def weeks_again(
         request,
         "schedule_weeks.html",
         association=association,
-        view=_weeks_view(schedule, period, _today(request, association)),
+        view=_weeks_view(schedule, period, _today(request, association), user.id),
     )
     return Response(shown, media_type="text/html")
 
@@ -1178,7 +1187,7 @@ async def shared_schedule_page(
         "shared_schedule.html",
         association=association,
         token=token,
-        view=_weeks_view(schedule, period, _today(request, association)),
+        view=_weeks_view(schedule, period, _today(request, association), None),
     )
 
 
@@ -1213,7 +1222,7 @@ async def shared_weeks_again(
         "schedule_weeks.html",
         association=association,
         shared=token,
-        view=_weeks_view(schedule, period, _today(request, association)),
+        view=_weeks_view(schedule, period, _today(request, association), None),
     )
     return Response(shown, media_type="text/html")
 
@@ -1238,7 +1247,7 @@ async def shared_more_weeks(
         "schedule_weeks.html",
         association=association,
         shared=token,
-        view=_weeks_view(schedule, period, _today(request, association)),
+        view=_weeks_view(schedule, period, _today(request, association), None),
     )
     return DatastarResponse(ServerSentEventGenerator.patch_elements(_one_line(shown)))
 
@@ -1391,7 +1400,7 @@ async def _weeks_event(
         request,
         "schedule_weeks.html",
         association=association,
-        view=_weeks_view(schedule, period, _today(request, association)),
+        view=_weeks_view(schedule, period, _today(request, association), user.id),
     )
     return ServerSentEventGenerator.patch_elements(_one_line(shown))
 

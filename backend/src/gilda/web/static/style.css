@@ -908,6 +908,15 @@ button.link.danger {
   );
 }
 
+/* The user's own occurrence: a wider edge and their name in bold, no colour of its own. */
+.occ.mine {
+  border-left-width: 7px;
+}
+
+.occ.mine .who {
+  font-weight: 700;
+}
+
 .occ-body {
   display: flex;
   flex-direction: column;
