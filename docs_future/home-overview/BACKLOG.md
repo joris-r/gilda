@@ -1,18 +1,19 @@
 # Home overview
 
 My associations shows what is coming for the user and what waits on
-them: it answers (Confirm, OK) but changes no plans. Each slot leads to
-the Schedule, opened at it; the listing ends where the Schedule's
-first weeks end; the next 7 days come first. The Schedule opens at
-today and marks the user's own slots. A new absence that covers the
-user's registrations offers to cancel them.
+them: it changes no plans, its only answer is OK on a slot that no
+longer takes place. Each slot leads to the Schedule, opened at it; the
+listing ends where the Schedule's first weeks end; the next 7 days
+come first. The Schedule opens at today and marks the user's own
+slots. A new absence that covers the user's registrations offers to
+cancel them.
 
 ## Outline
 
 1. Schedule at today, own slots: /planning/ui/schedule (part),
    /planning/ui/shared-schedule, /design (part),
    `_design/schedule.html` (part), `_design/style.css` (part).
-2. Slot → Schedule: /home/operations/list-my-associations (part),
+2. Slot → Schedule, no Confirm: /home/operations/list-my-associations (part),
    /home/ui/my-associations (part), /planning/ui/schedule (part),
    /design (part),
    `_design/my-associations.html` (part), `_design/schedule.html`

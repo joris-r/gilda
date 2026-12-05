@@ -342,22 +342,42 @@ button:disabled {
   font-variant-numeric: tabular-nums;
 }
 
-/* A registration's date and times lead to its slot on the Schedule. */
+/* The whole registration leads to its slot on the Schedule: its link stretches over the
+   line, which ends with "›"; "OK" stays above it. */
+.list .registrations li:not(.later-title) {
+  position: relative;
+}
+
 a.when {
   color: inherit;
   text-decoration: none;
 }
 
-a.when .date,
-a.when .time {
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  text-underline-offset: 3px;
+a.when::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
 }
 
-a.when:hover .date,
-a.when:hover .time {
-  text-decoration-color: currentColor;
+.list .registrations li:has(a.when:hover) {
+  filter: brightness(0.95);
+}
+
+.registrations .go {
+  margin-left: auto;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.registrations button {
+  position: relative;
+  z-index: 1;
+}
+
+.registrations button + .go {
+  margin-left: 0;
 }
 
 /* "Later": the registrations after the next 7 days. */
@@ -378,7 +398,7 @@ a.when:hover .time {
   border: none;
 }
 
-.list .registrations li.later.confirmed:not(.away) {
+.list .registrations li.later.confirmed:not(:has(.away)) {
   opacity: 0.6;
 }
 
@@ -918,7 +938,7 @@ button.link.danger {
 .absent-icon {
   display: inline-flex;
   vertical-align: middle;
-  color: var(--muted);
+  color: var(--bad);
 }
 
 .absent-icon svg {
