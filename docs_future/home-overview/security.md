@@ -1,9 +1,0 @@
-# Security
-
-## Threats
-
-### Association …
-
-- [other-association] A user who is not a member reads or changes an …
-    - /planning/operations/delete-absence/unknown …
-    - /planning/operations/cancel-absence-registrations/unknown

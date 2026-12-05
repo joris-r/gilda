@@ -21,5 +21,7 @@ Cases:
   - [obsolete] The obsolete registrations are the user's obsolete
     registrations dated from today to the horizon, sorted by date,
     then start.
+  - [away] Each upcoming registration says whether one of the user's
+    absences covers it, as /planning/model/absence defines it.
   - [period] With a planning period, the user's registration count, as
     /planning/model/registration defines it.

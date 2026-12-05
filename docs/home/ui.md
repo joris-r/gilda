@@ -25,6 +25,9 @@ The summary of an association shows:
 - [proposed] a proposed registration that is not obsolete is marked
   "?" and followed by "proposed to you, confirm or cancel it.", in
   French "proposé, à confirmer ou annuler.";
+- [away] an upcoming registration that one of the user's absences
+  covers is followed by "you're away that day.", in French "absence
+  prévue ce jour-là.";
 - [registration] each registration shows its date and times, then its
   name, then its notes, the proposed one first, and its action, if
   any, then "›";

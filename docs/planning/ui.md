@@ -158,6 +158,16 @@ Actions:
     can't be before today."
   - [absence-overlap] /planning/operations/add-absence/overlap: "This
     absence overlaps another one."
+  - [absence-registrations] When it returns registrations, the dialog
+    closes and a confirmation asks "You are registered during this
+    absence: <registrations>. Cancel these registrations?", each
+    registration as its date and times, e.g. "Thu 3 Dec 2026,
+    10:00–13:00", separated by "; ", with "Yes, cancel them" and "Keep
+    them"; "Yes, cancel them" runs
+    /planning/operations/cancel-absence-registrations for the absence
+    and the registrations listed.
+    In French: "Vous avez des inscriptions pendant cette absence :
+    <registrations>. Les annuler ?", "Oui, les annuler", "Les garder".
 - [edit-absence] An absence's edit icon opens the dialog "Edit the
   absence", filled with it, with "Save"; it runs
   /planning/operations/edit-absence for it, with the fields.
@@ -167,6 +177,8 @@ Actions:
     end date can't be before today."
   - [edit-absence-overlap] /planning/operations/edit-absence/overlap:
     "This absence overlaps another one."
+  - [edit-absence-registrations] When it returns registrations: as
+    /planning/ui/my-availability/absence-registrations.
 - [delete-absence] An absence's delete icon asks "Delete the absence
   of <first> – <last>?", e.g. "Delete the absence of Mon 9 Nov 2026 –
   Sun 15 Nov 2026?", with "Delete", which runs
@@ -199,6 +211,9 @@ Shows:
 - [own] An occurrence whose registration is the user's and not
   cancelled, or an obsolete registration of the user's, stands out
   from the others.
+- [own-absent] Such an occurrence that one of the user's absences
+  covers, as /planning/model/absence defines it, has an absence icon,
+  whose text is as /planning/ui/occurrence-menu/absent gives it.
 - [scroll-today] On opening, the window is scrolled so that the Today
   line is at its top, below the header; without a Today line, the
   Schedule opens at its top.

@@ -398,8 +398,12 @@ a.when::after {
   border: none;
 }
 
-.list .registrations li.later.confirmed {
+.list .registrations li.later.confirmed:not(:has(.away)) {
   opacity: 0.6;
+}
+
+.registrations .away {
+  color: var(--bad);
 }
 
 .summary .until {
@@ -929,6 +933,20 @@ button.link.danger {
   overflow: visible;
   outline: 3px solid var(--fg);
   outline-offset: 2px;
+}
+
+.absent-icon {
+  display: inline-flex;
+  vertical-align: middle;
+  color: var(--bad);
+}
+
+.absent-icon svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
 }
 
 .occ-body {

@@ -137,6 +137,16 @@ The managers of an association trust each other.
     - /planning/operations/general/unknown
     - /planning/operations/edit-absence/unknown
     - /planning/operations/delete-absence/unknown
+    - /planning/operations/cancel-absence-registrations/unknown
+    - /planning/operations/cancel-absence-registrations/not-own
+- [other-member] A member changes another member's absences, or
+  cancels their registrations, through the absence's id.
+  - Mitigated: the absence operations take only the user's own
+    absences.
+    - /planning/operations/edit-absence/unknown
+    - /planning/operations/delete-absence/unknown
+    - /planning/operations/cancel-absence-registrations/unknown
+    - /planning/operations/cancel-absence-registrations/not-own
 - [volunteer] A volunteer runs an operation of the managers.
   - Mitigated: the managers' operations refuse volunteers, who act
     only for themselves.

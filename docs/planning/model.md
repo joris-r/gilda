@@ -72,6 +72,10 @@ A period of whole days when a member is away.
 - `first: date`, `last: date`
   - [order] Last on or after first.
 
+An absence covers its user's registrations in its association,
+`proposed` or `confirmed` and not obsolete, dated from its first to
+its last date.
+
 ## Note
 
 A member's standing instructions for the managers.
