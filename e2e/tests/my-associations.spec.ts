@@ -1,17 +1,12 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import {
   addClosure,
-  addMember,
   addSlot,
-  createAccount,
   createAssociation,
-  propose,
   setPeriod,
   signUpFor,
   signedIn,
-  uniqueEmail,
   uniqueSlug,
-  userIdOf,
   datastarReady,
 } from './helpers'
 
@@ -53,19 +48,6 @@ async function withAssociation(page: Page, request: APIRequestContext) {
   const slug = await createAssociation(page.request)
   await addSlot(page.request, slug, 'thursday', '10:00', '13:00')
   return slug
-}
-
-/** Bruno, a manager of the association signed in on `request`, proposes next week's Thursday to
- * Alice. */
-async function proposedToAlice(page: Page, request: APIRequestContext) {
-  const slug = await withAssociation(page, request)
-  const alice = await userIdOf(page.request, slug, 'Alice')
-  const bruno = uniqueEmail('Bruno')
-  await addMember(page.request, slug, 'Bruno', bruno, 'manager')
-  await createAccount(request, 'Bruno', bruno)
-  await propose(request, slug, alice, nextThursday().iso, '10:00', '13:00')
-  await page.goto('/')
-  await datastarReady(page)
 }
 
 function jardin(page: Page) {
@@ -125,27 +107,9 @@ test.describe('My associations', () => {
 })
 
 test.describe('Registrations summary', () => {
-  // /home/ui/my-associations/confirm
-  // /home/ui/my-associations/upcoming
-  // /home/ui/my-associations/registration
-  // /planning/operations/change-registration/confirm
-  test('Confirm confirms the registration, and the summary shows it at once', async ({
-    page,
-    request,
-  }) => {
-    await proposedToAlice(page, request)
-    const line = `${nextThursday().label}, 10:00–13:00 Alice`
-    await expect(jardin(page)).toContainText(`${line} ?`)
-
-    await jardin(page).getByRole('button', { name: 'Confirm', exact: true }).click()
-
-    await expect(jardin(page)).not.toContainText('?')
-    await expect(jardin(page)).toContainText(line)
-    await expect(jardin(page).getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0)
-  })
-
   // /home/ui/my-associations/acknowledge
   // /home/ui/my-associations/obsolete
+  // /home/ui/my-associations/schedule-link
   // /home/operations/list-my-associations/obsolete
   test('OK cancels the obsolete registration, which no longer shows', async ({ page, request }) => {
     const slug = await withAssociation(page, request)
@@ -161,6 +125,7 @@ test.describe('Registrations summary', () => {
     await expect(jardin(page)).not.toContainText('this slot no longer takes place.')
     await expect(jardin(page)).not.toContainText(nextThursday().label)
     await expect(jardin(page).getByRole('button', { name: 'OK', exact: true })).toHaveCount(0)
+    await expect(page).toHaveURL(/\/$/)
   })
 
   // /home/ui/my-associations/no-registration
@@ -177,17 +142,162 @@ test.describe('Registrations summary', () => {
   })
 
   // /ui/errors/generic
-  test('when the server fails, Confirm shows the generic error message', async ({
+  test('when the server fails, OK shows the generic error message', async ({ page, request }) => {
+    const slug = await withAssociation(page, request)
+    const thursday = nextThursday().iso
+    await signUpFor(page.request, slug, thursday, '10:00', '13:00')
+    await addClosure(page.request, slug, thursday, thursday)
+    await page.goto('/')
+    await datastarReady(page)
+    await page.route('**/summary/**', (route) => route.fulfill({ status: 500, body: 'failure' }))
+
+    await jardin(page).getByRole('button', { name: 'OK', exact: true }).click()
+
+    await expect(page.locator('main').getByText(GENERIC).filter({ visible: true })).toBeVisible()
+    await expect(jardin(page)).toContainText('this slot no longer takes place.')
+  })
+})
+
+test.describe('Registrations summary: to the Schedule', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 400 })
+  })
+
+  /** The Thursday `weeksAhead` weeks after the current week's, as the actions take it, as My
+   * associations shows it, and as the Schedule names its day. */
+  function thursday(weeksAhead: number) {
+    const day = new Date()
+    day.setHours(12, 0, 0, 0)
+    day.setDate(day.getDate() - ((day.getDay() + 6) % 7) + 7 * weeksAhead + 3)
+    const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+    const short = `${WEEKDAYS[day.getDay()]} ${day.getDate()} ${MONTHS[day.getMonth()]}`
+    return { iso, label: `${short} ${day.getFullYear()}`, day: short }
+  }
+
+  function registration(page: Page, label: string) {
+    return jardin(page).getByRole('listitem').filter({ hasText: label })
+  }
+
+  function occurrenceOn(page: Page, day: string, times = '10–13') {
+    const labelled = `[aria-label*="${times}"]`
+    return page
+      .getByRole('group', { name: day, exact: true })
+      .locator(`li${labelled}, li:has(${labelled})`)
+  }
+
+  /** How far the top of the Today line is below the bottom of the header, in pixels. */
+  async function todayBelowHeader(page: Page) {
+    const line = await page
+      .locator('main')
+      .getByText(/^Today · /)
+      .filter({ visible: true })
+      .boundingBox()
+    const header = await page.locator('header').boundingBox()
+    expect(line).not.toBeNull()
+    expect(header).not.toBeNull()
+    return line!.y - (header!.y + header!.height)
+  }
+
+  // /home/ui/my-associations/schedule-link
+  // /planning/ui/schedule/arrive
+  test('a registration leads to the Schedule, scrolled to its occurrence, which has a ring', async ({
     page,
     request,
   }) => {
-    await proposedToAlice(page, request)
-    await page.route('**/summary/**', (route) => route.fulfill({ status: 500, body: 'failure' }))
+    const slug = await withAssociation(page, request)
+    await addSlot(page.request, slug, 'thursday', '14:00', '16:00')
+    const far = thursday(4)
+    await signUpFor(page.request, slug, thursday(1).iso, '10:00', '13:00')
+    await signUpFor(page.request, slug, far.iso, '10:00', '13:00')
+    await signUpFor(page.request, slug, far.iso, '14:00', '16:00')
+    await page.goto('/')
+    await datastarReady(page)
 
-    await jardin(page).getByRole('button', { name: 'Confirm', exact: true }).click()
+    await registration(page, `${far.label}, 14:00–16:00`).getByRole('link').click()
 
-    await expect(page.locator('main').getByText(GENERIC).filter({ visible: true })).toBeVisible()
-    await expect(jardin(page)).toContainText('?')
+    await expect(page).toHaveURL(new RegExp(`/association/${slug}(?:[?#/].*)?$`))
+    await datastarReady(page)
+    await expect(occurrenceOn(page, far.day, '14–16')).toHaveClass(/\barrived\b/)
+    await expect(occurrenceOn(page, far.day, '14–16')).toBeInViewport()
+    await expect(page.locator('main .arrived')).toHaveCount(1)
+    await expect(occurrenceOn(page, far.day)).not.toHaveClass(/\barrived\b/)
+    await expect(occurrenceOn(page, thursday(1).day)).not.toHaveClass(/\barrived\b/)
+  })
+
+  // /planning/ui/schedule/arrive
+  test('the ring stays once More weeks adds weeks and Sign up shows the weeks again', async ({
+    page,
+    request,
+  }) => {
+    const slug = await withAssociation(page, request)
+    const far = thursday(4)
+    await signUpFor(page.request, slug, far.iso, '10:00', '13:00')
+    await page.goto('/')
+    await datastarReady(page)
+    await registration(page, far.label).getByRole('link').click()
+    await datastarReady(page)
+    await expect(occurrenceOn(page, far.day)).toHaveClass(/\barrived\b/)
+
+    await page.getByRole('button', { name: 'More weeks' }).click()
+
+    await expect(page.locator('main').getByRole('heading', { name: /^Week \d+$/ })).toHaveCount(10)
+    await expect(occurrenceOn(page, far.day)).toHaveClass(/\barrived\b/)
+    await expect(page.locator('main .arrived')).toHaveCount(1)
+
+    await occurrenceOn(page, thursday(2).day).click()
+    await page.getByRole('button', { name: 'Sign up' }).click()
+
+    await expect(occurrenceOn(page, thursday(2).day)).toHaveText('Alice')
+    await expect(occurrenceOn(page, far.day)).toHaveClass(/\barrived\b/)
+    await expect(page.locator('main .arrived')).toHaveCount(1)
+  })
+
+  // /home/ui/my-associations/schedule-link
+  // /planning/ui/schedule/arrive
+  test('an obsolete registration leads to the Schedule, scrolled to it, with a ring', async ({
+    page,
+    request,
+  }) => {
+    const slug = await withAssociation(page, request)
+    const far = thursday(4)
+    await signUpFor(page.request, slug, far.iso, '10:00', '13:00')
+    await addClosure(page.request, slug, far.iso, far.iso)
+    await page.goto('/')
+    await datastarReady(page)
+    await expect(registration(page, far.label)).toContainText('this slot no longer takes place.')
+
+    await registration(page, far.label).getByRole('link').click()
+
+    await expect(page).toHaveURL(new RegExp(`/association/${slug}(?:[?#/].*)?$`))
+    await datastarReady(page)
+    await expect(occurrenceOn(page, far.day)).toContainText('obsolete')
+    await expect(occurrenceOn(page, far.day)).toHaveClass(/\barrived\b/)
+    await expect(occurrenceOn(page, far.day)).toBeInViewport()
+  })
+
+  // /planning/ui/schedule/arrive
+  test('with nothing left at that slot, it opens at the Today line, without a ring', async ({
+    page,
+    request,
+  }) => {
+    const slug = await withAssociation(page, request)
+    const far = thursday(4)
+    await signUpFor(page.request, slug, thursday(1).iso, '10:00', '13:00')
+    await signUpFor(page.request, slug, far.iso, '10:00', '13:00')
+    await addClosure(page.request, slug, far.iso, far.iso)
+    await page.goto('/')
+    await datastarReady(page)
+    const href = await registration(page, far.label).getByRole('link').getAttribute('href')
+    expect(href).not.toBeNull()
+    await registration(page, far.label).getByRole('button', { name: 'OK', exact: true }).click()
+    await expect(jardin(page)).not.toContainText(far.label)
+
+    await page.goto(href!)
+    await datastarReady(page)
+
+    await expect(occurrenceOn(page, thursday(1).day)).toBeVisible()
+    await expect.poll(async () => Math.abs(await todayBelowHeader(page))).toBeLessThanOrEqual(1)
+    await expect(page.locator('main .arrived')).toHaveCount(0)
   })
 })
 

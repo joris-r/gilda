@@ -216,7 +216,6 @@ class TestNotFound:
             "/association/jardin/settings/share-link",
             "/association/jardin/settings/share-link/revoke",
             "/shared/Hq3v/weeks",
-            "/association/jardin/summary/00000000-0000-4000-8000-000000000000/confirm",
             "/association/jardin/summary/00000000-0000-4000-8000-000000000000/cancel",
         ],
     )

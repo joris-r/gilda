@@ -341,31 +341,6 @@ test.describe('Changed identifier: My associations', () => {
   }
 
   // /ui/changed-identifier/actions
-  test('Confirm from a screen opened before the change confirms the registration', async ({
-    page,
-    request,
-  }) => {
-    await signedIn(page, request)
-    const slug = await createAssociation(page.request, NAME)
-    await addSlot(page.request, slug, 'thursday', '10:00', '13:00')
-    const alice = await userIdOf(page.request, slug, 'Alice')
-    const bruno = uniqueEmail('Bruno')
-    await addMember(page.request, slug, 'Bruno', bruno, 'manager')
-    await createAccount(request, 'Bruno', bruno)
-    await propose(request, slug, alice, thursday(1).iso, '10:00', '13:00')
-    await page.goto('/')
-    await datastarReady(page)
-    await expect(jardin(page)).toContainText('10:00–13:00 Alice ?')
-    await changeIdentifierElsewhere(page, slug)
-
-    await jardin(page).getByRole('button', { name: 'Confirm', exact: true }).click()
-
-    await expect(jardin(page)).not.toContainText('?')
-    await expect(jardin(page)).toContainText('10:00–13:00 Alice')
-    await expect(jardin(page).getByRole('button', { name: 'Confirm', exact: true })).toHaveCount(0)
-  })
-
-  // /ui/changed-identifier/actions
   test('OK from a screen opened before the change cancels the obsolete registration', async ({
     page,
     request,

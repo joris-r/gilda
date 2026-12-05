@@ -203,5 +203,5 @@ def test_my_associations_shows_the_member_name_of_each_registration(
     ]
 
     assert len(second.lines) == len(first.lines) == 1
-    assert second.lines[0].endswith(" Bruno-2")
-    assert first.lines[0].endswith(" Bruno-1")
+    assert second.lines[0].endswith(" Bruno-2 ›")  # noqa: RUF001
+    assert first.lines[0].endswith(" Bruno-1 ›")  # noqa: RUF001

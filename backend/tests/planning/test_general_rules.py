@@ -575,11 +575,6 @@ ACTIONS: dict[str, Action] = {
         ids=("registration_id",),
     ),
     # My associations
-    "confirm on my associations": Action(
-        A + "/summary/{registration_id:str}/confirm",
-        params=lambda w: {"registration_id": w.proposed["id"]},
-        ids=("registration_id",),
-    ),
     "ok on my associations": Action(
         A + "/summary/{registration_id:str}/cancel",
         params=lambda w: {"registration_id": w.own["id"]},
