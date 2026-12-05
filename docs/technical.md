@@ -134,6 +134,8 @@
   given by `DATABASE_URL`; never SQLite or a mocked database.
 - Tests run in parallel with pytest-xdist, one worker per CPU; each
   test sees only the data it creates.
+- A test fails after 60 s (pytest-timeout), naming itself, rather than
+  holding up the run.
 - Tests hash passwords with Argon2 at its minimal cost parameters.
 - Each worker builds the application once; every test client of the
   worker, one per browser, runs on it.
