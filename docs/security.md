@@ -42,7 +42,7 @@ The managers of an association trust each other.
 
 - [guess] An attacker guesses a token or a session id.
   - Mitigated: tokens and session ids too long to guess.
-    - /technical/identifiers-and-security
+    - /technical/identifiers-and-security/token
 - [enumeration] Someone who knows an email learns whether it has an
   account.
   - Accepted: Sign in tells whether it has an account, with or without
@@ -152,7 +152,8 @@ The managers of an association trust each other.
   browser.
   - Mitigated: templates escape every value they show, and write as a
     JavaScript literal every value inside a Datastar expression.
-    - /technical/identifiers-and-security
+    - /technical/identifiers-and-security/escape
+    - /technical/identifiers-and-security/js-literal
 - [flood-weeks] A member floods the requests that build many weeks.
   - Accepted: as many requests as sent, without limit, each building
     the weeks up to the one after the planning period's end, which a
@@ -225,7 +226,7 @@ The managers of an association trust each other.
     sign-in)" ends 6 hours after the sign-in, and its cookie when the
     browser closes.
     - /core/operations/general/shared-expiry
-    - /technical/identifiers-and-security
+    - /technical/identifiers-and-security/cookie
   - Accepted: the user's account, as
     /security/threats/stolen-session says, the session lasting at most
     those 6 hours.
@@ -257,7 +258,8 @@ The managers of an association trust each other.
 - [database-theft] An attacker copies the database.
   - Mitigated: passwords are stored hashed; a common password is
     refused.
-    - /technical/identifiers-and-security
+    - /technical/identifiers-and-security/hashed
+    - /technical/identifiers-and-security/common-passwords
     - /core/operations/set-password/common-password
   - Accepted: the password hashes, to guess offline, against Argon2
     and passwords of at least 8 characters, none of the common ones

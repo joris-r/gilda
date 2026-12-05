@@ -68,32 +68,32 @@
 ## Identifiers and security
 
 - Every entity is identified by a UUIDv7.
-- Every token and session id is at least 128 bits drawn from a
+- [!token] Every token and session id is at least 128 bits drawn from a
   cryptographically secure generator.
 - Every sign-in code is 6 digits drawn from a cryptographically secure
   generator.
-- Passwords are stored hashed with Argon2, never in clear. The server
-  hashes and checks them off its request loop.
-- The common passwords are the entries of at least 8 characters of
-  SecLists' `Passwords/Common-Credentials/100k-most-used-passwords-NCSC.txt`
+- [!hashed] Passwords are stored hashed with Argon2, never in clear. The
+  server hashes and checks them off its request loop.
+- [!common-passwords] The common passwords are the entries of at least 8
+  characters of SecLists'
+  `Passwords/Common-Credentials/100k-most-used-passwords-NCSC.txt`
   (https://github.com/danielmiessler/SecLists, MIT licence, commit
-  `1a7bb9127eca9e6ff2fc0301c597fe6e16a0cb56`), shipped with the
-  backend. The list was first published by the UK National Cyber
-  Security Centre in 2019, from the breached passwords of Have I Been
-  Pwned.
-- Templates escape every value they show; only authored translations
-  may be marked safe.
-- A template value inside the expression of a Datastar attribute goes
-  through the `js` filter, which writes it as a JavaScript literal,
-  and is then escaped as any other value.
+  `1a7bb9127eca9e6ff2fc0301c597fe6e16a0cb56`), shipped with the backend.
+  The list was first published by the UK National Cyber Security Centre
+  in 2019, from the breached passwords of Have I Been Pwned.
+- [!escape] Templates escape every value they show; only authored
+  translations may be marked safe.
+- [!js-literal] A template value inside the expression of a Datastar
+  attribute goes through the `js` filter, which writes it as a
+  JavaScript literal, and is then escaped as any other value.
 - Sessions are server-side, stored in PostgreSQL; the browser keeps
   only a session identifier, in an `HttpOnly`, `Secure` and
   `SameSite=Lax` cookie.
   - A response stores its session, and sets the cookie, only when its
     request changed the session.
-  - The `session` cookie of a session that is not shared lasts a year,
-    and that of a shared one until the browser closes; a stored session
-    expires once unused for 14 days.
+  - [!cookie] The `session` cookie of a session that is not shared lasts
+    a year, and that of a shared one until the browser closes; a stored
+    session expires once unused for 14 days.
   - The 6 hours of a shared session follow the application's clock.
 - An action refuses a request without Datastar's `Datastar-Request`
   header, or with a body that is not of type `application/json`.
