@@ -26,7 +26,9 @@
   - occurrences and obsolete registrations after the period's last
     date are greyed;
   - an occurrence that stands out as the user's shows their name in
-    bold and a wider edge; it brings no new colour.
+    bold and a wider edge; the occurrence the Schedule was opened at
+    has a ring around it, in the text colour; neither brings a new
+    colour.
 - Occurrence menu: it opens beside the occurrence clicked, on its
   right when it fits, else on its left, above or below, inside the
   window; on a narrow screen, it spans the screen's width at its

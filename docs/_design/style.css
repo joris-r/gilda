@@ -342,6 +342,49 @@ button:disabled {
   font-variant-numeric: tabular-nums;
 }
 
+/* The whole registration leads to its slot on the Schedule: its link stretches over the
+   line, which ends with "›"; "OK" stays above it. */
+.list .registrations li {
+  position: relative;
+}
+
+a.when {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.when::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+}
+
+.list .registrations li:has(a.when:hover) {
+  filter: brightness(0.95);
+}
+
+.registrations .go {
+  margin-left: auto;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.registrations button {
+  position: relative;
+  z-index: 1;
+}
+
+.registrations button + .go {
+  margin-left: 0;
+}
+
+.summary .until {
+  font-size: 13px;
+  color: var(--muted);
+}
+
 /* A fixed width, so that the times of an association line up. */
 .registrations .date {
   display: inline-block;
@@ -857,6 +900,13 @@ button.link.danger {
 
 .occ.mine .who {
   font-weight: 700;
+}
+
+/* The occurrence the Schedule was opened at, from My associations. */
+.occ.arrived {
+  overflow: visible;
+  outline: 3px solid var(--fg);
+  outline-offset: 2px;
 }
 
 .occ-body {

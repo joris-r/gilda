@@ -18,16 +18,22 @@ Shows:
 The summary of an association shows:
 - [obsolete] first, its obsolete registrations, each followed by
   "this slot no longer takes place." and "OK";
-- [upcoming] then its upcoming registrations; a proposed one is marked
-  "?" and has "Confirm";
+- [upcoming] then its upcoming registrations;
+- [proposed] a proposed registration that is not obsolete is marked
+  "?" and followed by "proposed to you, confirm or cancel it.", in
+  French "proposé, à confirmer ou annuler.";
 - [registration] each registration shows its date and times, then its
-  name, then its action;
+  name, then its notes, the proposed one first, and its action, if
+  any, then "›";
+- [until] then, with an upcoming registration, "Until <horizon>", in
+  French "Jusqu'au <horizon>";
 - [no-registration] when the association has a planning period that
   ends today or later and the user's registration count in it is 0:
   "No registration yet for the planning period, <dates>." and "Choose
   your slots";
 - [no-upcoming] otherwise, with no upcoming registration: "No upcoming
-  registration."
+  registration until <horizon>.", in French "Aucune inscription à
+  venir jusqu'au <horizon>."
 - [dates] Every date shows its year, e.g. "Thu 5 Nov 2026" for a
   registration; the period's dates write a year, or a month, they
   share once: "2–25 Nov 2026" within a month, "28 Oct – 25 Nov 2026"
@@ -35,8 +41,9 @@ The summary of an association shows:
   2026" for a single day.
 
 Actions:
-- [confirm] "Confirm" runs /planning/operations/change-registration on
-  the registration, in its association, confirming.
+- [schedule-link] A registration, its "OK" excepted, leads to the
+  association's Schedule at its date, start and end, as
+  /planning/ui/schedule/arrive.
 - [acknowledge] "OK" runs /planning/operations/change-registration on
   the registration, in its association, cancelling; it then no longer shows.
 - [choose] "Choose your slots" leads to the association's Schedule.

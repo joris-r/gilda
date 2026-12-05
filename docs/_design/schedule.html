@@ -261,8 +261,65 @@
             </main>
           </div>
       </div>
-      <p class="mockup-note">Alice is the user: her occurrences stand out, the cancelled one aside. On opening, the window is scrolled so that the Today line is at its top, below the header.</p>
       <p class="mockup-note">Without a planning period: no Planning start and Planning end lines, nothing greyed.</p>
+      <p class="mockup-note">Alice is the user: her occurrences stand out, the cancelled one aside. On opening, the window is scrolled so that the Today line is at its top, below the header.</p>
+      <p class="mockup-caption">Opened from Thu 3 Dec 2026, 10:00–13:00 on My associations, scrolled to it:</p>
+      <div class="screen">
+      <div id="app">
+            <header class="top">
+              <a href="#" class="brand" aria-label="Gilda"><img class="logo" src="logo.svg" alt=""></a>
+      <p class="where"><a href="#">My associations</a><span class="sep">›</span><a href="#">Jardin partagé des Lilas</a></p>
+              <div class="top-actions">
+      <button type="button" class="user-button">Alice ▾</button>
+              </div>
+      <nav class="tabs" aria-label="Association screens">
+        <a href="#" aria-current="page">Schedule</a>
+        <a href="#">My availability</a>
+        <a href="#">Slots</a>
+        <a href="#">Association</a>
+      </nav>
+            </header>
+            <main>
+      <div class="weeks">
+        <section class="week">
+          <h2>Week 49</h2>
+          <div class="days" style="--hours: 3; --columns: 2">
+            <div class="day axis" aria-hidden="true">
+              <div class="day-head"></div>
+              <div class="track">
+                <span class="tick" style="--p: 0.0">10h</span><span class="tick" style="--p: 0.3333">11h</span><span class="tick" style="--p: 0.6667">12h</span><span class="tick" style="--p: 1.0">13h</span>
+              </div>
+            </div>
+            <div class="day within" role="group" aria-label="Thu 3 Dec">
+              <div class="day-head">Thu 3 Dec</div>
+              <div class="track" style="--day-lanes: 1">
+                <ul>
+                  <li class="occ confirmed mine arrived" style="--s: 0.0; --e: 1.0; --lane: 0; --lanes: 1" aria-label="10–13 Alice">
+                    <button type="button" class="occ-body">
+                      <span class="who">Alice</span>
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            </div>
+            <div class="day within" role="group" aria-label="Sat 5 Dec">
+              <div class="day-head">Sat 5 Dec</div>
+              <div class="track" style="--day-lanes: 1">
+                <ul>
+                  <li class="occ proposed" style="--s: 0.0; --e: 1.0; --lane: 0; --lanes: 1" aria-label="10–13 Chloé ?">
+                    <button type="button" class="occ-body">
+                      <span class="who">Chloé ?</span>
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+            </main>
+          </div>
+      </div>
       <p class="mockup-caption">No occurrence in the shown weeks:</p>
       <div class="screen">
       <div id="app">

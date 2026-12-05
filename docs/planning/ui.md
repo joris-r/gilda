@@ -202,6 +202,11 @@ Shows:
 - [scroll-today] On opening, the window is scrolled so that the Today
   line is at its top, below the header; without a Today line, the
   Schedule opens at its top.
+- [arrive] Opened at an address naming a date, start and end, its form
+  left free, it is scrolled instead so that the occurrence, or the
+  obsolete registration, with that date, start and end is in view, and
+  it has a ring until the user leaves the page. With none in the shown
+  weeks: as /planning/ui/schedule/scroll-today.
 - [period-lines] When a planning period is set, a line "Planning start
   · <date>" sits just before the week that holds its first date, and a
   line "Planning end · <date>" just after the week that holds its last

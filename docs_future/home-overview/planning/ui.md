@@ -22,9 +22,3 @@
 - [own-absent] Such an occurrence that one of the user's absences
   covers, as /planning/model/absence defines it, has an absence icon,
   whose text is as /planning/ui/occurrence-menu/absent gives it.
-  Schedule opens at its top. …
-- [arrive] Opened at an address naming a date, start and end, its form
-  left free, it is scrolled instead so that the occurrence, or the
-  obsolete registration, with that date, start and end is in view, and
-  it has a ring until the user leaves the page. With none in the shown
-  weeks: as /planning/ui/schedule/scroll-today.

@@ -11,11 +11,7 @@ cancel them.
 ## Outline
 
 1. Schedule at today, own slots done.
-2. Slot → Schedule, no Confirm: /home/operations/list-my-associations (part),
-   /home/ui/my-associations (part), /planning/ui/schedule (part),
-   /design (part),
-   `_design/my-associations.html` (part), `_design/schedule.html`
-   (part), `_design/style.css` (part).
+2. Slot → Schedule, no Confirm done.
 3. Soon and later: /home/ui/my-associations (part), /design (part),
    `_design/my-associations.html` (part), `_design/style.css` (part).
 4. Absence and slots: /planning/model/absence,
