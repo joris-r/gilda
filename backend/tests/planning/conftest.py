@@ -333,7 +333,7 @@ def add_absence_of(
     availability."""
 
     def add() -> None:
-        text = shown(add_absence_on_screen(as_client, association["slug"], first, last))
+        text = text_of(patched(add_absence_on_screen(as_client, association["slug"], first, last)))
         assert GENERIC not in text, text
 
     absence_id = added_id("absence", association["id"], add)

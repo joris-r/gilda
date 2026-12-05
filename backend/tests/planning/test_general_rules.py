@@ -53,10 +53,10 @@ SIGNED_OUT = "window.location = '/'"
 
 class World:
     """Alice and Bruno manage an association, each signed in on their own client; Chloé
-    volunteers there, without an account. It has a
-    Thursday slot, a closure, a planning period, an absence and a note of Alice's, a registration
-    of Alice's, one proposed to her by Bruno, and a share link. Yann, who has no
-    account, has asked for a sign-in code."""
+    volunteers there, without an account. It has a Thursday slot, a closure, a planning period,
+    two absences and a note of Alice's, a registration of Alice's, one proposed to her by Bruno,
+    which her second absence covers, and a share link. Yann, who has no account, has asked for a
+    sign-in code."""
 
     def __init__(self, client: Any, new_client: Callable[[], Any]) -> None:
         self.new_client = new_client
@@ -81,6 +81,9 @@ class World:
         assert GENERIC not in shown(set_period(client, self.slug, *period))
         self.absence = add_absence_of(
             client, association, day_of_week("monday", 5), day_of_week("tuesday", 5)
+        )
+        self.away = add_absence_of(
+            client, association, day_of_week("thursday", 2), day_of_week("thursday", 2)
         )
         assert GENERIC not in shown(save_note(client, self.slug, "Mornings"))
         self.own = self._registered(client, association, day_of_week("thursday", 1))
@@ -533,6 +536,13 @@ ACTIONS: dict[str, Action] = {
     "delete absence": Action(
         A + "/availability/absences/{absence_id:str}/delete",
         params=lambda w: {"absence_id": w.absence["id"]},
+        ids=("absence_id",),
+    ),
+    "cancel absence registrations": Action(
+        A + "/availability/absences/{absence_id:str}/cancel-registrations",
+        lambda w: {"registrations": [w.proposed["id"]]},
+        lambda w: {"absence_id": w.away["id"]},
+        wrong={"registrations": ["not a list", [12], ["not an id"]]},
         ids=("absence_id",),
     ),
     "set note": Action(

@@ -14,8 +14,11 @@ from tests.planning.conftest import (
     GENERIC,
     WEEKDAYS,
     Planning,
+    add_absence,
+    add_absence_of,
     add_closure_on_screen,
     add_member,
+    create_association,
     day_in,
     day_label,
     day_of_week,
@@ -1557,3 +1560,150 @@ class TestOwnOccurrences:
 
         assert day_in(schedule_entries(text), thursday) == "[Bruno]"
         assert own_in(text, thursday) == ["Bruno"]
+
+
+Marked = tuple[str, list[tuple[str | None, str | None]]]
+
+
+def marked_in(fragment: str, day: str, group: str | None = None) -> list[Marked]:
+    """Each occurrence or obsolete registration on `day`, in a piece of the Schedule, as its text
+    and the title and accessible name of each icon it has: an element in it with an
+    aria-label. The day is the group labelled `group`, or else as day_label gives it."""
+    name = group or day_label(day)
+    groups = [
+        e
+        for e in parse(fragment).elements()
+        if e.get("role") == "group" and e.get("aria-label") == name
+    ]
+    assert len(groups) == 1, (day, fragment)
+    return [
+        (
+            item.text,
+            [(e.get("title"), e.get("aria-label")) for e in item.elements() if e.has("aria-label")],
+        )
+        for item in groups[0].elements("li")
+    ]
+
+
+def marked_shown(as_client: Any, slug: str, day: str, group: str | None = None) -> list[Marked]:
+    """What marked_in reads on the Schedule as it opens."""
+    return marked_in(part(schedule_page(as_client, slug), "main"), day, group)
+
+
+def absent(text: str) -> tuple[str, str]:
+    """An absence icon whose text, as title and accessible name, is `text`."""
+    return (text, text)
+
+
+class TestOwnAbsent:
+    """The absence icon on the user's own occurrences that one of their absences covers."""
+
+    # /planning/ui/schedule/own-absent
+    def test_the_users_occurrence_an_absence_covers_has_the_absence_icon(
+        self, thursdays_on_now: Planning
+    ) -> None:
+        planning = thursdays_on_now
+        add_absence(planning.bruno_client, planning, "2026-11-10", "2026-11-12")
+        planning.registered(planning.bruno_client, planning.bruno, "2026-11-12", "10:00", "13:00")
+        planning.registered(planning.bruno_client, planning.bruno, "2026-11-19", "10:00", "13:00")
+
+        bruno, slug = planning.bruno_client, planning.slug
+        icon = absent("Absent Tue 10 Nov 2026 – Thu 12 Nov 2026")
+        assert marked_shown(bruno, slug, "2026-11-12") == [("Bruno", [icon])]
+        assert marked_shown(bruno, slug, "2026-11-19") == [("Bruno", [])]
+        assert own_shown(bruno, slug, "2026-11-12") == ["Bruno"]
+
+    # /planning/ui/schedule/own-absent
+    def test_a_proposed_registration_on_a_single_day_absence(
+        self, thursdays_on_now: Planning
+    ) -> None:
+        planning = thursdays_on_now
+        add_absence(planning.bruno_client, planning, "2026-11-26", "2026-11-26")
+        planning.registered(planning.alice_client, planning.bruno, "2026-11-26", "10:00", "13:00")
+
+        marked = marked_shown(planning.bruno_client, planning.slug, "2026-11-26")
+
+        assert marked == [("Bruno ?", [absent("Absent Thu 26 Nov 2026")])]
+
+    # /planning/ui/schedule/own-absent
+    def test_only_the_user_sees_it_on_their_own(self, thursdays_on_now: Planning) -> None:
+        planning = thursdays_on_now
+        add_absence(planning.bruno_client, planning, "2026-11-12", "2026-11-12")
+        add_absence(planning.chloe_client, planning, "2026-11-12", "2026-11-19")
+        planning.registered(planning.bruno_client, planning.bruno, "2026-11-12", "10:00", "13:00")
+        planning.registered(planning.bruno_client, planning.bruno, "2026-11-19", "10:00", "13:00")
+
+        slug = planning.slug
+        assert marked_shown(planning.chloe_client, slug, "2026-11-12") == [("Bruno", [])]
+        assert marked_shown(planning.chloe_client, slug, "2026-11-19") == [("Bruno", [])]
+        assert marked_shown(planning.alice_client, slug, "2026-11-12") == [("Bruno", [])]
+        assert marked_shown(planning.bruno_client, slug, "2026-11-19") == [("Bruno", [])]
+        icon = absent("Absent Thu 12 Nov 2026")
+        assert marked_shown(planning.bruno_client, slug, "2026-11-12") == [("Bruno", [icon])]
+
+    # /planning/ui/schedule/own-absent
+    def test_not_on_a_cancelled_or_obsolete_registration(self, thursdays_on_now: Planning) -> None:
+        planning = thursdays_on_now
+        add_absence(planning.bruno_client, planning, "2026-11-12", "2026-11-19")
+        bruno = planning.bruno_client
+        cancelled_one = planning.registered(bruno, planning.bruno, "2026-11-12", "10:00", "13:00")
+        planning.cancel(bruno, cancelled_one)
+        slot = planning.add_slot("thursday", "15:00", "16:00")
+        planning.registered(bruno, planning.bruno, "2026-11-19", "15:00", "16:00")
+        planning.delete_slot(slot)
+        planning.registered(bruno, planning.bruno, "2026-11-19", "10:00", "13:00")
+
+        icon = absent("Absent Thu 12 Nov 2026 – Thu 19 Nov 2026")
+        assert marked_shown(bruno, planning.slug, "2026-11-12") == [("Bruno", [])]
+        assert marked_shown(bruno, planning.slug, "2026-11-19") == [
+            ("Bruno", [icon]),
+            ("Bruno obsolete", []),
+        ]
+
+    # /planning/ui/schedule/own-absent
+    def test_not_for_an_absence_in_another_association(self, thursdays_on_now: Planning) -> None:
+        planning = thursdays_on_now
+        other = create_association(planning.bruno_client, "Repair Café Belleville")
+        add_absence_of(planning.bruno_client, other, "2026-11-12", "2026-11-12")
+        planning.registered(planning.bruno_client, planning.bruno, "2026-11-12", "10:00", "13:00")
+
+        marked = marked_shown(planning.bruno_client, planning.slug, "2026-11-12")
+
+        assert marked == [("Bruno", [])]
+
+    # /planning/ui/schedule/own-absent
+    # /planning/ui/schedule/more
+    def test_in_the_weeks_more_weeks_adds(self, thursdays_on_now: Planning) -> None:
+        planning = thursdays_on_now
+        add_absence(planning.bruno_client, planning, "2026-12-17", "2026-12-17")
+        planning.registered(planning.bruno_client, planning.bruno, "2026-12-17", "10:00", "13:00")
+
+        bruno = shown(more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13"))
+
+        assert marked_in(bruno, "2026-12-17") == [("Bruno", [absent("Absent Thu 17 Dec 2026")])]
+
+    # /planning/ui/schedule/own-absent
+    # /planning/ui/schedule/new-day
+    def test_in_the_weeks_shown_again(self, thursdays_on_now: Planning) -> None:
+        planning = thursdays_on_now
+        add_absence(planning.bruno_client, planning, "2026-11-12", "2026-11-12")
+        planning.registered(planning.bruno_client, planning.bruno, "2026-11-12", "10:00", "13:00")
+
+        bruno = weeks_again(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13")
+
+        assert bruno.status_code == 200
+        assert marked_in(bruno.text, "2026-11-12") == [
+            ("Bruno", [absent("Absent Thu 12 Nov 2026")])
+        ]
+
+    # /planning/ui/schedule/own-absent
+    # /core/ui/header/language
+    def test_in_french(self, thursdays_on_now: Planning) -> None:
+        planning = thursdays_on_now
+        add_absence(planning.bruno_client, planning, "2026-11-10", "2026-11-12")
+        planning.registered(planning.bruno_client, planning.bruno, "2026-11-12", "10:00", "13:00")
+        planning.bruno_client.cookies.set("language", "fr")
+
+        marked = marked_shown(planning.bruno_client, planning.slug, "2026-11-12", "jeu. 12 nov.")
+
+        assert marked == [("Bruno", [absent("Absent du mar. 10 nov. 2026 au jeu. 12 nov. 2026")])]

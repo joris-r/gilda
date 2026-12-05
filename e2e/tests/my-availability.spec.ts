@@ -5,6 +5,7 @@ import {
   addSlot,
   createAssociation,
   saveNote,
+  signUpFor,
   signedIn,
   datastarReady,
   watchActions,
@@ -813,5 +814,128 @@ test.describe('My availability: the absences dialogs refuse', () => {
     dialog = await openEditAbsence(page, DEC_SHOWN)
 
     await expect(dialog.getByText(GENERIC)).toBeHidden()
+  })
+})
+
+const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+]
+const EVERY_DAY = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+].map((weekday) => [weekday, '10:00', '13:00'] as [string, string, string])
+
+/** The registration from 10:00 to 13:00 `days` from today in Paris, as the confirmation lists it. */
+function registrationIn(days: number) {
+  const day = new Date(`${inDays(days)}T12:00:00`)
+  return `${WEEKDAY_NAMES[day.getDay()]} ${day.getDate()} ${MONTH_NAMES[day.getMonth()]} ${day.getFullYear()}, 10:00–13:00`
+}
+
+function asked(page: Page, registrations: string[]) {
+  const question = `You are registered during this absence: ${registrations.join('; ')}. Cancel these registrations?`
+  return page.getByRole('dialog', { name: question, exact: true })
+}
+
+/** The user's registration `days` from today, as My associations lists it. */
+async function listedOnMyAssociations(page: Page, days: number) {
+  await page.goto('/')
+  await datastarReady(page)
+  return page
+    .locator('main')
+    .getByRole('listitem')
+    .filter({ hasText: registrationIn(days) })
+    .filter({ visible: true })
+}
+
+test.describe('My availability: registrations during a new absence', () => {
+  // /planning/ui/my-availability/absence-registrations
+  // /planning/operations/cancel-absence-registrations/cancelled
+  // /ui/forms/success
+  test('adding an absence over registrations asks; "Yes, cancel them" cancels them', async ({
+    page,
+    request,
+  }) => {
+    const slug = await openAvailability(page, request, EVERY_DAY)
+    for (const days of [2, 3, 5])
+      await signUpFor(page.request, slug, inDays(days), '10:00', '13:00')
+
+    const dialog = await openAddAbsence(page)
+    await from(dialog).fill(inDays(2))
+    await to(dialog).fill(inDays(4))
+    await dialog.getByRole('button', { name: 'Add absence' }).click()
+
+    await expect(dialog).toBeHidden()
+    const confirmation = asked(page, [registrationIn(2), registrationIn(3)])
+    await expect(confirmation).toBeVisible()
+    await confirmation.getByRole('button', { name: 'Yes, cancel them' }).click()
+    await expect(confirmation).toBeHidden()
+    await expect(page.locator('main').getByText(GENERIC).filter({ visible: true })).toHaveCount(0)
+    await expect(await listedOnMyAssociations(page, 2)).toHaveCount(0)
+    await expect(await listedOnMyAssociations(page, 3)).toHaveCount(0)
+    await expect(await listedOnMyAssociations(page, 5)).toHaveCount(1)
+  })
+
+  for (const way of ['Keep them', 'Escape']) {
+    // /planning/ui/my-availability/absence-registrations
+    // /ui/forms/confirmation
+    // /ui/forms/cancel
+    test(`${way} closes the confirmation, changing nothing`, async ({ page, request }) => {
+      const slug = await openAvailability(page, request, EVERY_DAY)
+      await signUpFor(page.request, slug, inDays(2), '10:00', '13:00')
+
+      const dialog = await openAddAbsence(page)
+      await from(dialog).fill(inDays(2))
+      await to(dialog).fill(inDays(2))
+      await dialog.getByRole('button', { name: 'Add absence' }).click()
+
+      const confirmation = asked(page, [registrationIn(2)])
+      await expect(confirmation).toBeVisible()
+      if (way === 'Escape') await page.keyboard.press('Escape')
+      else await confirmation.getByRole('button', { name: 'Keep them' }).click()
+      await expect(confirmation).toBeHidden()
+      await expect(await listedOnMyAssociations(page, 2)).toHaveCount(1)
+    })
+  }
+
+  // /planning/ui/my-availability/edit-absence-registrations
+  // /planning/operations/cancel-absence-registrations/cancelled
+  test('editing an absence asks about the registrations it now covers, and cancels only those', async ({
+    page,
+    request,
+  }) => {
+    const slug = await openAvailability(page, request, EVERY_DAY)
+    await addAbsence(page.request, slug, inDays(2), inDays(2))
+    for (const days of [2, 3]) await signUpFor(page.request, slug, inDays(days), '10:00', '13:00')
+    await page.reload()
+    await datastarReady(page)
+
+    const dialog = await openEditAbsence(page, registrationIn(2).split(',')[0])
+    await to(dialog).fill(inDays(3))
+    await dialog.getByRole('button', { name: 'Save' }).click()
+
+    await expect(dialog).toBeHidden()
+    const confirmation = asked(page, [registrationIn(3)])
+    await expect(confirmation).toBeVisible()
+    await confirmation.getByRole('button', { name: 'Yes, cancel them' }).click()
+    await expect(confirmation).toBeHidden()
+    await expect(await listedOnMyAssociations(page, 3)).toHaveCount(0)
+    await expect(await listedOnMyAssociations(page, 2)).toHaveCount(1)
   })
 })

@@ -13,6 +13,8 @@ from tests.planning.conftest import (
     GENERIC,
     WEEKDAYS,
     Planning,
+    add_absence,
+    add_absence_of,
     add_slot,
     create_association,
     shown,
@@ -966,3 +968,85 @@ class TestOk:
         ok_on_summary(other_user(new_client), planning.slug, registration["id"])
 
         assert bruno_lines(planning) == [obsolete_line(5)]
+
+
+AWAY = ": you're away that day."
+
+
+def away_line(offset: int) -> str:
+    return f"{label(offset)} Bruno{AWAY} ›"
+
+
+class TestAway:
+    # /home/operations/list-my-associations/away
+    # /home/ui/my-associations/away
+    # /home/ui/my-associations/registration
+    def test_an_upcoming_registration_an_absence_covers_says_so(self, planning: Planning) -> None:
+        add_absence(planning.bruno_client, planning, day(2), day(3))
+        confirmed(planning, 1)
+        confirmed(planning, 2)
+        confirmed(planning, 3)
+        confirmed(planning, 4)
+
+        assert bruno_lines(planning) == [
+            confirmed_line(1),
+            away_line(2),
+            away_line(3),
+            confirmed_line(4),
+        ]
+
+    # /home/ui/my-associations/away
+    # /home/ui/my-associations/later
+    def test_under_later_too(self, planning: Planning) -> None:
+        add_absence(planning.bruno_client, planning, day(10), day(10))
+        confirmed(planning, 1)
+        confirmed(planning, 10)
+
+        assert bruno_rows(planning) == [confirmed_line(1), "Later", away_line(10)]
+
+    # /home/ui/my-associations/away
+    # /home/ui/my-associations/proposed
+    # /home/ui/my-associations/registration
+    def test_a_proposed_one_has_its_proposed_note_first(self, planning: Planning) -> None:
+        add_absence(planning.bruno_client, planning, day(2), day(2))
+        proposed(planning, 2)
+
+        [line] = bruno_lines(planning)
+        assert line.startswith(f"{label(2)} Bruno ?{PROPOSED}")
+        assert line.index(PROPOSED) < line.index("you're away that day.")
+        assert line.endswith(" ›")
+
+    # /home/operations/list-my-associations/away
+    # /home/ui/my-associations/obsolete
+    def test_not_on_an_obsolete_one(self, planning: Planning) -> None:
+        add_absence(planning.bruno_client, planning, day(2), day(3))
+        confirmed(planning, 2)
+        confirmed(planning, 3)
+        planning.add_closure(day(2), day(2))
+
+        assert bruno_lines(planning) == [obsolete_line(2), away_line(3)]
+
+    # /home/operations/list-my-associations/away
+    def test_not_for_another_members_absence_or_another_associations(
+        self, planning: Planning
+    ) -> None:
+        add_absence(planning.chloe_client, planning, day(1), day(3))
+        other = create_association(planning.bruno_client, "Repair Café Belleville")
+        add_absence_of(planning.bruno_client, other, day(1), day(2))
+        add_absence(planning.bruno_client, planning, day(3), day(3))
+        confirmed(planning, 1)
+        confirmed(planning, 2)
+        confirmed(planning, 3)
+
+        assert bruno_lines(planning) == [confirmed_line(1), confirmed_line(2), away_line(3)]
+
+    # /home/ui/my-associations/away
+    # /core/ui/header/language
+    def test_in_french(self, planning: Planning) -> None:
+        add_absence(planning.bruno_client, planning, day(1), day(1))
+        confirmed(planning, 1)
+        planning.bruno_client.cookies.set("language", "fr")
+
+        assert bruno_lines(planning) == [
+            "jeu. 5 nov. 2026, 10:00–13:00 Bruno : absence prévue ce jour-là. ›"
+        ]
