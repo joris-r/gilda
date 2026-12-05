@@ -16,9 +16,12 @@ Shows:
   `/association/new`.
 
 The summary of an association shows:
-- [obsolete] first, its obsolete registrations, each followed by
-  "this slot no longer takes place." and "OK";
-- [upcoming] then its upcoming registrations;
+- [soon] first, its obsolete and upcoming registrations dated up to 6
+  days after today, by date, then start;
+- [later] then, when there are, under "Later", in French "Plus tard",
+  the later ones, by date, then start;
+- [obsolete] an obsolete registration is followed by "this slot no
+  longer takes place." and "OK";
 - [proposed] a proposed registration that is not obsolete is marked
   "?" and followed by "proposed to you, confirm or cancel it.", in
   French "proposé, à confirmer ou annuler.";

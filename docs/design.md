@@ -8,6 +8,8 @@
   bottom.
 - Members' preferences: when it scrolls horizontally, the member names
   stay in view.
+- My associations: the registrations under "Later" look lighter, but
+  the proposed and obsolete ones.
 - Schedule:
   - each week has one column per weekday on which an occurrence or an
     obsolete registration of the shown weeks falls, or a closed day:
