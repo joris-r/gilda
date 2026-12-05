@@ -1,11 +1,13 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import {
+  actionsEnded,
   addAbsence,
   addSlot,
   createAssociation,
   saveNote,
   signedIn,
   datastarReady,
+  watchActions,
 } from './helpers'
 
 const GENERIC = 'Something went wrong. Try again.'
@@ -98,16 +100,16 @@ test.describe('My availability: My preferences', () => {
       ['thursday', '10:00', '13:00'],
       ['saturday', '10:00', '13:00'],
     ])
+    await watchActions(page)
 
     await selector(page, 'Saturday').selectOption({ label: 'Possible' })
     await selector(page, 'Thursday').selectOption({ label: 'Unavailable' })
 
-    await expect(async () => {
-      await page.reload()
-      await datastarReady(page)
-      await expect(selector(page, 'Thursday')).toHaveValue('unavailable', { timeout: 1000 })
-      await expect(selector(page, 'Saturday')).toHaveValue('possible', { timeout: 1000 })
-    }).toPass()
+    await actionsEnded(page)
+    await page.reload()
+    await datastarReady(page)
+    await expect(selector(page, 'Thursday')).toHaveValue('unavailable')
+    await expect(selector(page, 'Saturday')).toHaveValue('possible')
   })
 
   // /ui/errors/generic

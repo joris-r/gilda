@@ -28,7 +28,3 @@ cancel them.
    `_design/style.css`.
 
 ## Lessons
-
-## For the human
-
-- Fix the flaky e2e test My availability "each selector saves its own slot" (a selector lost its value after a reload under full-suite load).
