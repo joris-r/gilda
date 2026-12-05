@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import date
 from uuid import UUID
 
 from gilda.core.models import Role
@@ -13,6 +14,7 @@ class HomeAssociation:
     name: str
     slug: str
     role: Role
+    horizon: date
     upcoming: list[RegistrationRead]
     obsolete: list[RegistrationRead]
     planning_period: PlanningPeriodSummary | None

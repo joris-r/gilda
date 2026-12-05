@@ -28,6 +28,7 @@ class HomeService:
                     name=membership.association.name,
                     slug=membership.association.slug,
                     role=cast(Role, membership.role),
+                    horizon=planning.horizon,
                     upcoming=planning.upcoming,
                     obsolete=planning.obsolete,
                     planning_period=planning.planning_period,

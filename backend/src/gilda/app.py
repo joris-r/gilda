@@ -43,7 +43,7 @@ from gilda.core.pages import (
 from gilda.core.services import MembershipEndHook
 from gilda.core.sessions import SESSION_COOKIE, SessionBackend
 from gilda.db import apply_migrations, create_database_config, create_database_plugin
-from gilda.home.pages import access_link, confirm_on_summary, ok_on_summary
+from gilda.home.pages import access_link, ok_on_summary
 from gilda.home.pages import home as my_associations
 from gilda.planning.pages import (
     add_absence,
@@ -108,7 +108,6 @@ def create_app(clock: Clock | None = None) -> Litestar:
         route_handlers=[
             static,
             my_associations,
-            confirm_on_summary,
             ok_on_summary,
             new_association_page,
             create_association,

@@ -43,14 +43,41 @@
     }
   }
 
-  // On opening, the Today line sits at the top of the window, below the header; without it, the
-  // Schedule stays at its top.
+  // Opened at a slot, from My associations, its address naming its date, start and end: the
+  // occurrence, or the obsolete registration, of that slot is in view and has a ring until the
+  // user leaves the page, the weeks shown again included. Otherwise, on opening, the Today line
+  // sits at the top of the window, below the header; without it, the Schedule stays at its top.
   history.scrollRestoration = 'manual'
-  const todayLine = document.querySelector('#weeks > .line.today')
-  if (todayLine) {
-    const header = document.querySelector('header.top')
+  const params = new URLSearchParams(window.location.search)
+  const slot = ['date', 'start', 'end'].map((name) => params.get(name) || '').join(' ')
+  // Several members may hold an obsolete registration of the slot: the user's own comes first.
+  const arrived = () => {
+    if (!params.has('date')) return undefined
+    const found = [...document.querySelectorAll('#weeks li.occ')].filter(
+      (li) => li.dataset.slot === slot,
+    )
+    return found.find((li) => li.classList.contains('mine')) ?? found[0]
+  }
+  const ring = () => {
+    const target = arrived()
+    if (target && !target.classList.contains('arrived')) target.classList.add('arrived')
+    return target
+  }
+  const header = document.querySelector('header.top')
+  const target = ring()
+  if (target) {
     const below = header ? header.getBoundingClientRect().height : 0
-    window.scrollTo(0, todayLine.getBoundingClientRect().top + window.scrollY - below)
+    const rect = target.getBoundingClientRect()
+    const room = window.innerHeight - below
+    const top = rect.top + window.scrollY - below - Math.max(0, (room - rect.height) / 2)
+    window.scrollTo(0, Math.max(0, top))
+    new MutationObserver(ring).observe(document.body, { childList: true, subtree: true })
+  } else {
+    const todayLine = document.querySelector('#weeks > .line.today')
+    if (todayLine) {
+      const below = header ? header.getBoundingClientRect().height : 0
+      window.scrollTo(0, todayLine.getBoundingClientRect().top + window.scrollY - below)
+    }
   }
 
   if (menu) {

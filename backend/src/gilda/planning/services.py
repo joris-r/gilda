@@ -52,8 +52,6 @@ from gilda.planning.schemas import (
 )
 
 WEEKDAYS: tuple[Weekday, ...] = get_args(Weekday)
-# Confirmed registrations show at least this many days ahead, further to the planning period's end.
-UPCOMING_DAYS = 27
 # The Schedule opens on at least this many weeks, further to the planning period's end.
 SCHEDULE_WEEKS = 6
 
@@ -641,16 +639,14 @@ class PlanningService:
         )
         live = await self._live(association.id, registrations)
 
-        until = today + timedelta(days=UPCOMING_DAYS)
-        if period is not None:
-            until = max(until, period.last)
+        _, horizon = await self._default_range(association)
         upcoming = sorted(
-            (r for r in live if r.date >= today and (r.status == "proposed" or r.date <= until)),
+            (r for r in live if today <= r.date <= horizon),
             key=lambda r: (r.date, r.start),
         )
         live_ids = {r.id for r in live}
         obsolete = sorted(
-            (r for r in registrations if r.date >= today and r.id not in live_ids),
+            (r for r in registrations if today <= r.date <= horizon and r.id not in live_ids),
             key=lambda r: (r.date, r.start),
         )
         summary = None
@@ -661,6 +657,7 @@ class PlanningService:
                 registrations=sum(period.first <= r.date <= period.last for r in live),
             )
         return PlanningSummary(
+            horizon=horizon,
             upcoming=[registration_read(r) for r in upcoming],
             obsolete=[registration_read(r) for r in obsolete],
             planning_period=summary,

@@ -5,25 +5,34 @@
   <span class="role {{ association.role }}">{{ t("roles." ~ association.role) }}</span>
   <a class="button open-schedule" href="{{ here }}">{{ t("myAssociations.openSchedule") }}</a>
   <div class="summary">
+    {% macro when(here, registration) -%}
+    <a class="when" href="{{ here }}?date={{ registration.date }}&amp;start={{ registration.start }}&amp;end={{ registration.end }}"><span class="date">{{ full_day(registration.date) }},</span> <span class="time">{{ registration.start }}–{{ registration.end }}</span></a>
+    {%- endmacro %}
     {% if association.obsolete or association.upcoming %}
     <ul class="registrations">
       {% for registration in association.obsolete %}
       <li class="obsolete">
-        <span class="when"><span class="date">{{ full_day(registration.date) }},</span> <span class="time">{{ registration.start }}–{{ registration.end }}</span></span>
+        {{ when(here, registration) }}
         <span class="slot-note"><span class="who">{{ registration.name }}</span><span class="note">{{ t("myAssociations.obsolete") }}</span></span>
         <button type="button" data-on:click="@post({{ here|js }} + '/summary/' + {{ registration.id|js }} + '/cancel', {headers: {'X-Association': {{ association.id|js }}}, retryMaxCount: 0})">{{ t("myAssociations.acknowledge") }}</button>
+        <span class="go" aria-hidden="true">›</span>
       </li>
       {% endfor %}
       {% for registration in association.upcoming %}
       <li class="{{ registration.status }}">
-        <span class="when"><span class="date">{{ full_day(registration.date) }},</span> <span class="time">{{ registration.start }}–{{ registration.end }}</span></span>
-        <span class="who">{{ registration.name }}{% if registration.status == "proposed" %} ?{% endif %}</span>
+        {{ when(here, registration) }}
         {% if registration.status == "proposed" %}
-        <button type="button" data-on:click="@post({{ here|js }} + '/summary/' + {{ registration.id|js }} + '/confirm', {headers: {'X-Association': {{ association.id|js }}}, retryMaxCount: 0})">{{ t("myAssociations.confirm") }}</button>
+        <span class="slot-note"><span class="who">{{ registration.name }} ?</span><span class="ask">{{ t("myAssociations.proposed") }}</span></span>
+        {% else %}
+        <span class="who">{{ registration.name }}</span>
         {% endif %}
+        <span class="go" aria-hidden="true">›</span>
       </li>
       {% endfor %}
     </ul>
+    {% endif %}
+    {% if association.upcoming %}
+    <p class="until">{{ t("myAssociations.until", date=full_day(association.horizon)) }}</p>
     {% endif %}
     {% if association.reminds %}
     <p class="reminder">
@@ -31,7 +40,7 @@
       <a class="choose" href="{{ here }}">{{ t("myAssociations.chooseSlots") }}</a>
     </p>
     {% elif not association.upcoming %}
-    <p class="hint">{{ t("myAssociations.noUpcoming") }}</p>
+    <p class="hint">{{ t("myAssociations.noUpcoming", date=full_day(association.horizon)) }}</p>
     {% endif %}
     {% with error_id = "summary-error-" ~ association.slug, message = "" %}{% include "form_error.html" %}{% endwith %}
   </div>

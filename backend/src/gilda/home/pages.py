@@ -65,7 +65,7 @@ async def _status_changed(
     registration_id: str,
     status: Status,
 ) -> DatastarResponse:
-    """Confirms or cancels one of the user's registrations (R7), then shows the association as
+    """Changes the status of one of the user's registrations (R7), then shows the association as
     My associations now lists it."""
     user = await find_current_user(request, db_session)
     if user is None:
@@ -91,16 +91,6 @@ async def _status_changed(
     item = fragment(request, "my_associations_item.html", association=shown)
     # On one line, so that each line of the summary stays whole in the event.
     return DatastarResponse(ServerSentEventGenerator.patch_elements(re.sub(r"\s*\n\s*", " ", item)))
-
-
-@post("/association/{slug:str}/summary/{registration_id:str}/confirm", status_code=200)
-async def confirm_on_summary(
-    request: Request[Any, Any, Any],
-    db_session: NamedDependency[AsyncSession],
-    slug: FromPath[str],
-    registration_id: FromPath[str],
-) -> DatastarResponse:
-    return await _status_changed(request, db_session, slug, registration_id, "confirmed")
 
 
 @post("/association/{slug:str}/summary/{registration_id:str}/cancel", status_code=200)
