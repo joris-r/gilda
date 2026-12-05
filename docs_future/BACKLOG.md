@@ -2,11 +2,21 @@
 
 ## Real use feedback
 
-- Planning period: email every member when a new period opens, with a link to the schedule.
-- pre-filling in slot creation is painful. Better: initally 9:00-10:00, when start change (+X:+Y) move end by the same amount, on new dialog : repeat previous value
-- sharing of user planning for google agenda or similar
+- pre-filling in slot creation is painful. Better: initally 9:00-10:00, when start change (+X:+Y) move end by the same amount, on new dialog : repeat previous value (by J.)
+- sharing of user planning for google agenda or similar (by T.)
+
+### UX
+
 - Sign in: focus the field to type at each step: email on opening and after "Change", password, code (display name first for a new account).
 - Dialogs: a form dialog focuses its first field, not the close button; a confirmation focuses Cancel, so Enter does not confirm a deletion.
+- on large screen, information density too low on schedule (by F.)
+- keep normal color on non empty slot after end of planning period (by J.)
+- a page for user preference, move some menu action into. List local name and let's edit them.
+
+### Email and notification
+
+- send a recal email the day before, activated in preferences (by F.)
+- Planning period: email every member when a new period opens, with a link to the schedule. (by J.)
 
 ## Fixes
 
