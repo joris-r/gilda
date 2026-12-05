@@ -391,7 +391,7 @@ button:disabled {
 
 /* The whole registration leads to its slot on the Schedule: its link stretches over the
    line, which ends with "›"; "OK" stays above it. */
-.list .registrations li {
+.list .registrations li:not(.later-title) {
   position: relative;
 }
 
@@ -425,6 +425,28 @@ a.when::after {
 
 .registrations button + .go {
   margin-left: 0;
+}
+
+/* "Later": the registrations after the next 7 days. */
+.registrations .later-title {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.list .registrations li.later-title {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+.list .registrations li.later.confirmed {
+  opacity: 0.6;
 }
 
 .summary .until {

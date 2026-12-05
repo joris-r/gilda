@@ -24,11 +24,17 @@ cancel them.
 
 ## Lessons
 
-- 3, 4: the tests read a registration line whole; an older test that checks how a line ends
+- 4: the tests read a registration line whole; an older test that checks how a line ends
   (`endswith(name)`, as test_escapes_the_display_name and test_member_names did) breaks when a
   note or "›" is added: search the tests by `.lines` and `endswith`, not only by the visible text.
 - 4: schedule.js rings, among several obsolete registrations of one slot, the one with the class
   `mine`: keep `mine` on obsolete registrations when adding the absence icon.
+- 4: in the app's style.css, `li.later.confirmed` becomes `li.later.confirmed:not(:has(.away))`, as in
+  the end-state mockup, and the away note needs its `.away` rule.
+- 4: "away" is a flag per registration: it goes on `HomeRegistration` (home/schemas.py), next to
+  `obsolete`; `PlanningSummary.today` is already there.
+- 4: the tests read a registration only as an innermost `<li>` holding a link (`listed` in
+  tests/core/conftest.py): the [away] row keeps its link to the Schedule.
 
 ## For the human
 

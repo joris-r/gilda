@@ -657,6 +657,7 @@ class PlanningService:
                 registrations=sum(period.first <= r.date <= period.last for r in live),
             )
         return PlanningSummary(
+            today=today,
             horizon=horizon,
             upcoming=[registration_read(r) for r in upcoming],
             obsolete=[registration_read(r) for r in obsolete],

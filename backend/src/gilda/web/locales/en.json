@@ -58,6 +58,7 @@
     "obsolete": ": this slot no longer takes place.",
     "acknowledge": "OK",
     "noRegistrationInPeriod": "No registration yet for the planning period, {dates}.",
+    "later": "Later",
     "chooseSlots": "Choose your slots",
     "openSchedule": "Schedule ›"
   },

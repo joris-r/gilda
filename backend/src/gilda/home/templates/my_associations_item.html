@@ -8,18 +8,17 @@
     {% macro when(here, registration) -%}
     <a class="when" href="{{ here }}?date={{ registration.date }}&amp;start={{ registration.start }}&amp;end={{ registration.end }}"><span class="date">{{ full_day(registration.date) }},</span> <span class="time">{{ registration.start }}–{{ registration.end }}</span></a>
     {%- endmacro %}
-    {% if association.obsolete or association.upcoming %}
-    <ul class="registrations">
-      {% for registration in association.obsolete %}
-      <li class="obsolete">
+    {% macro row(here, association, shown, later) -%}
+    {% set registration = shown.registration %}
+    {% if shown.obsolete %}
+      <li class="obsolete{{ ' later' if later }}">
         {{ when(here, registration) }}
         <span class="slot-note"><span class="who">{{ registration.name }}</span><span class="note">{{ t("myAssociations.obsolete") }}</span></span>
         <button type="button" data-on:click="@post({{ here|js }} + '/summary/' + {{ registration.id|js }} + '/cancel', {headers: {'X-Association': {{ association.id|js }}}, retryMaxCount: 0})">{{ t("myAssociations.acknowledge") }}</button>
         <span class="go" aria-hidden="true">›</span>
       </li>
-      {% endfor %}
-      {% for registration in association.upcoming %}
-      <li class="{{ registration.status }}">
+    {% else %}
+      <li class="{{ registration.status }}{{ ' later' if later }}">
         {{ when(here, registration) }}
         {% if registration.status == "proposed" %}
         <span class="slot-note"><span class="who">{{ registration.name }} ?</span><span class="ask">{{ t("myAssociations.proposed") }}</span></span>
@@ -28,7 +27,15 @@
         {% endif %}
         <span class="go" aria-hidden="true">›</span>
       </li>
-      {% endfor %}
+    {% endif %}
+    {%- endmacro %}
+    {% if association.soon or association.later %}
+    <ul class="registrations">
+      {% for shown in association.soon %}{{ row(here, association, shown, false) }}{% endfor %}
+      {% if association.later %}
+      <li class="later-title">{{ t("myAssociations.later") }}</li>
+      {% for shown in association.later %}{{ row(here, association, shown, true) }}{% endfor %}
+      {% endif %}
     </ul>
     {% endif %}
     {% if association.upcoming %}

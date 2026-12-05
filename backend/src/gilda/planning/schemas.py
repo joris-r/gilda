@@ -118,6 +118,8 @@ class ScheduleRead(msgspec.Struct):
 
 
 class PlanningSummary(msgspec.Struct):
+    today: date
+    """Today in the association's time zone."""
     horizon: date
     """The last date of the Schedule's default range; the registrations listed end there."""
     upcoming: list[RegistrationRead]
