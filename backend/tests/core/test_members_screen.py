@@ -1,6 +1,5 @@
 import html
 import re
-import time
 from collections.abc import Callable
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -19,7 +18,9 @@ from tests.core.conftest import (
     email_of_length,
     latest_email,
     latest_invitation_link,
+    link_in,
     look_up_email,
+    mailpit_email,
     members_roles,
     names_listed,
     patched,
@@ -1103,16 +1104,17 @@ class TestInvitationDialog:
 class TestSendingAnInvitation:
     # /core/ui/members/sent
     # /core/operations/send-invitation/sent
+    @pytest.mark.usefixtures("real_smtp")
     def test_sends_the_invitation_and_says_so(self, client: Any) -> None:
         association, chloe, email = with_member(client)
 
         text = shown(send_invitation(client, association["slug"], chloe))
 
         assert "Chloé's invitation is sent." in text
-        sent = latest_email(email)
+        sent = mailpit_email(email)
         assert sent["Subject"] == invitation_subject()
         assert NAME in sent["Text"]
-        assert_invitation_link(latest_invitation_link(email), association["slug"], email)
+        assert_invitation_link(link_in(sent["Text"]), association["slug"], email)
 
     # /core/operations/send-invitation/sent
     # /core/ui/access/signed-out
@@ -1173,7 +1175,6 @@ class TestSendingAnInvitation:
     def test_sending_again_sends_another_invitation(self, client: Any) -> None:
         association, chloe, email = with_member(client)
         shown(send_invitation(client, association["slug"], chloe))
-        time.sleep(0.01)  # Mailpit orders by Created, at millisecond precision.
 
         text = shown(send_invitation(client, association["slug"], chloe))
 

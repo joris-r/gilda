@@ -29,11 +29,11 @@ by message ID. They take the message with the latest `Created`. Two
 emails sent to the same address within the same millisecond cannot be
 told apart that way.
 
-- **What we do:** `latest_email` in `backend/tests/core/conftest.py` and
-  the token reader in `e2e/tests/helpers.ts` pick the latest
-  `Created`. Tests that send two emails to one address and need the
-  second wait 10 ms between them (`time.sleep(0.01)` in three test
-  files).
+- **What we do:** the token reader in `e2e/tests/helpers.ts` and
+  `mailpit_email` in `backend/tests/core/conftest.py` pick the latest
+  `Created`. Most backend tests no longer read Mailpit: they read an
+  in-memory recorder, in sending order, so their 10 ms waits between
+  two emails to one address are gone.
 
 ## 3. The ID format changed
 

@@ -1,4 +1,3 @@
-import time
 from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
@@ -83,17 +82,12 @@ def send_password_code(client: Any, again: bool = False) -> Any:
 
 
 def password_code(client: Any, email: str) -> str:
-    """Sends a code from the dialog "Set a password" of `client`, waits for its email to
-    `email`, and returns the code."""
+    """Sends a code from the dialog "Set a password" of `client`, and returns the code of its
+    email to `email`."""
     before = email_count(email)
-    if before:
-        time.sleep(0.01)  # Mailpit orders by Created, at millisecond precision.
     response = send_password_code(client)
     assert sent(email) in said(response), response.text
-    deadline = time.monotonic() + 5
-    while email_count(email) == before:
-        assert time.monotonic() < deadline, f"no code was sent to {email}"
-        time.sleep(0.05)
+    assert email_count(email) > before, f"no code was sent to {email}"
     return latest_code(email)
 
 
@@ -287,10 +281,7 @@ class TestSendCode:
         assert len(buttons_named(fragment.html, "Send a new code")) == 1
         assert buttons_named(fragment.html, "Send me a code") == []
         assert NEW_CODE_SENT not in page
-        deadline = time.monotonic() + 5
-        while email_count(chloe_email) == before:
-            assert time.monotonic() < deadline
-            time.sleep(0.05)
+        assert email_count(chloe_email) == before + 1
 
     # /core/ui/header/code-sent
     def test_send_a_new_code_says_a_new_code_has_been_sent(

@@ -6,6 +6,7 @@ import time
 import uuid
 from collections.abc import Callable
 from datetime import datetime
+from email.message import EmailMessage
 from typing import Any, NamedTuple
 
 import httpx
@@ -13,7 +14,8 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from tests.conftest import browser_of
+from gilda import mailer
+from tests.conftest import browser_of, send_and_record_email, sent_emails
 from tests.page import Element, heading_of, lines_of, parse, part
 
 PASSWORD = "correct horse"
@@ -26,9 +28,41 @@ def unique_email(name: str) -> str:
     return f"{name.lower()}-{uuid.uuid4().hex[:12]}@example.org"
 
 
-def latest_email(email: str, timeout: float = 5.0) -> dict[str, str]:
-    """The latest email Mailpit caught for `email`, as its Subject and Text."""
-    deadline = time.monotonic() + timeout
+def emails_to(email: str) -> list[EmailMessage]:
+    """The emails the application sent to `email`, in the order it sent them."""
+    return [m for m in sent_emails if str(m["To"]).lower() == email.lower()]
+
+
+def latest_email(email: str) -> dict[str, str]:
+    """The latest email the application sent to `email`, as its Subject and Text."""
+    emails = emails_to(email)
+    assert emails, f"no email was sent to {email}"
+    latest = emails[-1]
+    return {"Subject": str(latest["Subject"]), "Text": latest.get_content()}
+
+
+def latest_invitation_link(email: str) -> str:
+    """The link of the latest email the application sent to `email`: its first `https?://`
+    URL."""
+    return link_in(latest_email(email)["Text"])
+
+
+def link_in(text: str) -> str:
+    """The first `https?://` URL of the email text `text`."""
+    match = re.search(r"https?://\S+", text)
+    assert match, f"no link in the email: {text}"
+    return match.group(0)
+
+
+def email_count(email: str) -> int:
+    """How many emails the application sent to `email`."""
+    return len(emails_to(email))
+
+
+def mailpit_email(email: str) -> dict[str, str]:
+    """The latest email Mailpit caught for `email`, as its Subject and Text: one sent through
+    SMTP, under `real_smtp`."""
+    deadline = time.monotonic() + 5
     while True:
         response = httpx.get(f"{MAILPIT_URL}/api/v1/search", params={"query": f"to:{email}"})
         messages = response.json()["messages"]
@@ -38,22 +72,8 @@ def latest_email(email: str, timeout: float = 5.0) -> dict[str, str]:
             message = httpx.get(f"{MAILPIT_URL}/api/v1/message/{latest['ID']}").json()
             return {"Subject": message["Subject"], "Text": message["Text"]}
         if time.monotonic() > deadline:
-            raise AssertionError(f"no email was sent to {email}")
+            raise AssertionError(f"Mailpit caught no email for {email}")
         time.sleep(0.2)
-
-
-def latest_invitation_link(email: str, timeout: float = 5.0) -> str:
-    """The link of the latest email Mailpit caught for `email`: its first `https?://` URL."""
-    text = latest_email(email, timeout)["Text"]
-    match = re.search(r"https?://\S+", text)
-    assert match, f"no link in the email sent to {email}"
-    return match.group(0)
-
-
-def email_count(email: str) -> int:
-    """How many emails Mailpit caught for `email`."""
-    response = httpx.get(f"{MAILPIT_URL}/api/v1/search", params={"query": f"to:{email}"})
-    return len(response.json()["messages"])
 
 
 @pytest.fixture
@@ -116,7 +136,8 @@ def heading(response: Any) -> str:
 
 
 def break_the_mailer(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Points the mailer at a port where nothing listens, so sending fails."""
+    """Sends through SMTP, to a port where nothing listens, so sending fails."""
+    monkeypatch.setattr(mailer, "_send", send_and_record_email)
     monkeypatch.setenv("SMTP_HOST", "localhost")
     monkeypatch.setenv("SMTP_PORT", "1")
 
@@ -156,27 +177,22 @@ def sign_in_by_code(
     return client.post("/sign-in/code", json=signals, **kwargs)
 
 
-def latest_code(email: str, timeout: float = 5.0) -> str:
-    """The code of the latest sign-in code email Mailpit caught for `email`: the line that holds
-    six digits alone."""
-    text = latest_email(email, timeout)["Text"]
+def latest_code(email: str) -> str:
+    """The code of the latest sign-in code email the application sent to `email`: the line that
+    holds six digits alone."""
+    text = latest_email(email)["Text"]
     match = re.search(r"^\s*(\d{6})\s*$", text, re.MULTILINE)
     assert match, f"no code in the email sent to {email}"
     return match.group(1)
 
 
 def new_code(client: Any, email: str, **kwargs: Any) -> str:
-    """Asks for a sign-in code for `email` on `client`'s Sign in, waits for its email, and returns
-    the code."""
+    """Asks for a sign-in code for `email` on `client`'s Sign in, and returns the code of the
+    email it sends."""
     before = email_count(email)
-    if before:
-        time.sleep(0.01)  # Mailpit orders by Created, at millisecond precision.
     response = send_code(client, email, **kwargs)
     assert response.status_code == 200, response.text
-    deadline = time.monotonic() + 5
-    while email_count(email) == before:
-        assert time.monotonic() < deadline, f"no code was sent to {email}: {response.text}"
-        time.sleep(0.05)
+    assert email_count(email) > before, f"no code was sent to {email}: {response.text}"
     return latest_code(email)
 
 

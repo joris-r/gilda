@@ -5,6 +5,7 @@ import sys
 import time
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,7 @@ from litestar.logging.config import BaseLoggingConfig
 from litestar.testing import TestClient
 from litestar.types import Scope
 
+from gilda import mailer
 from gilda.app import create_app
 from gilda.clock import Clock
 
@@ -63,6 +65,38 @@ def cheap_password_hashing() -> Iterator[None]:
             PasswordHasher(time_cost=1, memory_cost=8, parallelism=1),
         )
         yield
+
+
+sent_emails: list[EmailMessage] = []
+"""The emails this worker's application sent, in the order it sent them."""
+
+smtp_send = mailer._send
+"""The application's own transport, which hands an email to SMTP."""
+
+
+def record_email(message: EmailMessage) -> None:
+    sent_emails.append(message)
+
+
+def send_and_record_email(message: EmailMessage) -> None:
+    """Hands `message` to SMTP, and records it once sent."""
+    smtp_send(message)
+    record_email(message)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def recorded_emails() -> Iterator[None]:
+    """The application records its emails instead of sending them."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(mailer, "_send", record_email)
+        yield
+
+
+@pytest.fixture
+def real_smtp(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The application sends its emails through SMTP during the test, and records each one
+    sent."""
+    monkeypatch.setattr(mailer, "_send", send_and_record_email)
 
 
 class StoppedClock(Clock):

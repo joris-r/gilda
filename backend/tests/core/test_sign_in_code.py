@@ -18,6 +18,7 @@ from tests.core.conftest import (
     latest_code,
     latest_email,
     look_up_email,
+    mailpit_email,
     member_line,
     my_associations_listed,
     new_code,
@@ -324,12 +325,13 @@ class TestRequestSignInCode:
         assert set(field_types(patched(response))) == {"Code"}
 
     # /core/operations/request-sign-in-code/sent
+    @pytest.mark.usefixtures("real_smtp")
     def test_the_email_gives_the_code(self, client: Any) -> None:
         email = unique_email("Bruno")
 
         code = new_code(client, email)
 
-        sent = latest_email(email)
+        sent = mailpit_email(email)
         assert sent["Subject"] == f"Your Gilda code: {code}"
         assert re.search(rf"^\s*{code}\s*$", sent["Text"], re.MULTILINE)
 
