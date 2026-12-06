@@ -984,11 +984,28 @@ function cell(page: Page, member: string, column: number) {
     .nth(column)
 }
 
+/** Waits for the preference saved for `member` in the column `column` to be `value` ('' for none), as another page shows it. */
+async function expectSaved(
+  page: Page,
+  slug: string,
+  member: string,
+  column: number,
+  value: string,
+) {
+  const other = await page.context().newPage()
+  await expect(async () => {
+    await other.goto(`/association/${slug}/settings`)
+    await datastarReady(other)
+    await expect(cell(other, member, column)).toHaveValue(value, { timeout: 1000 })
+  }).toPass()
+  await other.close()
+}
+
 test.describe("Schedule settings: Members' preferences", () => {
   // /planning/ui/schedule-settings/set-preference
   // /planning/operations/set-preference/set
   test('choosing a value saves it at once', async ({ page, request }) => {
-    await openSettings(
+    const slug = await openSettings(
       page,
       request,
       [
@@ -1000,11 +1017,10 @@ test.describe("Schedule settings: Members' preferences", () => {
 
     await cell(page, 'Bruno', 1).selectOption({ label: 'Unavailable' })
 
-    await expect(async () => {
-      await page.reload()
-      await datastarReady(page)
-      await expect(cell(page, 'Bruno', 1)).toHaveValue('unavailable', { timeout: 1000 })
-    }).toPass()
+    await expectSaved(page, slug, 'Bruno', 1, 'unavailable')
+    await page.reload()
+    await datastarReady(page)
+    await expect(cell(page, 'Bruno', 1)).toHaveValue('unavailable')
     await expect(cell(page, 'Bruno', 0)).toHaveValue('')
     await expect(cell(page, 'Alice', 1)).toHaveValue('')
   })
@@ -1012,21 +1028,18 @@ test.describe("Schedule settings: Members' preferences", () => {
   // /planning/ui/schedule-settings/set-preference
   // /planning/operations/delete-preference/deleted
   test('"—" deletes it', async ({ page, request }) => {
-    await openSettings(page, request, [['thursday', '10:00', '13:00']], { members: ['Bruno'] })
+    const slug = await openSettings(page, request, [['thursday', '10:00', '13:00']], {
+      members: ['Bruno'],
+    })
     await cell(page, 'Bruno', 0).selectOption({ label: 'Possible' })
-    await expect(async () => {
-      await page.reload()
-      await datastarReady(page)
-      await expect(cell(page, 'Bruno', 0)).toHaveValue('possible', { timeout: 1000 })
-    }).toPass()
+    await expectSaved(page, slug, 'Bruno', 0, 'possible')
 
     await cell(page, 'Bruno', 0).selectOption({ label: '—' })
 
-    await expect(async () => {
-      await page.reload()
-      await datastarReady(page)
-      await expect(cell(page, 'Bruno', 0)).toHaveValue('', { timeout: 1000 })
-    }).toPass()
+    await expectSaved(page, slug, 'Bruno', 0, '')
+    await page.reload()
+    await datastarReady(page)
+    await expect(cell(page, 'Bruno', 0)).toHaveValue('')
   })
 
   // /planning/ui/schedule-settings/preferences
@@ -1545,16 +1558,6 @@ test.describe('Schedule settings: Copy', () => {
 test.describe("Schedule settings: Members' preferences show the value saved", () => {
   const SLOTS: [string, string, string][] = [['thursday', '10:00', '13:00']]
 
-  async function saved(page: Page, slug: string, value: string) {
-    const other = await page.context().newPage()
-    await expect(async () => {
-      await other.goto(`/association/${slug}/settings`)
-      await datastarReady(other)
-      await expect(cell(other, 'Bruno', 0)).toHaveValue(value, { timeout: 1000 })
-    }).toPass()
-    await other.close()
-  }
-
   // /planning/ui/schedule-settings/set-preference
   // /planning/ui/my-availability/saved-value
   test('a failed save puts the selector back on the value it opened with', async ({
@@ -1580,7 +1583,7 @@ test.describe("Schedule settings: Members' preferences show the value saved", ()
   }) => {
     const slug = await openSettings(page, request, SLOTS, { members: ['Bruno'] })
     await cell(page, 'Bruno', 0).selectOption({ label: 'Preferred' })
-    await saved(page, slug, 'preferred')
+    await expectSaved(page, slug, 'Bruno', 0, 'preferred')
     await page.route('**/settings/preferences/**', (route) =>
       route.fulfill({ status: 500, body: 'failure' }),
     )
@@ -1606,7 +1609,7 @@ test.describe("Schedule settings: Members' preferences show the value saved", ()
 
     await expect(cell(page, 'Bruno', 0)).toHaveValue('preferred')
     release()
-    await saved(page, slug, 'preferred')
+    await expectSaved(page, slug, 'Bruno', 0, 'preferred')
     await expect(cell(page, 'Bruno', 0)).toHaveValue('preferred')
   })
 
@@ -1644,7 +1647,7 @@ test.describe("Schedule settings: Members' preferences show the value saved", ()
   test('a failed "—" puts the selector back on the value saved last', async ({ page, request }) => {
     const slug = await openSettings(page, request, SLOTS, { members: ['Bruno'] })
     await cell(page, 'Bruno', 0).selectOption({ label: 'Preferred' })
-    await saved(page, slug, 'preferred')
+    await expectSaved(page, slug, 'Bruno', 0, 'preferred')
     await page.route('**/settings/preferences/**', (route) =>
       route.fulfill({ status: 500, body: 'failure' }),
     )
