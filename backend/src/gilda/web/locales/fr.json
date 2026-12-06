@@ -55,7 +55,7 @@
     "noUpcoming": "Aucune inscription à venir jusqu'au {date}.",
     "proposed": " : proposé, à confirmer ou annuler.",
     "away": " : absence prévue ce jour-là.",
-    "awayToo": " absence prévue ce jour-là.",
+    "awayToo": " Absence prévue ce jour-là.",
     "until": "Jusqu'au {date}",
     "obsolete": " : ce créneau n'a plus lieu.",
     "acknowledge": "OK",
