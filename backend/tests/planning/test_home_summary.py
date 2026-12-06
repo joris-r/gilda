@@ -1013,7 +1013,8 @@ class TestAway:
 
         [line] = bruno_lines(planning)
         assert line.startswith(f"{label(2)} Bruno ?{PROPOSED}")
-        assert line.index(PROPOSED) < line.index("you're away that day.")
+        lower = line.lower()
+        assert lower.index(PROPOSED.lower()) < lower.index("you're away that day.")
         assert line.endswith(" ›")
 
     # /home/operations/list-my-associations/away
