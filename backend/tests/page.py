@@ -9,6 +9,7 @@ import re
 from collections.abc import Callable, Iterator
 from html import escape
 from html.parser import HTMLParser
+from itertools import takewhile
 
 _VOID = {
     "area",
@@ -260,6 +261,20 @@ def button_after_every(fragment: str, name: str, tag: str) -> bool:
 def labels_of(fragment: str) -> list[str]:
     """The text of each label a piece of HTML shows, in order."""
     return [label.text for label in parse(fragment).elements("label")]
+
+
+_FIELDS = {"input", "select", "textarea"}
+
+
+def fields_labelled(fragment: str, name: str) -> list[Element]:
+    """The fields (input, select, textarea) a piece of HTML shows within a label whose caption is
+    `name`: the text the label shows before its first element, its spaces collapsed."""
+    found: list[Element] = []
+    for label in parse(fragment).elements("label"):
+        leading = takewhile(lambda child: isinstance(child, str), label.children)
+        if collapsed("".join(str(text) for text in leading)) == name:
+            found.extend(e for e in label.elements() if e.tag in _FIELDS)
+    return found
 
 
 def text_of(fragment: str, *, hidden: bool = False) -> str:

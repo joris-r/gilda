@@ -67,10 +67,6 @@ def other_user(new_client: Callable[[], Any]) -> Any:
     return other
 
 
-def collapsed(fragment: str) -> str:
-    return " ".join(text_of(fragment).split())
-
-
 def items(day: str) -> list[str]:
     """The occurrences and obsolete registrations a day shows, sorted, as their placement on
     the screen, not their order, follows their times."""
@@ -809,7 +805,7 @@ class TestNoOpenings:
     ) -> None:
         planning = Planning(client, new_client)
 
-        main = collapsed(part(schedule_page(client, planning.slug), "main"))
+        main = text_of(part(schedule_page(client, planning.slug), "main"))
 
         assert EMPTY in main
 
@@ -823,7 +819,7 @@ class TestNoOpenings:
         page = schedule_page(client, planning.slug)
 
         assert day_in(schedule_entries(page), day_of_week("thursday")) == "[]"
-        assert EMPTY not in collapsed(part(page, "main"))
+        assert EMPTY not in text_of(part(page, "main"))
 
     # /planning/ui/schedule/empty
     def test_with_only_an_obsolete_registration_says_nothing_of_it(
@@ -837,7 +833,7 @@ class TestNoOpenings:
         page = schedule_page(client, planning.slug)
 
         assert "Bruno" in day_in(schedule_entries(page), day_of_week("thursday"))
-        assert EMPTY not in collapsed(part(page, "main"))
+        assert EMPTY not in text_of(part(page, "main"))
 
     # /planning/ui/schedule/empty
     # /core/ui/header/language
@@ -845,7 +841,7 @@ class TestNoOpenings:
         planning = Planning(client, new_client)
         client.cookies.set("language", "fr")
 
-        main = collapsed(part(schedule_page(client, planning.slug), "main"))
+        main = text_of(part(schedule_page(client, planning.slug), "main"))
 
         assert "Aucune ouverture sur ces semaines." in main
 
@@ -870,7 +866,7 @@ class TestNoOpenings:
 
         clock.move_to(NOW)
         planning.add_closure("2026-11-02", "2026-12-13", "Vacances")
-        main = collapsed(part(schedule_page(client, planning.slug), "main"))
+        main = text_of(part(schedule_page(client, planning.slug), "main"))
         entries = schedule_shown(client, planning.slug)
 
         assert EMPTY in main
@@ -899,7 +895,7 @@ class TestNoOpenings:
         page = schedule_page(client, planning.slug)
 
         assert day_in(schedule_entries(page), "2026-11-19") == "[]"
-        assert EMPTY not in collapsed(part(page, "main"))
+        assert EMPTY not in text_of(part(page, "main"))
 
     # /planning/ui/schedule/empty
     # /core/ui/header/language
@@ -912,7 +908,7 @@ class TestNoOpenings:
 
         clock.move_to(NOW)
         planning.add_closure("2026-11-02", "2026-12-13", "Vacances")
-        main = collapsed(part(schedule_page(client, planning.slug), "main"))
+        main = text_of(part(schedule_page(client, planning.slug), "main"))
 
         assert main.index("Aucune ouverture sur ces semaines.") < main.index("Semaine 45")
 

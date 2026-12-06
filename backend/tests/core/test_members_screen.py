@@ -1,4 +1,3 @@
-import re
 from collections.abc import Callable
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -44,6 +43,7 @@ from tests.page import (
     dialog_named,
     dialogs_named,
     field_limits,
+    fields_labelled,
     header_path,
     header_path_links,
     header_tabs,
@@ -424,14 +424,15 @@ class TestAsAManager:
 
         form = dialog_named(members_page(client, association["slug"]), "Add a member").html
 
-        assert re.search(r'<button[^>]*aria-label="Close"', form)
-        assert re.search(r"<label[^>]*>\s*Display name\b", form)
-        assert re.search(r"<label[^>]*>\s*Email\b", form)
-        assert re.search(r"<label[^>]*>\s*Role\b", form)
-        assert re.search(r'<option[^>]*value="volunteer"[^>]*selected', form)
-        assert re.search(r'<option[^>]*value="manager"', form)
-        assert re.search(r"<button[^>]*>\s*Add member\s*</button>", form)
-        assert re.search(r"<button[^>]*>\s*Cancel\s*</button>", form)
+        assert [b.get("aria-label") for b in buttons_named(form, "Close")] == ["Close"]
+        assert fields_labelled(form, "Display name")
+        assert fields_labelled(form, "Email")
+        [role] = fields_labelled(form, "Role")
+        options = list(role.elements("option"))
+        assert any(o.get("value") == "volunteer" and o.has("selected") for o in options)
+        assert any(o.get("value") == "manager" for o in options)
+        assert buttons_named(form, "Add member")
+        assert buttons_named(form, "Cancel")
 
     # /ui/forms/limits
     def test_the_add_a_member_dialog_limits_display_name_and_email(self, client: Any) -> None:
@@ -1086,9 +1087,9 @@ class TestInvitationDialog:
         page = members_page(client, association["slug"])
 
         edit = dialog_named(page, "Chloé")
-        assert re.search(r"<button[^>]*>\s*Send an invitation\s*</button>", edit.html)
+        assert buttons_named(edit.html, "Send an invitation")
         confirmation = dialog_named(page, f"Send Chloé an invitation to {NAME} by email?")
-        assert re.search(r"<button[^>]*>\s*Send\s*</button>", confirmation.html)
+        assert buttons_named(confirmation.html, "Send")
 
     # /core/ui/members/edit
     def test_the_edit_dialog_offers_no_sign_in_link(self, client: Any) -> None:
@@ -1109,7 +1110,7 @@ class TestInvitationDialog:
         page = members_page(client, association["slug"])
 
         edit = dialog_named(page, "Chloé")
-        assert re.search(r"<button[^>]*>\s*Envoyer une invitation\s*</button>", edit.html)
+        assert buttons_named(edit.html, "Envoyer une invitation")
         assert dialogs_named(page, f"Envoyer à Chloé une invitation à {NAME} par e-mail ?")
 
     # /core/ui/members/volunteer
@@ -1350,7 +1351,7 @@ class TestAssociationActions:
 
         dialog = dialog_named(members_page(client, association["slug"]), "Rename the association")
 
-        assert re.search(r"<label[^>]*>\s*Name\b", dialog.html)
+        assert fields_labelled(dialog.html, "Name")
 
     # /ui/forms/limits
     def test_the_rename_dialog_limits_name_to_100_characters(self, client: Any) -> None:
@@ -1367,7 +1368,7 @@ class TestAssociationActions:
         page = members_page(client, association["slug"])
 
         dialog = dialog_named(page, "Change the association identifier")
-        assert re.search(r"<label[^>]*>\s*Association identifier\b", dialog.html)
+        assert fields_labelled(dialog.html, "Association identifier")
         assert "/association/" in dialog.text
 
     # /core/ui/members/delete
@@ -1377,7 +1378,7 @@ class TestAssociationActions:
         dialog = dialog_named(members_page(client, association["slug"]), CONFIRM_DELETE)
 
         assert "Type the association's name to confirm" in dialog.text
-        assert re.search(r"<button[^>]*>\s*Delete\s*</button>", dialog.html)
+        assert buttons_named(dialog.html, "Delete")
 
     # /core/ui/members/manager
     # /core/ui/members/delete

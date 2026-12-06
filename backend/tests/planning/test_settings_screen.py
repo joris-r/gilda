@@ -1,5 +1,4 @@
 # ruff: noqa: RUF001  (times and dates are written with an en dash, as the screen shows them)
-import re
 from collections.abc import Callable
 from datetime import date, datetime, time, timedelta
 from typing import Any
@@ -17,6 +16,7 @@ from tests.page import (
     dialog_named,
     dialog_opened_by,
     field_limits,
+    fields_labelled,
     header_path,
     header_path_links,
     header_tabs,
@@ -290,14 +290,15 @@ class TestAsAManager:
 
         form = dialog_titled(settings_page(client, planning.slug), "Add a slot")
 
-        assert re.search(r'<button[^>]*aria-label="Close"', form)
-        assert re.search(r"<label[^>]*>\s*Day\b", form)
-        assert re.search(r"<label[^>]*>\s*From\b", form)
-        assert re.search(r"<label[^>]*>\s*To\b", form)
+        assert [b.get("aria-label") for b in buttons_named(form, "Close")] == ["Close"]
+        [day] = fields_labelled(form, "Day")
+        assert fields_labelled(form, "From")
+        assert fields_labelled(form, "To")
+        options = [(option.get("value"), option.text) for option in day.elements("option")]
         for value, label in [("monday", "Monday"), ("thursday", "Thursday"), ("sunday", "Sunday")]:
-            assert re.search(rf'<option[^>]*value="{value}"[^>]*>\s*{label}\s*</option>', form)
-        assert re.search(r"<button[^>]*>\s*Add slot\s*</button>", form)
-        assert re.search(r"<button[^>]*>\s*Cancel\s*</button>", form)
+            assert (value, label) in options
+        assert buttons_named(form, "Add slot")
+        assert buttons_named(form, "Cancel")
 
     # /planning/ui/schedule-settings/edit-slot
     # /planning/ui/schedule-settings/delete-slot
@@ -323,7 +324,7 @@ class TestAsAManager:
 
         form = dialog_titled(settings_page(client, planning.slug), "Edit the slot")
 
-        assert EDIT_SLOT_WARNING in " ".join(text_of(form).split())
+        assert EDIT_SLOT_WARNING in text_of(form)
 
     # /planning/ui/schedule-settings/edit-slot
     def test_the_edit_dialog_is_edit_the_slot_with_save(
@@ -334,7 +335,7 @@ class TestAsAManager:
 
         form = dialog_titled(settings_page(client, planning.slug), "Edit the slot")
 
-        assert re.search(r"<button[^>]*>\s*Save\s*</button>", form)
+        assert buttons_named(form, "Save")
 
     # /planning/ui/schedule-settings/delete-slot
     # /ui/forms/confirmation
@@ -349,7 +350,7 @@ class TestAsAManager:
         [icon] = buttons_named(part(page, "main"), "Delete the slot")
         assert (icon.get("data-question") or "").startswith("Delete the slot Thursday 10:00–13:00?")
         dialog = dialog_opened_by(page, icon)
-        assert re.search(r"<button[^>]*>\s*Delete\s*</button>", dialog.html)
+        assert buttons_named(dialog.html, "Delete")
 
     # /planning/ui/schedule-settings/delete-slot-warning
     def test_the_delete_question_goes_on_with_the_registrations_and_preferences_lost(
@@ -926,7 +927,7 @@ class TestPlanningPeriod:
 
         main = text_of(part(settings_page(client, planning.slug), "main"))
 
-        assert "lun. 2 nov. 2026 – mer. 25 nov. 2026" in " ".join(main.split())
+        assert "lun. 2 nov. 2026 – mer. 25 nov. 2026" in main
 
 
 class TestPlanningPeriodAsAManager:
@@ -963,11 +964,11 @@ class TestPlanningPeriodAsAManager:
 
         form = dialog_titled(settings_page(client, planning.slug), "Planning period")
 
-        assert re.search(r'<button[^>]*aria-label="Close"', form)
-        assert re.search(r"<label[^>]*>\s*From\b", form)
-        assert re.search(r"<label[^>]*>\s*To\b", form)
-        assert re.search(r"<button[^>]*>\s*Save\s*</button>", form)
-        assert re.search(r"<button[^>]*>\s*Cancel\s*</button>", form)
+        assert [b.get("aria-label") for b in buttons_named(form, "Close")] == ["Close"]
+        assert fields_labelled(form, "From")
+        assert fields_labelled(form, "To")
+        assert buttons_named(form, "Save")
+        assert buttons_named(form, "Cancel")
 
     # /planning/ui/schedule-settings/clear-period
     # /ui/forms/confirmation
@@ -982,7 +983,7 @@ class TestPlanningPeriodAsAManager:
         [icon] = buttons_named(part(page, "main"), "Clear the period")
         dialog = dialog_opened_by(page, icon)
         assert dialog_named(page, "Clear the planning period?").get("id") == dialog.get("id")
-        assert re.search(r"<button[^>]*>\s*Clear\s*</button>", dialog.html)
+        assert buttons_named(dialog.html, "Clear")
 
 
 class TestPlanningPeriodAsAVolunteer:
@@ -1301,7 +1302,7 @@ class TestClosures:
 
         main = text_of(part(settings_page(client, planning.slug), "main"))
 
-        assert "sam. 14 nov. 2037 Fête du quartier" in " ".join(main.split())
+        assert "sam. 14 nov. 2037 Fête du quartier" in main
 
 
 class TestClosuresAsAManager:
@@ -1323,12 +1324,12 @@ class TestClosuresAsAManager:
 
         form = dialog_titled(settings_page(client, planning.slug), "Add a closure")
 
-        assert re.search(r'<button[^>]*aria-label="Close"', form)
-        assert re.search(r"<label[^>]*>\s*From\b", form)
-        assert re.search(r"<label[^>]*>\s*To\b", form)
-        assert re.search(r"<label[^>]*>\s*Label\b", form)
-        assert re.search(r"<button[^>]*>\s*Add closure\s*</button>", form)
-        assert re.search(r"<button[^>]*>\s*Cancel\s*</button>", form)
+        assert [b.get("aria-label") for b in buttons_named(form, "Close")] == ["Close"]
+        assert fields_labelled(form, "From")
+        assert fields_labelled(form, "To")
+        assert fields_labelled(form, "Label")
+        assert buttons_named(form, "Add closure")
+        assert buttons_named(form, "Cancel")
 
     # /planning/ui/schedule-settings/edit-closure
     # /planning/ui/schedule-settings/delete-closure
@@ -1353,7 +1354,7 @@ class TestClosuresAsAManager:
 
         form = dialog_titled(settings_page(client, planning.slug), "Add a closure")
 
-        assert ADD_CLOSURE_WARNING in " ".join(text_of(form).split())
+        assert ADD_CLOSURE_WARNING in text_of(form)
 
     # /planning/ui/schedule-settings/edit-closure-warning
     def test_the_edit_dialog_warns_of_the_registrations_that_become_obsolete_or_stop_being(
@@ -1364,7 +1365,7 @@ class TestClosuresAsAManager:
 
         form = dialog_titled(settings_page(client, planning.slug), "Edit the closure")
 
-        assert EDIT_CLOSURE_WARNING in " ".join(text_of(form).split())
+        assert EDIT_CLOSURE_WARNING in text_of(form)
 
     # /planning/ui/schedule-settings/delete-closure-warning
     def test_the_delete_question_goes_on_with_the_registrations_that_may_stop_being_obsolete(
@@ -1389,8 +1390,8 @@ class TestClosuresAsAManager:
 
         form = dialog_titled(settings_page(client, planning.slug), "Edit the closure")
 
-        assert re.search(r"<label[^>]*>\s*Label\b", form)
-        assert re.search(r"<button[^>]*>\s*Save\s*</button>", form)
+        assert fields_labelled(form, "Label")
+        assert buttons_named(form, "Save")
 
     # /planning/ui/schedule-settings/delete-closure
     # /ui/forms/confirmation
@@ -1429,7 +1430,7 @@ class TestClosuresAsAManager:
         [icon] = buttons_named(part(page, "main"), "Delete the closure")
         assert (icon.get("data-question") or "").startswith(question)
         dialog = dialog_opened_by(page, icon)
-        assert re.search(r"<button[^>]*>\s*Delete\s*</button>", dialog.html)
+        assert buttons_named(dialog.html, "Delete")
 
 
 class TestClosuresAsAVolunteer:
@@ -2133,7 +2134,7 @@ class TestMembersPreferences:
         page = settings_page(client, planning.slug)
 
         section = section_of(page, "Préférences des membres")
-        assert "jeu. 10:00–13:00" in " ".join(text_of(section).split())
+        assert "jeu. 10:00–13:00" in text_of(section)
         assert "Préféré" in text_of(section)
         assert "Indisponible" in text_of(section)
 

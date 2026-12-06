@@ -1,4 +1,3 @@
-import re
 from collections.abc import Callable
 from typing import Any
 
@@ -21,11 +20,11 @@ from tests.core.conftest import (
 from tests.page import (
     buttons_named,
     field_limits,
+    fields_labelled,
     header_path,
     header_path_links,
     header_tabs,
     heading_of,
-    labels_of,
     links_named,
     parse,
     part,
@@ -233,9 +232,8 @@ class TestNewAssociationScreen:
 
         page = part(new_association(client), "main")
 
-        labels = labels_of(page)
-        assert any(re.match(r"Name\b", label) for label in labels), labels
-        assert any(re.match(r"Association identifier\b", label) for label in labels), labels
+        assert fields_labelled(page, "Name")
+        assert fields_labelled(page, "Association identifier")
         assert "/association/" in text_of(page)
         assert buttons_named(page, "Create association")
 

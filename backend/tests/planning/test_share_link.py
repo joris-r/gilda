@@ -62,10 +62,6 @@ def other_user(new_client: Callable[[], Any]) -> Any:
     return other
 
 
-def collapsed(fragment: str) -> str:
-    return " ".join(text_of(fragment).split())
-
-
 def share_section(as_client: Any, slug: str) -> str:
     """The text of the Share link section of Schedule settings, its title included."""
     return settings_section(as_client, slug, "Share link")
@@ -117,8 +113,8 @@ class TestShareLink:
 
         section = section_of(settings_page(client, planning.slug), "Share link")
 
-        assert re.search(rf"https?://\S+/shared/{re.escape(token)}", collapsed(section))
-        assert "None" not in collapsed(section)
+        assert re.search(rf"https?://\S+/shared/{re.escape(token)}", text_of(section))
+        assert "None" not in text_of(section)
         assert buttons_named(section, "Copy")
         assert buttons_named(section, "Revoke the share link")
 
@@ -151,7 +147,7 @@ class TestShareLink:
 
         dialog = dialog_named(settings_page(client, planning.slug), REPLACE)
 
-        assert re.search(r"<button[^>]*>\s*Replace\s*</button>", dialog.html)
+        assert buttons_named(dialog.html, "Replace")
 
     # /planning/ui/schedule-settings/revoke-link
     def test_its_delete_icon_asks_to_revoke_it(
@@ -165,7 +161,7 @@ class TestShareLink:
         [icon] = buttons_named(part(page, "main"), "Revoke the share link")
         dialog = dialog_opened_by(page, icon)
         assert dialog_named(page, REVOKE).get("id") == dialog.get("id")
-        assert re.search(r"<button[^>]*>\s*Revoke\s*</button>", dialog.html)
+        assert buttons_named(dialog.html, "Revoke")
 
     # /planning/ui/schedule-settings/share-link
     # /core/ui/header/language
@@ -523,7 +519,7 @@ class TestSharedScheduleHeader:
 
         header = part(shared(new_client(), token), "header")
 
-        assert NAME in collapsed(header)
+        assert NAME in text_of(header)
         assert links_named(header, NAME) == []
         assert "English" in text_of(header)
         assert "Français" in text_of(header)
@@ -538,10 +534,10 @@ class TestSharedScheduleHeader:
         page = shared(client, token)
         header = part(page, "header")
 
-        assert NAME in collapsed(header)
+        assert NAME in text_of(header)
         assert links_named(header, NAME) == []
         assert "English" in text_of(header)
-        assert "Alice" not in collapsed(header)
+        assert "Alice" not in text_of(header)
         assert "Sign out" not in text_of(page, hidden=True)
         assert "Delete my account" not in text_of(page, hidden=True)
 

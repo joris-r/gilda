@@ -1,5 +1,4 @@
 # ruff: noqa: RUF001  (times and dates are written with an en dash, as the screen shows them)
-import re
 from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any
@@ -14,6 +13,7 @@ from tests.page import (
     current_tabs,
     dialog_named,
     dialog_opened_by,
+    fields_labelled,
     header_path,
     header_path_links,
     header_tabs,
@@ -58,10 +58,6 @@ THU = "Thu 10:00–13:00"
 ORDER = "The end date can't be before the start date."
 PAST = "The end date can't be before today."
 OVERLAP = "This absence overlaps another one."
-
-
-def collapsed(fragment: str) -> str:
-    return " ".join(text_of(fragment).split())
 
 
 def preferences_shown(
@@ -185,7 +181,7 @@ class TestMyPreferences:
 
         page = availability_page(planning.bruno_client, planning.slug)
 
-        assert collapsed(section_of(page, "My preferences")) == "My preferences None"
+        assert text_of(section_of(page, "My preferences")) == "My preferences None"
 
     # /planning/ui/my-availability/preferences
     def test_shows_only_the_slots_of_its_association(
@@ -224,7 +220,7 @@ class TestMyPreferences:
 
         page = availability_page(client, planning.slug)
 
-        assert collapsed(section_of(page, "Mes préférences")) == "Mes préférences Aucun"
+        assert text_of(section_of(page, "Mes préférences")) == "Mes préférences Aucun"
 
     # /core/ui/access/signed-out
     def test_signed_out_shows_sign_in(self, client: Any, new_client: Callable[[], Any]) -> None:
@@ -692,11 +688,11 @@ class TestAbsencesDialogs:
         page = availability_page(planning.bruno_client, planning.slug)
         form = dialog_titled(page, "Add an absence")
 
-        assert re.search(r'<button[^>]*aria-label="Close"', form)
-        assert re.search(r"<label[^>]*>\s*From\b", form)
-        assert re.search(r"<label[^>]*>\s*To\b", form)
-        assert re.search(r"<button[^>]*>\s*Add absence\s*</button>", form)
-        assert re.search(r"<button[^>]*>\s*Cancel\s*</button>", form)
+        assert [b.get("aria-label") for b in buttons_named(form, "Close")] == ["Close"]
+        assert fields_labelled(form, "From")
+        assert fields_labelled(form, "To")
+        assert buttons_named(form, "Add absence")
+        assert buttons_named(form, "Cancel")
 
     # /planning/ui/my-availability/edit-absence
     # /planning/ui/my-availability/delete-absence
@@ -724,9 +720,9 @@ class TestAbsencesDialogs:
         page = availability_page(planning.bruno_client, planning.slug)
         form = dialog_titled(page, "Edit the absence")
 
-        assert re.search(r"<label[^>]*>\s*From\b", form)
-        assert re.search(r"<label[^>]*>\s*To\b", form)
-        assert re.search(r"<button[^>]*>\s*Save\s*</button>", form)
+        assert fields_labelled(form, "From")
+        assert fields_labelled(form, "To")
+        assert buttons_named(form, "Save")
 
     # /planning/ui/my-availability/delete-absence
     # /ui/forms/confirmation
@@ -748,7 +744,7 @@ class TestAbsencesDialogs:
         [icon] = buttons_named(part(page, "main"), "Delete the absence")
         assert icon.get("data-question") == question
         dialog = dialog_opened_by(page, icon)
-        assert re.search(r"<button[^>]*>\s*Delete\s*</button>", dialog.html)
+        assert buttons_named(dialog.html, "Delete")
 
     # /core/ui/header/language
     # /planning/ui/my-availability/add-absence
@@ -1580,11 +1576,13 @@ class TestNoteDialog:
         page = availability_page(planning.bruno_client, planning.slug)
         form = dialog_titled(page, "Note for the managers")
 
-        assert re.search(r'<button[^>]*aria-label="Close"', form)
-        assert re.search(r"<label[^>]*>\s*Text\b.*?<input\b[^>]*type=\"text\"", form, re.DOTALL)
-        assert "<textarea" not in form
-        assert re.search(r"<button[^>]*>\s*Save\s*</button>", form)
-        assert re.search(r"<button[^>]*>\s*Cancel\s*</button>", form)
+        assert [b.get("aria-label") for b in buttons_named(form, "Close")] == ["Close"]
+        [text] = fields_labelled(form, "Text")
+        assert text.tag == "input"
+        assert text.get("type") == "text"
+        assert not list(parse(form).elements("textarea"))
+        assert buttons_named(form, "Save")
+        assert buttons_named(form, "Cancel")
 
     # /core/ui/header/language
     # /planning/ui/my-availability/french
@@ -1597,7 +1595,7 @@ class TestNoteDialog:
         form = dialog_titled(page, "Note pour les responsables")
 
         assert buttons_named(part(page, "main"), "Modifier la note")
-        assert re.search(r"<label[^>]*>\s*Texte\b", form)
+        assert fields_labelled(form, "Texte")
 
     # /planning/ui/my-availability/delete-note
     # /ui/forms/confirmation
@@ -1612,7 +1610,7 @@ class TestNoteDialog:
         [icon] = buttons_named(part(page, "main"), "Delete the note")
         assert icon.get("data-question") == "Delete the note?"
         dialog = dialog_opened_by(page, icon)
-        assert re.search(r"<button[^>]*>\s*Delete\s*</button>", dialog.html)
+        assert buttons_named(dialog.html, "Delete")
 
     # /planning/ui/my-availability/delete-note
     # /planning/ui/my-availability/edit-note

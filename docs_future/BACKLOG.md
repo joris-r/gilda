@@ -22,7 +22,7 @@
 
 What the software gets wrong today, against the specification or the user.
 
-- Flaky: general-rules 'weeks again: to=not a date' sees the page snapshot change after a refused request.
+- Flaky: general-rules input tests (e.g. 'weeks again: to=not a date', 'edit closure: no last') see the page snapshot change after a refused request.
 
 ## Security
 
@@ -61,6 +61,5 @@ What the software gets wrong today, against the specification or the user.
 - Backend: send emails off the event loop (e.g. `anyio.to_thread`), so a slow mail server does not block every other request.
 - Backend: a Datastar action whose client leaves before its answer is rolled back with gzip but committed without; settle which.
 - Database lacks indexes for its frequent lookups (membership by association, registration by association and date, account by lower(email), absence, closure, session by user): add them with a migration.
-- Tests read dialogs through the page readers (`labels_of`, `buttons_named`), not regexes on their HTML, and use `page.py`'s `collapsed()` instead of local copies (`tests-only`).
 - Settle whether an id that is not an id at all, for a slot, closure, registration or absence, is malformed or unknown, as done for `member`.
 - Supported browsers: state the minimum versions in technical.md, or add a fallback for `commandfor`, as older browsers open no dialog.

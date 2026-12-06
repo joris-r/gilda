@@ -26,9 +26,10 @@ from tests.core.test_sign_in_code import manager_with_member
 from tests.page import (
     Element,
     buttons_named,
-    collapsed,
     dialog_named,
     dialog_opened_by,
+    fields_labelled,
+    labels_of,
     parse,
     user_menu_button,
     user_menu_entries,
@@ -137,11 +138,6 @@ def wrong_current_passwords(client: Any, count: int) -> None:
         assert PAUSED not in shown_text(response)
 
 
-def labels_of(element: Element) -> list[str]:
-    """The text of each label shown, in order."""
-    return [collapsed(label.text) for label in element.elements("label")]
-
-
 def password_dialog(page: str, entry: str) -> Element:
     return dialog_opened_by(page, user_menu_button(page, entry))
 
@@ -212,9 +208,9 @@ class TestDialog:
 
         dialog = password_dialog(client.get("/").text, "Change my password")
 
-        assert labels_of(dialog) == ["Current password", "New password"]
-        [current] = [label for label in dialog.elements("label") if "Current" in label.text]
-        assert [i.get("type") for i in current.elements("input")] == ["password"]
+        assert labels_of(dialog.html) == ["Current password", "New password"]
+        fields = fields_labelled(dialog.html, "Current password")
+        assert [field.get("type") for field in fields] == ["password"]
 
     # /core/ui/header/password
     # /core/ui/header/current
@@ -225,7 +221,7 @@ class TestDialog:
 
         dialog = password_dialog(client.get("/").text, "Change my password")
 
-        assert labels_of(dialog) == ["New password"]
+        assert labels_of(dialog.html) == ["New password"]
 
     # /core/ui/header/password
     # /core/ui/header/code
@@ -239,7 +235,7 @@ class TestDialog:
         assert ask(chloe_email) in dialog.text
         assert dialog.text.index(ask(chloe_email)) < dialog.text.index("New password")
         assert len(buttons_named(dialog.html, "Send me a code")) == 1
-        assert labels_of(dialog) == ["New password"]
+        assert labels_of(dialog.html) == ["New password"]
 
     # /core/ui/header/password
     # /core/ui/header/code
@@ -252,7 +248,7 @@ class TestDialog:
 
         assert ask(chloe_email) not in dialog.text
         assert buttons_named(dialog.html, "Send me a code") == []
-        assert labels_of(dialog) == ["New password"]
+        assert labels_of(dialog.html) == ["New password"]
 
 
 class TestSendCode:
@@ -272,7 +268,7 @@ class TestSendCode:
         assert sent(chloe_email) in page
         assert ask(chloe_email) not in page
         fragment = parse(patched(response))
-        assert "Code" in labels_of(fragment)
+        assert "Code" in labels_of(fragment.html)
         assert len(buttons_named(fragment.html, "Send a new code")) == 1
         assert buttons_named(fragment.html, "Send me a code") == []
         assert NEW_CODE_SENT not in page
@@ -360,7 +356,7 @@ class TestSetPassword:
         entries = user_menu_entries(page)
         assert "Change my password" in entries
         assert "Set a password" not in entries
-        assert labels_of(password_dialog(page, "Change my password")) == [
+        assert labels_of(password_dialog(page, "Change my password").html) == [
             "Current password",
             "New password",
         ]
@@ -574,7 +570,7 @@ class TestGrant:
         page = shown_text(response)
         assert CONFIRM in page
         assert SET not in page
-        assert "Current password" in labels_of(parse(patched(response)))
+        assert "Current password" in labels_of(patched(response))
         assert signs_in(new_client, email, PASSWORD)
         assert not signs_in(new_client, email, NEW_PASSWORD)
 
