@@ -401,21 +401,71 @@ class PlanningService:
 
     async def add_absence(
         self, user: User, association_id: UUID, first: date, last: date
-    ) -> AbsenceRead:
+    ) -> tuple[AbsenceRead, list[RegistrationRead]]:
+        """Adds the absence; returns it, and the registrations it covers from today on."""
         membership = await self._membership_of(user, association_id)
         await self._check_absence_dates(membership, first, last, None)
         absence = Absence(association_id=association_id, user_id=user.id)
         set_absence(absence, first, last)
-        return absence_read(await self.absences.add(absence))
+        added = absence_read(await self.absences.add(absence))
+        covered = await self._covered_from_today(user, membership.association, first, last)
+        return added, [registration_read(r) for r in covered]
 
     async def edit_absence(
         self, user: User, association_id: UUID, absence_id: UUID, first: date, last: date
-    ) -> AbsenceRead:
+    ) -> tuple[AbsenceRead, list[RegistrationRead]]:
+        """Gives the absence the dates; returns it, and the registrations it covers from today on
+        that it did not cover before."""
         absence = await self._absence(user, association_id, absence_id)
         membership = await self._membership_of(user, association_id)
         await self._check_absence_dates(membership, first, last, absence.id)
+        association = membership.association
+        before = await self._covered_from_today(user, association, absence.first, absence.last)
         set_absence(absence, first, last)
-        return absence_read(await self.absences.update(absence))
+        edited = absence_read(await self.absences.update(absence))
+        after = await self._covered_from_today(user, association, first, last)
+        known = {r.id for r in before}
+        return edited, [registration_read(r) for r in after if r.id not in known]
+
+    async def cancel_absence_registrations(
+        self, user: User, association_id: UUID, absence_id: UUID, registration_ids: set[UUID]
+    ) -> None:
+        """Cancels each registration given that the absence covers from today on; refuses
+        any registration given that is not the user's in the association."""
+        absence = await self._absence(user, association_id, absence_id)
+        if not registration_ids:
+            return
+        given = await self.registrations.list(
+            Registration.id.in_(registration_ids),
+            association_id=association_id,
+            user_id=user.id,
+        )
+        if len(given) != len(registration_ids):
+            raise NotFoundException("Registration not found.")
+        association = (await self._membership_of(user, association_id)).association
+        covered = await self._covered_from_today(user, association, absence.first, absence.last)
+        for registration in covered:
+            if registration.id in registration_ids:
+                registration.status = "cancelled"
+                await self.registrations.update(registration)
+
+    async def _covered_from_today(
+        self, user: User, association: Association, first: date, last: date
+    ) -> list[Registration]:
+        """The user's registrations that an absence from `first` to `last` covers, dated today
+        or later, by date, then start."""
+        since = max(first, self.clock.today(association.timezone))
+        if last < since:
+            return []
+        registrations = await self.registrations.list(
+            Registration.association_id == association.id,
+            Registration.user_id == user.id,
+            Registration.status != "cancelled",
+            Registration.date >= since,
+            Registration.date <= last,
+        )
+        live = await self._live(association.id, registrations)
+        return sorted(live, key=lambda r: (r.date, r.start))
 
     async def _check_absence_dates(
         self, membership: Membership, first: date, last: date, own_id: UUID | None
@@ -656,6 +706,7 @@ class PlanningService:
                 last=period.last,
                 registrations=sum(period.first <= r.date <= period.last for r in live),
             )
+        absences = await self.absences.list(association_id=association.id, user_id=user.id)
         return PlanningSummary(
             today=today,
             horizon=horizon,
@@ -663,6 +714,7 @@ class PlanningService:
             obsolete=[registration_read(r) for r in obsolete],
             planning_period=summary,
             reminds=summary is not None and summary.registrations == 0 and summary.last >= today,
+            absences=[absence_read(a) for a in absences],
         )
 
     # Registrations

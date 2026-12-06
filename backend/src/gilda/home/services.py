@@ -24,7 +24,14 @@ class HomeService:
             planning = await self.planning.summary(user, membership.association)
             shown = sorted(
                 [HomeRegistration(r, obsolete=True) for r in planning.obsolete]
-                + [HomeRegistration(r, obsolete=False) for r in planning.upcoming],
+                + [
+                    HomeRegistration(
+                        r,
+                        obsolete=False,
+                        away=any(a.first <= r.date <= a.last for a in planning.absences),
+                    )
+                    for r in planning.upcoming
+                ],
                 key=lambda h: (h.registration.date, h.registration.start),
             )
             last_soon = planning.today + SOON

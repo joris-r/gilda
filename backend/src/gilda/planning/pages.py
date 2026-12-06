@@ -31,6 +31,7 @@ from gilda.planning.schemas import (
     MemberFacts,
     PlanningPeriodData,
     PreferenceValue,
+    RegistrationRead,
     ScheduleRead,
     SlotCreate,
     Status,
@@ -701,12 +702,44 @@ async def _absences_patched(
     user: User,
     association: AssociationDetail,
     dialog: str,
+    covered: tuple[AbsenceRead, list[RegistrationRead]] | None = None,
 ) -> DatastarResponse:
-    """Closes the dialog, then shows the absences as they now are."""
+    """Closes the dialog, then shows the absences as they now are; with `covered`, an absence and
+    registrations it covers, asks whether to cancel them."""
     absences = await _upcoming_absences(
         PlanningService(db_session, clock_of(request)), user, association
     )
-    return _patched(dialog, fragment(request, "availability_absences.html", absences=absences))
+    shown = fragment(request, "availability_absences.html", absences=absences)
+    if covered is None or not covered[1]:
+        return _patched(dialog, shown)
+    absence, registrations = covered
+    language = interface_language(request)
+    listed = "; ".join(
+        f"{format_day(language, r.date)}, {r.start}–{r.end}"  # noqa: RUF001
+        for r in registrations
+    )
+    asked = fragment(
+        request,
+        "availability_absence_registrations.html",
+        association=association,
+        absence=absence,
+        registration_ids=[str(r.id) for r in registrations],
+        question=translate(language, "availability.askCancelRegistrations", registrations=listed),
+    )
+    return _patched(
+        dialog,
+        shown,
+        ServerSentEventGenerator.patch_elements(_one_line(asked)),
+        ServerSentEventGenerator.execute_script(_OPEN_ABSENCE_REGISTRATIONS),
+    )
+
+
+_OPEN_ABSENCE_REGISTRATIONS = "document.getElementById('absence-registrations').showModal()"
+_CLOSE_ABSENCE_REGISTRATIONS = "document.getElementById('absence-registrations').close()"
+
+
+class _AskedCancel(msgspec.Struct):
+    registrations: list[UUID]
 
 
 def _asked_absence(signals: dict[str, Any]) -> AbsenceCreate:
@@ -736,14 +769,14 @@ async def add_absence(
         association = await AssociationService(db_session).detail_by_ref(
             user, association_ref(request, slug)
         )
-        await PlanningService(db_session, clock_of(request)).add_absence(
+        covered = await PlanningService(db_session, clock_of(request)).add_absence(
             user, association.id, asked.first, asked.last
         )
     except _ABSENCE_REFUSALS as refusal:
         return _error(request, error_id, _ABSENCE_MESSAGES[type(refusal)])
     except _REFUSALS:
         return _error(request, error_id, "error")
-    return await _absences_patched(request, db_session, user, association, "add-absence")
+    return await _absences_patched(request, db_session, user, association, "add-absence", covered)
 
 
 @post("/association/{slug:str}/availability/absences/{absence_id:str}/edit", status_code=200)
@@ -765,14 +798,45 @@ async def edit_absence(
         association = await AssociationService(db_session).detail_by_ref(
             user, association_ref(request, slug)
         )
-        await PlanningService(db_session, clock_of(request)).edit_absence(
+        covered = await PlanningService(db_session, clock_of(request)).edit_absence(
             user, association.id, _absence_id(absence_id), asked.first, asked.last
         )
     except _ABSENCE_REFUSALS as refusal:
         return _error(request, error_id, _ABSENCE_MESSAGES[type(refusal)])
     except _REFUSALS:
         return _error(request, error_id, "error")
-    return await _absences_patched(request, db_session, user, association, "edit-absence")
+    return await _absences_patched(request, db_session, user, association, "edit-absence", covered)
+
+
+@post(
+    "/association/{slug:str}/availability/absences/{absence_id:str}/cancel-registrations",
+    status_code=200,
+)
+async def cancel_absence_registrations(
+    request: Request[Any, Any, Any],
+    db_session: NamedDependency[AsyncSession],
+    slug: FromPath[str],
+    absence_id: FromPath[str],
+) -> DatastarResponse:
+    user = await find_current_user(request, db_session)
+    if user is None:
+        return DatastarResponse(redirect("/"))
+    error_id = "absence-registrations-error"
+    signals = await read_signals_dict(request)
+    try:
+        asked = msgspec.convert({"registrations": signals.get("registrations")}, _AskedCancel)
+    except msgspec.ValidationError:
+        return _error(request, error_id, "error")
+    try:
+        association = await AssociationService(db_session).detail_by_ref(
+            user, association_ref(request, slug)
+        )
+        await PlanningService(db_session, clock_of(request)).cancel_absence_registrations(
+            user, association.id, _absence_id(absence_id), set(asked.registrations)
+        )
+    except _REFUSALS:
+        return _error(request, error_id, "error")
+    return DatastarResponse(ServerSentEventGenerator.execute_script(_CLOSE_ABSENCE_REGISTRATIONS))
 
 
 @post("/association/{slug:str}/availability/absences/{absence_id:str}/delete", status_code=200)
@@ -870,6 +934,8 @@ class _Item:
     status: str
     obsolete: bool
     mine: bool
+    # The text of the absence icon of the viewer's own occurrence, or "".
+    absent: str = ""
     lane: int = 0
     lanes: int = 1
     top: float = 0
@@ -979,17 +1045,51 @@ def _with_lanes(items: list[_Item]) -> list[_Item]:
     return items
 
 
+@dataclass
+class _Absent:
+    """An absence of the viewer's, with the text of its icon."""
+
+    first: date
+    last: date
+    text: str
+
+
+async def _own_absences(
+    request: Request[Any, Any, Any],
+    service: PlanningService,
+    user: User,
+    association: AssociationDetail,
+) -> list[_Absent]:
+    """The user's absences in the association, for the icon of their own occurrences."""
+    language = interface_language(request)
+    return [
+        _Absent(a.first, a.last, _absent_text(language, a.first, a.last))
+        for a in await service.list_absences(user, association.id)
+    ]
+
+
 def _weeks_view(
-    schedule: ScheduleRead, period: PlanningPeriodData | None, today: date, viewer: UUID | None
+    schedule: ScheduleRead,
+    period: PlanningPeriodData | None,
+    today: date,
+    viewer: UUID | None,
+    absences: list[_Absent] | None = None,
 ) -> _Weeks:
     """The weeks of `schedule`; those of `viewer`'s registrations that stand out are marked as
-    theirs, none on a Shared schedule, where `viewer` is None."""
+    theirs, none on a Shared schedule, where `viewer` is None; those of their occurrences that one
+    of `absences` covers carry its text."""
     first = schedule.from_ - timedelta(days=schedule.from_.weekday())
     last = schedule.to + timedelta(days=6 - schedule.to.weekday())
     view = _Weeks(first=first, last=last, today=today, period=period)
     by_date: dict[date, list[_Item]] = {}
     for occurrence in schedule.occurrences:
         registration = occurrence.registration
+        mine = (
+            registration is not None
+            and registration.user_id == viewer
+            and registration.status != "cancelled"
+        )
+        covering = [a for a in absences or [] if a.first <= occurrence.date <= a.last]
         by_date.setdefault(occurrence.date, []).append(
             _Item(
                 date=occurrence.date,
@@ -998,9 +1098,8 @@ def _weeks_view(
                 name=registration.name if registration else None,
                 status=registration.status if registration else "free",
                 obsolete=False,
-                mine=registration is not None
-                and registration.user_id == viewer
-                and registration.status != "cancelled",
+                mine=mine,
+                absent=covering[0].text if mine and covering else "",
             )
         )
     for obsolete in schedule.obsolete:
@@ -1086,7 +1185,13 @@ async def schedule_page(
         "schedule.html",
         user=user,
         association=association,
-        view=_weeks_view(schedule, period, _today(request, association), user.id),
+        view=_weeks_view(
+            schedule,
+            period,
+            _today(request, association),
+            user.id,
+            await _own_absences(request, service, user, association),
+        ),
     )
 
 
@@ -1128,7 +1233,13 @@ async def more_weeks(
         request,
         "schedule_weeks.html",
         association=association,
-        view=_weeks_view(schedule, period, _today(request, association), user.id),
+        view=_weeks_view(
+            schedule,
+            period,
+            _today(request, association),
+            user.id,
+            await _own_absences(request, service, user, association),
+        ),
     )
     return DatastarResponse(ServerSentEventGenerator.patch_elements(_one_line(shown)))
 
@@ -1164,7 +1275,13 @@ async def weeks_again(
         request,
         "schedule_weeks.html",
         association=association,
-        view=_weeks_view(schedule, period, _today(request, association), user.id),
+        view=_weeks_view(
+            schedule,
+            period,
+            _today(request, association),
+            user.id,
+            await _own_absences(request, service, user, association),
+        ),
     )
     return Response(shown, media_type="text/html")
 
@@ -1336,6 +1453,18 @@ def _menu_of(schedule: ScheduleRead, user: User, manages: bool, asked: _Menu) ->
     raise NotFoundException("No occurrence at this time.")
 
 
+def _absent_text(language: Language, first: date, last: date) -> str:
+    """The text of the absence icon of an absence from `first` to `last`."""
+    if first == last:
+        return translate(language, "schedule.absentOn", date=format_day(language, first))
+    return translate(
+        language,
+        "schedule.absentFrom",
+        first=format_day(language, first),
+        last=format_day(language, last),
+    )
+
+
 _PREFERENCE_ORDER: dict[PreferenceValue | None, int] = {
     "preferred": 0,
     "possible": 1,
@@ -1353,17 +1482,7 @@ def _names(
     for fact in facts:
         absence = ""
         if fact.absence is not None:
-            first, last = fact.absence.first, fact.absence.last
-            absence = (
-                translate(language, "schedule.absentOn", date=format_day(language, first))
-                if first == last
-                else translate(
-                    language,
-                    "schedule.absentFrom",
-                    first=format_day(language, first),
-                    last=format_day(language, last),
-                )
-            )
+            absence = _absent_text(language, fact.absence.first, fact.absence.last)
         names.append(
             _Name(
                 user_id=fact.user_id,
@@ -1400,7 +1519,13 @@ async def _weeks_event(
         request,
         "schedule_weeks.html",
         association=association,
-        view=_weeks_view(schedule, period, _today(request, association), user.id),
+        view=_weeks_view(
+            schedule,
+            period,
+            _today(request, association),
+            user.id,
+            await _own_absences(request, service, user, association),
+        ),
     )
     return ServerSentEventGenerator.patch_elements(_one_line(shown))
 

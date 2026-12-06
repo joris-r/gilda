@@ -21,7 +21,10 @@
       <li class="{{ registration.status }}{{ ' later' if later }}">
         {{ when(here, registration) }}
         {% if registration.status == "proposed" %}
-        <span class="slot-note"><span class="who">{{ registration.name }} ?</span><span class="ask">{{ t("myAssociations.proposed") }}</span></span>
+        {# @dev43:unsure #}
+        <span class="slot-note"><span class="who">{{ registration.name }} ?</span><span class="ask">{{ t("myAssociations.proposed") }}</span>{% if shown.away %}<span class="away">{{ t("myAssociations.awayToo") }}</span>{% endif %}</span>
+        {% elif shown.away %}
+        <span class="slot-note"><span class="who">{{ registration.name }}</span><span class="away">{{ t("myAssociations.away") }}</span></span>
         {% else %}
         <span class="who">{{ registration.name }}</span>
         {% endif %}

@@ -127,3 +127,5 @@ class PlanningSummary(msgspec.Struct):
     planning_period: PlanningPeriodSummary | None
     reminds: bool
     """R14: the period ends today or later and holds none of the user's registrations."""
+    absences: list[AbsenceRead]
+    """The user's absences in the association."""

@@ -15,6 +15,8 @@ class HomeRegistration:
 
     registration: RegistrationRead
     obsolete: bool
+    away: bool = False
+    """An upcoming registration that one of the user's absences covers."""
 
 
 @dataclass

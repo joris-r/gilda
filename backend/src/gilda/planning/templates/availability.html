@@ -71,6 +71,7 @@
     {% with error_id = "delete-absence-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
   </dialog>
+  {% with absence = none %}{% include "availability_absence_registrations.html" %}{% endwith %}
 </section>
 {# text is the dialog's; _note is the note as last saved, which the dialog opens with. #}
 <section data-signals='{"text": "", "_note": {{ note|js }}, "_question": ""}'>

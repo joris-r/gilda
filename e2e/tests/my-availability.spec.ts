@@ -857,6 +857,7 @@ function asked(page: Page, registrations: string[]) {
 async function listedOnMyAssociations(page: Page, days: number) {
   await page.goto('/')
   await datastarReady(page)
+  // @dev43:unsure
   return page
     .locator('main')
     .getByRole('listitem')
