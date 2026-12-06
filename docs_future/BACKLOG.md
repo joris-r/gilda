@@ -22,7 +22,7 @@
 
 What the software gets wrong today, against the specification or the user.
 
-- Nothing To Report
+- Flaky: general-rules 'weeks again: to=not a date' sees the page snapshot change after a refused request.
 
 ## Security
 
@@ -52,7 +52,6 @@ What the software gets wrong today, against the specification or the user.
 - Frontend: reset `$_failed` once when a dialog opens (a shared macro or a `toggle` listener) instead of in each opener (six had forgotten it); remove the layout's now unused `after_error` block.
 - Cleanup: purge regularly the expired sessions (Advanced Alchemy's `delete_expired`), the expired sign-in codes, and the code sends and password failures older than their window.
 - End-to-end: run the suite on Firefox and WebKit too; the menu and dialog rely on `popover`, `commandfor` and CSS anchor positioning.
-- End-to-end: type-aware ESLint (`no-floating-promises`) to catch a missing await on a Playwright action.
 - Remove `_one_line()` from `planning/pages.py`, now that `patched()` rebuilds patches (`code-only`).
 - Defensive guards no specified path reaches (core/planning/home re-checks, 'Give a name or a slug.', 'Give both from and to, or neither.', preference refusals, registration back to proposed, take-over error without the flag): keep or remove as dead code.
 - Register: settle a `replacing` registration of another association (today ignored, not refused).

@@ -533,7 +533,7 @@ test.describe('My availability: Note for the managers', () => {
   }) => {
     await openAvailability(page, request, [], { note: NOTE })
     await page.route('**/availability/note', async (route) => {
-      const body = JSON.parse(route.request().postData() ?? '{}')
+      const body = JSON.parse(route.request().postData() ?? '{}') as Record<string, unknown>
       await route.continue({ postData: JSON.stringify({ ...body, text: 'Mornings.\nNever.' }) })
     })
 
