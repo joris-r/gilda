@@ -8,9 +8,10 @@ association of the screen.
 
 - [refused] A refused operation changes nothing, but what its case
   says.
-- [malformed] An input other than `user` and `association` missing or
-  not of its type, a display name, a local name or a name whose
-  trimmed form is not a /core/model/name, or an email that is not valid or is longer than
+- [malformed] An input other than `user` and `association` missing, an
+  input other than these and `member` not of its type, a display name,
+  a local name or a name whose trimmed form is not a /core/model/name,
+  or an email that is not valid or is longer than
   /core/model/user/email-long allows: refused.
 - [trimmed] A display name, a local name or a name given is stored as
   its trimmed form.
@@ -26,8 +27,9 @@ association of the screen.
   manager of the association: refused.
 - [member] In an operation that applies it, a user who is not a
   member of the association: refused.
-- [not-member] In an operation that applies it, a `member` who is not
-  a member of the association: refused.
+- [not-member] In an operation that applies it, a `member` given that
+  is no user, or a user who is not a member of the association:
+  refused.
 - [suffixes] In an operation that applies it, a member gets a member
   name in an association where another member has the same member
   name, or another member whose display name is the same as the
