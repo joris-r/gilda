@@ -102,8 +102,12 @@
 
 - Production: handed to the server's local `sendmail` binary.
 - Development and tests: Mailpit, run alongside PostgreSQL in
-  `compose.yaml`, on non-default ports; backend and end-to-end tests
-  query it over HTTP to read the sent email.
+  `compose.yaml`, on non-default ports; end-to-end tests query it over
+  HTTP to read the sent email.
+- Backend tests: each worker records in memory the emails its
+  application sends, in place of sending them, and the tests read them
+  there. Only the tests of a failed send, and one test per kind of
+  email, which reads it from Mailpit, send through SMTP.
 - The two are selected by whether `SMTP_HOST` is set: set, SMTP;
   unset, `sendmail`.
 - Email texts live in the backend, next to the code that sends them,
@@ -178,8 +182,8 @@
 - Backend: pytest, through Litestar's test client, against a real
   PostgreSQL. It observes what the server decides: the status, the
   HTML and SSE responses (content, what each role sees, messages), the
-  database, the sent emails read from Mailpit. It cannot observe what
-  happens in the browser.
+  database, the sent emails as the application builds them. It cannot
+  observe what happens in the browser.
 - End-to-end: Playwright against the running backend and database,
   one test per scenario of `_scenarios/`, plus the behaviors only a
   browser shows (e.g. Escape closing a dialog, focus, navigation, a
