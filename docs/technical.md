@@ -130,6 +130,8 @@
   that nothing happens where nothing shows that it will not.
 - Every run of each suite (pytest, Playwright) reports its total
   duration and its ten slowest tests.
+- Backend and end-to-end tests hash passwords with Argon2 at its
+  minimal cost parameters.
 - All tests and quality checks pass before every hand-over.
 
 ### Backend tests
@@ -140,7 +142,6 @@
   test sees only the data it creates.
 - A test fails after 60 s (pytest-timeout), naming itself, rather than
   holding up the run.
-- Tests hash passwords with Argon2 at its minimal cost parameters.
 - Each worker builds the application once; every test client of the
   worker, one per browser, runs on it. The application logs the
   traceback of each 500 it answers, under the test that ran; at the end

@@ -1,17 +1,20 @@
 """The application the end-to-end tests run: the system clock, shifted for each request by its
 `X-Test-Clock-Shift` header, in seconds. Only this factory reads the header, so a test shifts only
 its own browser's requests. A request's `X-Test-Hold-End` header, in seconds, holds back the last
-part of its response (the closing of a stream), as a slow proxy does."""
+part of its response (the closing of a stream), as a slow proxy does. Passwords are hashed with
+Argon2 at its minimal cost, as in the backend tests."""
 
 import asyncio
 from contextvars import ContextVar
 from datetime import datetime, timedelta
 
+from argon2 import PasswordHasher
 from litestar import Litestar
 from litestar.types import Message, Receive, Scope, Send
 
 from gilda.app import create_app as create_gilda_app
 from gilda.clock import Clock
+from gilda.core import services
 
 SHIFT_HEADER = b"x-test-clock-shift"
 HOLD_HEADER = b"x-test-hold-end"
@@ -49,7 +52,8 @@ def _held(send: Send, seconds: float) -> Send:
 
 
 def create_app() -> Litestar:
-    """The application, its clock shifted by each request's header."""
+    """The application, its clock shifted by each request's header, its password hashing cheap."""
+    services._hasher = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
     app = create_gilda_app(clock=ShiftedClock())
     handler = app.asgi_handler
 
