@@ -324,3 +324,30 @@ export async function propose(
     to: date,
   })
 }
+
+/** Lets `page` copy, and read back what it copied: Chromium needs the permissions; WebKit reads
+ * no clipboard, so `copied` gives the last text it copied, from the page's next load on. */
+export async function allowClipboard(page: Page) {
+  const browser = page.context().browser()?.browserType().name()
+  if (browser === 'chromium') {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  }
+  if (browser === 'webkit') {
+    await page.addInitScript(() => {
+      const clipboard = navigator.clipboard
+      const writeText = clipboard.writeText.bind(clipboard)
+      clipboard.writeText = async (text: string) => {
+        await writeText(text)
+        ;(window as unknown as { copiedText: string }).copiedText = text
+      }
+    })
+  }
+}
+
+/** The text `page` copied last, once `allowClipboard` let it. */
+export async function copied(page: Page): Promise<string> {
+  if (page.context().browser()?.browserType().name() === 'webkit') {
+    return page.evaluate(() => (window as unknown as { copiedText: string }).copiedText)
+  }
+  return page.evaluate(() => navigator.clipboard.readText())
+}

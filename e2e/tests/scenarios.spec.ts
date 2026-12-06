@@ -1,6 +1,8 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import {
   addMember as addMemberBy,
+  allowClipboard,
+  copied,
   continueWith,
   createAccount,
   createAssociation as createAssociationBy,
@@ -481,7 +483,7 @@ test.describe('Scenarios', () => {
   })
 
   // /scenarios/functional/the-schedule-is-shared
-  test('the schedule is shared', async ({ page, context }) => {
+  test('the schedule is shared', async ({ page }) => {
     const association = `Jardin partagé ${Date.now()}`
     const alice = uniqueEmail('Alice')
     const thursday = dayOfWeek(4, 1)
@@ -507,12 +509,12 @@ test.describe('Scenarios', () => {
     })
 
     await test.step('2. Alice creates a share link and copies it', async () => {
-      await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+      await allowClipboard(page)
       await follow(page.getByRole('link', { name: 'Slots', exact: true }))
       await page.getByRole('button', { name: 'Create a share link' }).click()
       await page.getByRole('button', { name: 'Copy', exact: true }).click()
       await expect(page.getByText('Link copied.')).toBeVisible()
-      link = await page.evaluate(() => navigator.clipboard.readText())
+      link = await copied(page)
       expect(link).toContain('/shared/')
       await signOut(page)
     })

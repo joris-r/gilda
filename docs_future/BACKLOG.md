@@ -51,7 +51,6 @@ What the software gets wrong today, against the specification or the user.
 - Backend: a refused Datastar action answers 200, which Advanced Alchemy's autocommit commits, so each handler rolls back by hand; roll back in one place, or check it.
 - Frontend: reset `$_failed` once when a dialog opens (a shared macro or a `toggle` listener) instead of in each opener (six had forgotten it); remove the layout's now unused `after_error` block.
 - Cleanup: purge regularly the expired sessions (Advanced Alchemy's `delete_expired`), the expired sign-in codes, and the code sends and password failures older than their window.
-- End-to-end: run the suite on Firefox and WebKit too; the menu and dialog rely on `popover`, `commandfor` and CSS anchor positioning.
 - Remove `_one_line()` from `planning/pages.py`, now that `patched()` rebuilds patches (`code-only`).
 - Defensive guards no specified path reaches (core/planning/home re-checks, 'Give a name or a slug.', 'Give both from and to, or neither.', preference refusals, registration back to proposed, take-over error without the flag): keep or remove as dead code.
 - Register: settle a `replacing` registration of another association (today ignored, not refused).
@@ -64,3 +63,4 @@ What the software gets wrong today, against the specification or the user.
 - Database lacks indexes for its frequent lookups (membership by association, registration by association and date, account by lower(email), absence, closure, session by user): add them with a migration.
 - Tests read dialogs through the page readers (`labels_of`, `buttons_named`), not regexes on their HTML, and use `page.py`'s `collapsed()` instead of local copies (`tests-only`).
 - Settle whether an id that is not an id at all, for a slot, closure, registration or absence, is malformed or unknown, as done for `member`.
+- Supported browsers: state the minimum versions in technical.md, or add a fallback for `commandfor`, as older browsers open no dialog.

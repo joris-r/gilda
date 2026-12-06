@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const PORT = 8001
+const WEBKIT_PORT = 13333
 const DATABASE_URL =
   process.env.DATABASE_URL ?? 'postgresql+asyncpg://gilda:gilda@localhost:15432/gilda_test'
 
@@ -11,10 +12,31 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${PORT}`,
     actionTimeout: 5_000,
   },
-  projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /\.firefox\.spec\.ts$/ },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: /\.firefox\.spec\.ts$/ },
-  ],
+  // `make test-e2e-browsers` runs the whole suite on Firefox and WebKit; WebKit runs in the
+  // `playwright-webkit` service of compose.yaml.
+  projects: process.env.E2E_OTHER_BROWSERS
+    ? [
+        { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+        {
+          name: 'webkit',
+          use: {
+            ...devices['Desktop Safari'],
+            connectOptions: { wsEndpoint: `ws://127.0.0.1:${WEBKIT_PORT}/` },
+          },
+        },
+      ]
+    : [
+        {
+          name: 'chromium',
+          use: { ...devices['Desktop Chrome'] },
+          testIgnore: /\.firefox\.spec\.ts$/,
+        },
+        {
+          name: 'firefox',
+          use: { ...devices['Desktop Firefox'] },
+          testMatch: /\.firefox\.spec\.ts$/,
+        },
+      ],
   webServer: {
     command:
       'uv run --directory ../backend litestar --app gilda.app:create_app database upgrade --no-prompt && ' +

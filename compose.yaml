@@ -38,6 +38,21 @@ services:
       - "18025:8025"
     environment:
       MP_MAX_MESSAGES: "0"
+  # Serves WebKit to the end-to-end tests of `make test-e2e-browsers`: its Linux
+  # build needs libraries the host may lack. Both versions match the tests'
+  # Playwright, which the target checks.
+  playwright-webkit:
+    profiles: [webkit]
+    image: mcr.microsoft.com/playwright:v1.64.1-noble
+    network_mode: host
+    init: true
+    working_dir: /tmp
+    command: npx -y playwright@1.64.1 run-server --host 127.0.0.1 --port 13333
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/13333"]
+      interval: 1s
+      timeout: 2s
+      retries: 120
 
 volumes:
   postgres-data:

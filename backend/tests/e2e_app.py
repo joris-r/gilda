@@ -2,7 +2,8 @@
 `X-Test-Clock-Shift` header, in seconds. Only this factory reads the header, so a test shifts only
 its own browser's requests. A request's `X-Test-Hold-End` header, in seconds, holds back the last
 part of its response (the closing of a stream), as a slow proxy does. Passwords are hashed with
-Argon2 at its minimal cost, as in the backend tests."""
+Argon2 at its minimal cost, as in the backend tests. The `session` cookie is not `Secure`, as WebKit
+keeps no `Secure` cookie over plain HTTP."""
 
 import asyncio
 from contextvars import ContextVar
@@ -15,6 +16,7 @@ from litestar.types import Message, Receive, Scope, Send
 from gilda.app import create_app as create_gilda_app
 from gilda.clock import Clock
 from gilda.core import services
+from gilda.core.sessions import SESSION_COOKIE
 
 SHIFT_HEADER = b"x-test-clock-shift"
 HOLD_HEADER = b"x-test-hold-end"
@@ -51,8 +53,33 @@ def _held(send: Send, seconds: float) -> Send:
     return held
 
 
+def _not_secure(send: Send) -> Send:
+    """`send`, dropping `Secure` from the `session` cookie the response sets."""
+    session = SESSION_COOKIE.encode() + b"="
+
+    async def not_secure(message: Message) -> None:
+        if message["type"] == "http.response.start":
+            message = {
+                **message,
+                "headers": [
+                    (name, _without_secure(value))
+                    if name.lower() == b"set-cookie" and value.startswith(session)
+                    else (name, value)
+                    for name, value in message["headers"]
+                ],
+            }
+        await send(message)
+
+    return not_secure
+
+
+def _without_secure(cookie: bytes) -> bytes:
+    return b"; ".join(part for part in cookie.split(b"; ") if part.lower() != b"secure")
+
+
 def create_app() -> Litestar:
-    """The application, its clock shifted by each request's header, its password hashing cheap."""
+    """The application, its clock shifted by each request's header, its password hashing cheap,
+    its session cookie not `Secure`."""
     services._hasher = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
     app = create_gilda_app(clock=ShiftedClock())
     handler = app.asgi_handler
@@ -60,7 +87,7 @@ def create_app() -> Litestar:
     async def shifted(scope: Scope, receive: Receive, send: Send) -> None:
         token = _shift.set(timedelta(seconds=_seconds_of(scope, SHIFT_HEADER)))
         try:
-            await handler(scope, receive, _held(send, _seconds_of(scope, HOLD_HEADER)))
+            await handler(scope, receive, _not_secure(_held(send, _seconds_of(scope, HOLD_HEADER))))
         finally:
             _shift.reset(token)
 

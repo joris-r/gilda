@@ -102,6 +102,11 @@ Major for a new feature (schedule management is the existing one), minor
 when a database migration runs, patch otherwise; the highest applies
 when several do. Decide the bump from the commits since the last tag.
 
+Before a release, run `make test-e2e-browsers` (the end-to-end suite on
+Firefox and WebKit, in the background) besides `make test` and
+`make lint`; a failure there blocks the release until the human rules
+on it.
+
 `CHANGELOG.md` holds one section per version, newest first, headed
 `## 1.2.3 (YYYY-MM-DD)`, listing the changes of that version alone, in
 plain lines a user understands. A minor release starts its section with

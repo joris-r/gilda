@@ -1,6 +1,8 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import {
   addClosure,
+  allowClipboard,
+  copied,
   addMember,
   addSlot as createSlot,
   createAccount,
@@ -1149,15 +1151,15 @@ test.describe('Schedule settings: Share link', () => {
   })
 
   // /planning/ui/schedule-settings/copy
-  test('"Copy" copies the link and shows "Link copied."', async ({ page, request, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  test('"Copy" copies the link and shows "Link copied."', async ({ page, request }) => {
+    await allowClipboard(page)
     await openSettings(page, request)
     const link = await createLink(page)
 
     await page.getByRole('button', { name: 'Copy', exact: true }).click()
 
     await expect(page.getByText('Link copied.')).toBeVisible()
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link)
+    expect(await copied(page)).toBe(link)
   })
 
   // /planning/ui/shared-schedule/shown
