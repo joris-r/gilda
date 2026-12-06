@@ -138,7 +138,9 @@
   holding up the run.
 - Tests hash passwords with Argon2 at its minimal cost parameters.
 - Each worker builds the application once; every test client of the
-  worker, one per browser, runs on it.
+  worker, one per browser, runs on it. The application logs the
+  traceback of each 500 it answers, under the test that ran; at the end
+  of the run it cancels any request a failed test left pending.
 - The whole suite runs in at most 3 min on 8 cores, and a run
   reports no warning.
 - The page readers of the tests read a page as the browser shows it:

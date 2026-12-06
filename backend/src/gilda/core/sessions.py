@@ -9,9 +9,10 @@ from advanced_alchemy.extensions.litestar.session import (
 from litestar import Request
 from litestar.connection import ASGIConnection
 from litestar.datastructures import Cookie, MutableScopeHeaders
+from litestar.stores.base import Store
 from litestar.types import Empty, Message, ScopeSession
 from litestar.utils.dataclass import extract_dataclass_items
-from sqlalchemy import update
+from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gilda.clock import clock_of
@@ -54,6 +55,31 @@ class SessionBackend(SQLAlchemyAsyncSessionBackend):
             data = {}
         serialized = self.serialize_data(data, connection.scope) if data else None
         connection.state[_LOADED_SESSION] = serialized
+        return data
+
+    async def get(self, /, session_id: str, store: Store) -> bytes | None:
+        """The data of a stored session that has not expired, its expiry renewed; None
+        otherwise, an expired session being deleted.
+
+        It renews in one statement: Advanced Alchemy's loads the session and then updates it,
+        which fails if another request deletes it in between (a sign-out).
+        """
+        session_id = session_id[:SESSION_ID_MAX_LENGTH]
+        now = datetime.now(UTC)
+        stored = self.model.session_id == session_id
+        renew = (
+            update(self.model)
+            .where(stored, self.model.expires_at >= now)
+            .values(expires_at=now + timedelta(seconds=self.config.max_age))
+            .returning(self.model.data)
+        )
+        async with self.alchemy.get_session() as db_session:
+            data: bytes | None = (await db_session.execute(renew)).scalar_one_or_none()
+            if data is None:
+                await db_session.execute(
+                    delete(self.model).where(stored, self.model.expires_at < now)
+                )
+            await db_session.commit()
         return data
 
     async def store_in_message(
