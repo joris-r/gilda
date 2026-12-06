@@ -1,5 +1,4 @@
 import asyncio
-import html
 import os
 import re
 import time
@@ -16,7 +15,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from gilda import mailer
 from tests.conftest import browser_of, send_and_record_email, sent_emails
-from tests.page import Element, heading_of, lines_of, parse, part
+from tests.page import Element, collapsed, heading_of, lines_of, parse, part
 
 PASSWORD = "correct horse"
 SIGN_IN_TITLE = "Sign in or create an account"
@@ -124,10 +123,71 @@ def patched(response: Any) -> str:
     return "\n\n".join(events)
 
 
-def shown(response: Any) -> str:
-    """The events of an action's response, as `patched` gives them, unescaped: what the browser
-    is sent to show."""
-    return html.unescape(patched(response))
+class Patch(NamedTuple):
+    """A `datastar-patch-elements` event of an action's response: where it patches and the HTML
+    it patches in, parsed."""
+
+    selector: str | None
+    mode: str
+    root: Element
+
+
+def patches(response: Any) -> list[Patch]:
+    """The `datastar-patch-elements` events of an action's response, in order, each with the
+    HTML its `data: elements` lines rebuild, as the browser does."""
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"].startswith("text/event-stream")
+    found = []
+    for event in response.text.split("\n\n"):
+        lines = event.split("\n")
+        if "event: datastar-patch-elements" not in lines:
+            continue
+        data = dict(
+            line.removeprefix("data: ").split(" ", 1)
+            for line in lines
+            if line.startswith("data: ") and " " in line.removeprefix("data: ")
+        )
+        prefix = "data: elements "
+        elements = "\n".join(line.removeprefix(prefix) for line in lines if line.startswith(prefix))
+        found.append(Patch(data.get("selector"), data.get("mode", "outer"), parse(elements)))
+    return found
+
+
+def shown_text(response: Any) -> str:
+    """What the patches of an action's response show, their spaces collapsed, one patch apart
+    from the next: neither its scripts nor its signals."""
+    return collapsed(" ".join(patch.root.text for patch in patches(response)))
+
+
+def scripts_of(response: Any) -> list[str]:
+    """The scripts that the patches of an action's response run, in order."""
+    return [
+        "".join(child for child in script.children if isinstance(child, str))
+        for patch in patches(response)
+        for script in patch.root.elements("script", hidden=True)
+    ]
+
+
+_REDIRECT = re.compile(r"window\.location = '([^']*)'")
+
+
+def redirect_of(response: Any) -> str | None:
+    """Where an action's response leads the page, by `window.location = '…'`; None when it
+    leads nowhere."""
+    found = [m for script in scripts_of(response) for m in _REDIRECT.findall(script)]
+    assert len(found) <= 1, found
+    return found[0] if found else None
+
+
+def reloads(response: Any) -> bool:
+    """Whether an action's response loads the page again."""
+    return any("window.location.reload()" in script for script in scripts_of(response))
+
+
+def leaves(response: Any) -> bool:
+    """Whether an action's response leads the page elsewhere, or loads it again: a script of it
+    sets or uses `window.location`."""
+    return any("window.location" in script for script in scripts_of(response))
 
 
 def heading(response: Any) -> str:
@@ -209,9 +269,9 @@ def sign_up(client: Any, display_name: str, email: str | None = None) -> dict[st
     """Creates the account of `display_name` with a code, signed in on `client`, and sets its
     password to PASSWORD from the header."""
     email = email or unique_email(display_name)
-    assert "window.location" in shown(signs_in_by_code(client, email, display_name))
+    assert leaves(signs_in_by_code(client, email, display_name))
     response = client.post("/set-password", json={"password": PASSWORD})
-    assert "Your password is set." in shown(response), response.text
+    assert "Your password is set." in shown_text(response), response.text
     return {"id": user_id_of(email), "display_name": display_name, "email": email}
 
 
@@ -271,8 +331,8 @@ def create_association(
 ) -> dict[str, Any]:
     """Creates an association on New association; its id is read from the database."""
     slug = slug or unique_slug()
-    text = shown(client.post("/association/new", json={"name": name, "slug": slug}))
-    assert f"/association/{slug}" in text, text
+    response = client.post("/association/new", json={"name": name, "slug": slug})
+    assert redirect_of(response) == f"/association/{slug}", response.text
     association_id = run_sql("SELECT id FROM association WHERE slug = :slug", slug=slug)
     return {"id": str(association_id), "name": name, "slug": slug}
 
@@ -281,7 +341,7 @@ def add_member(
     client: Any, slug: str, display_name: str, email: str, role: str = "volunteer"
 ) -> dict[str, Any]:
     """Adds a member with "Add a member" on Members; their user id is read from the database."""
-    text = shown(
+    text = shown_text(
         client.post(
             f"/association/{slug}/members",
             json={"displayName": display_name, "email": email, "role": role},

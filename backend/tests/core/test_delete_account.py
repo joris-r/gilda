@@ -5,14 +5,16 @@ from typing import Any
 from tests.core.conftest import (
     add_member,
     create_association,
+    leaves,
     legacy_access_link,
     member_line,
     members_roles,
     names_listed,
     new_code,
+    redirect_of,
     run_sql,
     send_code,
-    shown,
+    shown_text,
     sign_in,
     sign_in_by_code,
     sign_up,
@@ -40,7 +42,7 @@ def test_delete_my_account_leads_to_sign_in(client: Any) -> None:
 
     response = delete_account(client)
 
-    assert "window.location" in shown(response)
+    assert leaves(response)
     assert signed_in_as(client) is None
 
 
@@ -48,7 +50,7 @@ def test_delete_my_account_leads_to_sign_in(client: Any) -> None:
 def test_delete_my_account_when_already_signed_out_leads_to_sign_in(client: Any) -> None:
     response = delete_account(client)
 
-    assert "window.location" in shown(response)
+    assert leaves(response)
     assert signed_in_as(client) is None
 
 
@@ -57,7 +59,7 @@ def test_signs_out_every_session_of_the_user(client: Any, new_client: Callable[[
     email = unique_email("Alice")
     sign_up(client, "Alice", email)
     other = new_client()
-    assert "window.location" in shown(sign_in(other, email))
+    assert leaves(sign_in(other, email))
 
     delete_account(client)
 
@@ -74,7 +76,7 @@ def test_the_password_no_longer_signs_in(client: Any, new_client: Callable[[], A
     delete_account(client)
 
     browser = new_client()
-    assert "Wrong password." in shown(sign_in(browser, email))
+    assert "Wrong password." in shown_text(sign_in(browser, email))
     assert signed_in_as(browser) is None
 
 
@@ -98,8 +100,8 @@ def test_the_password_failures_of_the_user_are_deleted(
     bruno = sign_up(new_client(), "Bruno", bruno_email)
     browser = new_client()
     for index in range(3):
-        assert "Wrong password." in shown(sign_in(browser, email, f"not the password {index}"))
-    assert "Wrong password." in shown(sign_in(browser, bruno_email, "not the password"))
+        assert "Wrong password." in shown_text(sign_in(browser, email, f"not the password {index}"))
+    assert "Wrong password." in shown_text(sign_in(browser, bruno_email, "not the password"))
     assert password_failures_of(alice["id"]) == 3
 
     delete_account(client)
@@ -138,7 +140,7 @@ def test_a_pending_sign_in_code_no_longer_works(client: Any, new_client: Callabl
 
     browser = new_client()
     response = sign_in_by_code(browser, email, code, "Alice")
-    assert "This code is no longer valid. Send a new code." in shown(response)
+    assert "This code is no longer valid. Send a new code." in shown_text(response)
     assert signed_in_as(browser) is None
 
 
@@ -156,8 +158,8 @@ def test_the_codes_sent_to_the_email_no_longer_count(
     delete_account(client)
 
     response = send_code(other, email)
-    assert f"We sent a 6-digit code to {email}." in shown(response)
-    assert "Too many codes" not in shown(response)
+    assert f"We sent a 6-digit code to {email}." in shown_text(response)
+    assert "Too many codes" not in shown_text(response)
 
 
 # /core/operations/delete-account/deleted
@@ -168,7 +170,7 @@ def test_the_email_can_be_used_by_a_new_account(client: Any, new_client: Callabl
     delete_account(client)
 
     again = new_client()
-    assert "window.location" in shown(signs_in_by_code(again, email, "Alice B."))
+    assert leaves(signs_in_by_code(again, email, "Alice B."))
 
     assert signed_in_as(again) == "Alice B."
     assert user_id_of(email) != old["id"]
@@ -257,9 +259,9 @@ def test_the_only_member_of_an_association_can_delete_their_account(
 
     response = delete_account(client)
 
-    assert "window.location = '/'" in shown(response)
+    assert redirect_of(response) == "/"
     assert signed_in_as(client) is None
-    assert "Wrong password." in shown(sign_in(new_client(), email))
+    assert "Wrong password." in shown_text(sign_in(new_client(), email))
     again = new_client()
     sign_up(again, "Alice", email)
     assert names_listed(again) == []

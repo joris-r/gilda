@@ -11,9 +11,9 @@ from tests.core.conftest import (
     add_member,
     create_association,
     heading,
+    leaves,
     legacy_access_link,
     run_sql,
-    shown,
     sign_up,
     signed_in_as,
     signs_in_by_code,
@@ -105,7 +105,7 @@ class TestRetiredLink:
         browser = new_client()
         browser.get(f"/access?token={token}")
 
-        assert "window.location" in shown(signs_in_by_code(browser, email))
+        assert leaves(signs_in_by_code(browser, email))
 
         assert signed_in_as(browser) == "Chloé"
         assert heading(browser.get(f"/access?token={token}")) == "My associations"

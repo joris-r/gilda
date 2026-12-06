@@ -17,6 +17,7 @@ from tests.core.conftest import (
     heading,
     latest_code,
     latest_email,
+    leaves,
     look_up_email,
     mailpit_email,
     member_line,
@@ -24,7 +25,7 @@ from tests.core.conftest import (
     new_code,
     patched,
     send_code,
-    shown,
+    shown_text,
     sign_in,
     sign_in_by_code,
     sign_up,
@@ -60,11 +61,6 @@ def not_invited(email: str) -> str:
 
 def too_many(email: str) -> str:
     return f"Too many codes were sent to {email}. Try again in an hour."
-
-
-def shown_text(response: Any) -> str:
-    """What an action's response shows, its spaces collapsed."""
-    return text_of(patched(response))
 
 
 def field_types(fragment: str) -> dict[str, str]:
@@ -363,7 +359,7 @@ class TestRequestSignInCode:
 
         clock.shift(timedelta(minutes=29))
         early = new_client()
-        assert "window.location" in shown(sign_in_by_code(early, first, first_code, "Bruno"))
+        assert leaves(sign_in_by_code(early, first, first_code, "Bruno"))
         clock.shift(timedelta(minutes=2))
         late = new_client()
         response = sign_in_by_code(late, second, second_code, "Chloé")
@@ -384,7 +380,7 @@ class TestRequestSignInCode:
         if first != second:
             response = sign_in_by_code(new_client(), email, first, "Bruno")
             assert WRONG_CODE in shown_text(response)
-        assert "window.location" in shown(sign_in_by_code(client, email, second, "Bruno"))
+        assert leaves(sign_in_by_code(client, email, second, "Bruno"))
 
     # /core/operations/request-sign-in-code/sent
     # /core/model/signincode/single
@@ -401,7 +397,7 @@ class TestRequestSignInCode:
         for _ in range(4):
             assert WRONG_CODE in shown_text(sign_in_by_code(client, email, wrong, "Bruno"))
 
-        assert "window.location" in shown(sign_in_by_code(client, email, code, "Bruno"))
+        assert leaves(sign_in_by_code(client, email, code, "Bruno"))
 
     # /core/operations/request-sign-in-code/sent
     # /core/model/user/email
@@ -414,7 +410,7 @@ class TestRequestSignInCode:
 
         response = sign_in_by_code(client, email, code)
 
-        assert "window.location" in shown(response)
+        assert leaves(response)
         assert signed_in_as(client) == "Alice"
 
     # /core/operations/request-sign-in-code/too-many
@@ -433,7 +429,7 @@ class TestRequestSignInCode:
 
         assert too_many(email) in shown_text(response)
         assert email_count(email) == 5
-        assert "window.location" in shown(sign_in_by_code(client, email, last, "Bruno"))
+        assert leaves(sign_in_by_code(client, email, last, "Bruno"))
 
     # /core/operations/request-sign-in-code/too-many
     def test_codes_can_be_sent_again_an_hour_later(self, client: Any) -> None:
@@ -470,7 +466,7 @@ class TestRequestSignInCode:
         assert NOT_SENT in shown_text(response)
         assert code_sent(email) not in shown_text(response)
         monkeypatch.undo()
-        assert "window.location" in shown(sign_in_by_code(new_client(), email, code, "Bruno"))
+        assert leaves(sign_in_by_code(new_client(), email, code, "Bruno"))
 
     # /core/operations/request-sign-in-code/not-sent
     # /core/operations/general/refused
@@ -513,7 +509,7 @@ class TestSignInByCode:
 
         response = sign_in_by_code(client, email, code, "Bruno")
 
-        assert "window.location" in shown(response)
+        assert leaves(response)
         assert signed_in_as(client) == "Bruno"
         assert user_menu_entries(client.get("/").text)[0] == "Set a password"
         assert my_associations_listed(client) == []
@@ -526,7 +522,7 @@ class TestSignInByCode:
         association, _ = manager_with_member(client)
         email = unique_email("Bruno")
         bruno = new_client()
-        assert "window.location" in shown(signs_in_by_code(bruno, email, "Bruno"))
+        assert leaves(signs_in_by_code(bruno, email, "Bruno"))
 
         add_member(client, association["slug"], "Someone", email)
 
@@ -547,7 +543,7 @@ class TestSignInByCode:
 
         response = sign_in_by_code(chloe, chloe_email, code, "Someone else")
 
-        assert "window.location" in shown(response)
+        assert leaves(response)
         assert signed_in_as(chloe) == "Chloé"
         assert [a.name for a in my_associations_listed(chloe)] == [association["name"]]
         assert NOT_JOINED not in member_line(client, association["slug"], chloe_email)
@@ -561,15 +557,15 @@ class TestSignInByCode:
 
         response = signs_in_by_code(client, email)
 
-        assert "window.location" in shown(response)
+        assert leaves(response)
         assert signed_in_as(client) == "Alice"
-        assert "window.location" in shown(sign_in(new_client(), email, PASSWORD))
+        assert leaves(sign_in(new_client(), email, PASSWORD))
 
     # /core/operations/sign-in-by-code/signed-in
     def test_the_code_signs_in_once(self, client: Any, new_client: Callable[[], Any]) -> None:
         email = unique_email("Bruno")
         code = new_code(client, email)
-        assert "window.location" in shown(sign_in_by_code(client, email, code, "Bruno"))
+        assert leaves(sign_in_by_code(client, email, code, "Bruno"))
         other = new_client()
 
         response = sign_in_by_code(other, email, code)
@@ -617,7 +613,7 @@ class TestSignInByCode:
 
         assert WRONG_CODE in shown_text(response)
         assert signed_in_as(client) is None
-        assert "window.location" in shown(sign_in_by_code(client, email, code, "Bruno"))
+        assert leaves(sign_in_by_code(client, email, code, "Bruno"))
 
     # /core/operations/sign-in-by-code/wrong
     # /core/operations/sign-in-by-code/invalid
@@ -695,7 +691,7 @@ class TestSignInByCode:
         assert NO_NAME in shown_text(response)
         assert signed_in_as(client) is None
         assert open_to(email) in shown_text(look_up_email(client, email))
-        assert "window.location" in shown(sign_in_by_code(client, email, code, "Bruno"))
+        assert leaves(sign_in_by_code(client, email, code, "Bruno"))
 
     # /core/operations/sign-in-by-code/existing
     def test_an_existing_user_needs_no_display_name(
@@ -706,5 +702,5 @@ class TestSignInByCode:
 
         response = signs_in_by_code(chloe, chloe_email)
 
-        assert "window.location" in shown(response)
+        assert leaves(response)
         assert signed_in_as(chloe) == "Chloé"

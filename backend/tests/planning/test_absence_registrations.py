@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from tests.conftest import clock
-from tests.page import buttons_named, dialog_named, parse, text_of
+from tests.page import buttons_named, dialog_named, parse
 from tests.planning.conftest import (
     GENERIC,
     WEEKDAYS,
@@ -24,6 +24,7 @@ from tests.planning.conftest import (
     edit_absence,
     patched,
     propose,
+    shown_text,
     sign_up,
     unique_email,
 )
@@ -83,14 +84,14 @@ def adds(planning: Planning, as_client: Any, first: int, last: int) -> tuple[str
         answer.append(add_absence_on_screen(as_client, planning.slug, day(first), day(last)))
 
     absence_id = added_id("absence", planning.id, add)
-    assert GENERIC not in text_of(patched(answer[0]))
+    assert GENERIC not in shown_text(answer[0])
     return absence_id, answer[0]
 
 
 def edits(planning: Planning, as_client: Any, absence_id: str, first: int, last: int) -> Any:
     """Saves "Edit the absence" with dates `first` to `last` days after today."""
     response = edit_absence(as_client, planning.slug, absence_id, day(first), day(last))
-    assert GENERIC not in text_of(patched(response))
+    assert GENERIC not in shown_text(response)
     return response
 
 
@@ -133,7 +134,7 @@ def registered_elsewhere(planning: Planning, offset: int) -> tuple[dict[str, Any
         response = propose(
             bruno, other["slug"], planning.bruno["id"], day(offset), "10:00", "13:00", weeks
         )
-        assert GENERIC not in text_of(patched(response))
+        assert GENERIC not in shown_text(response)
 
     return other, added_id("registration", other["id"], register)
 
@@ -367,7 +368,7 @@ class TestCancellingThem:
             planning.bruno_client, planning.slug, absence_id, ids(confirmed, proposed)
         )
 
-        assert GENERIC not in text_of(patched(response))
+        assert GENERIC not in shown_text(response)
         assert shows(planning, 1) == "[~~Bruno~~]"
         assert shows(planning, 2) == "[~~Bruno~~]"
         assert shows(planning, 5) == "[Bruno]"
@@ -380,7 +381,7 @@ class TestCancellingThem:
 
         response = yes_cancel_them(planning.bruno_client, planning.slug, absence_id, ids(first))
 
-        assert GENERIC not in text_of(patched(response))
+        assert GENERIC not in shown_text(response)
         assert shows(planning, 1) == "[~~Bruno~~]"
         assert shows(planning, 2) == "[Bruno]"
 
@@ -397,7 +398,7 @@ class TestCancellingThem:
             planning.bruno_client, planning.slug, absence_id, ids(first, second)
         )
 
-        assert GENERIC not in text_of(patched(response))
+        assert GENERIC not in shown_text(response)
         assert shows(planning, 1) == "[~~Bruno~~]"
         assert shows(planning, 2) == "[Bruno]"
 
@@ -413,7 +414,7 @@ class TestCancellingThem:
             planning.bruno_client, planning.slug, absence_id, ids(first, second)
         )
 
-        assert GENERIC not in text_of(patched(response))
+        assert GENERIC not in shown_text(response)
         assert shows(planning, 1) == "[Bruno]"
         assert shows(planning, 2) == "[~~Bruno~~]"
 
@@ -430,7 +431,7 @@ class TestCancellingThem:
             planning.bruno_client, planning.slug, absence_id, ids(first, second)
         )
 
-        assert GENERIC not in text_of(patched(response))
+        assert GENERIC not in shown_text(response)
         assert shows(planning, 1) == "[~~Bruno~~]"
         assert shows(planning, 2) == "[~~Bruno~~]"
 
@@ -456,7 +457,7 @@ class TestCancellingThem:
         for as_client in (planning.chloe_client, planning.alice_client):
             response = yes_cancel_them(as_client, planning.slug, absence_id, ids(registration))
 
-            assert GENERIC in text_of(patched(response))
+            assert GENERIC in shown_text(response)
         assert shows(planning, 1) == "[Bruno]"
 
     # /planning/operations/cancel-absence-registrations/unknown
@@ -470,7 +471,7 @@ class TestCancellingThem:
             planning.bruno_client, planning.slug, absence_id, ids(registration)
         )
 
-        assert GENERIC in text_of(patched(response))
+        assert GENERIC in shown_text(response)
         assert shows(planning, 1) == "[Bruno]"
 
     # /planning/operations/cancel-absence-registrations/unknown
@@ -482,7 +483,7 @@ class TestCancellingThem:
             planning.bruno_client, planning.slug, UNKNOWN_ID, ids(registration)
         )
 
-        assert GENERIC in text_of(patched(response))
+        assert GENERIC in shown_text(response)
         assert shows(planning, 1) == "[Bruno]"
 
     # /planning/operations/cancel-absence-registrations/not-own
@@ -500,7 +501,7 @@ class TestCancellingThem:
             planning.bruno_client, planning.slug, absence_id, ids(own, chloes)
         )
 
-        assert GENERIC in text_of(patched(response))
+        assert GENERIC in shown_text(response)
         assert shows(planning, 1) == "[Bruno]"
         assert shows(planning, 2) == "[Chloé]"
 
@@ -516,7 +517,7 @@ class TestCancellingThem:
             planning.bruno_client, planning.slug, absence_id, [own["id"], UNKNOWN_ID]
         )
 
-        assert GENERIC in text_of(patched(response))
+        assert GENERIC in shown_text(response)
         assert shows(planning, 1) == "[Bruno]"
 
     # /planning/operations/cancel-absence-registrations/not-own
@@ -532,6 +533,6 @@ class TestCancellingThem:
             planning.bruno_client, planning.slug, absence_id, [own["id"], elsewhere]
         )
 
-        assert GENERIC in text_of(patched(response))
+        assert GENERIC in shown_text(response)
         assert shows(planning, 1) == "[Bruno]"
         assert day_shown(planning.bruno_client, other["slug"], day(2)) == "[Bruno]"

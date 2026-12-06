@@ -9,7 +9,8 @@ from tests.conftest import clock
 from tests.core.conftest import (
     PASSWORD,
     create_association,
-    shown,
+    leaves,
+    redirect_of,
     sign_in,
     sign_up,
     signed_in_as,
@@ -46,7 +47,7 @@ class TestSharedSignIn:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         email = account(new_client)
-        assert "window.location" in shown(sign_in(client, email, shared=True))
+        assert leaves(sign_in(client, email, shared=True))
         session_id = client.cookies["session"]
 
         clock.shift(timedelta(hours=5, minutes=59))
@@ -62,7 +63,7 @@ class TestSharedSignIn:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         email = account(new_client)
-        assert "window.location" in shown(sign_in(client, email, shared=False))
+        assert leaves(sign_in(client, email, shared=False))
 
         clock.shift(timedelta(hours=7))
 
@@ -76,7 +77,7 @@ class TestSharedSignIn:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         email = account(new_client)
-        assert "window.location" in shown(signs_in_by_code(client, email, shared=True))
+        assert leaves(signs_in_by_code(client, email, shared=True))
         session_id = client.cookies["session"]
 
         clock.shift(timedelta(hours=5, minutes=59))
@@ -93,7 +94,7 @@ class TestSharedSignIn:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         email = account(new_client)
-        assert "window.location" in shown(signs_in_by_code(client, email, shared=False))
+        assert leaves(signs_in_by_code(client, email, shared=False))
 
         clock.shift(timedelta(hours=7))
 
@@ -105,9 +106,9 @@ class TestSharedSignIn:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         email = account(new_client)
-        assert "window.location" in shown(sign_in(client, email, shared=True))
+        assert leaves(sign_in(client, email, shared=True))
         clock.shift(timedelta(hours=3))
-        assert "window.location" in shown(sign_in(client, email, shared=True))
+        assert leaves(sign_in(client, email, shared=True))
 
         clock.shift(timedelta(hours=3, minutes=1))
         assert signed_in_as(client) == "Alice"
@@ -121,9 +122,9 @@ class TestSharedSignIn:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         email = account(new_client)
-        assert "window.location" in shown(sign_in(client, email, shared=True))
+        assert leaves(sign_in(client, email, shared=True))
         clock.shift(timedelta(hours=1))
-        assert "window.location" in shown(sign_in(client, email, shared=False))
+        assert leaves(sign_in(client, email, shared=False))
 
         clock.shift(timedelta(hours=7))
 
@@ -136,7 +137,7 @@ class TestSharedExpiry:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         email = account(new_client)
-        assert "window.location" in shown(sign_in(client, email, shared=True))
+        assert leaves(sign_in(client, email, shared=True))
         association = create_association(client)
         clock.shift(timedelta(hours=3))
         new_slug = unique_slug()
@@ -145,7 +146,7 @@ class TestSharedExpiry:
             json={"slug": new_slug},
             headers={"X-Tab": "tab-1"},
         )
-        assert f"/association/{new_slug}" in shown(response)
+        assert redirect_of(response) == f"/association/{new_slug}/members"
 
         clock.shift(timedelta(hours=3, minutes=1))
 
@@ -156,9 +157,9 @@ class TestSharedExpiry:
         email = unique_email("Alice")
         kept = new_client()
         sign_up(kept, "Alice", email)
-        assert "window.location" in shown(sign_in(client, email, PASSWORD, shared=True))
+        assert leaves(sign_in(client, email, PASSWORD, shared=True))
         bruno = new_client()
-        assert "window.location" in shown(sign_in(bruno, account(new_client, "Bruno")))
+        assert leaves(sign_in(bruno, account(new_client, "Bruno")))
 
         clock.shift(timedelta(hours=6, minutes=1))
 

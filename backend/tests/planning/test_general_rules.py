@@ -20,7 +20,9 @@ from tests.core.conftest import (
     email_count,
     email_of_length,
     latest_email,
+    leaves,
     new_code,
+    redirect_of,
     signed_in_as,
     signs_in_by_code,
     unique_slug,
@@ -38,12 +40,11 @@ from tests.planning.conftest import (
     create_share_link,
     day_of_week,
     opened_weeks,
-    patched,
     propose,
     save_note,
     set_period,
     share_link_shown,
-    shown,
+    shown_text,
     sign_up,
     unique_email,
 )
@@ -78,17 +79,17 @@ class World:
             client, association, day_of_week("saturday", 6), day_of_week("sunday", 6)
         )
         period = (day_of_week("monday", 0), day_of_week("sunday", 5))
-        assert GENERIC not in shown(set_period(client, self.slug, *period))
+        assert GENERIC not in shown_text(set_period(client, self.slug, *period))
         self.absence = add_absence_of(
             client, association, day_of_week("monday", 5), day_of_week("tuesday", 5)
         )
         self.away = add_absence_of(
             client, association, day_of_week("thursday", 2), day_of_week("thursday", 2)
         )
-        assert GENERIC not in shown(save_note(client, self.slug, "Mornings"))
+        assert GENERIC not in shown_text(save_note(client, self.slug, "Mornings"))
         self.own = self._registered(client, association, day_of_week("thursday", 1))
         self.proposed = self._registered(self.bruno, association, day_of_week("thursday", 2))
-        assert GENERIC not in shown(create_share_link(client, self.slug))
+        assert GENERIC not in shown_text(create_share_link(client, self.slug))
         token = share_link_shown(client, self.slug)
         assert token
         self.share_token = token
@@ -101,7 +102,7 @@ class World:
             response = propose(
                 as_client, self.slug, self.alice_id, day, "10:00", "13:00", {"from": day, "to": day}
             )
-            assert GENERIC not in shown(response)
+            assert GENERIC not in shown_text(response)
 
         return {"id": added_id("registration", association["id"], register)}
 
@@ -253,7 +254,7 @@ def _password_kept(w: World) -> None:
     response = w.new_client().post(
         "/sign-in", json={"email": w.alice_email, "password": "correct horse", "shared": False}
     )
-    assert "window.location" in shown(response)
+    assert leaves(response)
 
 
 def _no_password_code(w: World) -> None:
@@ -273,9 +274,9 @@ def _code_kept(w: World, signals: dict[str, Any]) -> None:
     sent = {"email": email, "displayName": "Yann", "shared": False}
     for _ in range(4):
         response = browser.post("/sign-in/code", json={**sent, "code": wrong})
-        assert "Wrong code." in text_of(patched(response))
+        assert "Wrong code." in shown_text(response)
     response = browser.post("/sign-in/code", json={**sent, "code": code})
-    assert "window.location" in shown(response)
+    assert leaves(response)
     del w.__dict__["yann_email"]
     del w.__dict__["yann_code"]
 
@@ -326,7 +327,7 @@ def _slug_is_free(w: World, signals: dict[str, Any]) -> None:
     slug = signals.get("slug")
     if isinstance(slug, str):
         response = w.bruno.post("/association/new", json={"name": "Les Lilas", "slug": slug})
-        assert f"/association/{slug}" in shown(response)
+        assert redirect_of(response) == f"/association/{slug}"
 
 
 def _menu_signals(w: World) -> dict[str, Any]:
@@ -709,7 +710,7 @@ def assert_read_refused(action: Action, response: Any) -> None:
     if action.method == "GET":
         assert response.status_code >= 400, response.text
     else:
-        assert GENERIC in text_of(patched(response)), response.text
+        assert GENERIC in shown_text(response), response.text
 
 
 def _signed_in(action: Action, world: World) -> Any:
@@ -747,7 +748,7 @@ def test_signed_out_an_action_leads_to_sign_in_and_changes_nothing(
     if action.method == "GET":
         assert response.status_code == 401
     else:
-        assert SIGNED_OUT in shown(response)
+        assert redirect_of(response) == "/"
     assert refusing.unchanged()
     if action.kept_nothing:
         action.kept_nothing(refusing, signals)
@@ -944,7 +945,7 @@ def test_a_session_signed_out_while_an_action_of_it_runs_stays_deleted(
     as_client = _signed_in(action, bare_world)
     session_id = as_client.cookies["session"]
     finish = hold(server, as_client, action.path(bare_world), action.signals(bare_world))
-    assert SIGNED_OUT in shown(as_client.post("/sign-out", json={}))
+    assert redirect_of(as_client.post("/sign-out", json={})) == "/"
 
     finish()
 
@@ -970,7 +971,7 @@ def test_a_shared_session_6_hours_old_is_signed_out_and_its_action_changes_nothi
     shared = noon_world.new_client()
     email = noon_world.bruno_email if action.by_bruno else noon_world.alice_email
     signals = {"email": email, "password": "correct horse", "shared": True}
-    assert "window.location" in shown(shared.post("/sign-in", json=signals))
+    assert leaves(shared.post("/sign-in", json=signals))
     session_id = shared.cookies["session"]
     clock.shift(timedelta(hours=6, minutes=1))
     noon_world.unchanged()  # The snapshot, taken again 6 hours later.
@@ -981,7 +982,7 @@ def test_a_shared_session_6_hours_old_is_signed_out_and_its_action_changes_nothi
     if action.method == "GET":
         assert response.status_code == 401
     else:
-        assert SIGNED_OUT in shown(response)
+        assert redirect_of(response) == "/"
     assert noon_world.unchanged()
     assert not stored(session_id)
     if action.kept_nothing:
@@ -1005,7 +1006,7 @@ def _no_code_sent(w: World, signals: dict[str, Any]) -> None:
     """No code was sent to the email of a refused Request sign-in code: once one is asked for,
     it is the only email it has."""
     email = signals["email"]
-    assert GENERIC not in text_of(patched(w.new_client().post("/sign-in/send-code", json=signals)))
+    assert GENERIC not in shown_text(w.new_client().post("/sign-in/send-code", json=signals))
     assert latest_email(email)
     assert email_count(email) == 1
 

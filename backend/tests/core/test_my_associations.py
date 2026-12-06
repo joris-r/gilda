@@ -10,9 +10,11 @@ from tests.core.conftest import (
     add_member,
     create_association,
     delete_association,
+    leaves,
     listed,
     names_listed,
-    shown,
+    redirect_of,
+    shown_text,
     sign_up,
     unique_email,
     unique_slug,
@@ -303,7 +305,7 @@ class TestCreating:
         sign_up(client, "Alice")
         slug = unique_slug()
 
-        shown(create_on_screen(client, NAME, slug))
+        shown_text(create_on_screen(client, NAME, slug))
 
         assert names_listed(client) == [NAME]
         assert f'href="/association/{slug}"' in my_associations(client)
@@ -314,10 +316,9 @@ class TestCreating:
         sign_up(client, "Alice")
         slug = unique_slug()
 
-        text = shown(create_on_screen(client, NAME, slug))
+        response = create_on_screen(client, NAME, slug)
 
-        assert "window.location" in text
-        assert f"/association/{slug}" in text
+        assert redirect_of(response) == f"/association/{slug}"
 
     # /core/ui/new-association/malformed
     # /core/operations/create-association/malformed-slug
@@ -329,10 +330,10 @@ class TestCreating:
     def test_a_malformed_slug_shows_its_message(self, client: Any, slug: str) -> None:
         sign_up(client, "Alice")
 
-        text = shown(create_on_screen(client, NAME, slug))
+        response = create_on_screen(client, NAME, slug)
 
-        assert MALFORMED_EN in text
-        assert "window.location" not in text
+        assert MALFORMED_EN in shown_text(response)
+        assert not leaves(response)
         assert names_listed(client) == []
 
     # /core/model/association/slug-format
@@ -340,11 +341,11 @@ class TestCreating:
     def test_a_well_formed_slug_is_not_refused_as_malformed(self, client: Any, slug: str) -> None:
         sign_up(client, "Alice")
 
-        text = shown(create_on_screen(client, NAME, slug))
+        response = create_on_screen(client, NAME, slug)
 
-        # These fixed slugs may be held already, by another test or an earlier run.
-        assert MALFORMED_EN not in text
-        assert f"/association/{slug}" in text or TAKEN_EN in text
+        # These fixed slugs may be held already, by another test of the run.
+        assert MALFORMED_EN not in shown_text(response)
+        assert redirect_of(response) == f"/association/{slug}" or TAKEN_EN in shown_text(response)
 
     # /core/model/association/slug-format
     # /core/operations/create-association/created
@@ -352,9 +353,9 @@ class TestCreating:
         sign_up(client, "Alice")
         slug = unique_slug().ljust(50, "x")
 
-        text = shown(create_on_screen(client, NAME, slug))
+        response = create_on_screen(client, NAME, slug)
 
-        assert f"/association/{slug}" in text
+        assert redirect_of(response) == f"/association/{slug}"
         assert names_listed(client) == [NAME]
 
     # /core/operations/create-association/created
@@ -363,11 +364,11 @@ class TestCreating:
         sign_up(client, "Alice")
         slug = unique_slug()
         create_association(client, NAME, slug)
-        assert "window.location" in shown(delete_association(client, slug))
+        assert leaves(delete_association(client, slug))
 
-        text = shown(create_on_screen(client, "Repair Café", slug))
+        response = create_on_screen(client, "Repair Café", slug)
 
-        assert f"/association/{slug}" in text
+        assert redirect_of(response) == f"/association/{slug}"
         assert names_listed(client) == ["Repair Café"]
 
     # /core/ui/new-association/taken
@@ -381,10 +382,10 @@ class TestCreating:
         other = new_client()
         sign_up(other, "Zoé", unique_email("Zoe"))
 
-        text = shown(create_on_screen(other, "Repair Café", slug))
+        response = create_on_screen(other, "Repair Café", slug)
 
-        assert TAKEN_EN in text
-        assert "window.location" not in text
+        assert TAKEN_EN in shown_text(response)
+        assert not leaves(response)
         assert names_listed(other) == []
 
     # /core/ui/new-association/taken
@@ -392,7 +393,7 @@ class TestCreating:
     def test_the_slug_new_shows_the_taken_message(self, client: Any) -> None:
         sign_up(client, "Alice")
 
-        assert TAKEN_EN in shown(create_on_screen(client, NAME, "new"))
+        assert TAKEN_EN in shown_text(create_on_screen(client, NAME, "new"))
         assert names_listed(client) == []
 
     # /core/ui/new-association/malformed
@@ -404,8 +405,8 @@ class TestCreating:
         create_association(client, NAME, slug)
         client.cookies.set("language", "fr")
 
-        assert MALFORMED_FR in shown(create_on_screen(client, NAME, "Jardin"))
-        assert TAKEN_FR in shown(create_on_screen(client, NAME, slug))
+        assert MALFORMED_FR in shown_text(create_on_screen(client, NAME, "Jardin"))
+        assert TAKEN_FR in shown_text(create_on_screen(client, NAME, slug))
 
     # /core/model/name/trimmed
     # /core/model/association/slug-format
@@ -426,9 +427,9 @@ class TestCreating:
         if body.get("slug"):
             body = {**body, "slug": unique_slug()}
 
-        text = shown(client.post("/association/new", json=body))
+        response = client.post("/association/new", json=body)
 
-        assert "window.location" not in text
+        assert not leaves(response)
         assert names_listed(client) == []
 
     # /ui/errors/generic
@@ -439,4 +440,4 @@ class TestCreating:
     ) -> None:
         sign_up(client, "Alice")
 
-        assert GENERIC in shown(create_on_screen(client, name, unique_slug()))
+        assert GENERIC in shown_text(create_on_screen(client, name, unique_slug()))

@@ -10,10 +10,11 @@ from tests.core.conftest import (
     break_the_mailer,
     email_count,
     latest_code,
+    leaves,
     legacy_access_link,
     new_code,
     patched,
-    shown,
+    shown_text,
     sign_in,
     sign_in_by_code,
     sign_up,
@@ -29,7 +30,6 @@ from tests.page import (
     dialog_named,
     dialog_opened_by,
     parse,
-    text_of,
     user_menu_button,
     user_menu_entries,
 )
@@ -86,19 +86,14 @@ def password_code(client: Any, email: str) -> str:
     email to `email`."""
     before = email_count(email)
     response = send_password_code(client)
-    assert sent(email) in said(response), response.text
+    assert sent(email) in shown_text(response), response.text
     assert email_count(email) > before, f"no code was sent to {email}"
     return latest_code(email)
 
 
-def said(response: Any) -> str:
-    """What an action's response shows, its spaces collapsed."""
-    return text_of(patched(response))
-
-
 def signs_in(new_client: Callable[[], Any], email: str, password: str) -> bool:
     """Submits Sign in on a browser of its own, and tells whether it leads on, signed in."""
-    return "window.location" in shown(sign_in(new_client(), email, password))
+    return leaves(sign_in(new_client(), email, password))
 
 
 def chloe_signed_in_by_code(client: Any, new_client: Callable[[], Any]) -> tuple[Any, str]:
@@ -106,7 +101,7 @@ def chloe_signed_in_by_code(client: Any, new_client: Callable[[], Any]) -> tuple
     browser and email. Her session is granted."""
     _, chloe_email = manager_with_member(client)
     chloe = new_client()
-    assert "window.location" in shown(signs_in_by_code(chloe, chloe_email))
+    assert leaves(signs_in_by_code(chloe, chloe_email))
     return chloe, chloe_email
 
 
@@ -129,7 +124,7 @@ def alice_granted(client: Any, new_client: Callable[[], Any]) -> str:
     """Alice has a password, and has just signed in with a code on `client`."""
     email = unique_email("Alice")
     sign_up(new_client(), "Alice", email)
-    assert "window.location" in shown(signs_in_by_code(client, email))
+    assert leaves(signs_in_by_code(client, email))
     return email
 
 
@@ -138,8 +133,8 @@ def wrong_current_passwords(client: Any, count: int) -> None:
     "Wrong password."."""
     for index in range(count):
         response = set_password(client, NEW_PASSWORD, f"not the password {index}")
-        assert WRONG in said(response)
-        assert PAUSED not in said(response)
+        assert WRONG in shown_text(response)
+        assert PAUSED not in shown_text(response)
 
 
 def labels_of(element: Element) -> list[str]:
@@ -273,7 +268,7 @@ class TestSendCode:
 
         response = send_password_code(chloe)
 
-        page = said(response)
+        page = shown_text(response)
         assert sent(chloe_email) in page
         assert ask(chloe_email) not in page
         fragment = parse(patched(response))
@@ -292,8 +287,8 @@ class TestSendCode:
 
         response = send_password_code(chloe, again=True)
 
-        assert sent(chloe_email) in said(response)
-        assert NEW_CODE_SENT in said(response)
+        assert sent(chloe_email) in shown_text(response)
+        assert NEW_CODE_SENT in shown_text(response)
 
     # /core/ui/header/code-too-many
     # /core/operations/request-sign-in-code/too-many
@@ -307,7 +302,7 @@ class TestSendCode:
 
         response = send_password_code(chloe)
 
-        assert too_many(chloe_email) in said(response)
+        assert too_many(chloe_email) in shown_text(response)
         assert email_count(chloe_email) == before
 
     # /core/ui/header/code-not-sent
@@ -320,8 +315,8 @@ class TestSendCode:
 
         response = send_password_code(chloe)
 
-        assert NOT_SENT in said(response)
-        assert sent(chloe_email) not in said(response)
+        assert NOT_SENT in shown_text(response)
+        assert sent(chloe_email) not in shown_text(response)
 
 
 class TestSetPassword:
@@ -339,7 +334,7 @@ class TestSetPassword:
 
         response = set_password(client, NEW_PASSWORD, PASSWORD)
 
-        assert SET in said(response)
+        assert SET in shown_text(response)
         assert signed_in_as(client) == "Alice"
         assert signed_in_as(other) is None
         assert signed_in_as(bruno) == "Bruno"
@@ -358,7 +353,7 @@ class TestSetPassword:
 
         response = set_password(chloe, NEW_PASSWORD)
 
-        assert SET in said(response)
+        assert SET in shown_text(response)
         assert signed_in_as(chloe) == "Chloé"
         assert signs_in(new_client, chloe_email, NEW_PASSWORD)
         page = chloe.get("/").text
@@ -378,7 +373,7 @@ class TestSetPassword:
 
         response = set_password(client, "8 chars!", PASSWORD)
 
-        assert SET in said(response)
+        assert SET in shown_text(response)
         assert signs_in(new_client, email, "8 chars!")
 
     # /core/operations/set-password/short-password
@@ -392,7 +387,7 @@ class TestSetPassword:
 
         response = set_password(client, "1234567", PASSWORD)
 
-        page = said(response)
+        page = shown_text(response)
         assert SHORT in page
         assert SET not in page
         assert signed_in_as(client) == "Alice"
@@ -408,13 +403,13 @@ class TestSetPassword:
 
         for index in range(10):
             response = set_password(client, "1234567", f"not the password {index}")
-            assert SHORT in said(response)
-            assert WRONG not in said(response)
+            assert SHORT in shown_text(response)
+            assert WRONG not in shown_text(response)
         no_proof = set_password(client, "1234567")
 
-        assert SHORT in said(no_proof)
-        assert CONFIRM not in said(no_proof)
-        assert SET in said(set_password(client, NEW_PASSWORD, PASSWORD))
+        assert SHORT in shown_text(no_proof)
+        assert CONFIRM not in shown_text(no_proof)
+        assert SET in shown_text(set_password(client, NEW_PASSWORD, PASSWORD))
         assert signs_in(new_client, email, NEW_PASSWORD)
 
     # /core/operations/set-password/long-password
@@ -428,7 +423,7 @@ class TestSetPassword:
 
         response = set_password(client, "\U0001f600" * 129, PASSWORD)
 
-        page = said(response)
+        page = shown_text(response)
         assert LONG in page
         assert SET not in page
         assert signed_in_as(client) == "Alice"
@@ -443,13 +438,13 @@ class TestSetPassword:
 
         for index in range(10):
             response = set_password(client, "x" * 129, f"not the password {index}")
-            assert LONG in said(response)
-            assert WRONG not in said(response)
+            assert LONG in shown_text(response)
+            assert WRONG not in shown_text(response)
         no_proof = set_password(client, "x" * 129)
 
-        assert LONG in said(no_proof)
-        assert CONFIRM not in said(no_proof)
-        assert SET in said(set_password(client, NEW_PASSWORD, PASSWORD))
+        assert LONG in shown_text(no_proof)
+        assert CONFIRM not in shown_text(no_proof)
+        assert SET in shown_text(set_password(client, NEW_PASSWORD, PASSWORD))
         assert signs_in(new_client, email, NEW_PASSWORD)
 
     # /core/operations/set-password/long-password
@@ -462,7 +457,7 @@ class TestSetPassword:
 
         response = set_password(client, password, PASSWORD)
 
-        assert SET in said(response)
+        assert SET in shown_text(response)
         assert signs_in(new_client, email, password)
         assert not signs_in(new_client, email, PASSWORD)
 
@@ -487,7 +482,7 @@ class TestCommonPassword:
 
         response = set_password(client, password, PASSWORD)
 
-        page = said(response)
+        page = shown_text(response)
         assert COMMON in page
         assert SET not in page
         assert signed_in_as(client) == "Alice"
@@ -504,7 +499,7 @@ class TestCommonPassword:
 
         response = set_password(client, password, PASSWORD)
 
-        assert COMMON in said(response)
+        assert COMMON in shown_text(response)
         assert signs_in(new_client, email, PASSWORD)
 
     # /core/operations/set-password/common-password
@@ -516,7 +511,7 @@ class TestCommonPassword:
 
         response = set_password(client, "my crossroad", PASSWORD)
 
-        assert SET in said(response)
+        assert SET in shown_text(response)
         assert signs_in(new_client, email, "my crossroad")
 
     # /core/operations/set-password/common-password
@@ -527,13 +522,13 @@ class TestCommonPassword:
 
         for index in range(10):
             response = set_password(client, "password1", f"not the password {index}")
-            assert COMMON in said(response)
-            assert WRONG not in said(response)
+            assert COMMON in shown_text(response)
+            assert WRONG not in shown_text(response)
         no_proof = set_password(client, "password1")
 
-        assert COMMON in said(no_proof)
-        assert CONFIRM not in said(no_proof)
-        assert SET in said(set_password(client, NEW_PASSWORD, PASSWORD))
+        assert COMMON in shown_text(no_proof)
+        assert CONFIRM not in shown_text(no_proof)
+        assert SET in shown_text(set_password(client, NEW_PASSWORD, PASSWORD))
         assert signs_in(new_client, email, NEW_PASSWORD)
 
     # /core/operations/set-password/common-password
@@ -545,10 +540,10 @@ class TestCommonPassword:
 
         response = set_password(chloe, "password1")
 
-        assert COMMON in said(response)
-        assert SET not in said(response)
+        assert COMMON in shown_text(response)
+        assert SET not in shown_text(response)
         assert not signs_in(new_client, chloe_email, "password1")
-        assert SET in said(set_password(chloe, NEW_PASSWORD))
+        assert SET in shown_text(set_password(chloe, NEW_PASSWORD))
 
 
 class TestGrant:
@@ -562,7 +557,7 @@ class TestGrant:
 
         response = set_password(client, NEW_PASSWORD)
 
-        assert SET in said(response)
+        assert SET in shown_text(response)
         assert signs_in(new_client, email, NEW_PASSWORD)
 
     # /core/operations/sign-in-by-code/grant
@@ -576,7 +571,7 @@ class TestGrant:
 
         response = set_password(client, NEW_PASSWORD)
 
-        page = said(response)
+        page = shown_text(response)
         assert CONFIRM in page
         assert SET not in page
         assert "Current password" in labels_of(parse(patched(response)))
@@ -591,7 +586,7 @@ class TestGrant:
 
         response = set_password(client, NEW_PASSWORD, "not the password")
 
-        assert SET in said(response)
+        assert SET in shown_text(response)
         assert signs_in(new_client, email, NEW_PASSWORD)
 
     # /core/operations/sign-in/new-session
@@ -604,7 +599,7 @@ class TestGrant:
 
         response = set_password(client, NEW_PASSWORD)
 
-        assert CONFIRM in said(response)
+        assert CONFIRM in shown_text(response)
         assert signs_in(new_client, email, PASSWORD)
 
     # /core/operations/set-password/set
@@ -613,11 +608,11 @@ class TestGrant:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         email = alice_granted(client, new_client)
-        assert SET in said(set_password(client, NEW_PASSWORD))
+        assert SET in shown_text(set_password(client, NEW_PASSWORD))
 
         response = set_password(client, "horse battery")
 
-        assert CONFIRM in said(response)
+        assert CONFIRM in shown_text(response)
         assert signs_in(new_client, email, NEW_PASSWORD)
 
     # /core/operations/sign-in-by-code/grant
@@ -627,11 +622,11 @@ class TestGrant:
     ) -> None:
         email = alice_with_a_password(new_client())
         assert signs_in(lambda: client, email, PASSWORD)
-        assert "window.location" in shown(signs_in_by_code(new_client(), email))
+        assert leaves(signs_in_by_code(new_client(), email))
 
         response = set_password(client, NEW_PASSWORD)
 
-        assert CONFIRM in said(response)
+        assert CONFIRM in shown_text(response)
         assert signs_in(new_client, email, PASSWORD)
 
 
@@ -646,11 +641,11 @@ class TestCurrentPassword:
         assert signs_in(lambda: other, email, PASSWORD)
 
         for _ in range(10):
-            assert CONFIRM in said(set_password(client, NEW_PASSWORD))
+            assert CONFIRM in shown_text(set_password(client, NEW_PASSWORD))
 
         assert signed_in_as(other) == "Alice"
         assert signs_in(new_client, email, PASSWORD)
-        assert SET in said(set_password(client, NEW_PASSWORD, PASSWORD))
+        assert SET in shown_text(set_password(client, NEW_PASSWORD, PASSWORD))
 
     # /core/operations/set-password/no-proof
     def test_a_code_is_no_proof_for_a_user_with_a_password(
@@ -661,7 +656,7 @@ class TestCurrentPassword:
 
         response = set_password(client, NEW_PASSWORD, code=code)
 
-        assert CONFIRM in said(response)
+        assert CONFIRM in shown_text(response)
         assert signs_in(new_client, email, PASSWORD)
 
     # /core/operations/set-password/wrong-password
@@ -675,8 +670,8 @@ class TestCurrentPassword:
 
         response = set_password(client, NEW_PASSWORD, "not the password")
 
-        assert WRONG in said(response)
-        assert SET not in said(response)
+        assert WRONG in shown_text(response)
+        assert SET not in shown_text(response)
         assert signed_in_as(other) == "Alice"
         assert signs_in(new_client, email, PASSWORD)
         assert not signs_in(new_client, email, NEW_PASSWORD)
@@ -695,10 +690,10 @@ class TestCurrentPassword:
 
         paused = set_password(client, NEW_PASSWORD, PASSWORD)
 
-        assert PAUSED in said(paused)
-        assert WRONG not in said(paused)
+        assert PAUSED in shown_text(paused)
+        assert WRONG not in shown_text(paused)
         clock.shift(timedelta(minutes=5, seconds=1))
-        assert SET in said(set_password(client, NEW_PASSWORD, PASSWORD))
+        assert SET in shown_text(set_password(client, NEW_PASSWORD, PASSWORD))
         assert signs_in(new_client, email, NEW_PASSWORD)
 
     # /core/operations/set-password/paused
@@ -710,7 +705,7 @@ class TestCurrentPassword:
 
         response = set_password(client, NEW_PASSWORD, PASSWORD)
 
-        assert SET in said(response)
+        assert SET in shown_text(response)
         assert signs_in(new_client, email, NEW_PASSWORD)
 
     # /core/operations/set-password/wrong-password
@@ -723,7 +718,7 @@ class TestCurrentPassword:
 
         response = sign_in(new_client(), email, PASSWORD)
 
-        assert SIGN_IN_PAUSED in shown(response)
+        assert SIGN_IN_PAUSED in shown_text(response)
 
     # /core/operations/set-password/paused
     def test_wrong_passwords_on_sign_in_pause_the_change(
@@ -732,11 +727,11 @@ class TestCurrentPassword:
         email = alice_with_a_password(client)
         mallory = new_client()
         for index in range(10):
-            assert WRONG in shown(sign_in(mallory, email, f"not the password {index}"))
+            assert WRONG in shown_text(sign_in(mallory, email, f"not the password {index}"))
 
         response = set_password(client, NEW_PASSWORD, PASSWORD)
 
-        assert PAUSED in said(response)
+        assert PAUSED in shown_text(response)
         assert not signs_in(new_client, email, NEW_PASSWORD)
 
     # /core/operations/set-password/granted
@@ -747,12 +742,12 @@ class TestCurrentPassword:
         email = alice_with_a_password(new_client())
         mallory = new_client()
         for index in range(10):
-            assert WRONG in shown(sign_in(mallory, email, f"not the password {index}"))
-        assert "window.location" in shown(signs_in_by_code(client, email))
+            assert WRONG in shown_text(sign_in(mallory, email, f"not the password {index}"))
+        assert leaves(signs_in_by_code(client, email))
 
         response = set_password(client, NEW_PASSWORD)
 
-        assert SET in said(response)
+        assert SET in shown_text(response)
         clock.shift(timedelta(minutes=15, seconds=1))
         assert signs_in(new_client, email, NEW_PASSWORD)
 
@@ -764,9 +759,9 @@ class TestCurrentPassword:
         elsewhere = new_client()
         code = new_code(elsewhere, email)
 
-        assert SET in said(set_password(client, NEW_PASSWORD, PASSWORD))
+        assert SET in shown_text(set_password(client, NEW_PASSWORD, PASSWORD))
 
-        assert "window.location" in shown(sign_in_by_code(elsewhere, email, code))
+        assert leaves(sign_in_by_code(elsewhere, email, code))
         assert signed_in_as(elsewhere) == "Alice"
 
 
@@ -780,8 +775,8 @@ class TestCode:
 
         response = set_password(chloe, NEW_PASSWORD)
 
-        assert CONFIRM in said(response)
-        assert ask(chloe_email) in said(response)
+        assert CONFIRM in shown_text(response)
+        assert ask(chloe_email) in shown_text(response)
         assert len(buttons_named(patched(response), "Send me a code")) == 1
         assert not signs_in(new_client, chloe_email, NEW_PASSWORD)
         assert "Set a password" in user_menu_entries(chloe.get("/").text)
@@ -793,17 +788,17 @@ class TestCode:
     ) -> None:
         chloe, chloe_email = chloe_no_longer_granted(client, new_client)
         other = new_client()
-        assert "window.location" in shown(signs_in_by_code(other, chloe_email))
+        assert leaves(signs_in_by_code(other, chloe_email))
         clock.shift(GRANT)
         code = password_code(chloe, chloe_email)
 
         response = set_password(chloe, NEW_PASSWORD, code=code)
 
-        assert SET in said(response)
+        assert SET in shown_text(response)
         assert signed_in_as(chloe) == "Chloé"
         assert signed_in_as(other) is None
         assert signs_in(new_client, chloe_email, NEW_PASSWORD)
-        assert INVALID in shown(sign_in_by_code(new_client(), chloe_email, code))
+        assert INVALID in shown_text(sign_in_by_code(new_client(), chloe_email, code))
 
     # /core/operations/set-password/invalid
     # /core/ui/header/invalid
@@ -814,7 +809,7 @@ class TestCode:
 
         response = set_password(chloe, NEW_PASSWORD, code="123456")
 
-        assert INVALID in said(response)
+        assert INVALID in shown_text(response)
         assert not signs_in(new_client, chloe_email, NEW_PASSWORD)
 
     # /core/operations/set-password/invalid
@@ -825,7 +820,7 @@ class TestCode:
 
         response = set_password(chloe, NEW_PASSWORD, code=code)
 
-        assert INVALID in said(response)
+        assert INVALID in shown_text(response)
         assert not signs_in(new_client, chloe_email, NEW_PASSWORD)
 
     # /core/operations/set-password/wrong-code
@@ -839,11 +834,11 @@ class TestCode:
 
         for _ in range(4):
             response = set_password(chloe, NEW_PASSWORD, code=wrong)
-            assert WRONG_CODE in said(response)
-            assert SET not in said(response)
+            assert WRONG_CODE in shown_text(response)
+            assert SET not in shown_text(response)
         assert not signs_in(new_client, chloe_email, NEW_PASSWORD)
 
-        assert SET in said(set_password(chloe, NEW_PASSWORD, code=code))
+        assert SET in shown_text(set_password(chloe, NEW_PASSWORD, code=code))
 
     # /core/operations/set-password/wrong-code
     # /core/operations/set-password/invalid
@@ -854,9 +849,9 @@ class TestCode:
         code = password_code(chloe, chloe_email)
         wrong = "000000" if code != "000000" else "111111"
         for _ in range(5):
-            assert WRONG_CODE in said(set_password(chloe, NEW_PASSWORD, code=wrong))
+            assert WRONG_CODE in shown_text(set_password(chloe, NEW_PASSWORD, code=wrong))
 
         response = set_password(chloe, NEW_PASSWORD, code=code)
 
-        assert INVALID in said(response)
+        assert INVALID in shown_text(response)
         assert not signs_in(new_client, chloe_email, NEW_PASSWORD)

@@ -10,7 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from tests.conftest import clock
-from tests.core.conftest import remove_member, shown
+from tests.core.conftest import remove_member, shown_text
 from tests.planning.conftest import (
     WEEKDAYS,
     Planning,
@@ -53,7 +53,7 @@ def rows_held(table: str, user: dict[str, Any]) -> int:
 
 def remove(planning: Planning, user: dict[str, Any]) -> None:
     slug = planning.association["slug"]
-    assert "is removed." in shown(remove_member(planning.alice_client, slug, user["id"]))
+    assert "is removed." in shown_text(remove_member(planning.alice_client, slug, user["id"]))
 
 
 def delete_account(client: Any) -> None:
@@ -177,7 +177,7 @@ def test_registrations_of_other_members_and_associations_stay(
 
 def chosen(planning: Planning, as_client: Any, slot: dict[str, Any], value: str) -> None:
     """Chooses `value` for `slot` in the user's own My preferences."""
-    text = shown(set_my_preference(as_client, planning.slug, slot["id"], value))
+    text = shown_text(set_my_preference(as_client, planning.slug, slot["id"], value))
     assert "Something went wrong" not in text, text
 
 

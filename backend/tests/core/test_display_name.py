@@ -7,7 +7,7 @@ from tests.core.conftest import (
     change_display_name,
     create_association,
     set_local_name,
-    shown,
+    shown_text,
     sign_up,
     unique_email,
     unique_slug,
@@ -48,7 +48,7 @@ class TestChanged:
     def test_the_header_shows_the_new_name_and_says_so(self, client: Any) -> None:
         sign_up(client, "Alice")
 
-        text = shown(change_display_name(client, "Alicia"))
+        text = shown_text(change_display_name(client, "Alicia"))
 
         assert "You are now Alicia." in text
         assert GENERIC not in text
@@ -59,7 +59,7 @@ class TestChanged:
     def test_the_name_is_trimmed_and_said_as_stored(self, client: Any) -> None:
         sign_up(client, "Alice")
 
-        text = shown(change_display_name(client, "  Alicia "))
+        text = shown_text(change_display_name(client, "  Alicia "))
 
         assert "You are now Alicia." in text
         assert displayed(client) == "Alicia"
@@ -68,7 +68,7 @@ class TestChanged:
     def test_the_name_in_other_letters_is_a_change(self, client: Any) -> None:
         association = managed(client)
 
-        shown(change_display_name(client, "ALICE"))
+        shown_text(change_display_name(client, "ALICE"))
 
         assert displayed(client) == "ALICE"
         assert names_shown(client, association) == ["ALICE"]
@@ -80,7 +80,7 @@ class TestChanged:
         association = with_bruno(client)
         other = create_association(client, "Repair Café", unique_slug())
 
-        shown(change_display_name(client, "Alicia"))
+        shown_text(change_display_name(client, "Alicia"))
 
         assert names_shown(client, association) == ["Alicia", "Bruno"]
         assert names_shown(client, other) == ["Alicia"]
@@ -94,16 +94,16 @@ class TestChanged:
         sign_up(bruno, "Bruno", email)
         add_member(client, association["slug"], "Bruno", email)
 
-        shown(change_display_name(client, "Alicia"))
+        shown_text(change_display_name(client, "Alicia"))
 
         assert names_shown(bruno, association) == ["Alicia", "Bruno"]
 
     # /core/operations/change-display-name/changed
     def test_a_local_name_other_than_the_new_display_name_is_kept(self, client: Any) -> None:
         association = managed(client)
-        shown(set_local_name(client, association["slug"], "Alicia"))
+        shown_text(set_local_name(client, association["slug"], "Alicia"))
 
-        shown(change_display_name(client, "Alina"))
+        shown_text(change_display_name(client, "Alina"))
 
         assert names_shown(client, association) == ["Alicia"]
         assert local_names(association) == ["Alicia"]
@@ -116,11 +116,11 @@ class TestChanged:
         first = managed(client)
         second = create_association(client, "Repair Café", unique_slug())
         third = create_association(client, "Cantine", unique_slug())
-        shown(set_local_name(client, first["slug"], "Alicia"))
-        shown(set_local_name(client, second["slug"], "Alicia"))
-        shown(set_local_name(client, third["slug"], "ALICIA"))
+        shown_text(set_local_name(client, first["slug"], "Alicia"))
+        shown_text(set_local_name(client, second["slug"], "Alicia"))
+        shown_text(set_local_name(client, third["slug"], "ALICIA"))
 
-        shown(change_display_name(client, "Alicia"))
+        shown_text(change_display_name(client, "Alicia"))
 
         assert local_names(first) == [None]
         assert local_names(second) == [None]
@@ -132,9 +132,9 @@ class TestChanged:
     # /core/ui/members/local-name
     def test_the_members_dialog_offers_the_new_display_name(self, client: Any) -> None:
         association = managed(client)
-        shown(set_local_name(client, association["slug"], "Alicia"))
+        shown_text(set_local_name(client, association["slug"], "Alicia"))
 
-        shown(change_display_name(client, "Alina"))
+        shown_text(change_display_name(client, "Alina"))
 
         dialog = dialog_named(members_page(client, association["slug"]), DIALOG)
         assert "Use my display name (Alina)" in dialog.text
@@ -145,9 +145,9 @@ class TestChanged:
         self, client: Any
     ) -> None:
         association = with_bruno(client)
-        shown(set_local_name(client, association["slug"], "Alicia"))
+        shown_text(set_local_name(client, association["slug"], "Alicia"))
 
-        text = shown(change_display_name(client, "Bruno"))
+        text = shown_text(change_display_name(client, "Bruno"))
 
         assert "You are now Bruno." in text
         assert names_shown(client, association) == ["Alicia", "Bruno"]
@@ -158,7 +158,7 @@ class TestChanged:
         association = with_bruno(client)
 
         for name in ["Brunoo", "Bruno-x", "Bruno 2", "Bruno-"]:
-            text = shown(change_display_name(client, name))
+            text = shown_text(change_display_name(client, name))
 
             assert "You are now" in text, name
             assert names_shown(client, association) == [name, "Bruno"], name
@@ -168,9 +168,9 @@ class TestSame:
     # /core/operations/change-display-name/same
     def test_the_display_name_letter_for_letter_changes_nothing(self, client: Any) -> None:
         association = with_bruno(client)
-        shown(set_local_name(client, association["slug"], "Alicia"))
+        shown_text(set_local_name(client, association["slug"], "Alicia"))
 
-        text = shown(change_display_name(client, "Alice"))
+        text = shown_text(change_display_name(client, "Alice"))
 
         assert GENERIC not in text
         assert "You are now" not in text
@@ -182,7 +182,7 @@ class TestSame:
     def test_the_display_name_given_trimmed_changes_nothing(self, client: Any) -> None:
         association = managed(client)
 
-        text = shown(change_display_name(client, " Alice "))
+        text = shown_text(change_display_name(client, " Alice "))
 
         assert GENERIC not in text
         assert displayed(client) == "Alice"
@@ -197,7 +197,7 @@ class TestTaken:
     ) -> None:
         association = with_bruno(client)
 
-        text = shown(change_display_name(client, "Bruno"))
+        text = shown_text(change_display_name(client, "Bruno"))
 
         assert TAKEN.format(LILAS) in text
         assert "You are now" not in text
@@ -208,7 +208,7 @@ class TestTaken:
     def test_it_ignores_case_and_the_ends(self, client: Any) -> None:
         with_bruno(client)
 
-        text = shown(change_display_name(client, " BRUNO "))
+        text = shown_text(change_display_name(client, " BRUNO "))
 
         assert TAKEN.format(LILAS) in text
         assert displayed(client) == "Alice"
@@ -218,7 +218,7 @@ class TestTaken:
         with_bruno(client)
 
         for name in ["Bruno-2", "bruno-12", "BRUNO-007"]:
-            assert TAKEN.format(LILAS) in shown(change_display_name(client, name)), name
+            assert TAKEN.format(LILAS) in shown_text(change_display_name(client, name)), name
         assert displayed(client) == "Alice"
 
     # /core/operations/change-display-name/taken
@@ -227,10 +227,10 @@ class TestTaken:
     ) -> None:
         association = managed(client)
         slug = association["slug"]
-        shown(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
+        shown_text(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
 
-        assert TAKEN.format(LILAS) in shown(change_display_name(client, "brunette"))
-        assert TAKEN.format(LILAS) in shown(change_display_name(client, "Bruno-2"))
+        assert TAKEN.format(LILAS) in shown_text(change_display_name(client, "brunette"))
+        assert TAKEN.format(LILAS) in shown_text(change_display_name(client, "Bruno-2"))
         assert displayed(client) == "Alice"
 
     # /core/operations/change-display-name/taken
@@ -240,7 +240,7 @@ class TestTaken:
         other = create_association(client, "Repair Café", unique_slug())
         add_member(client, other["slug"], "Bruno", unique_email("Bruno"))
 
-        assert TAKEN.format("Repair Café") in shown(change_display_name(client, "Bruno"))
+        assert TAKEN.format("Repair Café") in shown_text(change_display_name(client, "Bruno"))
 
         assert names_shown(client, association) == ["Alice", "Chloé"]
         assert names_shown(client, other) == ["Alice", "Bruno"]
@@ -250,11 +250,11 @@ class TestTaken:
         first = with_bruno(client)
         second = create_association(client, "Repair Café", unique_slug())
         add_member(client, second["slug"], "Chloé", unique_email("Chloe"))
-        shown(set_local_name(client, first["slug"], "Alicia"))
+        shown_text(set_local_name(client, first["slug"], "Alicia"))
 
-        assert TAKEN.format("Repair Café") in shown(change_display_name(client, "Chloé"))
+        assert TAKEN.format("Repair Café") in shown_text(change_display_name(client, "Chloé"))
         assert displayed(client) == "Alice"
-        assert "You are now Bruno." in shown(change_display_name(client, "Bruno"))
+        assert "You are now Bruno." in shown_text(change_display_name(client, "Bruno"))
         assert names_shown(client, first) == ["Alicia", "Bruno"]
 
     # /core/operations/change-display-name/taken
@@ -265,7 +265,7 @@ class TestTaken:
             create_association(client, name, slug)
             add_member(client, slug, "Bruno", unique_email("Bruno"))
 
-        text = shown(change_display_name(client, "Bruno"))
+        text = shown_text(change_display_name(client, "Bruno"))
 
         assert TAKEN.format("Abeille") in text
         assert "Zèbre" not in text
@@ -291,7 +291,7 @@ class TestScreen:
     # /core/ui/header/change-name
     def test_the_dialog_is_filled_with_the_current_display_name(self, client: Any) -> None:
         sign_up(client, "Alice")
-        shown(change_display_name(client, "Alicia"))
+        shown_text(change_display_name(client, "Alicia"))
 
         page = client.get("/").text
 

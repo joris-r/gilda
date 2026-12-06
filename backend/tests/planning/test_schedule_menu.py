@@ -1,5 +1,4 @@
 # ruff: noqa: RUF001  (menu titles are written with a middle dot and times with an en dash)
-import re
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from typing import Any
@@ -27,18 +26,21 @@ from tests.planning.conftest import (
     delete_note,
     headings_of,
     icon_names_of,
+    leaves,
     names_offered,
     open_menu,
     opened_weeks,
     opens_menu,
     patched,
+    patches,
     propose,
     save_note,
     schedule_entries,
     schedule_shown,
+    scripts_of,
     set_member_preference,
     set_period,
-    shown,
+    shown_text,
     sign_up,
     sign_up_for,
     text_of,
@@ -60,18 +62,24 @@ def after(day: str, hour: int, minute: int = 0) -> datetime:
     )
 
 
-def assert_in_element(text: str, element_id: str, message: str) -> None:
+def assert_in_element(response: Any, element_id: str, message: str) -> None:
     """The message shows in the element of a confirmation, which keeps its place in the page."""
-    assert re.search(rf'id="{re.escape(element_id)}"[^>]*>\s*{re.escape(message)}\s*<', text), text
+    found = [
+        element.text
+        for patch in patches(response)
+        for element in patch.root.elements()
+        if element.get("id") == element_id
+    ]
+    assert found == [message], response.text
 
 
-def assert_stays_open_with_weeks(text: str, day: str) -> None:
+def assert_stays_open_with_weeks(response: Any, day: str) -> None:
     """The answer of a refused try closes no menu or confirmation, and shows the weeks again,
     `day` among them."""
-    assert "hidePopover" not in text
-    assert ".close()" not in text
-    assert headings_of(schedule_entries(text)), text
-    assert re.search(re.escape(day_label(day)), text), text
+    assert not any("hidePopover" in script for script in scripts_of(response))
+    assert not any(".close()" in script for script in scripts_of(response))
+    assert headings_of(schedule_entries(patched(response))), response.text
+    assert day_label(day) in shown_text(response), response.text
 
 
 def thursday_planning(client: Any, new_client: Callable[[], Any]) -> tuple[Planning, str]:
@@ -298,7 +306,7 @@ class TestMenu:
     ) -> None:
         planning, _ = thursday_planning(client, new_client)
 
-        text = shown(client.post(f"/association/{planning.slug}/menu", json=body))
+        text = shown_text(client.post(f"/association/{planning.slug}/menu", json=body))
 
         assert GENERIC in text
         assert "Sign up" not in text
@@ -318,9 +326,10 @@ class TestMenu:
     def test_signed_out_leads_to_sign_in(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning, thursday = thursday_planning(client, new_client)
 
-        text = shown(open_menu(new_client(), planning.slug, thursday, "10:00", "13:00"))
+        response = open_menu(new_client(), planning.slug, thursday, "10:00", "13:00")
+        text = shown_text(response)
 
-        assert "window.location" in text
+        assert leaves(response)
         assert "Sign up" not in text
 
 
@@ -336,11 +345,12 @@ class TestLoadOfTheMenu:
     ) -> None:
         planning, thursday = thursday_planning(client, new_client)
 
-        text = shown(open_menu(planning.bruno_client, planning.slug, thursday, "10:00", "13:00"))
+        response = open_menu(planning.bruno_client, planning.slug, thursday, "10:00", "13:00")
+        text = shown_text(response)
 
         assert self.title(thursday) in text
         assert "Sign up" in text
-        assert GENERIC not in text_of(text)
+        assert GENERIC not in text
         assert PAST not in text
 
     # /planning/ui/schedule/menu-past
@@ -355,11 +365,12 @@ class TestLoadOfTheMenu:
 
         # 00:30 in Paris on the day after, still the Thursday in UTC.
         clock.move_to(after(thursday, 0, 30))
-        text = shown(open_menu(as_client, planning.slug, thursday, "10:00", "13:00", weeks))
+        response = open_menu(as_client, planning.slug, thursday, "10:00", "13:00", weeks)
+        text = shown_text(response)
 
         assert self.title(thursday) in text
         assert PAST in text
-        assert GENERIC not in text_of(text)
+        assert GENERIC not in text
         assert "Sign up" not in text
         assert "Bruno" not in text
         assert "Chloé" not in text
@@ -372,14 +383,14 @@ class TestLoadOfTheMenu:
         weeks = opened_weeks()
 
         clock.move_to(after(thursday, 0, 30))
-        text = shown(
-            open_menu(planning.bruno_client, planning.slug, thursday, "10:00", "13:00", weeks)
+        response = open_menu(
+            planning.bruno_client, planning.slug, thursday, "10:00", "13:00", weeks
         )
 
-        entries = schedule_entries(text)
+        entries = schedule_entries(patched(response))
         assert day_in(entries, thursday) == "[]"
         assert len(headings_of(entries)) == 6
-        assert not opens_menu(text, thursday)
+        assert not opens_menu(patched(response), thursday)
 
     # /planning/ui/schedule/menu-past
     # /core/ui/header/language
@@ -390,7 +401,7 @@ class TestLoadOfTheMenu:
         planning.bruno_client.cookies.set("language", "fr")
 
         clock.move_to(after(thursday, 0, 30))
-        text = shown(
+        text = shown_text(
             open_menu(
                 planning.bruno_client, planning.slug, thursday, "10:00", "13:00", opened_weeks()
             )
@@ -410,10 +421,10 @@ class TestLoadOfTheMenu:
         response = open_menu(
             planning.bruno_client, planning.slug, thursday, "14:00", "15:00", weeks
         )
-        text = shown(response)
+        text = shown_text(response)
 
         assert PAST in text
-        assert GENERIC not in text_of(text)
+        assert GENERIC not in text
 
     # /planning/ui/schedule/load
     # /planning/ui/schedule/menu-past
@@ -422,7 +433,7 @@ class TestLoadOfTheMenu:
         today = today_in_paris()
         planning.add_slot(WEEKDAYS[today.weekday()], "23:00", "23:30")
 
-        text = shown(
+        text = shown_text(
             open_menu(planning.bruno_client, planning.slug, today.isoformat(), "23:00", "23:30")
         )
 
@@ -436,10 +447,11 @@ class TestLoadOfTheMenu:
     ) -> None:
         planning, thursday = thursday_planning(client, new_client)
 
-        text = shown(open_menu(planning.bruno_client, planning.slug, thursday, "14:00", "15:00"))
+        response = open_menu(planning.bruno_client, planning.slug, thursday, "14:00", "15:00")
+        text = shown_text(response)
 
         assert f"{day_label(thursday)} · 14–15" in text
-        assert GENERIC in text_of(text)
+        assert GENERIC in text
         assert "Sign up" not in text
 
     # /planning/ui/schedule/load-failed
@@ -449,10 +461,11 @@ class TestLoadOfTheMenu:
     ) -> None:
         planning, thursday = thursday_planning(client, new_client)
 
-        text = shown(open_menu(other_user(new_client), planning.slug, thursday, "10:00", "13:00"))
+        response = open_menu(other_user(new_client), planning.slug, thursday, "10:00", "13:00")
+        text = shown_text(response)
 
         assert self.title(thursday) in text
-        assert GENERIC in text_of(text)
+        assert GENERIC in text
         assert "Sign up" not in text
 
 
@@ -481,7 +494,7 @@ def prefer(planning: Planning, user: dict[str, Any], value: str) -> None:
     response = set_member_preference(
         planning.alice_client, planning.slug, planning.slots[0]["id"], user["id"], value
     )
-    assert GENERIC not in shown(response)
+    assert GENERIC not in shown_text(response)
 
 
 def with_period(planning: Planning) -> None:
@@ -489,7 +502,7 @@ def with_period(planning: Planning) -> None:
     response = set_period(
         planning.alice_client, planning.slug, day_of_week("monday", 1), day_of_week("sunday", 3)
     )
-    assert GENERIC not in shown(response)
+    assert GENERIC not in shown_text(response)
 
 
 class TestManagersMenu:
@@ -729,7 +742,7 @@ class TestRegistrationCount:
             day = day_of_week("thursday", weeks_ahead)
             planning.registered(planning.bruno_client, planning.bruno, day, "10:00", "13:00")
         thursday = day_of_week("thursday", 2)
-        assert GENERIC not in shown(set_period(client, planning.slug, thursday, thursday))
+        assert GENERIC not in shown_text(set_period(client, planning.slug, thursday, thursday))
 
         offered = texts_offered(client, planning.slug, day_of_week("saturday", 2))
 
@@ -1001,7 +1014,7 @@ class TestNoteIcon:
         write_note(planning.bruno_client, planning, NOTE)
         assert icons_of(client, planning.slug, thursday, "Bruno") == [NOTE]
 
-        shown(delete_note(planning.bruno_client, planning.slug))
+        shown_text(delete_note(planning.bruno_client, planning.slug))
 
         assert icons_of(client, planning.slug, thursday, "Bruno") == []
 
@@ -1013,7 +1026,7 @@ class TestNoteIcon:
         planning, thursday = free_thursday(client, new_client)
         write_note(planning.bruno_client, planning, NOTE)
 
-        shown(save_note(planning.bruno_client, planning.slug, "\t\n  \n"))
+        shown_text(save_note(planning.bruno_client, planning.slug, "\t\n  \n"))
 
         assert icons_of(client, planning.slug, thursday, "Bruno") == [NOTE]
 
@@ -1023,7 +1036,7 @@ class TestNoteIcon:
     ) -> None:
         planning, thursday = free_thursday(client, new_client)
         other = create_association(client, "Repair Café Belleville")
-        assert GENERIC not in shown(save_note(client, other["slug"], NOTE))
+        assert GENERIC not in shown_text(save_note(client, other["slug"], NOTE))
 
         assert icons_of(client, planning.slug, thursday, "Alice") == []
 
@@ -1051,10 +1064,11 @@ class TestSignUp:
     ) -> None:
         planning, thursday = thursday_planning(client, new_client)
 
-        text = shown(sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00"))
+        response = sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00")
+        text = shown_text(response)
 
         assert GENERIC not in text
-        assert day_in(schedule_entries(text), thursday) == "[Bruno]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Bruno]"
         assert day_shown(client, planning.slug, thursday) == "[Bruno]"
 
     # /planning/ui/occurrence-menu/sign-up
@@ -1065,9 +1079,9 @@ class TestSignUp:
     ) -> None:
         planning, thursday = thursday_planning(client, new_client)
 
-        text = shown(sign_up_for(client, planning.slug, thursday, "10:00", "13:00"))
+        response = sign_up_for(client, planning.slug, thursday, "10:00", "13:00")
 
-        assert day_in(schedule_entries(text), thursday) == "[Alice]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Alice]"
         assert day_shown(planning.bruno_client, planning.slug, thursday) == "[Alice]"
 
     # /planning/ui/occurrence-menu/sign-up
@@ -1078,13 +1092,11 @@ class TestSignUp:
         late_thursday = day_of_week("thursday", 7)
         weeks = {"from": day_of_week("monday", -1), "to": day_of_week("sunday", 8)}
 
-        text = shown(
-            sign_up_for(
-                planning.bruno_client, planning.slug, late_thursday, "10:00", "13:00", weeks
-            )
+        response = sign_up_for(
+            planning.bruno_client, planning.slug, late_thursday, "10:00", "13:00", weeks
         )
 
-        entries = schedule_entries(text)
+        entries = schedule_entries(patched(response))
         assert len(headings_of(entries)) == 10
         assert day_in(entries, late_thursday) == "[Bruno]"
 
@@ -1098,13 +1110,14 @@ class TestSignUp:
         planning, thursday = thursday_planning(client, new_client)
         planning.registered(planning.chloe_client, planning.chloe, thursday, "10:00", "13:00")
 
-        text = shown(sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00"))
+        response = sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00")
+        text = shown_text(response)
 
         assert TAKEN in text
-        assert GENERIC not in text_of(text)
+        assert GENERIC not in text
         assert day_shown(client, planning.slug, thursday) == "[Chloé]"
-        assert day_in(schedule_entries(text), thursday) == "[Chloé]"
-        assert "hidePopover" not in text
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Chloé]"
+        assert not any("hidePopover" in script for script in scripts_of(response))
 
     # /planning/ui/occurrence-menu/taken
     # /planning/ui/schedule/taken
@@ -1115,11 +1128,12 @@ class TestSignUp:
     ) -> None:
         planning, thursday, _ = proposed_to_bruno(client, new_client)
 
-        text = shown(sign_up_for(planning.chloe_client, planning.slug, thursday, "10:00", "13:00"))
+        response = sign_up_for(planning.chloe_client, planning.slug, thursday, "10:00", "13:00")
+        text = shown_text(response)
 
         assert TAKEN in text
         assert day_shown(client, planning.slug, thursday) == "[Bruno ?]"
-        assert day_in(schedule_entries(text), thursday) == "[Bruno ?]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Bruno ?]"
 
     # /planning/ui/occurrence-menu/taken
     # /core/ui/header/language
@@ -1130,7 +1144,9 @@ class TestSignUp:
         planning.registered(planning.chloe_client, planning.chloe, thursday, "10:00", "13:00")
         planning.bruno_client.cookies.set("language", "fr")
 
-        text = shown(sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00"))
+        text = shown_text(
+            sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00")
+        )
 
         assert "Quelqu'un a pris ce créneau entre-temps." in text
 
@@ -1141,12 +1157,12 @@ class TestSignUp:
         planning, thursday = thursday_planning(client, new_client)
         planning.registered(planning.chloe_client, planning.chloe, thursday, "10:00", "13:00")
 
-        text = shown(sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00"))
+        response = sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00")
 
-        assert "Take over this slot…" in text_of(text)
-        assert "Sign up" not in text_of(text)
-        assert f"{day_label(thursday)} · 10–13" in text_of(text)
-        assert_in_element(text, "menu-error", TAKEN)
+        assert "Take over this slot…" in shown_text(response)
+        assert "Sign up" not in shown_text(response)
+        assert f"{day_label(thursday)} · 10–13" in shown_text(response)
+        assert_in_element(response, "menu-error", TAKEN)
 
     # /planning/ui/occurrence-menu/taken-menu
     def test_a_manager_s_menu_loads_again_with_the_names_of_a_taken_occurrence(
@@ -1155,12 +1171,12 @@ class TestSignUp:
         planning, thursday = thursday_planning(client, new_client)
         planning.registered(planning.chloe_client, planning.chloe, thursday, "10:00", "13:00")
 
-        text = shown(propose_bruno(client, planning, thursday))
+        response = propose_bruno(client, planning, thursday)
 
-        assert_in_element(text, "menu-error", TAKEN)
-        assert "Propose to:" in text_of(text)
-        assert "Cancel registration…" in text_of(text)
-        assert "Sign up" not in text_of(text)
+        assert_in_element(response, "menu-error", TAKEN)
+        assert "Propose to:" in shown_text(response)
+        assert "Cancel registration…" in shown_text(response)
+        assert "Sign up" not in shown_text(response)
 
     # /planning/ui/occurrence-menu/taken-menu
     # /planning/ui/occurrence-menu/move-messages
@@ -1174,21 +1190,19 @@ class TestSignUp:
         planning.cancel(planning.chloe_client, registration)
         planning.registered(planning.chloe_client, planning.chloe, thursday, "10:00", "13:00")
 
-        text = shown(
-            propose(
-                client,
-                planning.slug,
-                planning.bruno["id"],
-                thursday,
-                "10:00",
-                "13:00",
-                replacing=registration["id"],
-            )
+        response = propose(
+            client,
+            planning.slug,
+            planning.bruno["id"],
+            thursday,
+            "10:00",
+            "13:00",
+            replacing=registration["id"],
         )
 
-        assert_in_element(text, f"move-error-{planning.bruno['id']}", TAKEN)
-        assert "Propose to:" in text_of(text)
-        assert "Cancel registration…" in text_of(text)
+        assert_in_element(response, f"move-error-{planning.bruno['id']}", TAKEN)
+        assert "Propose to:" in shown_text(response)
+        assert "Cancel registration…" in shown_text(response)
 
     # /planning/ui/occurrence-menu/taken-menu
     # /planning/ui/occurrence-menu/take-over-messages
@@ -1202,11 +1216,13 @@ class TestSignUp:
         planning.cancel(planning.chloe_client, registration)
         planning.registered(client, planning.alice, thursday, "10:00", "13:00")
 
-        text = take_over(planning.bruno_client, planning, registration, planning.bruno, thursday)
+        response = take_over(
+            planning.bruno_client, planning, registration, planning.bruno, thursday
+        )
 
-        assert_in_element(text, TAKE_OVER_ERROR, TAKEN)
-        assert "Take over this slot…" in text_of(text)
-        assert f"{day_label(thursday)} · 10–13" in text_of(text)
+        assert_in_element(response, TAKE_OVER_ERROR, TAKEN)
+        assert "Take over this slot…" in shown_text(response)
+        assert f"{day_label(thursday)} · 10–13" in shown_text(response)
 
     # /planning/operations/register/taken
     # /planning/operations/register/self
@@ -1219,9 +1235,9 @@ class TestSignUp:
         )
         planning.cancel(planning.chloe_client, registration)
 
-        text = shown(sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00"))
+        response = sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00")
 
-        assert day_in(schedule_entries(text), thursday) == "[Bruno]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Bruno]"
 
     # /planning/operations/register/past
     # /planning/ui/schedule/past
@@ -1231,13 +1247,14 @@ class TestSignUp:
         planning, _ = thursday_planning(client, new_client)
         past = day_of_week("thursday", -1)
 
-        text = shown(sign_up_for(planning.bruno_client, planning.slug, past, "10:00", "13:00"))
+        response = sign_up_for(planning.bruno_client, planning.slug, past, "10:00", "13:00")
+        text = shown_text(response)
 
         assert PAST in text
-        assert GENERIC not in text_of(text)
+        assert GENERIC not in text
         assert day_shown(client, planning.slug, past) == "[]"
-        assert_stays_open_with_weeks(text, past)
-        assert not opens_menu(text, past)
+        assert_stays_open_with_weeks(response, past)
+        assert not opens_menu(patched(response), past)
 
     # /planning/ui/schedule/past
     # /core/ui/header/language
@@ -1247,7 +1264,7 @@ class TestSignUp:
         planning, _ = thursday_planning(client, new_client)
         planning.bruno_client.cookies.set("language", "fr")
 
-        text = shown(
+        text = shown_text(
             sign_up_for(
                 planning.bruno_client,
                 planning.slug,
@@ -1265,12 +1282,13 @@ class TestSignUp:
         today = today_in_paris()
         planning.add_slot(WEEKDAYS[today.weekday()], "23:00", "23:30")
 
-        text = shown(
-            sign_up_for(planning.bruno_client, planning.slug, today.isoformat(), "23:00", "23:30")
+        response = sign_up_for(
+            planning.bruno_client, planning.slug, today.isoformat(), "23:00", "23:30"
         )
+        text = shown_text(response)
 
         assert GENERIC not in text
-        assert day_in(schedule_entries(text), today.isoformat()) == "[Bruno]"
+        assert day_in(schedule_entries(patched(response)), today.isoformat()) == "[Bruno]"
 
     # /planning/operations/register/past
     # /planning/model/time-zone
@@ -1299,13 +1317,14 @@ class TestSignUp:
             "to": date.fromordinal(monday + 13).isoformat(),
         }
 
-        text = shown(
+        text = shown_text(
             sign_up_for(
                 planning.bruno_client, planning.slug, day.isoformat(), "10:00", "13:00", weeks
             )
         )
 
-        assert (GENERIC not in text) == taken, text
+        assert GENERIC not in text, text
+        assert (PAST in text) == (not taken), text
         assert day_shown(client, planning.slug, day.isoformat()) == ("[Bruno]" if taken else "[]")
 
     # /planning/operations/register/no-occurrence
@@ -1323,7 +1342,7 @@ class TestSignUp:
     ) -> None:
         planning, _ = thursday_planning(client, new_client)
 
-        text = shown(
+        text = shown_text(
             sign_up_for(planning.bruno_client, planning.slug, day_of_week(weekday), start, end)
         )
 
@@ -1338,7 +1357,9 @@ class TestSignUp:
         planning, thursday = thursday_planning(client, new_client)
         planning.add_closure(thursday, thursday)
 
-        text = shown(sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00"))
+        text = shown_text(
+            sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00")
+        )
 
         assert GENERIC in text
         assert "Bruno" not in str(schedule_shown(client, planning.slug))
@@ -1352,7 +1373,9 @@ class TestSignUp:
         other = create_association(client, "Repair Café Belleville")
         add_slot(client, other, "thursday", "10:00", "13:00")
 
-        text = shown(sign_up_for(client, planning.slug, day_of_week("thursday"), "10:00", "13:00"))
+        text = shown_text(
+            sign_up_for(client, planning.slug, day_of_week("thursday"), "10:00", "13:00")
+        )
 
         assert GENERIC in text
 
@@ -1371,7 +1394,7 @@ class TestSignUp:
         }
         del body[missing]
 
-        text = shown(client.post(f"/association/{planning.slug}/sign-up", json=body))
+        text = shown_text(client.post(f"/association/{planning.slug}/sign-up", json=body))
 
         assert GENERIC in text
         assert day_shown(client, planning.slug, thursday) == "[]"
@@ -1393,9 +1416,9 @@ class TestSignUp:
     ) -> None:
         planning, thursday = thursday_planning(client, new_client)
 
-        text = shown(sign_up_for(new_client(), planning.slug, thursday, "10:00", "13:00"))
+        response = sign_up_for(new_client(), planning.slug, thursday, "10:00", "13:00")
 
-        assert "window.location" in text
+        assert leaves(response)
         assert day_shown(client, planning.slug, thursday) == "[]"
 
 
@@ -1413,10 +1436,11 @@ class TestPropose:
     ) -> None:
         planning, thursday = thursday_planning(client, new_client)
 
-        text = shown(propose_bruno(client, planning, thursday))
+        response = propose_bruno(client, planning, thursday)
+        text = shown_text(response)
 
         assert GENERIC not in text
-        assert day_in(schedule_entries(text), thursday) == "[Bruno ?]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Bruno ?]"
         assert day_shown(planning.bruno_client, planning.slug, thursday) == "[Bruno ?]"
 
     # /planning/ui/occurrence-menu/propose
@@ -1427,9 +1451,9 @@ class TestPropose:
         planning, thursday = thursday_planning(client, new_client)
 
         alice = planning.alice["id"]
-        text = shown(propose(client, planning.slug, alice, thursday, "10:00", "13:00"))
+        response = propose(client, planning.slug, alice, thursday, "10:00", "13:00")
 
-        assert day_in(schedule_entries(text), thursday) == "[Alice]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Alice]"
         assert day_shown(planning.bruno_client, planning.slug, thursday) == "[Alice]"
 
     # /planning/operations/register/other
@@ -1441,7 +1465,7 @@ class TestPropose:
             planning.bruno_client, planning.slug, planning.chloe["id"], thursday, "10:00", "13:00"
         )
 
-        assert GENERIC in shown(response)
+        assert GENERIC in shown_text(response)
         assert day_shown(client, planning.slug, thursday) == "[]"
 
     # /planning/ui/occurrence-menu/propose
@@ -1451,13 +1475,11 @@ class TestPropose:
         late_thursday = day_of_week("thursday", 7)
         weeks = {"from": day_of_week("monday", -1), "to": day_of_week("sunday", 8)}
 
-        text = shown(
-            propose(
-                client, planning.slug, planning.bruno["id"], late_thursday, "10:00", "13:00", weeks
-            )
+        response = propose(
+            client, planning.slug, planning.bruno["id"], late_thursday, "10:00", "13:00", weeks
         )
 
-        entries = schedule_entries(text)
+        entries = schedule_entries(patched(response))
         assert len(headings_of(entries)) == 10
         assert day_in(entries, late_thursday) == "[Bruno ?]"
 
@@ -1470,13 +1492,14 @@ class TestPropose:
         planning, thursday = thursday_planning(client, new_client)
         planning.registered(planning.chloe_client, planning.chloe, thursday, "10:00", "13:00")
 
-        text = shown(propose_bruno(client, planning, thursday))
+        response = propose_bruno(client, planning, thursday)
+        text = shown_text(response)
 
         assert TAKEN in text
-        assert GENERIC not in text_of(text)
+        assert GENERIC not in text
         assert day_shown(client, planning.slug, thursday) == "[Chloé]"
-        assert day_in(schedule_entries(text), thursday) == "[Chloé]"
-        assert "hidePopover" not in text
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Chloé]"
+        assert not any("hidePopover" in script for script in scripts_of(response))
 
     # /planning/operations/register/taken
     # /planning/operations/register/proposed
@@ -1489,9 +1512,9 @@ class TestPropose:
         )
         planning.cancel(planning.chloe_client, registration)
 
-        text = shown(propose_bruno(client, planning, thursday))
+        response = propose_bruno(client, planning, thursday)
 
-        assert day_in(schedule_entries(text), thursday) == "[Bruno ?]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Bruno ?]"
 
     # /planning/operations/register/past
     # /planning/ui/schedule/past
@@ -1501,13 +1524,14 @@ class TestPropose:
         planning, _ = thursday_planning(client, new_client)
         past = day_of_week("thursday", -1)
 
-        text = shown(propose_bruno(client, planning, past))
+        response = propose_bruno(client, planning, past)
+        text = shown_text(response)
 
         assert PAST in text
-        assert GENERIC not in text_of(text)
+        assert GENERIC not in text
         assert day_shown(client, planning.slug, past) == "[]"
-        assert_stays_open_with_weeks(text, past)
-        assert not opens_menu(text, past)
+        assert_stays_open_with_weeks(response, past)
+        assert not opens_menu(patched(response), past)
 
     # /planning/operations/register/no-occurrence
     # /ui/errors/generic
@@ -1517,7 +1541,7 @@ class TestPropose:
         planning, thursday = thursday_planning(client, new_client)
         planning.add_closure(thursday, thursday, "Fête")
 
-        text = shown(propose_bruno(client, planning, thursday))
+        text = shown_text(propose_bruno(client, planning, thursday))
 
         assert GENERIC in text
         assert "Bruno" not in str(schedule_shown(client, planning.slug))
@@ -1533,7 +1557,7 @@ class TestPropose:
         zoe = sign_up(new_client(), "Zoé", unique_email("Zoe"))
         user_id = {"non-member": zoe["id"], "unknown": UNKNOWN_ID, "invalid": "not-an-id"}[who]
 
-        text = shown(propose(client, planning.slug, user_id, thursday, "10:00", "13:00"))
+        text = shown_text(propose(client, planning.slug, user_id, thursday, "10:00", "13:00"))
 
         assert GENERIC in text
         assert day_shown(client, planning.slug, thursday) == "[]"
@@ -1553,7 +1577,7 @@ class TestPropose:
         }
         del body[missing]
 
-        text = shown(client.post(f"/association/{planning.slug}/propose", json=body))
+        text = shown_text(client.post(f"/association/{planning.slug}/propose", json=body))
 
         assert GENERIC in text
         assert day_shown(client, planning.slug, thursday) == "[]"
@@ -1581,7 +1605,7 @@ class TestPropose:
             new_client(), planning.slug, planning.bruno["id"], thursday, "10:00", "13:00"
         )
 
-        assert "window.location" in shown(response)
+        assert leaves(response)
         assert day_shown(client, planning.slug, thursday) == "[]"
 
 
@@ -1594,10 +1618,11 @@ class TestConfirm:
     ) -> None:
         planning, thursday, registration = proposed_to_bruno(client, new_client)
 
-        text = shown(confirm_registration(planning.bruno_client, planning.slug, registration["id"]))
+        response = confirm_registration(planning.bruno_client, planning.slug, registration["id"])
+        text = shown_text(response)
 
         assert GENERIC not in text
-        assert day_in(schedule_entries(text), thursday) == "[Bruno]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Bruno]"
         assert day_shown(client, planning.slug, thursday) == "[Bruno]"
 
     # /planning/ui/occurrence-menu/confirm-registration
@@ -1608,16 +1633,18 @@ class TestConfirm:
     ) -> None:
         planning, thursday, registration = proposed_to_bruno(client, new_client)
 
-        text = shown(confirm_registration(client, planning.slug, registration["id"]))
+        response = confirm_registration(client, planning.slug, registration["id"])
 
-        assert day_in(schedule_entries(text), thursday) == "[Bruno]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Bruno]"
 
     # /planning/operations/change-registration/forbidden
     # /ui/errors/generic
     def test_nobody_else_confirms(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning, thursday, registration = proposed_to_bruno(client, new_client)
 
-        text = shown(confirm_registration(planning.chloe_client, planning.slug, registration["id"]))
+        text = shown_text(
+            confirm_registration(planning.chloe_client, planning.slug, registration["id"])
+        )
 
         assert GENERIC in text
         assert day_shown(client, planning.slug, thursday) == "[Bruno ?]"
@@ -1632,7 +1659,9 @@ class TestConfirm:
             planning.bruno_client, planning.bruno, thursday, "10:00", "13:00"
         )
 
-        text = shown(confirm_registration(planning.bruno_client, planning.slug, registration["id"]))
+        text = shown_text(
+            confirm_registration(planning.bruno_client, planning.slug, registration["id"])
+        )
 
         assert GENERIC in text
 
@@ -1644,7 +1673,9 @@ class TestConfirm:
         planning, thursday, registration = proposed_to_bruno(client, new_client)
         planning.cancel(planning.bruno_client, registration)
 
-        text = shown(confirm_registration(planning.bruno_client, planning.slug, registration["id"]))
+        text = shown_text(
+            confirm_registration(planning.bruno_client, planning.slug, registration["id"])
+        )
 
         assert GENERIC in text
         assert day_shown(client, planning.slug, thursday) == "[~~Bruno~~]"
@@ -1659,7 +1690,7 @@ class TestConfirm:
         planning.delete_slot(planning.slots[0])
 
         for as_client in (planning.bruno_client, client):
-            text = shown(confirm_registration(as_client, planning.slug, registration["id"]))
+            text = shown_text(confirm_registration(as_client, planning.slug, registration["id"]))
             assert GENERIC in text
         assert day_shown(client, planning.slug, thursday) == "[Bruno ? obsolete]"
 
@@ -1671,7 +1702,7 @@ class TestConfirm:
     ) -> None:
         planning, _ = thursday_planning(client, new_client)
 
-        text = shown(confirm_registration(client, planning.slug, registration_id))
+        text = shown_text(confirm_registration(client, planning.slug, registration_id))
 
         assert GENERIC in text
 
@@ -1683,7 +1714,7 @@ class TestConfirm:
         planning, thursday, registration = proposed_to_bruno(client, new_client)
         other = create_association(client, "Repair Café Belleville")
 
-        text = shown(confirm_registration(client, other["slug"], registration["id"]))
+        text = shown_text(confirm_registration(client, other["slug"], registration["id"]))
 
         assert GENERIC in text
         assert day_shown(client, planning.slug, thursday) == "[Bruno ?]"
@@ -1694,9 +1725,9 @@ class TestConfirm:
     ) -> None:
         planning, thursday, registration = proposed_to_bruno(client, new_client)
 
-        text = shown(confirm_registration(new_client(), planning.slug, registration["id"]))
+        response = confirm_registration(new_client(), planning.slug, registration["id"])
 
-        assert "window.location" in text
+        assert leaves(response)
         assert day_shown(client, planning.slug, thursday) == "[Bruno ?]"
 
     # /planning/operations/change-registration/member
@@ -1732,12 +1763,13 @@ class TestChangeAPastRegistration:
 
         # 00:30 in Paris, still the Thursday in UTC.
         clock.move_to(self.on(self.the_day_after(thursday), 0, 30))
-        text = shown(confirm_registration(planning.bruno_client, planning.slug, registration["id"]))
+        response = confirm_registration(planning.bruno_client, planning.slug, registration["id"])
+        text = shown_text(response)
 
         assert PAST in text
-        assert GENERIC not in text_of(text)
+        assert GENERIC not in text
         assert day_shown(client, planning.slug, thursday) == "[Bruno ?]"
-        assert_stays_open_with_weeks(text, thursday)
+        assert_stays_open_with_weeks(response, thursday)
 
     # /planning/operations/change-registration/past
     # /planning/ui/schedule/past
@@ -1752,13 +1784,14 @@ class TestChangeAPastRegistration:
         as_client = client if by_manager else planning.bruno_client
 
         clock.move_to(self.on(self.the_day_after(thursday), 10))
-        text = shown(cancel_registration(as_client, planning.slug, registration["id"]))
+        response = cancel_registration(as_client, planning.slug, registration["id"])
+        text = shown_text(response)
 
         assert PAST in text
-        assert GENERIC not in text_of(text)
+        assert GENERIC not in text
         assert day_shown(client, planning.slug, thursday) == "[Bruno]"
-        assert_in_element(text, "cancel-registration-error", PAST)
-        assert_stays_open_with_weeks(text, thursday)
+        assert_in_element(response, "cancel-registration-error", PAST)
+        assert_stays_open_with_weeks(response, thursday)
 
     # /planning/operations/change-registration/past
     # /planning/operations/change-registration/confirm
@@ -1769,10 +1802,10 @@ class TestChangeAPastRegistration:
         planning, thursday, registration = proposed_to_bruno(client, new_client)
 
         clock.move_to(self.on(thursday, 22))
-        confirmed = shown(
+        confirmed = shown_text(
             confirm_registration(planning.bruno_client, planning.slug, registration["id"])
         )
-        cancelled = shown(
+        cancelled = shown_text(
             cancel_registration(planning.bruno_client, planning.slug, registration["id"])
         )
 
@@ -1792,10 +1825,11 @@ class TestCancelRegistration:
             planning.bruno_client, planning.bruno, thursday, "10:00", "13:00"
         )
 
-        text = shown(cancel_registration(planning.bruno_client, planning.slug, registration["id"]))
+        response = cancel_registration(planning.bruno_client, planning.slug, registration["id"])
+        text = shown_text(response)
 
         assert GENERIC not in text
-        assert day_in(schedule_entries(text), thursday) == "[~~Bruno~~]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[~~Bruno~~]"
         assert day_shown(client, planning.slug, thursday) == "[~~Bruno~~]"
 
     # /planning/operations/change-registration/cancel
@@ -1805,9 +1839,9 @@ class TestCancelRegistration:
     ) -> None:
         planning, thursday, registration = proposed_to_bruno(client, new_client)
 
-        text = shown(cancel_registration(planning.bruno_client, planning.slug, registration["id"]))
+        response = cancel_registration(planning.bruno_client, planning.slug, registration["id"])
 
-        assert day_in(schedule_entries(text), thursday) == "[~~Bruno~~]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[~~Bruno~~]"
 
     # /planning/operations/change-registration/cancel
     # /planning/ui/occurrence-menu/closes
@@ -1819,9 +1853,9 @@ class TestCancelRegistration:
             planning.bruno_client, planning.bruno, thursday, "10:00", "13:00"
         )
 
-        text = shown(cancel_registration(client, planning.slug, registration["id"]))
+        response = cancel_registration(client, planning.slug, registration["id"])
 
-        assert day_in(schedule_entries(text), thursday) == "[~~Bruno~~]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[~~Bruno~~]"
 
     # /planning/operations/change-registration/cancel
     # /planning/model/registration
@@ -1831,10 +1865,11 @@ class TestCancelRegistration:
         planning, _, registration = proposed_to_bruno(client, new_client)
         planning.delete_slot(planning.slots[0])
 
-        text = shown(cancel_registration(planning.bruno_client, planning.slug, registration["id"]))
+        response = cancel_registration(planning.bruno_client, planning.slug, registration["id"])
+        text = shown_text(response)
 
         assert GENERIC not in text
-        assert "Bruno" not in str(schedule_entries(text))
+        assert "Bruno" not in str(schedule_entries(patched(response)))
         assert "Bruno" not in str(schedule_shown(client, planning.slug))
 
     # /planning/operations/change-registration/forbidden
@@ -1847,7 +1882,9 @@ class TestCancelRegistration:
             planning.bruno_client, planning.bruno, thursday, "10:00", "13:00"
         )
 
-        text = shown(cancel_registration(planning.chloe_client, planning.slug, registration["id"]))
+        text = shown_text(
+            cancel_registration(planning.chloe_client, planning.slug, registration["id"])
+        )
 
         assert GENERIC in text
         assert day_shown(client, planning.slug, thursday) == "[Bruno]"
@@ -1860,7 +1897,7 @@ class TestCancelRegistration:
         planning, _, registration = proposed_to_bruno(client, new_client)
         planning.cancel(client, registration)
 
-        text = shown(cancel_registration(client, planning.slug, registration["id"]))
+        text = shown_text(cancel_registration(client, planning.slug, registration["id"]))
 
         assert GENERIC in text
 
@@ -1872,7 +1909,7 @@ class TestCancelRegistration:
     ) -> None:
         planning, _ = thursday_planning(client, new_client)
 
-        text = shown(cancel_registration(client, planning.slug, registration_id))
+        text = shown_text(cancel_registration(client, planning.slug, registration_id))
 
         assert GENERIC in text
 
@@ -1884,7 +1921,7 @@ class TestCancelRegistration:
         planning, thursday, registration = proposed_to_bruno(client, new_client)
         other = create_association(client, "Repair Café Belleville")
 
-        text = shown(cancel_registration(client, other["slug"], registration["id"]))
+        text = shown_text(cancel_registration(client, other["slug"], registration["id"]))
 
         assert GENERIC in text
         assert day_shown(client, planning.slug, thursday) == "[Bruno ?]"
@@ -1895,9 +1932,9 @@ class TestCancelRegistration:
     ) -> None:
         planning, thursday, registration = proposed_to_bruno(client, new_client)
 
-        text = shown(cancel_registration(new_client(), planning.slug, registration["id"]))
+        response = cancel_registration(new_client(), planning.slug, registration["id"])
 
-        assert "window.location" in text
+        assert leaves(response)
         assert day_shown(client, planning.slug, thursday) == "[Bruno ?]"
 
     # /planning/operations/change-registration/member
@@ -1916,13 +1953,14 @@ def give(
     member: dict[str, Any],
     day: str,
     weeks: dict[str, str] | None = None,
-) -> str:
+) -> Any:
     """Confirms "Yes, give it" in the menu of the occurrence of `day` from 10:00 to 13:00, to
     `member` instead of the registration's member."""
     response = propose(
         as_client, planning.slug, member["id"], day, "10:00", "13:00", weeks, registration["id"]
     )
-    return shown(response)
+    assert response.status_code == 200, response.text
+    return response
 
 
 def take_over(
@@ -1932,13 +1970,14 @@ def take_over(
     member: dict[str, Any],
     day: str,
     weeks: dict[str, str] | None = None,
-) -> str:
+) -> Any:
     """`member`, signed in on `as_client`, confirms "Yes, take it" in the menu of the occurrence
     of `day` from 10:00 to 13:00, replacing its registration."""
     response = propose(
         as_client, planning.slug, member["id"], day, "10:00", "13:00", weeks, registration["id"]
     )
-    return shown(response)
+    assert response.status_code == 200, response.text
+    return response
 
 
 TAKE_OVER = "Take over this slot…"
@@ -2029,11 +2068,14 @@ class TestTakeOver:
             planning.chloe_client, planning.chloe, thursday, "10:00", "13:00"
         )
 
-        text = take_over(planning.bruno_client, planning, registration, planning.bruno, thursday)
+        response = take_over(
+            planning.bruno_client, planning, registration, planning.bruno, thursday
+        )
+        text = shown_text(response)
 
-        assert GENERIC not in text_of(text)
+        assert GENERIC not in text
         assert TAKEN not in text
-        assert day_in(schedule_entries(text), thursday) == "[Bruno]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Bruno]"
         assert day_shown(planning.chloe_client, planning.slug, thursday) == "[Bruno]"
         assert day_shown(client, planning.slug, thursday) == "[Bruno]"
 
@@ -2044,9 +2086,11 @@ class TestTakeOver:
     ) -> None:
         planning, thursday, registration = proposed_to_bruno(client, new_client)
 
-        text = take_over(planning.chloe_client, planning, registration, planning.chloe, thursday)
+        response = take_over(
+            planning.chloe_client, planning, registration, planning.chloe, thursday
+        )
 
-        assert day_in(schedule_entries(text), thursday) == "[Chloé]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Chloé]"
         assert day_shown(planning.bruno_client, planning.slug, thursday) == "[Chloé]"
 
     # /planning/operations/register/replaced
@@ -2080,9 +2124,9 @@ class TestTakeOver:
             planning.chloe_client, planning.chloe, thursday, "10:00", "13:00"
         )
 
-        text = give(planning.bruno_client, planning, registration, planning.alice, thursday)
+        response = give(planning.bruno_client, planning, registration, planning.alice, thursday)
 
-        assert GENERIC in text_of(text)
+        assert GENERIC in shown_text(response)
         assert day_shown(client, planning.slug, thursday) == "[Chloé]"
 
     # /planning/operations/register/taken
@@ -2094,7 +2138,10 @@ class TestTakeOver:
             planning.bruno_client, planning.bruno, thursday, "10:00", "13:00"
         )
 
-        text = take_over(planning.bruno_client, planning, registration, planning.bruno, thursday)
+        response = take_over(
+            planning.bruno_client, planning, registration, planning.bruno, thursday
+        )
+        text = shown_text(response)
 
         assert TAKEN in text
         assert day_shown(client, planning.slug, thursday) == "[Bruno]"
@@ -2112,12 +2159,14 @@ class TestTakeOver:
         planning.cancel(planning.chloe_client, registration)
         planning.registered(client, planning.alice, thursday, "10:00", "13:00")
 
-        text = take_over(planning.bruno_client, planning, registration, planning.bruno, thursday)
+        response = take_over(
+            planning.bruno_client, planning, registration, planning.bruno, thursday
+        )
 
-        assert GENERIC not in text_of(text)
-        assert_in_element(text, TAKE_OVER_ERROR, TAKEN)
-        assert_stays_open_with_weeks(text, thursday)
-        assert day_in(schedule_entries(text), thursday) == "[Alice]"
+        assert GENERIC not in shown_text(response)
+        assert_in_element(response, TAKE_OVER_ERROR, TAKEN)
+        assert_stays_open_with_weeks(response, thursday)
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Alice]"
         assert day_shown(client, planning.slug, thursday) == "[Alice]"
 
     # /planning/operations/register/no-occurrence
@@ -2132,10 +2181,12 @@ class TestTakeOver:
         )
         planning.delete_slot(planning.slots[0])
 
-        text = take_over(planning.bruno_client, planning, registration, planning.bruno, thursday)
+        response = take_over(
+            planning.bruno_client, planning, registration, planning.bruno, thursday
+        )
 
-        assert_in_element(text, TAKE_OVER_ERROR, GENERIC)
-        assert "hidePopover" not in text
+        assert_in_element(response, TAKE_OVER_ERROR, GENERIC)
+        assert not any("hidePopover" in script for script in scripts_of(response))
 
     # /planning/operations/register/past
     # /planning/ui/schedule/past
@@ -2150,11 +2201,13 @@ class TestTakeOver:
 
         day_after = TestChangeAPastRegistration.the_day_after(thursday)
         clock.move_to(TestChangeAPastRegistration.on(day_after, 10))
-        text = take_over(planning.bruno_client, planning, registration, planning.bruno, thursday)
+        response = take_over(
+            planning.bruno_client, planning, registration, planning.bruno, thursday
+        )
 
-        assert GENERIC not in text_of(text)
-        assert_in_element(text, TAKE_OVER_ERROR, PAST)
-        assert_stays_open_with_weeks(text, thursday)
+        assert GENERIC not in shown_text(response)
+        assert_in_element(response, TAKE_OVER_ERROR, PAST)
+        assert_stays_open_with_weeks(response, thursday)
         assert day_shown(client, planning.slug, thursday) == "[Chloé]"
 
 
@@ -2170,11 +2223,12 @@ class TestMove:
             planning.chloe_client, planning.chloe, thursday, "10:00", "13:00"
         )
 
-        text = give(client, planning, registration, planning.bruno, thursday)
+        response = give(client, planning, registration, planning.bruno, thursday)
+        text = shown_text(response)
 
         assert GENERIC not in text
         assert TAKEN not in text
-        assert day_in(schedule_entries(text), thursday) == "[Bruno ?]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Bruno ?]"
         assert day_shown(planning.chloe_client, planning.slug, thursday) == "[Bruno ?]"
 
     # /planning/operations/register/replaced
@@ -2184,9 +2238,9 @@ class TestMove:
     ) -> None:
         planning, thursday, registration = proposed_to_bruno(client, new_client)
 
-        text = give(client, planning, registration, planning.chloe, thursday)
+        response = give(client, planning, registration, planning.chloe, thursday)
 
-        assert day_in(schedule_entries(text), thursday) == "[Chloé ?]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Chloé ?]"
 
     # /planning/operations/register/replaced
     # /planning/operations/register/self
@@ -2195,9 +2249,9 @@ class TestMove:
     ) -> None:
         planning, thursday, registration = proposed_to_bruno(client, new_client)
 
-        text = give(client, planning, registration, planning.alice, thursday)
+        response = give(client, planning, registration, planning.alice, thursday)
 
-        assert day_in(schedule_entries(text), thursday) == "[Alice]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Alice]"
 
     # /planning/operations/register/replaced
     # /planning/ui/occurrence-menu/count
@@ -2234,12 +2288,13 @@ class TestMove:
 
         day_after = TestChangeAPastRegistration.the_day_after(thursday)
         clock.move_to(TestChangeAPastRegistration.on(day_after, 10))
-        text = give(client, planning, registration, planning.bruno, thursday)
+        response = give(client, planning, registration, planning.bruno, thursday)
+        text = shown_text(response)
 
         assert PAST in text
-        assert GENERIC not in text_of(text)
-        assert_in_element(text, f"move-error-{planning.bruno['id']}", PAST)
-        assert_stays_open_with_weeks(text, thursday)
+        assert GENERIC not in text
+        assert_in_element(response, f"move-error-{planning.bruno['id']}", PAST)
+        assert_stays_open_with_weeks(response, thursday)
         assert day_shown(client, planning.slug, thursday) == "[Chloé]"
 
     # /planning/operations/register/taken
@@ -2251,13 +2306,14 @@ class TestMove:
         planning.cancel(client, registration)
         planning.registered(planning.chloe_client, planning.chloe, thursday, "10:00", "13:00")
 
-        text = give(client, planning, registration, planning.alice, thursday)
+        response = give(client, planning, registration, planning.alice, thursday)
+        text = shown_text(response)
 
         assert TAKEN in text
-        assert GENERIC not in text_of(text)
+        assert GENERIC not in text
         assert day_shown(client, planning.slug, thursday) == "[Chloé]"
-        assert day_in(schedule_entries(text), thursday) == "[Chloé]"
-        assert "hidePopover" not in text
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Chloé]"
+        assert not any("hidePopover" in script for script in scripts_of(response))
 
     # /planning/operations/register/taken
     def test_a_registration_cannot_be_given_to_its_own_member(
@@ -2268,7 +2324,8 @@ class TestMove:
             planning.chloe_client, planning.chloe, thursday, "10:00", "13:00"
         )
 
-        text = give(client, planning, registration, planning.chloe, thursday)
+        response = give(client, planning, registration, planning.chloe, thursday)
+        text = shown_text(response)
 
         assert TAKEN in text
         assert day_shown(client, planning.slug, thursday) == "[Chloé]"
@@ -2284,7 +2341,8 @@ class TestMove:
         )
         planning.registered(planning.chloe_client, planning.chloe, thursday, "10:00", "13:00")
 
-        text = give(client, planning, elsewhere, planning.alice, thursday)
+        response = give(client, planning, elsewhere, planning.alice, thursday)
+        text = shown_text(response)
 
         assert TAKEN in text
         assert day_shown(client, planning.slug, thursday) == "[Chloé]"
@@ -2300,8 +2358,9 @@ class TestMove:
             planning.bruno_client, planning.bruno, later, "10:00", "13:00"
         )
 
-        text = give(client, planning, elsewhere, planning.chloe, thursday)
+        response = give(client, planning, elsewhere, planning.chloe, thursday)
+        text = shown_text(response)
 
         assert GENERIC not in text
-        assert day_in(schedule_entries(text), thursday) == "[Chloé ?]"
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Chloé ?]"
         assert day_shown(client, planning.slug, later) == "[Bruno]"

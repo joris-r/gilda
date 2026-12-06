@@ -9,14 +9,13 @@ from litestar.testing import TestClient
 
 from gilda.app import create_app
 from tests.conftest import StoppedClock
-from tests.core.conftest import patched, signed_in_as
+from tests.core.conftest import shown_text, signed_in_as
 from tests.core.test_association_slug_migration import execute, upgrade
 from tests.core.test_sessions_migration import (
     ALICE,
     browser,
     scratch_database,  # noqa: F401 (a fixture)
 )
-from tests.page import text_of
 
 BEFORE_GRANTS = "4a7c2e9b1d36"
 CONFIRM = "Confirm it's you to continue."
@@ -66,5 +65,5 @@ def test_each_stored_session_is_not_granted(migrated: Any) -> None:
 
     response = alice.post("/set-password", json={"password": "battery staple"})
 
-    assert CONFIRM in text_of(patched(response))
+    assert CONFIRM in shown_text(response)
     assert signed_in_as(alice) == "Alice"

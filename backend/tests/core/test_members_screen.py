@@ -18,19 +18,21 @@ from tests.core.conftest import (
     email_of_length,
     latest_email,
     latest_invitation_link,
+    leaves,
     link_in,
     look_up_email,
     mailpit_email,
     members_roles,
     names_listed,
     patched,
+    redirect_of,
     remove_member,
     rename_association,
     run_sql,
     run_sql_rows,
     send_code,
     send_invitation,
-    shown,
+    shown_text,
     sign_up,
     signed_in_as,
     signs_in_by_code,
@@ -47,6 +49,7 @@ from tests.page import (
     header_tabs,
     heading_of,
     lines_of,
+    links_named,
     part,
     text_of,
 )
@@ -369,7 +372,7 @@ class TestNotJoinedYet:
         association = managed(client)
         email = unique_email("Bruno")
         add_member(client, association["slug"], "Bruno", email)
-        assert "window.location" in shown(signs_in_by_code(new_client(), email))
+        assert leaves(signs_in_by_code(new_client(), email))
 
         assert NOT_JOINED not in line_of(members_page(client, association["slug"]), "Bruno")
 
@@ -583,7 +586,7 @@ class TestAddingAMember:
         association = managed(client)
         email = unique_email("Chloe")
 
-        text = shown(add_on_screen(client, association["slug"], "Chloé", email))
+        text = shown_text(add_on_screen(client, association["slug"], "Chloé", email))
 
         assert "Chloé added." in text
         assert email in text
@@ -595,7 +598,9 @@ class TestAddingAMember:
     def test_can_add_a_manager(self, client: Any) -> None:
         association = managed(client)
 
-        shown(add_on_screen(client, association["slug"], "Zoé", unique_email("Zoe"), "manager"))
+        shown_text(
+            add_on_screen(client, association["slug"], "Zoé", unique_email("Zoe"), "manager")
+        )
 
         assert "manager" in line_of(members_page(client, association["slug"]), "Zoé").lower()
 
@@ -606,11 +611,11 @@ class TestAddingAMember:
     ) -> None:
         association = managed(client)
         email = unique_email("Chloe")
-        shown(add_on_screen(client, association["slug"], "Chloé", email))
+        shown_text(add_on_screen(client, association["slug"], "Chloé", email))
 
         response = look_up_email(new_client(), email)
 
-        assert f"We sent a 6-digit code to {email}." in shown(response)
+        assert f"We sent a 6-digit code to {email}." in shown_text(response)
 
     # /core/operations/add-member/existing-user
     # /core/ui/members/added
@@ -623,7 +628,7 @@ class TestAddingAMember:
         bruno = new_client()
         sign_up(bruno, "Bruno", email)
 
-        text = shown(add_on_screen(client, association["slug"], "Someone else", email.upper()))
+        text = shown_text(add_on_screen(client, association["slug"], "Someone else", email.upper()))
 
         assert "Someone else added." in text
         page = members_page(client, association["slug"])
@@ -637,9 +642,9 @@ class TestAddingAMember:
         first = create_association(client, NAME)
         second = create_association(client, "Repair Café Belleville")
         email = unique_email("Chloe")
-        shown(add_on_screen(client, first["slug"], "Chloé", email))
+        shown_text(add_on_screen(client, first["slug"], "Chloé", email))
 
-        shown(add_on_screen(client, second["slug"], "Chloé B.", email))
+        shown_text(add_on_screen(client, second["slug"], "Chloé B.", email))
 
         assert email in line_of(members_page(client, first["slug"]), "Chloé")
         assert email in line_of(members_page(client, second["slug"]), "Chloé B.")
@@ -656,7 +661,7 @@ class TestAddingAMember:
         email = unique_email("Chloe")
         add_member(client, association["slug"], "Chloé", email)
 
-        text = shown(add_on_screen(client, association["slug"], "Chloé", email, "manager"))
+        text = shown_text(add_on_screen(client, association["slug"], "Chloé", email, "manager"))
 
         assert "Chloé is already a member." in text
         assert "added." not in text
@@ -673,8 +678,8 @@ class TestAddingAMember:
 
         slug = association["slug"]
 
-        assert "Chloé ajouté·e." in shown(add_on_screen(client, slug, "Chloé", email))
-        assert "Chloé est déjà membre." in shown(add_on_screen(client, slug, "Chloé", email))
+        assert "Chloé ajouté·e." in shown_text(add_on_screen(client, slug, "Chloé", email))
+        assert "Chloé est déjà membre." in shown_text(add_on_screen(client, slug, "Chloé", email))
 
     # /ui/errors/generic
     # /core/operations/general/refused
@@ -694,7 +699,7 @@ class TestAddingAMember:
     ) -> None:
         association = managed(client)
 
-        text = shown(client.post(f"/association/{association['slug']}/members", json=body))
+        text = shown_text(client.post(f"/association/{association['slug']}/members", json=body))
 
         assert GENERIC in text
         assert "added." not in text
@@ -730,7 +735,7 @@ class TestChangingTheRole:
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
         chloe = user_id(client, association, "Chloé")
 
-        text = shown(change_role(client, association["slug"], chloe, "manager"))
+        text = shown_text(change_role(client, association["slug"], chloe, "manager"))
 
         assert "Chloé is now manager." in text
         assert "manager" in role_of(client, association, "Chloé")
@@ -743,7 +748,7 @@ class TestChangingTheRole:
         chloe = user_id(client, association, "Chloé")
 
         response = change_role(client, association["slug"], chloe, "manager")
-        text = shown(response)
+        text = shown_text(response)
 
         listed = lines_of(patched(response))
         assert any("Chloé" in line and "manager" in line.lower() for line in listed), text
@@ -755,7 +760,7 @@ class TestChangingTheRole:
         add_member(client, association["slug"], "Zoé", unique_email("Zoe"), "manager")
         zoe = user_id(client, association, "Zoé")
 
-        text = shown(change_role(client, association["slug"], zoe, "volunteer"))
+        text = shown_text(change_role(client, association["slug"], zoe, "volunteer"))
 
         assert "Zoé is now volunteer." in text
         assert "volunteer" in role_of(client, association, "Zoé")
@@ -768,7 +773,7 @@ class TestChangingTheRole:
         add_member(client, association["slug"], "Zoé", unique_email("Zoe"), "manager")
         alice = user_id(client, association, "Alice")
 
-        text = shown(change_role(client, association["slug"], alice, "volunteer"))
+        text = shown_text(change_role(client, association["slug"], alice, "volunteer"))
 
         assert "Alice is now volunteer." in text
         assert "Add a member" not in members_page(client, association["slug"])
@@ -781,7 +786,7 @@ class TestChangingTheRole:
         association, bruno = with_volunteer(client, new_client)
 
         member = user_id(client, association, "Bruno")
-        shown(change_role(client, association["slug"], member, "manager"))
+        shown_text(change_role(client, association["slug"], member, "manager"))
 
         assert "Add a member" in members_page(bruno, association["slug"])
 
@@ -791,7 +796,7 @@ class TestChangingTheRole:
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
         chloe = user_id(client, association, "Chloé")
 
-        text = shown(change_role(client, association["slug"], chloe, "volunteer"))
+        text = shown_text(change_role(client, association["slug"], chloe, "volunteer"))
 
         assert "is now" not in text
         assert GENERIC not in text
@@ -805,7 +810,7 @@ class TestChangingTheRole:
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
         alice = user_id(client, association, "Alice")
 
-        text = shown(change_role(client, association["slug"], alice, "volunteer"))
+        text = shown_text(change_role(client, association["slug"], alice, "volunteer"))
 
         assert LAST_MANAGER in text
         assert "is now" not in text
@@ -822,10 +827,10 @@ class TestChangingTheRole:
         client.cookies.set("language", "fr")
         slug = association["slug"]
 
-        promoted = shown(change_role(client, slug, chloe, "manager"))
+        promoted = shown_text(change_role(client, slug, chloe, "manager"))
         assert "Chloé est maintenant responsable." in promoted
-        shown(change_role(client, slug, chloe, "volunteer"))
-        assert "Une association garde au moins un responsable." in shown(
+        shown_text(change_role(client, slug, chloe, "volunteer"))
+        assert "Une association garde au moins un responsable." in shown_text(
             change_role(client, slug, alice, "volunteer")
         )
 
@@ -840,7 +845,7 @@ class TestChangingTheRole:
         chloe = user_id(client, association, "Chloé")
 
         path = f"/association/{association['slug']}/members/{chloe}/role"
-        text = shown(client.post(path, json=body))
+        text = shown_text(client.post(path, json=body))
 
         assert GENERIC in text
         assert "volunteer" in role_of(client, association, "Chloé")
@@ -853,7 +858,7 @@ class TestChangingTheRole:
         association = managed(client)
         zoe = sign_up(new_client(), "Zoé", unique_email("Zoe"))
 
-        text = shown(change_role(client, association["slug"], zoe["id"], "manager"))
+        text = shown_text(change_role(client, association["slug"], zoe["id"], "manager"))
 
         assert GENERIC in text
         assert "Zoé" not in members_page(client, association["slug"])
@@ -891,7 +896,7 @@ class TestRemovingAMember:
         association, bruno = with_volunteer(client, new_client)
 
         member = user_id(client, association, "Bruno")
-        text = shown(remove_member(client, association["slug"], member))
+        text = shown_text(remove_member(client, association["slug"], member))
 
         assert "Bruno is removed." in text
         assert "Bruno" not in text_of(part(members_page(client, association["slug"]), "main"))
@@ -908,7 +913,7 @@ class TestRemovingAMember:
 
         member = user_id(client, association, "Bruno")
         response = remove_member(client, association["slug"], member)
-        text = shown(response)
+        text = shown_text(response)
 
         listed = lines_of(patched(response))
         assert any("Alice" in line for line in listed), text
@@ -919,9 +924,11 @@ class TestRemovingAMember:
     def test_the_user_can_be_added_again(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
         email = email_of(client, association, "Bruno")
-        shown(remove_member(client, association["slug"], user_id(client, association, "Bruno")))
+        shown_text(
+            remove_member(client, association["slug"], user_id(client, association, "Bruno"))
+        )
 
-        text = shown(add_on_screen(client, association["slug"], "Bruno", email))
+        text = shown_text(add_on_screen(client, association["slug"], "Bruno", email))
 
         assert "Bruno added." in text
         assert UNKNOWN not in html.unescape(members_page(bruno, association["slug"]))
@@ -933,7 +940,7 @@ class TestRemovingAMember:
         add_member(client, association["slug"], "Zoé", unique_email("Zoe"), "manager")
 
         member = user_id(client, association, "Zoé")
-        text = shown(remove_member(client, association["slug"], member))
+        text = shown_text(remove_member(client, association["slug"], member))
 
         assert "Zoé is removed." in text
         assert "Zoé" not in members_page(client, association["slug"])
@@ -946,7 +953,7 @@ class TestRemovingAMember:
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
 
         member = user_id(client, association, "Alice")
-        text = shown(remove_member(client, association["slug"], member))
+        text = shown_text(remove_member(client, association["slug"], member))
 
         assert LAST_MANAGER in text
         assert "is removed." not in text
@@ -958,10 +965,10 @@ class TestRemovingAMember:
         association = managed(client)
 
         member = user_id(client, association, "Alice")
-        text = shown(remove_member(client, association["slug"], member))
+        response = remove_member(client, association["slug"], member)
 
-        assert LAST_MANAGER in text
-        assert "window.location" not in text
+        assert LAST_MANAGER in shown_text(response)
+        assert not leaves(response)
         assert "manager" in role_of(client, association, "Alice")
 
     # /core/ui/members/themself
@@ -971,9 +978,9 @@ class TestRemovingAMember:
         add_member(client, association["slug"], "Zoé", unique_email("Zoe"), "manager")
 
         member = user_id(client, association, "Alice")
-        text = shown(remove_member(client, association["slug"], member))
+        response = remove_member(client, association["slug"], member)
 
-        assert re.search(r"window\.location = '/'", text), text
+        assert redirect_of(response) == "/", response.text
         page = html.unescape(client.get(f"/association/{association['slug']}/members").text)
         assert UNKNOWN in page
 
@@ -999,10 +1006,10 @@ class TestRemovingAMember:
         client.cookies.set("language", "fr")
         slug = association["slug"]
 
-        assert "Une association garde au moins un responsable." in shown(
+        assert "Une association garde au moins un responsable." in shown_text(
             remove_member(client, slug, alice)
         )
-        assert "Chloé est retiré·e." in shown(remove_member(client, slug, chloe))
+        assert "Chloé est retiré·e." in shown_text(remove_member(client, slug, chloe))
 
     # /ui/errors/generic
     # /core/operations/remove-member/not-member
@@ -1012,7 +1019,7 @@ class TestRemovingAMember:
         association = managed(client)
         zoe = sign_up(new_client(), "Zoé", unique_email("Zoe"))
 
-        text = shown(remove_member(client, association["slug"], zoe["id"]))
+        text = shown_text(remove_member(client, association["slug"], zoe["id"]))
 
         assert GENERIC in text
         assert "is removed." not in text
@@ -1108,7 +1115,7 @@ class TestSendingAnInvitation:
     def test_sends_the_invitation_and_says_so(self, client: Any) -> None:
         association, chloe, email = with_member(client)
 
-        text = shown(send_invitation(client, association["slug"], chloe))
+        text = shown_text(send_invitation(client, association["slug"], chloe))
 
         assert "Chloé's invitation is sent." in text
         sent = mailpit_email(email)
@@ -1122,7 +1129,7 @@ class TestSendingAnInvitation:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         association, chloe, email = with_member(client)
-        shown(send_invitation(client, association["slug"], chloe))
+        shown_text(send_invitation(client, association["slug"], chloe))
         url = urlsplit(latest_invitation_link(email))
         browser = new_client()
 
@@ -1136,10 +1143,10 @@ class TestSendingAnInvitation:
     def test_the_link_of_a_renamed_association_takes_its_name_and_slug(self, client: Any) -> None:
         association, chloe, email = with_member(client)
         new_slug = unique_slug()
-        shown(rename_association(client, association["slug"], NEW_NAME))
-        shown(change_identifier(client, association["slug"], new_slug))
+        shown_text(rename_association(client, association["slug"], NEW_NAME))
+        shown_text(change_identifier(client, association["slug"], new_slug))
 
-        shown(send_invitation(client, new_slug, chloe))
+        shown_text(send_invitation(client, new_slug, chloe))
 
         assert latest_email(email)["Subject"] == invitation_subject(NEW_NAME)
         assert_invitation_link(latest_invitation_link(email), new_slug, email)
@@ -1158,7 +1165,7 @@ class TestSendingAnInvitation:
             headers={"Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8"},
         )
 
-        assert "L'invitation de Chloé est envoyée." in shown(response)
+        assert "L'invitation de Chloé est envoyée." in shown_text(response)
         assert latest_email(email)["Subject"] == invitation_subject(language="fr")
 
     # /core/operations/send-invitation/sent
@@ -1174,9 +1181,9 @@ class TestSendingAnInvitation:
     # /core/operations/send-invitation/sent
     def test_sending_again_sends_another_invitation(self, client: Any) -> None:
         association, chloe, email = with_member(client)
-        shown(send_invitation(client, association["slug"], chloe))
+        shown_text(send_invitation(client, association["slug"], chloe))
 
-        text = shown(send_invitation(client, association["slug"], chloe))
+        text = shown_text(send_invitation(client, association["slug"], chloe))
 
         assert "Chloé's invitation is sent." in text
         assert email_count(email) == 2
@@ -1189,7 +1196,7 @@ class TestSendingAnInvitation:
         alice_email = email_of(client, association, "Alice")
         before = email_count(alice_email)
 
-        text = shown(send_invitation(client, association["slug"], alice))
+        text = shown_text(send_invitation(client, association["slug"], alice))
 
         assert "Alice's invitation is sent." in text
         assert email_count(alice_email) == before + 1
@@ -1203,7 +1210,7 @@ class TestSendingAnInvitation:
         bruno = user_id(client, association, "Bruno")
         bruno_email = email_of(client, association, "Bruno")
 
-        text = shown(send_invitation(client, association["slug"], bruno))
+        text = shown_text(send_invitation(client, association["slug"], bruno))
 
         assert "Bruno's invitation is sent." in text
         link = latest_invitation_link(bruno_email)
@@ -1217,7 +1224,7 @@ class TestSendingAnInvitation:
         association, chloe, email = with_member(client)
         break_the_mailer(monkeypatch)
 
-        text = shown(send_invitation(client, association["slug"], chloe))
+        text = shown_text(send_invitation(client, association["slug"], chloe))
 
         assert "We couldn't send Chloé's invitation. Try again later." in text
         assert "is sent." not in text
@@ -1233,7 +1240,7 @@ class TestSendingAnInvitation:
         client.cookies.set("language", "fr")
         break_the_mailer(monkeypatch)
 
-        text = shown(send_invitation(client, association["slug"], chloe))
+        text = shown_text(send_invitation(client, association["slug"], chloe))
 
         assert "L'invitation de Chloé n'a pas pu être envoyée. Réessayez plus tard." in text
 
@@ -1247,7 +1254,7 @@ class TestSendingAnInvitation:
         zoe = sign_up(new_client(), "Zoé", email)
         before = email_count(email)
 
-        text = shown(send_invitation(client, association["slug"], zoe["id"]))
+        text = shown_text(send_invitation(client, association["slug"], zoe["id"]))
 
         assert GENERIC in text
         assert "is sent." not in text
@@ -1298,7 +1305,9 @@ def email_of(client: Any, association: dict[str, Any], display_name: str) -> str
 def promoted(client: Any, association: dict[str, Any], display_name: str) -> None:
     """Alice makes `display_name` a manager."""
     member = user_id(client, association, display_name)
-    assert "is now manager." in shown(change_role(client, association["slug"], member, "manager"))
+    assert "is now manager." in shown_text(
+        change_role(client, association["slug"], member, "manager")
+    )
 
 
 def other_user(new_client: Callable[[], Any]) -> Any:
@@ -1378,7 +1387,7 @@ class TestRenamingTheAssociation:
     def test_another_name_changes_it_and_says_so(self, client: Any) -> None:
         association = managed(client)
 
-        text = shown(rename_association(client, association["slug"], NEW_NAME))
+        text = shown_text(rename_association(client, association["slug"], NEW_NAME))
 
         assert f"The association is now {NEW_NAME}." in text
         assert name_of(client, association) == NEW_NAME
@@ -1390,16 +1399,16 @@ class TestRenamingTheAssociation:
     def test_updates_the_header_at_once(self, client: Any) -> None:
         association = managed(client)
 
-        text = shown(rename_association(client, association["slug"], NEW_NAME))
+        response = rename_association(client, association["slug"], NEW_NAME)
 
-        slug = association["slug"]
-        assert re.search(rf'<a[^>]*href="/association/{slug}"[^>]*>\s*{NEW_NAME}\s*</a>', text)
+        links = links_named(patched(response), NEW_NAME)
+        assert f"/association/{association['slug']}" in [link.get("href") for link in links]
 
     # /core/operations/update-association/renamed
     def test_the_slug_stays_unchanged(self, client: Any) -> None:
         association = managed(client)
 
-        shown(rename_association(client, association["slug"], NEW_NAME))
+        shown_text(rename_association(client, association["slug"], NEW_NAME))
 
         assert slug_of(client, association) == association["slug"]
         assert UNKNOWN not in html.unescape(members_page(client, association["slug"]))
@@ -1408,7 +1417,7 @@ class TestRenamingTheAssociation:
     def test_the_same_name_changes_nothing(self, client: Any) -> None:
         association = managed(client)
 
-        text = shown(rename_association(client, association["slug"], NAME))
+        text = shown_text(rename_association(client, association["slug"], NAME))
 
         assert "is now" not in text
         assert GENERIC not in text
@@ -1418,7 +1427,7 @@ class TestRenamingTheAssociation:
     def test_the_same_name_between_spaces_changes_nothing(self, client: Any) -> None:
         association = managed(client)
 
-        text = shown(rename_association(client, association["slug"], f" \t{NAME}\n "))
+        text = shown_text(rename_association(client, association["slug"], f" \t{NAME}\n "))
 
         assert "is now" not in text
         assert GENERIC not in text
@@ -1430,7 +1439,7 @@ class TestRenamingTheAssociation:
     def test_another_name_between_spaces_says_the_name_as_stored(self, client: Any) -> None:
         association = managed(client)
 
-        text = shown(rename_association(client, association["slug"], f" \t{NEW_NAME}\n "))
+        text = shown_text(rename_association(client, association["slug"], f" \t{NEW_NAME}\n "))
 
         assert f"The association is now {NEW_NAME}." in text
 
@@ -1440,7 +1449,7 @@ class TestRenamingTheAssociation:
         association = managed(client)
         create_association(client, NEW_NAME)
 
-        text = shown(rename_association(client, association["slug"], NEW_NAME))
+        text = shown_text(rename_association(client, association["slug"], NEW_NAME))
 
         assert f"The association is now {NEW_NAME}." in text
         assert name_of(client, association) == NEW_NAME
@@ -1459,7 +1468,7 @@ class TestRenamingTheAssociation:
         association, bruno = with_volunteer(client, new_client)
         promoted(client, association, "Bruno")
 
-        shown(rename_association(bruno, association["slug"], NEW_NAME))
+        shown_text(rename_association(bruno, association["slug"], NEW_NAME))
 
         assert name_of(client, association) == NEW_NAME
 
@@ -1469,7 +1478,7 @@ class TestRenamingTheAssociation:
         email = email_of(client, association, "Bruno")
         before = email_count(email)
 
-        shown(rename_association(client, association["slug"], NEW_NAME))
+        shown_text(rename_association(client, association["slug"], NEW_NAME))
 
         assert no_email_sent(email, already=before)
 
@@ -1479,7 +1488,7 @@ class TestRenamingTheAssociation:
         association = managed(client)
         client.cookies.set("language", "fr")
 
-        text = shown(rename_association(client, association["slug"], NEW_NAME))
+        text = shown_text(rename_association(client, association["slug"], NEW_NAME))
 
         assert f"L'association s'appelle désormais {NEW_NAME}." in text
 
@@ -1491,7 +1500,7 @@ class TestRenamingTheAssociation:
     ) -> None:
         association = managed(client)
 
-        text = shown(client.post(f"/association/{association['slug']}/rename", json=body))
+        text = shown_text(client.post(f"/association/{association['slug']}/rename", json=body))
 
         assert GENERIC in text
         assert name_of(client, association) == NAME
@@ -1522,9 +1531,9 @@ class TestChangingTheIdentifier:
         association = managed(client)
         slug = unique_slug()
 
-        text = shown(change_identifier(client, association["slug"], slug))
+        response = change_identifier(client, association["slug"], slug)
 
-        assert re.search(rf"window\.location = '/association/{slug}/members'", text), text
+        assert redirect_of(response) == f"/association/{slug}/members", response.text
         assert slug_of(client, association) == slug
         assert NAME in members_page(client, slug)
 
@@ -1534,7 +1543,7 @@ class TestChangingTheIdentifier:
         association = managed(client)
         slug = unique_slug().ljust(50, "x")
 
-        shown(change_identifier(client, association["slug"], slug))
+        shown_text(change_identifier(client, association["slug"], slug))
 
         assert slug_of(client, association) == slug
 
@@ -1543,7 +1552,7 @@ class TestChangingTheIdentifier:
     def test_the_former_slug_no_longer_leads_to_the_association(self, client: Any) -> None:
         association = managed(client)
 
-        shown(change_identifier(client, association["slug"], unique_slug()))
+        shown_text(change_identifier(client, association["slug"], unique_slug()))
 
         page = html.unescape(client.get(f"/association/{association['slug']}/members").text)
         assert UNKNOWN in page
@@ -1553,7 +1562,7 @@ class TestChangingTheIdentifier:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         association = managed(client)
-        shown(change_identifier(client, association["slug"], unique_slug()))
+        shown_text(change_identifier(client, association["slug"], unique_slug()))
         other = new_client()
         sign_up(other, "Zoé", unique_email("Zoe"))
 
@@ -1565,7 +1574,7 @@ class TestChangingTheIdentifier:
     def test_the_same_slug_changes_nothing(self, client: Any) -> None:
         association = managed(client)
 
-        text = shown(change_identifier(client, association["slug"], association["slug"]))
+        text = shown_text(change_identifier(client, association["slug"], association["slug"]))
 
         assert "is now" not in text
         assert GENERIC not in text
@@ -1581,10 +1590,10 @@ class TestChangingTheIdentifier:
     def test_a_malformed_slug_shows_its_message(self, client: Any, slug: str) -> None:
         association = managed(client)
 
-        text = shown(change_identifier(client, association["slug"], slug))
+        response = change_identifier(client, association["slug"], slug)
 
-        assert MALFORMED_SLUG in text
-        assert "window.location" not in text
+        assert MALFORMED_SLUG in shown_text(response)
+        assert not leaves(response)
         assert slug_of(client, association) == association["slug"]
 
     # /core/ui/members/refused
@@ -1593,7 +1602,7 @@ class TestChangingTheIdentifier:
         association = managed(client)
         other = create_association(client, "Repair Café", unique_slug())
 
-        text = shown(change_identifier(client, association["slug"], other["slug"]))
+        text = shown_text(change_identifier(client, association["slug"], other["slug"]))
 
         assert TAKEN_SLUG in text
         assert slug_of(client, association) == association["slug"]
@@ -1603,7 +1612,7 @@ class TestChangingTheIdentifier:
     def test_the_slug_new_shows_the_taken_message(self, client: Any) -> None:
         association = managed(client)
 
-        text = shown(change_identifier(client, association["slug"], "new"))
+        text = shown_text(change_identifier(client, association["slug"], "new"))
 
         assert TAKEN_SLUG in text
         assert slug_of(client, association) == association["slug"]
@@ -1616,10 +1625,10 @@ class TestChangingTheIdentifier:
         client.cookies.set("language", "fr")
         slug = association["slug"]
 
-        assert "Utilisez uniquement des lettres minuscules" in shown(
+        assert "Utilisez uniquement des lettres minuscules" in shown_text(
             change_identifier(client, slug, "Jardin")
         )
-        assert "Cet identifiant d'association est déjà pris." in shown(
+        assert "Cet identifiant d'association est déjà pris." in shown_text(
             change_identifier(client, slug, other["slug"])
         )
 
@@ -1628,7 +1637,7 @@ class TestChangingTheIdentifier:
     def test_a_missing_slug_shows_the_generic_error(self, client: Any) -> None:
         association = managed(client)
 
-        text = shown(client.post(f"/association/{association['slug']}/identifier", json={}))
+        text = shown_text(client.post(f"/association/{association['slug']}/identifier", json={}))
 
         assert GENERIC in text
         assert slug_of(client, association) == association["slug"]
@@ -1639,7 +1648,7 @@ class TestChangingTheIdentifier:
         promoted(client, association, "Bruno")
         slug = unique_slug()
 
-        shown(change_identifier(bruno, association["slug"], slug))
+        shown_text(change_identifier(bruno, association["slug"], slug))
 
         assert slug_of(client, association) == slug
 
@@ -1649,7 +1658,7 @@ class TestChangingTheIdentifier:
         email = email_of(client, association, "Bruno")
         before = email_count(email)
 
-        shown(change_identifier(client, association["slug"], unique_slug()))
+        shown_text(change_identifier(client, association["slug"], unique_slug()))
 
         assert no_email_sent(email, already=before)
 
@@ -1680,9 +1689,9 @@ class TestDeletingTheAssociation:
     def test_deletes_it_and_leads_to_my_associations(self, client: Any) -> None:
         association = managed(client)
 
-        text = shown(delete_association(client, association["slug"]))
+        response = delete_association(client, association["slug"])
 
-        assert re.search(r"window\.location = '/'", text), text
+        assert redirect_of(response) == "/", response.text
         assert names_listed(client) == []
         page = html.unescape(client.get(f"/association/{association['slug']}/members").text)
         assert UNKNOWN in page
@@ -1691,9 +1700,9 @@ class TestDeletingTheAssociation:
     # /core/operations/delete-association/deleted
     def test_says_the_name_it_had_when_deleted(self, client: Any) -> None:
         association = managed(client)
-        shown(rename_association(client, association["slug"], NEW_NAME))
+        shown_text(rename_association(client, association["slug"], NEW_NAME))
 
-        shown(delete_association(client, association["slug"]))
+        shown_text(delete_association(client, association["slug"]))
 
         assert f"{NEW_NAME} is deleted." in html.unescape(client.get("/").text)
 
@@ -1702,7 +1711,7 @@ class TestDeletingTheAssociation:
         association, bruno = with_volunteer(client, new_client)
         promoted(client, association, "Bruno")
 
-        shown(delete_association(bruno, association["slug"]))
+        shown_text(delete_association(bruno, association["slug"]))
 
         assert names_listed(client) == []
 
@@ -1714,7 +1723,7 @@ class TestDeletingTheAssociation:
         other = create_association(client, "Repair Café Belleville", unique_slug())
         add_member(client, other["slug"], "Bruno", email_of(client, association, "Bruno"))
 
-        shown(delete_association(client, association["slug"]))
+        shown_text(delete_association(client, association["slug"]))
 
         assert signed_in_as(bruno) is not None
         assert names_listed(bruno) == [other["name"]]
@@ -1726,7 +1735,7 @@ class TestDeletingTheAssociation:
     ) -> None:
         association, bruno = with_volunteer(client, new_client)
 
-        shown(delete_association(client, association["slug"]))
+        shown_text(delete_association(client, association["slug"]))
 
         assert signed_in_as(bruno) is not None
         assert names_listed(bruno) == []
@@ -1737,10 +1746,10 @@ class TestDeletingTheAssociation:
         self, client: Any
     ) -> None:
         association, chloe, email = with_member(client)
-        shown(delete_association(client, association["slug"]))
+        shown_text(delete_association(client, association["slug"]))
         other = create_association(client, "Repair Café Belleville", unique_slug())
 
-        text = shown(add_on_screen(client, other["slug"], "Chloé", email))
+        text = shown_text(add_on_screen(client, other["slug"], "Chloé", email))
 
         assert "Chloé added." in text
         assert user_id(client, other, "Chloé") == chloe
@@ -1751,7 +1760,7 @@ class TestDeletingTheAssociation:
         email = email_of(client, association, "Bruno")
         before = email_count(email)
 
-        shown(delete_association(client, association["slug"]))
+        shown_text(delete_association(client, association["slug"]))
 
         assert no_email_sent(email, already=before)
 
@@ -1764,11 +1773,12 @@ class TestDeletingTheAssociation:
         promoted(client, association, "Bruno")
         assert "Delete the association" in html.unescape(members_page(bruno, association["slug"]))
         member = user_id(client, association, "Bruno")
-        shown(change_role(client, association["slug"], member, "volunteer"))
+        shown_text(change_role(client, association["slug"], member, "volunteer"))
 
-        text = shown(delete_association(bruno, association["slug"]))
+        response = delete_association(bruno, association["slug"])
 
-        assert f"window.location = '/association/{association['slug']}/members'" in text, text
+        members = f"/association/{association['slug']}/members"
+        assert redirect_of(response) == members, response.text
         page = html.unescape(members_page(bruno, association["slug"]))
         assert UNKNOWN not in page
         assert "Delete the association" not in page
@@ -1780,11 +1790,12 @@ class TestDeletingTheAssociation:
     ) -> None:
         association, bruno = with_volunteer(client, new_client)
         promoted(client, association, "Bruno")
-        shown(delete_association(client, association["slug"]))
+        shown_text(delete_association(client, association["slug"]))
 
-        text = shown(delete_association(bruno, association["slug"]))
+        response = delete_association(bruno, association["slug"])
 
-        assert f"window.location = '/association/{association['slug']}/members'" in text, text
+        members = f"/association/{association['slug']}/members"
+        assert redirect_of(response) == members, response.text
         assert UNKNOWN in html.unescape(members_page(bruno, association["slug"]))
 
     # /core/operations/delete-association/manager

@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from tests.conftest import clock
-from tests.core.conftest import Listed, listed, my_associations_listed
+from tests.core.conftest import Listed, leaves, listed, my_associations_listed, patched
 from tests.page import Element, collapsed, current_tabs, header_path, parse, part
 from tests.planning.conftest import (
     GENERIC,
@@ -17,7 +17,7 @@ from tests.planning.conftest import (
     add_absence_of,
     add_slot,
     create_association,
-    shown,
+    shown_text,
     sign_up,
     sign_up_for,
     unique_email,
@@ -174,7 +174,9 @@ class TestMyAssociations:
         confirmed(planning, 8)
         planning.add_closure(day(8), day(8))
         repair = create_association(planning.bruno_client, "Repair Café Belleville")
-        text = shown(set_period_on_screen(planning.bruno_client, repair["slug"], day(-2), day(21)))
+        text = shown_text(
+            set_period_on_screen(planning.bruno_client, repair["slug"], day(-2), day(21))
+        )
         assert GENERIC not in text, text
         create_association(planning.bruno_client, "Atelier vélo")
 
@@ -211,7 +213,9 @@ class TestMyAssociations:
         confirmed(planning, 8)
         planning.add_closure(day(8), day(8))
         repair = create_association(planning.bruno_client, "Repair Café Belleville")
-        text = shown(set_period_on_screen(planning.bruno_client, repair["slug"], day(-2), day(21)))
+        text = shown_text(
+            set_period_on_screen(planning.bruno_client, repair["slug"], day(-2), day(21))
+        )
         assert GENERIC not in text, text
         create_association(planning.bruno_client, "Atelier vélo")
         planning.bruno_client.cookies.set("language", "fr")
@@ -255,7 +259,9 @@ class TestMyAssociations:
         add_slot(client, association, WEEKDAYS[TODAY.weekday()], "10:00", "13:00")
         in_a_week = day(7)
         weeks = {"from": in_a_week, "to": in_a_week}
-        text = shown(sign_up_for(client, association["slug"], in_a_week, "10:00", "13:00", weeks))
+        text = shown_text(
+            sign_up_for(client, association["slug"], in_a_week, "10:00", "13:00", weeks)
+        )
         assert GENERIC not in text, text
 
         page = client.get("/").text
@@ -859,7 +865,7 @@ class TestScheduleLink:
             "13:00",
         )
         weeks = {"from": day(1), "to": day(1)}
-        text = shown(
+        text = shown_text(
             sign_up_for(planning.bruno_client, repair["slug"], day(1), "10:00", "13:00", weeks)
         )
         assert GENERIC not in text, text
@@ -883,10 +889,11 @@ class TestOk:
         registration = confirmed(planning, 5)
         planning.add_closure(day(5), day(5))
 
-        text = shown(ok_on_summary(planning.bruno_client, planning.slug, registration["id"]))
+        response = ok_on_summary(planning.bruno_client, planning.slug, registration["id"])
+        text = shown_text(response)
 
         assert GENERIC not in text
-        assert listed(text) == [entry(planning.bruno_client)]
+        assert listed(patched(response)) == [entry(planning.bruno_client)]
         assert bruno_lines(planning) == [confirmed_line(1)]
 
     # /home/ui/my-associations/acknowledge
@@ -895,7 +902,7 @@ class TestOk:
         registration = proposed(planning, 5)
         planning.add_closure(day(5), day(5))
 
-        text = shown(ok_on_summary(planning.bruno_client, planning.slug, registration["id"]))
+        text = shown_text(ok_on_summary(planning.bruno_client, planning.slug, registration["id"]))
 
         assert GENERIC not in text
         assert bruno_lines(planning) == []
@@ -907,7 +914,7 @@ class TestOk:
         planning.add_closure(day(5), day(5))
         planning.cancel(planning.bruno_client, registration)
 
-        text = shown(ok_on_summary(planning.bruno_client, planning.slug, registration["id"]))
+        text = shown_text(ok_on_summary(planning.bruno_client, planning.slug, registration["id"]))
 
         assert GENERIC in text
 
@@ -917,7 +924,7 @@ class TestOk:
         registration = confirmed(planning, 5)
         planning.add_closure(day(5), day(5))
 
-        text = shown(ok_on_summary(planning.chloe_client, planning.slug, registration["id"]))
+        text = shown_text(ok_on_summary(planning.chloe_client, planning.slug, registration["id"]))
 
         assert GENERIC in text
         assert bruno_lines(planning) == [obsolete_line(5)]
@@ -928,7 +935,7 @@ class TestOk:
     def test_an_unknown_registration_shows_the_generic_error(
         self, planning: Planning, registration_id: str
     ) -> None:
-        text = shown(ok_on_summary(planning.bruno_client, planning.slug, registration_id))
+        text = shown_text(ok_on_summary(planning.bruno_client, planning.slug, registration_id))
 
         assert GENERIC in text
 
@@ -941,7 +948,7 @@ class TestOk:
         planning.add_closure(day(5), day(5))
         other = create_association(planning.bruno_client, "Repair Café Belleville")
 
-        text = shown(ok_on_summary(planning.bruno_client, other["slug"], registration["id"]))
+        text = shown_text(ok_on_summary(planning.bruno_client, other["slug"], registration["id"]))
 
         assert GENERIC in text
         assert bruno_lines(planning) == [obsolete_line(5)]
@@ -953,9 +960,9 @@ class TestOk:
         registration = confirmed(planning, 5)
         planning.add_closure(day(5), day(5))
 
-        text = shown(ok_on_summary(new_client(), planning.slug, registration["id"]))
+        response = ok_on_summary(new_client(), planning.slug, registration["id"])
 
-        assert "window.location" in text
+        assert leaves(response)
         assert bruno_lines(planning) == [obsolete_line(5)]
 
     # /planning/operations/change-registration/member

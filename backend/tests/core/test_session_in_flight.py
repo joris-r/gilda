@@ -9,8 +9,10 @@ import pytest
 from tests.conftest import DATASTAR
 from tests.core.conftest import (
     create_association,
+    leaves,
+    redirect_of,
     run_sql,
-    shown,
+    shown_text,
     sign_in,
     sign_up,
     signed_in_as,
@@ -76,7 +78,7 @@ def hold_unchanging(server: Any, client: Any) -> Callable[[], None]:
     finish = hold(server, client, "/sign-in", signals)
 
     def finished() -> None:
-        assert "window.location" not in shown(finish())
+        assert not leaves(finish())
 
     return finished
 
@@ -96,7 +98,7 @@ def hold_changing(server: Any, client: Any) -> Callable[[], None]:
     )
 
     def finished() -> None:
-        assert f"/association/{new_slug}" in shown(finish())
+        assert redirect_of(finish()) == f"/association/{new_slug}/members"
 
     return finished
 
@@ -115,7 +117,7 @@ def claim(client: Any, tab: str) -> str:
     nothing."""
     response = client.get("/notice", headers={"X-Tab": tab})
     assert response.status_code in (200, 204), response.text
-    return shown(response) if response.status_code == 200 else ""
+    return shown_text(response) if response.status_code == 200 else ""
 
 
 class TestStaysDeleted:
@@ -150,7 +152,7 @@ class TestStaysDeleted:
         former = client.cookies["session"]
         finish = holder(server, client)
 
-        assert "window.location" in shown(sign_in(client, bob["email"]))
+        assert leaves(sign_in(client, bob["email"]))
         finish()
 
         assert not stored(former)
@@ -185,7 +187,7 @@ class TestNoticeWithRequestsInFlight:
             json={"slug": new_slug},
             headers={"X-Tab": "tab-1"},
         )
-        assert f"/association/{new_slug}" in shown(response)
+        assert redirect_of(response) == f"/association/{new_slug}/members"
         finish = hold_unchanging(server, client)
 
         assert new_slug in claim(client, "tab-1")
@@ -208,7 +210,7 @@ class TestNoticeWithRequestsInFlight:
             json={"slug": new_slug},
             headers={"X-Tab": "tab-1"},
         )
-        assert f"/association/{new_slug}" in shown(response)
+        assert redirect_of(response) == f"/association/{new_slug}/members"
         finish()
 
         assert new_slug in claim(client, "tab-1")

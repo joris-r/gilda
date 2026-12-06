@@ -296,6 +296,16 @@ def buttons_named(fragment: str, name: str) -> list[Element]:
     ]
 
 
+def links_named(fragment: str, name: str) -> list[Element]:
+    """The links a piece of HTML shows whose accessible name is `name`: their `aria-label`, or
+    else their text."""
+    return [
+        link
+        for link in parse(fragment).elements("a")
+        if collapsed(link.get("aria-label") or link.text) == name
+    ]
+
+
 def dialog_opened_by(page: str, button: Element) -> Element:
     """The dialog of the page that `button` opens, by its `commandfor`, at the top of a fragment
     of its own."""

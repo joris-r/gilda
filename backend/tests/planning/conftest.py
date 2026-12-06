@@ -8,11 +8,15 @@ from tests.core.conftest import (  # noqa: F401  (fixtures used by the planning 
     add_member,
     client,
     create_association,
+    leaves,
     new_client,
     patched,
+    patches,
+    redirect_of,
     run_sql,
     run_sql_rows,
-    shown,
+    scripts_of,
+    shown_text,
     sign_up,
     unique_email,
 )
@@ -83,7 +87,7 @@ def add_slot(
     """Adds a slot with "Add a slot" on Schedule settings."""
 
     def add() -> None:
-        text = shown(add_slot_on_screen(as_client, association["slug"], weekday, start, end))
+        text = shown_text(add_slot_on_screen(as_client, association["slug"], weekday, start, end))
         assert GENERIC not in text, text
 
     slot_id = added_id("slot", association["id"], add)
@@ -96,7 +100,7 @@ def add_closure(
     """Adds a closure with "Add a closure" on Schedule settings."""
 
     def add() -> None:
-        text = shown(add_closure_on_screen(as_client, association["slug"], first, last, label))
+        text = shown_text(add_closure_on_screen(as_client, association["slug"], first, last, label))
         assert GENERIC not in text, text
 
     closure_id = added_id("closure", association["id"], add)
@@ -131,12 +135,12 @@ class Planning:
 
     def edit_slot(self, slot: dict[str, Any], weekday: str, start: str, end: str) -> None:
         """Alice saves the dialog "Edit the slot" of `slot` on Schedule settings."""
-        text = shown(edit_slot(self.alice_client, self.slug, slot["id"], weekday, start, end))
+        text = shown_text(edit_slot(self.alice_client, self.slug, slot["id"], weekday, start, end))
         assert GENERIC not in text, text
 
     def delete_slot(self, slot: dict[str, Any]) -> None:
         """Alice confirms "Delete the slot" of `slot` on Schedule settings."""
-        text = shown(delete_slot(self.alice_client, self.slug, slot["id"]))
+        text = shown_text(delete_slot(self.alice_client, self.slug, slot["id"]))
         assert GENERIC not in text, text
 
     def add_closure(self, first: str, last: str, label: str | None = None) -> dict[str, Any]:
@@ -148,11 +152,11 @@ class Planning:
     ) -> None:
         """Alice saves the dialog "Edit the closure" of `closure` on Schedule settings."""
         response = edit_closure(self.alice_client, self.slug, closure["id"], first, last, label)
-        assert GENERIC not in shown(response)
+        assert GENERIC not in shown_text(response)
 
     def set_period(self, first: str, last: str) -> None:
         """Alice saves the dialog "Planning period" on Schedule settings."""
-        text = shown(set_period(self.alice_client, self.slug, first, last))
+        text = shown_text(set_period(self.alice_client, self.slug, first, last))
         assert GENERIC not in text, text
 
     def registered(
@@ -164,7 +168,7 @@ class Planning:
         weeks = {"from": day, "to": day}
 
         def register() -> None:
-            text = shown(propose(as_client, self.slug, user["id"], day, start, end, weeks))
+            text = shown_text(propose(as_client, self.slug, user["id"], day, start, end, weeks))
             assert GENERIC not in text, text
             assert TAKEN not in text, text
 
@@ -173,7 +177,7 @@ class Planning:
 
     def cancel(self, as_client: Any, registration: dict[str, Any]) -> None:
         """Confirms "Cancel registration…" in the menu of `registration` on the Schedule."""
-        text = shown(cancel_registration(as_client, self.slug, registration["id"]))
+        text = shown_text(cancel_registration(as_client, self.slug, registration["id"]))
         assert GENERIC not in text, text
 
 
@@ -333,7 +337,7 @@ def add_absence_of(
     availability."""
 
     def add() -> None:
-        text = text_of(patched(add_absence_on_screen(as_client, association["slug"], first, last)))
+        text = shown_text(add_absence_on_screen(as_client, association["slug"], first, last))
         assert GENERIC not in text, text
 
     absence_id = added_id("absence", association["id"], add)
@@ -342,8 +346,8 @@ def add_absence_of(
 
 def write_note(as_client: Any, planning: Planning, text: str) -> None:
     """Saves the user's own note with "Note for the managers" on My availability."""
-    shown_text = shown(save_note(as_client, planning.slug, text))
-    assert GENERIC not in shown_text, shown_text
+    shown = shown_text(save_note(as_client, planning.slug, text))
+    assert GENERIC not in shown, shown
 
 
 def add_absence_on_screen(as_client: Any, slug: str, first: str, last: str) -> Any:
@@ -663,7 +667,7 @@ def share_link_shown(as_client: Any, slug: str) -> str | None:
 
 def shared_token(planning: Planning) -> str:
     """Alice creates a share link on Schedule settings; returns the token of the link shown."""
-    text = shown(create_share_link(planning.alice_client, planning.slug))
+    text = shown_text(create_share_link(planning.alice_client, planning.slug))
     assert GENERIC not in text, text
     token = share_link_shown(planning.alice_client, planning.slug)
     assert token, text

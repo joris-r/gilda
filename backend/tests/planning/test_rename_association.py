@@ -3,7 +3,7 @@ import re
 from collections.abc import Callable
 from typing import Any
 
-from tests.core.conftest import rename_association, shown
+from tests.core.conftest import rename_association, shown_text
 from tests.planning.conftest import Planning, part, shared_page, shared_token, text_of
 
 
@@ -18,7 +18,7 @@ def test_rename_the_association_share_link_keeps_working_and_shows_the_new_name(
     planning.add_slot("thursday", "10:00", "13:00")
     token = shared_token(planning)
 
-    text = shown(rename_association(client, planning.association["slug"], "Jardin des Lilas"))
+    text = shown_text(rename_association(client, planning.association["slug"], "Jardin des Lilas"))
 
     assert "The association is now Jardin des Lilas." in text
     shared = shared_page(new_client(), token)

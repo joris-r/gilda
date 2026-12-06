@@ -5,7 +5,7 @@ from tests.core.conftest import (
     add_member,
     create_association,
     set_local_name,
-    shown,
+    shown_text,
     sign_up,
     unique_email,
     unique_slug,
@@ -39,7 +39,7 @@ class TestSetting:
     def test_a_name_given_becomes_the_member_name_and_says_so(self, client: Any) -> None:
         association = with_bruno(client)
 
-        text = shown(set_local_name(client, association["slug"], "Alicia"))
+        text = shown_text(set_local_name(client, association["slug"], "Alicia"))
 
         assert "You are Alicia here." in text
         assert names_shown(client, association) == ["Alicia", "Bruno", "Chloé"]
@@ -52,7 +52,7 @@ class TestSetting:
         association = with_bruno(client)
         other = create_association(client, "Repair Café", unique_slug())
 
-        shown(set_local_name(client, association["slug"], "Alicia"))
+        shown_text(set_local_name(client, association["slug"], "Alicia"))
 
         assert names_shown(client, other) == ["Alice"]
         assert "Bruno" in names_shown(client, association)
@@ -61,9 +61,9 @@ class TestSetting:
     # /core/ui/members/local-saved
     def test_none_given_leaves_no_local_name_and_says_the_display_name(self, client: Any) -> None:
         association = managed(client)
-        shown(set_local_name(client, association["slug"], "Alicia"))
+        shown_text(set_local_name(client, association["slug"], "Alicia"))
 
-        text = shown(set_local_name(client, association["slug"], None))
+        text = shown_text(set_local_name(client, association["slug"], None))
 
         assert "You are Alice here." in text
         assert names_shown(client, association) == ["Alice"]
@@ -74,9 +74,9 @@ class TestSetting:
         self, client: Any
     ) -> None:
         association = managed(client)
-        shown(set_local_name(client, association["slug"], "Alicia"))
+        shown_text(set_local_name(client, association["slug"], "Alicia"))
 
-        shown(set_local_name(client, association["slug"], "Alice"))
+        shown_text(set_local_name(client, association["slug"], "Alice"))
 
         assert names_shown(client, association) == ["Alice"]
         assert local_names(association) == [None]
@@ -85,7 +85,7 @@ class TestSetting:
     def test_the_display_name_in_other_letters_is_a_local_name(self, client: Any) -> None:
         association = managed(client)
 
-        shown(set_local_name(client, association["slug"], "ALICE"))
+        shown_text(set_local_name(client, association["slug"], "ALICE"))
 
         assert names_shown(client, association) == ["ALICE"]
         assert local_names(association) == ["ALICE"]
@@ -95,7 +95,7 @@ class TestSetting:
     def test_a_variant_of_the_own_display_name_is_allowed(self, client: Any) -> None:
         association = managed(client)
 
-        shown(set_local_name(client, association["slug"], "Alice-2"))
+        shown_text(set_local_name(client, association["slug"], "Alice-2"))
 
         assert names_shown(client, association) == ["Alice-2"]
 
@@ -105,9 +105,9 @@ class TestSetting:
     ) -> None:
         association = managed(client)
         slug = association["slug"]
-        shown(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
+        shown_text(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
 
-        shown(set_local_name(client, slug, "Brunette-3"))
+        shown_text(set_local_name(client, slug, "Brunette-3"))
 
         assert names_shown(client, association) == ["Brunette-3", "Brunette"]
 
@@ -116,7 +116,7 @@ class TestSetting:
         association = with_bruno(client)
         other = create_association(client, "Repair Café", unique_slug())
 
-        shown(set_local_name(client, other["slug"], "Bruno"))
+        shown_text(set_local_name(client, other["slug"], "Bruno"))
 
         assert names_shown(client, other) == ["Bruno"]
         assert names_shown(client, association) == ["Alice", "Bruno", "Chloé"]
@@ -132,7 +132,7 @@ class TestSetting:
         sign_up(bruno, "Bruno", email)
         add_member(client, association["slug"], "Bruno", email)
 
-        text = shown(set_local_name(bruno, association["slug"], "Bruni"))
+        text = shown_text(set_local_name(bruno, association["slug"], "Bruni"))
 
         assert "You are Bruni here." in text
         assert names_shown(client, association) == ["Alice", "Bruni"]
@@ -142,11 +142,11 @@ class TestSame:
     # /core/operations/set-local-name/same
     def test_the_member_name_given_changes_nothing(self, client: Any) -> None:
         association = managed(client)
-        shown(set_local_name(client, association["slug"], "Alicia"))
+        shown_text(set_local_name(client, association["slug"], "Alicia"))
 
         response = set_local_name(client, association["slug"], "Alicia")
 
-        assert GENERIC not in shown(response)
+        assert GENERIC not in shown_text(response)
         assert names_shown(client, association) == ["Alicia"]
         assert local_names(association) == ["Alicia"]
 
@@ -156,7 +156,7 @@ class TestSame:
 
         response = set_local_name(client, association["slug"], "Alice")
 
-        assert GENERIC not in shown(response)
+        assert GENERIC not in shown_text(response)
         assert local_names(association) == [None]
 
     # /core/operations/set-local-name/same
@@ -165,26 +165,26 @@ class TestSame:
 
         response = set_local_name(client, association["slug"], None)
 
-        assert GENERIC not in shown(response)
+        assert GENERIC not in shown_text(response)
         assert local_names(association) == [None]
 
     # /core/operations/set-local-name/same
     def test_the_member_name_given_trimmed_changes_nothing(self, client: Any) -> None:
         association = managed(client)
-        shown(set_local_name(client, association["slug"], "Alicia"))
+        shown_text(set_local_name(client, association["slug"], "Alicia"))
 
         response = set_local_name(client, association["slug"], " Alicia ")
 
-        assert GENERIC not in shown(response)
+        assert GENERIC not in shown_text(response)
         assert local_names(association) == ["Alicia"]
 
     # /core/operations/set-local-name/same
     # /core/operations/set-local-name/set
     def test_a_member_name_in_other_letters_is_not_the_same(self, client: Any) -> None:
         association = managed(client)
-        shown(set_local_name(client, association["slug"], "Alicia"))
+        shown_text(set_local_name(client, association["slug"], "Alicia"))
 
-        shown(set_local_name(client, association["slug"], "ALICIA"))
+        shown_text(set_local_name(client, association["slug"], "ALICIA"))
 
         assert names_shown(client, association) == ["ALICIA"]
 
@@ -196,10 +196,10 @@ class TestSame:
         add_member(client, slug, "Alice", unique_email("Alice"))
         assert names_shown(client, association)[0] == "Alice-1"
 
-        assert GENERIC not in shown(set_local_name(client, slug, "Alice-1"))
+        assert GENERIC not in shown_text(set_local_name(client, slug, "Alice-1"))
         assert names_shown(client, association)[0] == "Alice-1"
-        assert TAKEN in shown(set_local_name(client, slug, "Alice-2"))
-        assert TAKEN in shown(set_local_name(client, slug, "Alice"))
+        assert TAKEN in shown_text(set_local_name(client, slug, "Alice-2"))
+        assert TAKEN in shown_text(set_local_name(client, slug, "Alice"))
         assert names_shown(client, association) == ["Alice-1", "Alice-2"]
 
 
@@ -212,7 +212,7 @@ class TestOwnName:
         add_member(client, slug, "Alice", unique_email("Alice"))
         assert names_shown(client, association) == ["Alice-1", "Alice-2"]
 
-        text = shown(set_local_name(client, slug, "alice-1"))
+        text = shown_text(set_local_name(client, slug, "alice-1"))
 
         assert TAKEN not in text
         assert "You are alice-1 here." in text
@@ -228,7 +228,7 @@ class TestTaken:
     ) -> None:
         association = with_bruno(client)
 
-        text = shown(set_local_name(client, association["slug"], "Bruno"))
+        text = shown_text(set_local_name(client, association["slug"], "Bruno"))
 
         assert TAKEN in text
         assert "You are" not in text
@@ -239,7 +239,7 @@ class TestTaken:
     def test_it_ignores_case_and_the_ends(self, client: Any) -> None:
         association = with_bruno(client)
 
-        text = shown(set_local_name(client, association["slug"], " BRUNO "))
+        text = shown_text(set_local_name(client, association["slug"], " BRUNO "))
 
         assert TAKEN in text
         assert local_names(association) == [None, None, None]
@@ -250,9 +250,9 @@ class TestTaken:
     ) -> None:
         association = managed(client)
         slug = association["slug"]
-        shown(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
+        shown_text(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
 
-        text = shown(set_local_name(client, slug, "brunette"))
+        text = shown_text(set_local_name(client, slug, "brunette"))
 
         assert TAKEN in text
         assert names_shown(client, association) == ["Alice", "Brunette"]
@@ -262,7 +262,7 @@ class TestTaken:
         association = with_bruno(client)
 
         for name in ["Bruno-2", "bruno-12", "BRUNO-007"]:
-            text = shown(set_local_name(client, association["slug"], name))
+            text = shown_text(set_local_name(client, association["slug"], name))
 
             assert TAKEN in text, name
         assert local_names(association) == [None, None, None]
@@ -273,9 +273,9 @@ class TestTaken:
     ) -> None:
         association = managed(client)
         slug = association["slug"]
-        shown(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
+        shown_text(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
 
-        text = shown(set_local_name(client, slug, "Bruno-2"))
+        text = shown_text(set_local_name(client, slug, "Bruno-2"))
 
         assert TAKEN in text
         assert names_shown(client, association) == ["Alice", "Brunette"]
@@ -286,9 +286,9 @@ class TestTaken:
     ) -> None:
         association = managed(client)
         slug = association["slug"]
-        shown(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
+        shown_text(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
 
-        text = shown(set_local_name(client, slug, "Bruno"))
+        text = shown_text(set_local_name(client, slug, "Bruno"))
 
         assert TAKEN in text
         assert names_shown(client, association) == ["Alice", "Brunette"]
@@ -301,9 +301,9 @@ class TestTaken:
         association = create_association(client, "Jardin partagé des Lilas", unique_slug())
         slug = association["slug"]
         add_member(client, slug, "Bruno", unique_email("Bruno"))
-        shown(set_local_name(client, slug, "Bruni"))
+        shown_text(set_local_name(client, slug, "Bruni"))
 
-        text = shown(set_local_name(client, slug, None))
+        text = shown_text(set_local_name(client, slug, None))
 
         assert TAKEN in text
         assert names_shown(client, association) == ["Bruni", "Bruno"]
@@ -313,7 +313,7 @@ class TestTaken:
         association = with_bruno(client)
 
         for name in ["Brunoo", "Bruno-x", "Bruno 2", "Bruno-"]:
-            text = shown(set_local_name(client, association["slug"], name))
+            text = shown_text(set_local_name(client, association["slug"], name))
 
             assert TAKEN not in text, name
             assert f"You are {name} here." in text, name
@@ -325,10 +325,10 @@ class TestTaken:
     ) -> None:
         association = managed(client)
         slug = association["slug"]
-        shown(set_local_name(client, slug, "Alicia"))
-        shown(add_on_screen(client, slug, "Alice", joined(new_client, "Bruno")))
+        shown_text(set_local_name(client, slug, "Alicia"))
+        shown_text(add_on_screen(client, slug, "Alice", joined(new_client, "Bruno")))
 
-        text = shown(set_local_name(client, slug, None))
+        text = shown_text(set_local_name(client, slug, None))
 
         assert TAKEN in text
         assert names_shown(client, association) == ["Alicia", "Alice"]
@@ -340,10 +340,10 @@ class TestTaken:
     ) -> None:
         association = managed(client)
         slug = association["slug"]
-        shown(set_local_name(client, slug, "Alicia"))
-        shown(add_on_screen(client, slug, "Alice", joined(new_client, "Bruno")))
+        shown_text(set_local_name(client, slug, "Alicia"))
+        shown_text(add_on_screen(client, slug, "Alice", joined(new_client, "Bruno")))
 
-        text = shown(set_local_name(client, slug, "Alice"))
+        text = shown_text(set_local_name(client, slug, "Alice"))
 
         assert TAKEN in text
         assert names_shown(client, association) == ["Alicia", "Alice"]
@@ -359,7 +359,7 @@ class TestRefused:
         other = new_client()
         sign_up(other, "Zoé", unique_email("Zoe"))
 
-        text = shown(set_local_name(other, association["slug"], "Alicia"))
+        text = shown_text(set_local_name(other, association["slug"], "Alicia"))
 
         assert GENERIC in text
         assert names_shown(client, association) == ["Alice"]
@@ -421,7 +421,7 @@ class TestScreen:
     # /core/ui/members/local-name
     def test_with_a_local_name_the_dialog_offers_the_display_name(self, client: Any) -> None:
         association = managed(client)
-        shown(set_local_name(client, association["slug"], "Alicia"))
+        shown_text(set_local_name(client, association["slug"], "Alicia"))
 
         dialog = dialog_named(members_page(client, association["slug"]), DIALOG)
 

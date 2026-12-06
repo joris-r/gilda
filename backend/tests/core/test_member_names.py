@@ -8,7 +8,7 @@ from tests.core.conftest import (
     members_roles,
     remove_member,
     run_sql_rows,
-    shown,
+    shown_text,
     sign_up,
     unique_email,
     unique_slug,
@@ -120,7 +120,7 @@ class TestSuffixes:
         add_member(client, slug, "Chloé", unique_email("Chloe"))
         add_member(client, slug, "Chloé", unique_email("Chloe"))
         first = _id_of_member_named(client, association, "Chloé-1")
-        assert " is removed." in shown(remove_member(client, slug, first))
+        assert " is removed." in shown_text(remove_member(client, slug, first))
 
         add_member(client, slug, "Chloé", unique_email("Chloe"))
 
@@ -182,7 +182,7 @@ class TestAddingAnExistingUser:
         association = managed(client)
         email = joined(new_client, "Bruno")
 
-        shown(add_on_screen(client, association["slug"], "Bruno from the garden", email))
+        shown_text(add_on_screen(client, association["slug"], "Bruno from the garden", email))
 
         assert names_shown(client, association) == ["Alice", "Bruno from the garden"]
 
@@ -193,7 +193,7 @@ class TestAddingAnExistingUser:
         association = managed(client)
         email = joined(new_client, "Bruno")
 
-        shown(add_on_screen(client, association["slug"], "  Brunette ", email))
+        shown_text(add_on_screen(client, association["slug"], "  Brunette ", email))
 
         assert names_shown(client, association) == ["Alice", "Brunette"]
 
@@ -204,7 +204,7 @@ class TestAddingAnExistingUser:
         association = managed(client)
         email = joined(new_client, "Bruno")
 
-        shown(add_on_screen(client, association["slug"], " Bruno ", email))
+        shown_text(add_on_screen(client, association["slug"], " Bruno ", email))
 
         assert names_shown(client, association) == ["Alice", "Bruno"]
         assert local_names(association) == [None, None]
@@ -216,7 +216,7 @@ class TestAddingAnExistingUser:
         association = managed(client)
         email = joined(new_client, "Bruno")
 
-        shown(add_on_screen(client, association["slug"], "BRUNO", email))
+        shown_text(add_on_screen(client, association["slug"], "BRUNO", email))
 
         assert names_shown(client, association) == ["Alice", "BRUNO"]
         assert local_names(association) == [None, "BRUNO"]
@@ -232,8 +232,8 @@ class TestAddingAnExistingUser:
         first = joined(new_client, "Bruno")
         second = joined(new_client, "Bruno")
 
-        shown(add_on_screen(client, slug, "Bruno", first))
-        shown(add_on_screen(client, slug, "Bruno", second))
+        shown_text(add_on_screen(client, slug, "Bruno", first))
+        shown_text(add_on_screen(client, slug, "Bruno", second))
 
         assert names_shown(client, association) == ["Alice", "Bruno-1", "Bruno-2"]
         assert_distinct_names(association)
@@ -245,9 +245,9 @@ class TestAddingAnExistingUser:
     ) -> None:
         association = managed(client)
         slug = association["slug"]
-        shown(add_on_screen(client, slug, "Bruno-2", joined(new_client, "Bruno")))
+        shown_text(add_on_screen(client, slug, "Bruno-2", joined(new_client, "Bruno")))
 
-        shown(add_on_screen(client, slug, "Bruno", joined(new_client, "Bruno")))
+        shown_text(add_on_screen(client, slug, "Bruno", joined(new_client, "Bruno")))
 
         assert names_shown(client, association) == ["Alice", "Bruno-1", "Bruno-2"]
         assert_distinct_names(association)
@@ -258,9 +258,9 @@ class TestAddingAnExistingUser:
     ) -> None:
         association = managed(client)
         slug = association["slug"]
-        shown(add_on_screen(client, slug, "Bruno-2", joined(new_client, "Bruno")))
+        shown_text(add_on_screen(client, slug, "Bruno-2", joined(new_client, "Bruno")))
 
-        shown(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
+        shown_text(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
 
         assert names_shown(client, association) == ["Alice", "Brunette", "Bruno-2"]
 
@@ -311,7 +311,9 @@ class TestMembersScreen:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
 
-        text = shown(add_on_screen(client, association["slug"], "Chloé", unique_email("Chloe")))
+        text = shown_text(
+            add_on_screen(client, association["slug"], "Chloé", unique_email("Chloe"))
+        )
 
         assert "Chloé-2 added." in text
 
@@ -323,9 +325,9 @@ class TestMembersScreen:
         association = managed(client)
         slug = association["slug"]
         email = joined(new_client, "Bruno")
-        shown(add_on_screen(client, slug, "Bruno the gardener", email))
+        shown_text(add_on_screen(client, slug, "Bruno the gardener", email))
 
-        text = shown(add_on_screen(client, slug, "Bruno", email))
+        text = shown_text(add_on_screen(client, slug, "Bruno", email))
 
         assert "Bruno the gardener is already a member." in text
         assert "added." not in text
@@ -345,8 +347,8 @@ class TestMembersScreen:
         assert dialog_named(
             page, "Send Chloé-2 an invitation to Jardin partagé des Lilas by email?"
         )
-        assert "Chloé-2 is now manager." in shown(change_role(client, slug, chloe, "manager"))
-        assert "Chloé-2 is removed." in shown(remove_member(client, slug, chloe))
+        assert "Chloé-2 is now manager." in shown_text(change_role(client, slug, chloe, "manager"))
+        assert "Chloé-2 is removed." in shown_text(remove_member(client, slug, chloe))
 
     # /core/ui/members/names
     def test_a_removal_message_has_the_member_name_as_it_was_before(self, client: Any) -> None:
@@ -356,5 +358,5 @@ class TestMembersScreen:
         add_member(client, slug, "Chloé", unique_email("Chloe"))
         chloe = _id_of_member_named(client, association, "Chloé-1")
 
-        assert "Chloé-1 is removed." in shown(remove_member(client, slug, chloe))
+        assert "Chloé-1 is removed." in shown_text(remove_member(client, slug, chloe))
         assert names_shown(client, association) == ["Alice", "Chloé-2"]

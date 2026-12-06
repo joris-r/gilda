@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from tests.conftest import clock
-from tests.core.conftest import SIGN_IN_TITLE, delete_association, unique_slug
+from tests.core.conftest import SIGN_IN_TITLE, delete_association, patched, unique_slug
 from tests.page import (
     buttons_named,
     current_tabs,
@@ -52,7 +52,7 @@ from tests.planning.conftest import (
     settings_lines,
     settings_page,
     settings_section,
-    shown,
+    shown_text,
     sign_up,
     text_of,
     unique_email,
@@ -423,7 +423,7 @@ class TestUnknownAssociation:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         planning = Planning(client, new_client)
-        shown(delete_association(client, planning.slug))
+        shown_text(delete_association(client, planning.slug))
 
         response = planning.bruno_client.get(f"/association/{planning.slug}/settings")
 
@@ -450,10 +450,11 @@ class TestAddingASlot:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
 
-        text = shown(add_slot_on_screen(client, planning.slug, "friday", "16:00", "19:00"))
+        response = add_slot_on_screen(client, planning.slug, "friday", "16:00", "19:00")
+        text = shown_text(response)
 
         assert GENERIC not in text
-        assert "Friday 16:00–19:00" in lines_of(text)
+        assert "Friday 16:00–19:00" in lines_of(patched(response))
         assert slots_shown(client, planning.slug) == [
             "Thursday 10:00–13:00",
             "Friday 16:00–19:00",
@@ -465,7 +466,7 @@ class TestAddingASlot:
     ) -> None:
         planning = Planning(client, new_client)
 
-        shown(add_slot_on_screen(client, planning.slug, "friday", "18:30", "20:15"))
+        shown_text(add_slot_on_screen(client, planning.slug, "friday", "18:30", "20:15"))
 
         assert slots_shown(client, planning.slug) == ["Friday 18:30–20:15"]
 
@@ -475,7 +476,7 @@ class TestAddingASlot:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         planning = Planning(client, new_client)
-        shown(add_slot_on_screen(client, planning.slug, "thursday", "10:00", "13:00"))
+        shown_text(add_slot_on_screen(client, planning.slug, "thursday", "10:00", "13:00"))
 
         registration = planning.registered(
             planning.bruno_client, planning.bruno, day_of_week("thursday"), "10:00", "13:00"
@@ -492,7 +493,7 @@ class TestAddingASlot:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
 
-        text = shown(add_slot_on_screen(client, planning.slug, "thursday", "10:00", "13:00"))
+        text = shown_text(add_slot_on_screen(client, planning.slug, "thursday", "10:00", "13:00"))
 
         assert EXISTS in text
         assert slots_shown(client, planning.slug) == ["Thursday 10:00–13:00"]
@@ -506,7 +507,7 @@ class TestAddingASlot:
         other = create_association(client, "Repair Café Belleville")
         add_slot(client, other, "thursday", "10:00", "13:00")
 
-        text = shown(add_slot_on_screen(client, planning.slug, "thursday", "10:00", "13:00"))
+        text = shown_text(add_slot_on_screen(client, planning.slug, "thursday", "10:00", "13:00"))
 
         assert EXISTS not in text
         assert slots_shown(client, planning.slug) == ["Thursday 10:00–13:00"]
@@ -520,7 +521,7 @@ class TestAddingASlot:
         planning.add_slot("thursday", "10:00", "13:00")
         client.cookies.set("language", "fr")
 
-        text = shown(add_slot_on_screen(client, planning.slug, "thursday", "10:00", "13:00"))
+        text = shown_text(add_slot_on_screen(client, planning.slug, "thursday", "10:00", "13:00"))
 
         assert "Ce créneau existe déjà." in text
 
@@ -540,7 +541,7 @@ class TestAddingASlot:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(client.post(f"/association/{planning.slug}/settings/slots", json=body))
+        text = shown_text(client.post(f"/association/{planning.slug}/settings/slots", json=body))
 
         assert GENERIC in text
         assert slots_shown(client, planning.slug) == []
@@ -554,7 +555,7 @@ class TestAddingASlot:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(add_slot_on_screen(client, planning.slug, "thursday", start, end))
+        text = shown_text(add_slot_on_screen(client, planning.slug, "thursday", start, end))
 
         assert SLOT_ORDER in text
         assert GENERIC not in text
@@ -566,7 +567,7 @@ class TestAddingASlot:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(add_slot_on_screen(client, planning.slug, "thursday", "10:00", "10:01"))
+        text = shown_text(add_slot_on_screen(client, planning.slug, "thursday", "10:00", "10:01"))
 
         assert SLOT_ORDER not in text
         assert slots_shown(client, planning.slug) == ["Thursday 10:00–10:01"]
@@ -579,7 +580,7 @@ class TestAddingASlot:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(
+        text = shown_text(
             add_slot_on_screen(planning.bruno_client, planning.slug, "thursday", "13:00", "10:00")
         )
 
@@ -613,10 +614,11 @@ class TestEditingASlot:
         planning = Planning(client, new_client)
         slot = planning.add_slot("thursday", "10:00", "13:00")
 
-        text = shown(edit_slot(client, planning.slug, slot["id"], "friday", "14:00", "17:30"))
+        response = edit_slot(client, planning.slug, slot["id"], "friday", "14:00", "17:30")
+        text = shown_text(response)
 
         assert GENERIC not in text
-        assert "Friday 14:00–17:30" in lines_of(text)
+        assert "Friday 14:00–17:30" in lines_of(patched(response))
         assert slots_shown(client, planning.slug) == ["Friday 14:00–17:30"]
 
     # /planning/operations/edit-slot/edited
@@ -627,7 +629,9 @@ class TestEditingASlot:
         planning = Planning(client, new_client)
         slot = planning.add_slot("thursday", "10:00", "13:00")
 
-        text = shown(edit_slot(client, planning.slug, slot["id"], "thursday", "10:00", "13:00"))
+        text = shown_text(
+            edit_slot(client, planning.slug, slot["id"], "thursday", "10:00", "13:00")
+        )
 
         assert EXISTS not in text
         assert GENERIC not in text
@@ -642,7 +646,9 @@ class TestEditingASlot:
         planning.add_slot("thursday", "10:00", "13:00")
         saturday = planning.add_slot("saturday", "10:00", "13:00")
 
-        text = shown(edit_slot(client, planning.slug, saturday["id"], "thursday", "10:00", "13:00"))
+        text = shown_text(
+            edit_slot(client, planning.slug, saturday["id"], "thursday", "10:00", "13:00")
+        )
 
         assert EXISTS in text
         assert slots_shown(client, planning.slug) == [
@@ -660,7 +666,9 @@ class TestEditingASlot:
         saturday = planning.add_slot("saturday", "10:00", "13:00")
         client.cookies.set("language", "fr")
 
-        text = shown(edit_slot(client, planning.slug, saturday["id"], "thursday", "10:00", "13:00"))
+        text = shown_text(
+            edit_slot(client, planning.slug, saturday["id"], "thursday", "10:00", "13:00")
+        )
 
         assert "Ce créneau existe déjà." in text
 
@@ -680,7 +688,7 @@ class TestEditingASlot:
         slot = planning.add_slot("thursday", "10:00", "13:00")
 
         path = f"/association/{planning.slug}/settings/slots/{slot['id']}/edit"
-        text = shown(client.post(path, json=body))
+        text = shown_text(client.post(path, json=body))
 
         assert GENERIC in text
         assert slots_shown(client, planning.slug) == ["Thursday 10:00–13:00"]
@@ -695,7 +703,7 @@ class TestEditingASlot:
         planning = Planning(client, new_client)
         slot = planning.add_slot("thursday", "10:00", "13:00")
 
-        text = shown(edit_slot(client, planning.slug, slot["id"], "friday", start, end))
+        text = shown_text(edit_slot(client, planning.slug, slot["id"], "friday", start, end))
 
         assert SLOT_ORDER in text
         assert GENERIC not in text
@@ -709,7 +717,7 @@ class TestEditingASlot:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(edit_slot(client, planning.slug, UNKNOWN_ID, "friday", "13:00", "10:00"))
+        text = shown_text(edit_slot(client, planning.slug, UNKNOWN_ID, "friday", "13:00", "10:00"))
 
         assert GENERIC in text
         assert SLOT_ORDER not in text
@@ -722,7 +730,7 @@ class TestEditingASlot:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(edit_slot(client, planning.slug, slot_id, "thursday", "10:00", "13:00"))
+        text = shown_text(edit_slot(client, planning.slug, slot_id, "thursday", "10:00", "13:00"))
 
         assert GENERIC in text
         assert slots_shown(client, planning.slug) == []
@@ -736,7 +744,9 @@ class TestEditingASlot:
         other = create_association(client, "Repair Café Belleville", unique_slug())
         theirs = add_slot(client, other, "saturday", "14:00", "18:00")
 
-        text = shown(edit_slot(client, planning.slug, theirs["id"], "friday", "10:00", "13:00"))
+        text = shown_text(
+            edit_slot(client, planning.slug, theirs["id"], "friday", "10:00", "13:00")
+        )
 
         assert GENERIC in text
         assert slots_shown(client, planning.slug) == []
@@ -772,10 +782,11 @@ class TestDeletingASlot:
         thursday = planning.add_slot("thursday", "10:00", "13:00")
         planning.add_slot("saturday", "10:00", "13:00")
 
-        text = shown(delete_slot(client, planning.slug, thursday["id"]))
+        response = delete_slot(client, planning.slug, thursday["id"])
+        text = shown_text(response)
 
         assert GENERIC not in text
-        assert lines_of(text) == ["Saturday 10:00–13:00"]
+        assert lines_of(patched(response)) == ["Saturday 10:00–13:00"]
         assert slots_shown(client, planning.slug) == ["Saturday 10:00–13:00"]
 
     # /planning/operations/delete-slot/deleted
@@ -783,9 +794,9 @@ class TestDeletingASlot:
     def test_the_slot_can_be_added_again(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         slot = planning.add_slot("thursday", "10:00", "13:00")
-        shown(delete_slot(client, planning.slug, slot["id"]))
+        shown_text(delete_slot(client, planning.slug, slot["id"]))
 
-        text = shown(add_slot_on_screen(client, planning.slug, "thursday", "10:00", "13:00"))
+        text = shown_text(add_slot_on_screen(client, planning.slug, "thursday", "10:00", "13:00"))
 
         assert EXISTS not in text
         assert slots_shown(client, planning.slug) == ["Thursday 10:00–13:00"]
@@ -799,7 +810,7 @@ class TestDeletingASlot:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
 
-        text = shown(delete_slot(client, planning.slug, slot_id))
+        text = shown_text(delete_slot(client, planning.slug, slot_id))
 
         assert GENERIC in text
         assert slots_shown(client, planning.slug) == ["Thursday 10:00–13:00"]
@@ -882,7 +893,7 @@ class TestPlanningPeriod:
     ) -> None:
         planning = Planning(client, new_client)
         other = create_association(client, "Repair Café Belleville", unique_slug())
-        shown(set_period(client, other["slug"], PERIOD["first"], PERIOD["last"]))
+        shown_text(set_period(client, other["slug"], PERIOD["first"], PERIOD["last"]))
 
         assert "None" in period_shown(client, planning.slug)
 
@@ -989,11 +1000,11 @@ class TestSettingThePlanningPeriod:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(set_period(client, planning.slug, "2026-11-02", "2026-11-25"))
+        response = set_period(client, planning.slug, "2026-11-02", "2026-11-25")
 
-        assert GENERIC not in text
-        assert PERIOD_SHOWN in text
-        assert 'aria-label="Clear the period"' in text
+        assert GENERIC not in shown_text(response)
+        assert PERIOD_SHOWN in shown_text(response)
+        assert len(buttons_named(patched(response), "Clear the period")) == 1
         assert PERIOD_SHOWN in period_shown(planning.bruno_client, planning.slug)
 
     # /planning/operations/set-planning-period/set
@@ -1002,7 +1013,7 @@ class TestSettingThePlanningPeriod:
         planning = Planning(client, new_client)
         with_period(planning)
 
-        shown(set_period(client, planning.slug, "2026-11-30", "2026-12-20"))
+        shown_text(set_period(client, planning.slug, "2026-11-30", "2026-12-20"))
 
         shown_here = period_shown(client, planning.slug)
         assert "Mon 30 Nov 2026 – Sun 20 Dec 2026" in shown_here
@@ -1012,7 +1023,7 @@ class TestSettingThePlanningPeriod:
     def test_accepts_a_single_day(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(set_period(client, planning.slug, "2026-11-02", "2026-11-02"))
+        text = shown_text(set_period(client, planning.slug, "2026-11-02", "2026-11-02"))
 
         assert GENERIC not in text
         assert "Mon 2 Nov 2026" in period_shown(client, planning.slug)
@@ -1028,7 +1039,7 @@ class TestSettingThePlanningPeriod:
         thursday = day_of_week("thursday")
         planning.registered(planning.bruno_client, planning.bruno, thursday, "10:00", "13:00")
 
-        shown(set_period(client, planning.slug, thursday, thursday))
+        shown_text(set_period(client, planning.slug, thursday, thursday))
 
         names = names_offered(client, planning.slug, day_of_week("thursday", 2))
         assert "Bruno (1)" in [text for text, _ in names]
@@ -1048,7 +1059,7 @@ class TestSettingThePlanningPeriod:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(client.post(f"/association/{planning.slug}/settings/period", json=body))
+        text = shown_text(client.post(f"/association/{planning.slug}/settings/period", json=body))
 
         assert GENERIC in text
         assert "None" in period_shown(client, planning.slug)
@@ -1062,7 +1073,7 @@ class TestSettingThePlanningPeriod:
         planning = Planning(client, new_client)
         with_period(planning)
 
-        text = shown(set_period(client, planning.slug, "2026-12-25", "2026-12-02"))
+        text = shown_text(set_period(client, planning.slug, "2026-12-25", "2026-12-02"))
 
         assert PERIOD_ORDER in text
         assert GENERIC not in text
@@ -1076,7 +1087,9 @@ class TestSettingThePlanningPeriod:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(set_period(planning.bruno_client, planning.slug, "2026-12-25", "2026-12-02"))
+        text = shown_text(
+            set_period(planning.bruno_client, planning.slug, "2026-12-25", "2026-12-02")
+        )
 
         assert GENERIC in text
         assert PERIOD_ORDER not in text
@@ -1108,7 +1121,7 @@ class TestClearingThePlanningPeriod:
         planning = Planning(client, new_client)
         with_period(planning)
 
-        text = shown(clear_period(client, planning.slug))
+        text = shown_text(clear_period(client, planning.slug))
 
         assert GENERIC not in text
         assert PERIOD_SHOWN not in text
@@ -1432,14 +1445,13 @@ class TestAddingAClosure:
         planning = Planning(client, new_client)
         planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
 
-        text = shown(
-            add_closure_on_screen(
-                client, planning.slug, "2037-12-24", "2038-01-01", "Fêtes de fin d'année"
-            )
+        response = add_closure_on_screen(
+            client, planning.slug, "2037-12-24", "2038-01-01", "Fêtes de fin d'année"
         )
+        text = shown_text(response)
 
         assert GENERIC not in text
-        assert FETES in lines_of(text)
+        assert FETES in lines_of(patched(response))
         assert closures_shown(client, planning.slug) == [FETE, FETES]
 
     # /planning/operations/add-closure/added
@@ -1450,7 +1462,9 @@ class TestAddingAClosure:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(add_closure_on_screen(client, planning.slug, "2037-11-14", "2037-11-14", ""))
+        text = shown_text(
+            add_closure_on_screen(client, planning.slug, "2037-11-14", "2037-11-14", "")
+        )
 
         assert GENERIC not in text
         assert closures_shown(client, planning.slug) == ["Sat 14 Nov 2037"]
@@ -1467,7 +1481,9 @@ class TestAddingAClosure:
         planning.add_slot("saturday", "10:00", "13:00")
         saturday = day_of_week("saturday")
 
-        shown(add_closure_on_screen(client, planning.slug, saturday, saturday, "Fête du quartier"))
+        shown_text(
+            add_closure_on_screen(client, planning.slug, saturday, saturday, "Fête du quartier")
+        )
 
         shown_on = day_shown(planning.bruno_client, planning.slug, saturday)
         assert shown_on == "Closed Fête du quartier"
@@ -1487,7 +1503,7 @@ class TestAddingAClosure:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(client.post(f"/association/{planning.slug}/settings/closures", json=body))
+        text = shown_text(client.post(f"/association/{planning.slug}/settings/closures", json=body))
 
         assert GENERIC in text
         assert closures_shown(client, planning.slug) == []
@@ -1500,7 +1516,7 @@ class TestAddingAClosure:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(add_closure_on_screen(client, planning.slug, "2037-11-15", "2037-11-14"))
+        text = shown_text(add_closure_on_screen(client, planning.slug, "2037-11-15", "2037-11-14"))
 
         assert CLOSURE_ORDER in text
         assert CLOSURE_PAST not in text
@@ -1514,7 +1530,7 @@ class TestAddingAClosure:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(
+        text = shown_text(
             add_closure_on_screen(
                 client, planning.slug, days_from_today(-2), days_from_today(-5), "Travaux"
             )
@@ -1531,7 +1547,7 @@ class TestAddingAClosure:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(add_closure_on_screen(client, planning.slug, "2037-11-14", "2037-11-14"))
+        text = shown_text(add_closure_on_screen(client, planning.slug, "2037-11-14", "2037-11-14"))
 
         assert CLOSURE_ORDER not in text
         assert closures_shown(client, planning.slug) == ["Sat 14 Nov 2037"]
@@ -1545,7 +1561,7 @@ class TestAddingAClosure:
         planning = Planning(client, new_client)
         first = days_from_today(-1 - days_before_first)
 
-        text = shown(add_closure_on_screen(client, planning.slug, first, days_from_today(-1)))
+        text = shown_text(add_closure_on_screen(client, planning.slug, first, days_from_today(-1)))
 
         assert CLOSURE_PAST in text
         assert CLOSURE_ORDER not in text
@@ -1561,7 +1577,9 @@ class TestAddingAClosure:
         planning = Planning(client, new_client)
         first = days_from_today(-days_before_first)
 
-        text = shown(add_closure_on_screen(client, planning.slug, first, days_from_today(0), "Now"))
+        text = shown_text(
+            add_closure_on_screen(client, planning.slug, first, days_from_today(0), "Now")
+        )
 
         assert CLOSURE_PAST not in text
         assert len(closures_shown(client, planning.slug)) == 1
@@ -1573,7 +1591,7 @@ class TestAddingAClosure:
         planning = Planning(client, new_client)
         planning.add_closure("2037-11-14", "2037-11-16", "Fête du quartier")
 
-        text = shown(
+        text = shown_text(
             add_closure_on_screen(client, planning.slug, "2037-11-15", "2037-11-20", "Travaux")
         )
 
@@ -1588,7 +1606,7 @@ class TestAddingAClosure:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(
+        text = shown_text(
             add_closure_on_screen(planning.bruno_client, planning.slug, "2037-11-15", "2037-11-14")
         )
 
@@ -1604,7 +1622,7 @@ class TestAddingAClosure:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(
+        text = shown_text(
             add_closure_on_screen(
                 planning.bruno_client, planning.slug, days_from_today(-7), days_from_today(-1)
             )
@@ -1640,15 +1658,14 @@ class TestEditingAClosure:
         planning = Planning(client, new_client)
         closure = planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
 
-        text = shown(
-            edit_closure(
-                client, planning.slug, closure["id"], "2037-11-13", "2037-11-15", "Fête élargie"
-            )
+        response = edit_closure(
+            client, planning.slug, closure["id"], "2037-11-13", "2037-11-15", "Fête élargie"
         )
+        text = shown_text(response)
 
         edited = "Fri 13 Nov 2037 – Sun 15 Nov 2037 Fête élargie"
         assert GENERIC not in text
-        assert edited in lines_of(text)
+        assert edited in lines_of(patched(response))
         assert closures_shown(client, planning.slug) == [edited]
 
     # /planning/operations/edit-closure/edited
@@ -1656,7 +1673,9 @@ class TestEditingAClosure:
         planning = Planning(client, new_client)
         closure = planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
 
-        shown(edit_closure(client, planning.slug, closure["id"], "2037-11-14", "2037-11-14", ""))
+        shown_text(
+            edit_closure(client, planning.slug, closure["id"], "2037-11-14", "2037-11-14", "")
+        )
 
         assert closures_shown(client, planning.slug) == ["Sat 14 Nov 2037"]
 
@@ -1667,7 +1686,7 @@ class TestEditingAClosure:
         planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
         fetes = planning.add_closure("2037-12-24", "2038-01-01", "Fêtes de fin d'année")
 
-        shown(
+        shown_text(
             edit_closure(
                 client,
                 planning.slug,
@@ -1698,7 +1717,7 @@ class TestEditingAClosure:
         closure = planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
 
         path = f"/association/{planning.slug}/settings/closures/{closure['id']}/edit"
-        text = shown(client.post(path, json=body))
+        text = shown_text(client.post(path, json=body))
 
         assert GENERIC in text
         assert closures_shown(client, planning.slug) == [FETE]
@@ -1712,7 +1731,7 @@ class TestEditingAClosure:
         planning = Planning(client, new_client)
         closure = planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
 
-        text = shown(
+        text = shown_text(
             edit_closure(client, planning.slug, closure["id"], "2037-11-15", "2037-11-14", "Autre")
         )
 
@@ -1729,7 +1748,7 @@ class TestEditingAClosure:
         planning = Planning(client, new_client)
         closure = planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
 
-        text = shown(
+        text = shown_text(
             edit_closure(
                 client, planning.slug, closure["id"], days_from_today(-2), days_from_today(-5)
             )
@@ -1747,7 +1766,7 @@ class TestEditingAClosure:
         planning = Planning(client, new_client)
         closure = planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
 
-        text = shown(
+        text = shown_text(
             edit_closure(
                 client, planning.slug, closure["id"], days_from_today(-7), days_from_today(-1)
             )
@@ -1764,7 +1783,7 @@ class TestEditingAClosure:
         planning = Planning(client, new_client)
         closure = planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
 
-        text = shown(
+        text = shown_text(
             edit_closure(
                 client, planning.slug, closure["id"], days_from_today(-3), days_from_today(0), "Now"
             )
@@ -1785,7 +1804,9 @@ class TestEditingAClosure:
         # A day passes: the closure now ended before today.
         clock.shift(timedelta(days=1))
 
-        shown(edit_closure(client, planning.slug, closure["id"], "2037-11-14", "2037-11-16", "Now"))
+        shown_text(
+            edit_closure(client, planning.slug, closure["id"], "2037-11-14", "2037-11-16", "Now")
+        )
 
         assert closures_shown(client, planning.slug) == ["Sat 14 Nov 2037 – Mon 16 Nov 2037 Now"]
 
@@ -1797,7 +1818,7 @@ class TestEditingAClosure:
         planning.add_closure("2037-11-14", "2037-11-16", "Fête du quartier")
         travaux = planning.add_closure("2037-12-01", "2037-12-02", "Travaux")
 
-        text = shown(
+        text = shown_text(
             edit_closure(
                 client, planning.slug, travaux["id"], "2037-11-15", "2037-11-20", "Travaux"
             )
@@ -1814,7 +1835,9 @@ class TestEditingAClosure:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(edit_closure(client, planning.slug, UNKNOWN_ID, "2037-11-15", "2037-11-14"))
+        text = shown_text(
+            edit_closure(client, planning.slug, UNKNOWN_ID, "2037-11-15", "2037-11-14")
+        )
 
         assert GENERIC in text
         assert CLOSURE_ORDER not in text
@@ -1827,7 +1850,9 @@ class TestEditingAClosure:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(edit_closure(client, planning.slug, closure_id, "2037-11-14", "2037-11-14"))
+        text = shown_text(
+            edit_closure(client, planning.slug, closure_id, "2037-11-14", "2037-11-14")
+        )
 
         assert GENERIC in text
         assert closures_shown(client, planning.slug) == []
@@ -1841,7 +1866,9 @@ class TestEditingAClosure:
         other = create_association(client, "Repair Café Belleville", unique_slug())
         theirs = add_closure(client, other, "2037-11-14", "2037-11-14", "Fête du quartier")
 
-        text = shown(edit_closure(client, planning.slug, theirs["id"], "2037-12-24", "2037-12-25"))
+        text = shown_text(
+            edit_closure(client, planning.slug, theirs["id"], "2037-12-24", "2037-12-25")
+        )
 
         assert GENERIC in text
         assert closures_shown(client, planning.slug) == []
@@ -1879,10 +1906,11 @@ class TestDeletingAClosure:
         fete = planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
         planning.add_closure("2037-12-24", "2038-01-01", "Fêtes de fin d'année")
 
-        text = shown(delete_closure(client, planning.slug, fete["id"]))
+        response = delete_closure(client, planning.slug, fete["id"])
+        text = shown_text(response)
 
         assert GENERIC not in text
-        assert FETES in lines_of(text)
+        assert FETES in lines_of(patched(response))
         assert "Fête du quartier" not in text
         assert closures_shown(client, planning.slug) == [FETES]
 
@@ -1894,7 +1922,7 @@ class TestDeletingAClosure:
         planning = Planning(client, new_client)
         fete = planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
 
-        text = shown(delete_closure(client, planning.slug, fete["id"]))
+        text = shown_text(delete_closure(client, planning.slug, fete["id"]))
 
         assert "None" in text
         assert "None" in settings_section(client, planning.slug, "Closures")
@@ -1908,7 +1936,7 @@ class TestDeletingAClosure:
         planning = Planning(client, new_client)
         planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
 
-        text = shown(delete_closure(client, planning.slug, closure_id))
+        text = shown_text(delete_closure(client, planning.slug, closure_id))
 
         assert GENERIC in text
         assert closures_shown(client, planning.slug) == [FETE]
@@ -1953,7 +1981,7 @@ def chosen_for(
 ) -> None:
     """Alice chooses `value` for `member` and `slot` in Members' preferences."""
     alice = planning.alice_client
-    text = shown(set_member_preference(alice, planning.slug, slot["id"], member["id"], value))
+    text = shown_text(set_member_preference(alice, planning.slug, slot["id"], member["id"], value))
     assert GENERIC not in text, text
 
 
@@ -2115,7 +2143,7 @@ class TestMembersPreferences:
 
 def chosen_mine(planning: Planning, as_client: Any, slot: dict[str, Any], value: str) -> None:
     """The user chooses `value` for `slot` in their own My preferences."""
-    text = shown(set_my_preference(as_client, planning.slug, slot["id"], value))
+    text = shown_text(set_my_preference(as_client, planning.slug, slot["id"], value))
     assert GENERIC not in text, text
 
 
@@ -2211,7 +2239,7 @@ class TestChoosingAMembersPreference:
             json=body,
         )
 
-        assert GENERIC in shown(response)
+        assert GENERIC in shown_text(response)
         assert stored(planning) == {("Bruno", THU, "preferred")}
 
     # /ui/errors/generic
@@ -2226,7 +2254,7 @@ class TestChoosingAMembersPreference:
             client, planning.slug, UNKNOWN_ID, planning.bruno["id"], "preferred"
         )
 
-        assert GENERIC in shown(response)
+        assert GENERIC in shown_text(response)
         assert stored(planning) == set()
 
     # /ui/errors/generic
@@ -2242,7 +2270,7 @@ class TestChoosingAMembersPreference:
             response = set_member_preference(
                 client, planning.slug, slot["id"], member["id"], "preferred"
             )
-            assert GENERIC in shown(response)
+            assert GENERIC in shown_text(response)
 
         assert preferences_stored(client, other["slug"]) == set()
 
@@ -2260,7 +2288,7 @@ class TestChoosingAMembersPreference:
             response = set_member_preference(
                 client, planning.slug, thursday["id"], user_id, "preferred"
             )
-            assert GENERIC in shown(response)
+            assert GENERIC in shown_text(response)
 
         assert stored(planning) == set()
 
@@ -2273,13 +2301,13 @@ class TestChoosingAMembersPreference:
         other = create_association(client, "Repair Café Belleville", unique_slug())
         slot = add_slot(client, other, "saturday", "14:00", "18:00")
         alice = planning.alice["id"]
-        assert GENERIC not in shown(
+        assert GENERIC not in shown_text(
             set_member_preference(client, other["slug"], slot["id"], alice, "preferred")
         )
 
         response = set_member_preference(client, planning.slug, slot["id"], alice, "")
 
-        assert GENERIC in shown(response)
+        assert GENERIC in shown_text(response)
         assert preferences_stored(client, other["slug"]) == {
             ("Alice", "Sat 14:00–18:00", "preferred")
         }
@@ -2297,7 +2325,7 @@ class TestChoosingAMembersPreference:
             client, planning.slug, UNKNOWN_ID, planning.bruno["id"], ""
         )
 
-        assert GENERIC in shown(response)
+        assert GENERIC in shown_text(response)
         assert stored(planning) == {("Bruno", THU, "preferred")}
 
     # /ui/errors/generic
@@ -2312,7 +2340,7 @@ class TestChoosingAMembersPreference:
 
         for user_id in (outsider["id"], UNKNOWN_ID):
             response = set_member_preference(client, planning.slug, thursday["id"], user_id, "")
-            assert GENERIC in shown(response)
+            assert GENERIC in shown_text(response)
 
         assert stored(planning) == {("Bruno", THU, "preferred")}
 
@@ -2330,7 +2358,7 @@ class TestChoosingAMembersPreference:
             response = set_member_preference(
                 planning.bruno_client, planning.slug, thursday["id"], planning.chloe["id"], value
             )
-            assert GENERIC in shown(response)
+            assert GENERIC in shown_text(response)
 
         assert stored(planning) == {("Chloé", THU, "possible")}
 

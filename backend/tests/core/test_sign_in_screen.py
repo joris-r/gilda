@@ -8,7 +8,9 @@ from tests.core.conftest import (
     add_member,
     create_association,
     heading,
-    shown,
+    leaves,
+    redirect_of,
+    shown_text,
     sign_up,
     signed_in_as,
     unique_email,
@@ -123,7 +125,7 @@ class TestSignIn:
 
         response = sign_in(client, email)
 
-        assert "window.location" in shown(response)
+        assert leaves(response)
         assert response.cookies.get("session") not in (None, planted)
         assert signed_in_as(client) == "Alice"
         assert signed_in_as(attacker) is None
@@ -141,7 +143,7 @@ class TestSignIn:
 
         response = sign_in(client, email)
 
-        assert "window.location" in shown(response)
+        assert leaves(response)
         assert response.cookies.get("session") not in (None, planted)
         assert signed_in_as(client) == "Alice"
         assert signed_in_as(attacker) is None
@@ -156,7 +158,7 @@ class TestSignIn:
 
         response = sign_in(client, email.upper())
 
-        assert WRONG_EN not in shown(response)
+        assert WRONG_EN not in shown_text(response)
         assert signed_in_as(client) == "Alice"
 
     # /core/ui/sign-in/wrong
@@ -172,7 +174,7 @@ class TestSignIn:
 
         response = sign_in(client, email)
 
-        assert WRONG_EN in shown(response)
+        assert WRONG_EN in shown_text(response)
         assert signed_in_as(client) is None
 
 
@@ -184,5 +186,5 @@ class TestLeadsToSignIn:
 
         response = client.post("/sign-out")
 
-        assert "window.location = '/'" in shown(response)
+        assert redirect_of(response) == "/"
         assert signed_in_as(client) is None

@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from tests.conftest import clock
-from tests.core.conftest import SIGN_IN_TITLE, delete_association, unique_slug
+from tests.core.conftest import SIGN_IN_TITLE, delete_association, patched, unique_slug
 from tests.page import (
     buttons_named,
     current_tabs,
@@ -43,7 +43,7 @@ from tests.planning.conftest import (
     section_of,
     selected_option,
     set_my_preference,
-    shown,
+    shown_text,
     sign_up,
     text_of,
     unique_email,
@@ -84,7 +84,7 @@ def selector_labels(client: Any, slug: str, heading: str = "My preferences") -> 
 
 
 def chosen(planning: Planning, as_client: Any, slot: dict[str, Any], value: str) -> None:
-    text = shown(set_my_preference(as_client, planning.slug, slot["id"], value))
+    text = shown_text(set_my_preference(as_client, planning.slug, slot["id"], value))
     assert GENERIC not in text, text
 
 
@@ -327,7 +327,7 @@ class TestUnknownAssociation:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         planning = Planning(client, new_client)
-        shown(delete_association(client, planning.slug))
+        shown_text(delete_association(client, planning.slug))
 
         response = planning.bruno_client.get(f"/association/{planning.slug}/availability")
 
@@ -444,7 +444,7 @@ class TestChoosingAPreference:
             f"/association/{planning.slug}/availability/preferences/{thursday['id']}", json=body
         )
 
-        assert GENERIC in shown(response)
+        assert GENERIC in shown_text(response)
         assert stored(planning) == {("Bruno", THU, "preferred")}
 
     # /ui/errors/generic
@@ -455,7 +455,7 @@ class TestChoosingAPreference:
         planning = Planning(client, new_client)
 
         response = set_my_preference(planning.bruno_client, planning.slug, UNKNOWN_ID, "preferred")
-        text = shown(response)
+        text = shown_text(response)
 
         assert GENERIC in text
         assert stored(planning) == set()
@@ -469,7 +469,7 @@ class TestChoosingAPreference:
         other = create_association(client, "Repair Café Belleville")
         slot = add_slot(client, other, "saturday", "14:00", "18:00")
 
-        text = shown(set_my_preference(client, planning.slug, slot["id"], "preferred"))
+        text = shown_text(set_my_preference(client, planning.slug, slot["id"], "preferred"))
 
         assert GENERIC in text
         assert preferences_stored(client, other["slug"]) == set()
@@ -489,7 +489,9 @@ class TestChoosingAPreference:
         thursday = planning.add_slot("thursday", "10:00", "13:00")
         chosen(planning, planning.bruno_client, thursday, "preferred")
 
-        text = shown(set_my_preference(other_user(new_client), planning.slug, thursday["id"], ""))
+        text = shown_text(
+            set_my_preference(other_user(new_client), planning.slug, thursday["id"], "")
+        )
 
         assert GENERIC in text
         assert stored(planning) == {("Bruno", THU, "preferred")}
@@ -776,10 +778,11 @@ class TestAddingAnAbsence:
         add_absence(planning.bruno_client, planning, "2037-12-21", "2038-01-03")
 
         bruno = planning.bruno_client
-        text = shown(add_absence_on_screen(bruno, planning.slug, "2037-11-09", "2037-11-15"))
+        response = add_absence_on_screen(bruno, planning.slug, "2037-11-09", "2037-11-15")
+        text = shown_text(response)
 
         assert GENERIC not in text
-        assert NOV in lines_of(text)
+        assert NOV in lines_of(patched(response))
         assert absences_shown(planning.bruno_client, planning.slug) == [NOV, DEC]
         assert (planning.bruno["id"], "2037-11-09", "2037-11-15") in absences_stored(planning)
 
@@ -787,7 +790,7 @@ class TestAddingAnAbsence:
     def test_accepts_a_single_day(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(add_absence_on_screen(client, planning.slug, "2037-11-09", "2037-11-09"))
+        text = shown_text(add_absence_on_screen(client, planning.slug, "2037-11-09", "2037-11-09"))
 
         assert GENERIC not in text
         assert absences_stored(planning) == {(planning.alice["id"], "2037-11-09", "2037-11-09")}
@@ -798,7 +801,7 @@ class TestAddingAnAbsence:
         planning = Planning(client, new_client)
 
         chloe = planning.chloe_client
-        shown(add_absence_on_screen(chloe, planning.slug, "2037-11-09", "2037-11-15"))
+        shown_text(add_absence_on_screen(chloe, planning.slug, "2037-11-09", "2037-11-15"))
 
         assert absences_stored(planning) == {(planning.chloe["id"], "2037-11-09", "2037-11-15")}
         assert absences_shown(planning.bruno_client, planning.slug) == []
@@ -819,7 +822,7 @@ class TestAddingAnAbsence:
         planning = Planning(client, new_client)
 
         path = f"/association/{planning.slug}/availability/absences"
-        text = shown(planning.bruno_client.post(path, json=body))
+        text = shown_text(planning.bruno_client.post(path, json=body))
 
         assert GENERIC in text
         assert absences_stored(planning) == set()
@@ -841,7 +844,7 @@ class TestAddingAnAbsence:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(
+        text = shown_text(
             add_absence_on_screen(planning.bruno_client, planning.slug, "2037-11-16", "2037-11-15")
         )
 
@@ -859,7 +862,7 @@ class TestAddingAnAbsence:
         first = (today - timedelta(days=2)).isoformat()
         last = (today - timedelta(days=5)).isoformat()
 
-        text = shown(add_absence_on_screen(planning.bruno_client, planning.slug, first, last))
+        text = shown_text(add_absence_on_screen(planning.bruno_client, planning.slug, first, last))
 
         assert ORDER in text
         assert PAST not in text
@@ -872,7 +875,7 @@ class TestAddingAnAbsence:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(
+        text = shown_text(
             add_absence_on_screen(planning.bruno_client, planning.slug, "2037-11-15", "2037-11-15")
         )
 
@@ -889,7 +892,9 @@ class TestAddingAnAbsence:
         first = (today - timedelta(days=7)).isoformat()
         yesterday = (today - timedelta(days=1)).isoformat()
 
-        text = shown(add_absence_on_screen(planning.bruno_client, planning.slug, first, yesterday))
+        text = shown_text(
+            add_absence_on_screen(planning.bruno_client, planning.slug, first, yesterday)
+        )
 
         assert PAST in text
         assert GENERIC not in text
@@ -905,7 +910,7 @@ class TestAddingAnAbsence:
         today = paris_today()
         first = (today - timedelta(days=days_before_first)).isoformat()
 
-        text = shown(
+        text = shown_text(
             add_absence_on_screen(planning.bruno_client, planning.slug, first, today.isoformat())
         )
 
@@ -930,7 +935,7 @@ class TestAddingAnAbsence:
         planning = Planning(client, new_client)
         add_absence(planning.bruno_client, planning, "2037-11-09", "2037-11-15")
 
-        text = shown(add_absence_on_screen(planning.bruno_client, planning.slug, first, last))
+        text = shown_text(add_absence_on_screen(planning.bruno_client, planning.slug, first, last))
 
         assert OVERLAP in text
         assert GENERIC not in text
@@ -945,7 +950,7 @@ class TestAddingAnAbsence:
         add_absence(planning.bruno_client, planning, "2037-11-02", "2037-11-03")
         add_absence(planning.bruno_client, planning, "2037-12-21", "2038-01-03")
 
-        text = shown(
+        text = shown_text(
             add_absence_on_screen(planning.bruno_client, planning.slug, "2037-12-01", "2037-12-21")
         )
 
@@ -963,7 +968,7 @@ class TestAddingAnAbsence:
         planning = Planning(client, new_client)
         add_absence(planning.bruno_client, planning, "2037-11-09", "2037-11-15")
 
-        text = shown(add_absence_on_screen(planning.bruno_client, planning.slug, first, last))
+        text = shown_text(add_absence_on_screen(planning.bruno_client, planning.slug, first, last))
 
         assert OVERLAP not in text
         assert absences_stored(planning) == {
@@ -980,7 +985,7 @@ class TestAddingAnAbsence:
         add_absence(planning.chloe_client, planning, "2037-11-09", "2037-11-15")
         other, _ = other_associations_absence(planning.bruno_client)
 
-        text = shown(
+        text = shown_text(
             add_absence_on_screen(planning.bruno_client, planning.slug, "2037-11-09", "2037-11-15")
         )
 
@@ -996,7 +1001,7 @@ class TestAddingAnAbsence:
         planning = Planning(client, new_client)
         add_absence(planning.bruno_client, planning, "2037-11-09", "2037-11-15")
 
-        text = shown(
+        text = shown_text(
             add_absence_on_screen(planning.bruno_client, planning.slug, "2037-11-14", "2037-11-10")
         )
 
@@ -1009,9 +1014,9 @@ class TestAddingAnAbsence:
     ) -> None:
         planning = Planning(client, new_client)
         nov = add_absence(planning.bruno_client, planning, "2037-11-09", "2037-11-15")
-        shown(delete_absence(planning.bruno_client, planning.slug, nov["id"]))
+        shown_text(delete_absence(planning.bruno_client, planning.slug, nov["id"]))
 
-        text = shown(
+        text = shown_text(
             add_absence_on_screen(planning.bruno_client, planning.slug, "2037-11-09", "2037-11-15")
         )
 
@@ -1031,7 +1036,7 @@ class TestAddingAnAbsence:
             today.isoformat(),
         )
 
-        text = shown(
+        text = shown_text(
             add_absence_on_screen(
                 planning.bruno_client,
                 planning.slug,
@@ -1056,7 +1061,7 @@ class TestAddingAnAbsence:
         clock.shift(timedelta(days=1))
         today = paris_today()
 
-        text = shown(
+        text = shown_text(
             add_absence_on_screen(
                 planning.bruno_client, planning.slug, week_ago.isoformat(), today.isoformat()
             )
@@ -1077,11 +1082,12 @@ class TestEditingAnAbsence:
         bruno = planning.bruno_client
         absence = add_absence(bruno, planning, "2037-11-09", "2037-11-15")
 
-        text = shown(edit_absence(bruno, planning.slug, absence["id"], "2037-11-10", "2037-11-20"))
+        response = edit_absence(bruno, planning.slug, absence["id"], "2037-11-10", "2037-11-20")
+        text = shown_text(response)
 
         edited = "Tue 10 Nov 2037 – Fri 20 Nov 2037"
         assert GENERIC not in text
-        assert edited in lines_of(text)
+        assert edited in lines_of(patched(response))
         assert absences_shown(bruno, planning.slug) == [edited]
         assert absences_stored(planning) == {(planning.bruno["id"], "2037-11-10", "2037-11-20")}
 
@@ -1093,7 +1099,7 @@ class TestEditingAnAbsence:
         add_absence(bruno, planning, "2037-11-09", "2037-11-15")
         later = add_absence(bruno, planning, "2037-12-21", "2038-01-03")
 
-        shown(edit_absence(bruno, planning.slug, later["id"], "2037-11-02", "2037-11-03"))
+        shown_text(edit_absence(bruno, planning.slug, later["id"], "2037-11-02", "2037-11-03"))
 
         assert absences_shown(bruno, planning.slug) == ["Mon 2 Nov 2037 – Tue 3 Nov 2037", NOV]
 
@@ -1112,7 +1118,7 @@ class TestEditingAnAbsence:
         absence = add_absence(planning.bruno_client, planning, "2037-11-09", "2037-11-15")
 
         path = f"/association/{planning.slug}/availability/absences/{absence['id']}/edit"
-        text = shown(planning.bruno_client.post(path, json=body))
+        text = shown_text(planning.bruno_client.post(path, json=body))
 
         assert GENERIC in text
         assert absences_shown(planning.bruno_client, planning.slug) == [NOV]
@@ -1127,7 +1133,7 @@ class TestEditingAnAbsence:
 
         response = edit_absence(client, planning.slug, absence_id, "2037-11-09", "2037-11-15")
 
-        assert GENERIC in shown(response)
+        assert GENERIC in shown_text(response)
         assert absences_stored(planning) == set()
 
     # /ui/errors/generic
@@ -1142,7 +1148,7 @@ class TestEditingAnAbsence:
 
         response = edit_absence(other, planning.slug, absence["id"], "2037-12-21", "2038-01-03")
 
-        assert GENERIC in shown(response)
+        assert GENERIC in shown_text(response)
         assert absences_stored(planning) == {(planning.bruno["id"], "2037-11-09", "2037-11-15")}
 
     # /ui/errors/generic
@@ -1155,7 +1161,7 @@ class TestEditingAnAbsence:
 
         response = edit_absence(client, planning.slug, theirs["id"], "2037-12-21", "2038-01-03")
 
-        assert GENERIC in shown(response)
+        assert GENERIC in shown_text(response)
         assert absences_shown(client, planning.slug) == []
         assert absences_shown(client, other["slug"]) == [NOV]
 
@@ -1178,7 +1184,7 @@ class TestEditingAnAbsence:
         planning = Planning(client, new_client)
         absence = add_absence(planning.bruno_client, planning, "2037-11-09", "2037-11-15")
 
-        text = shown(
+        text = shown_text(
             edit_absence(
                 planning.bruno_client, planning.slug, absence["id"], "2037-11-16", "2037-11-15"
             )
@@ -1199,7 +1205,9 @@ class TestEditingAnAbsence:
         first = (today - timedelta(days=2)).isoformat()
         last = (today - timedelta(days=5)).isoformat()
 
-        text = shown(edit_absence(planning.bruno_client, planning.slug, absence["id"], first, last))
+        text = shown_text(
+            edit_absence(planning.bruno_client, planning.slug, absence["id"], first, last)
+        )
 
         assert ORDER in text
         assert PAST not in text
@@ -1216,7 +1224,7 @@ class TestEditingAnAbsence:
         first = (today - timedelta(days=7)).isoformat()
         yesterday = (today - timedelta(days=1)).isoformat()
 
-        text = shown(
+        text = shown_text(
             edit_absence(planning.bruno_client, planning.slug, absence["id"], first, yesterday)
         )
 
@@ -1231,7 +1239,7 @@ class TestEditingAnAbsence:
         absence = add_absence(planning.bruno_client, planning, "2037-11-09", "2037-11-15")
         today = paris_today()
 
-        text = shown(
+        text = shown_text(
             edit_absence(
                 planning.bruno_client,
                 planning.slug,
@@ -1265,7 +1273,9 @@ class TestEditingAnAbsence:
         add_absence(planning.bruno_client, planning, "2037-11-09", "2037-11-15")
         later = add_absence(planning.bruno_client, planning, "2037-12-21", "2038-01-03")
 
-        text = shown(edit_absence(planning.bruno_client, planning.slug, later["id"], first, last))
+        text = shown_text(
+            edit_absence(planning.bruno_client, planning.slug, later["id"], first, last)
+        )
 
         assert OVERLAP in text
         assert GENERIC not in text
@@ -1292,7 +1302,9 @@ class TestEditingAnAbsence:
         add_absence(planning.bruno_client, planning, "2037-11-09", "2037-11-15")
         later = add_absence(planning.bruno_client, planning, "2037-12-21", "2038-01-03")
 
-        text = shown(edit_absence(planning.bruno_client, planning.slug, later["id"], first, last))
+        text = shown_text(
+            edit_absence(planning.bruno_client, planning.slug, later["id"], first, last)
+        )
 
         assert OVERLAP not in text
         assert GENERIC not in text
@@ -1312,7 +1324,9 @@ class TestEditingAnAbsence:
         other, _ = other_associations_absence(bruno)
         later = add_absence(bruno, planning, "2037-12-21", "2038-01-03")
 
-        text = shown(edit_absence(bruno, planning.slug, later["id"], "2037-11-09", "2037-11-15"))
+        text = shown_text(
+            edit_absence(bruno, planning.slug, later["id"], "2037-11-09", "2037-11-15")
+        )
 
         assert OVERLAP not in text
         assert absences_shown(bruno, planning.slug) == [NOV]
@@ -1327,7 +1341,7 @@ class TestEditingAnAbsence:
         add_absence(planning.bruno_client, planning, "2037-11-09", "2037-11-15")
         later = add_absence(planning.bruno_client, planning, "2037-12-21", "2038-01-03")
 
-        text = shown(
+        text = shown_text(
             edit_absence(
                 planning.bruno_client, planning.slug, later["id"], "2037-11-14", "2037-11-10"
             )
@@ -1350,7 +1364,7 @@ class TestEditingAnAbsence:
         )
         later = add_absence(planning.bruno_client, planning, "2037-12-21", "2038-01-03")
 
-        text = shown(
+        text = shown_text(
             edit_absence(
                 planning.bruno_client,
                 planning.slug,
@@ -1377,7 +1391,7 @@ class TestEditingAnAbsence:
         today = paris_today()
         later = add_absence(planning.bruno_client, planning, "2037-12-21", "2038-01-03")
 
-        text = shown(
+        text = shown_text(
             edit_absence(
                 planning.bruno_client,
                 planning.slug,
@@ -1403,11 +1417,12 @@ class TestDeletingAnAbsence:
         nov = add_absence(bruno, planning, "2037-11-09", "2037-11-15")
         add_absence(bruno, planning, "2037-12-21", "2038-01-03")
 
-        text = shown(delete_absence(bruno, planning.slug, nov["id"]))
+        response = delete_absence(bruno, planning.slug, nov["id"])
+        text = shown_text(response)
 
         assert GENERIC not in text
-        assert DEC in lines_of(text)
-        assert NOV not in lines_of(text)
+        assert DEC in lines_of(patched(response))
+        assert NOV not in lines_of(patched(response))
         assert absences_shown(bruno, planning.slug) == [DEC]
         assert absences_stored(planning) == {(planning.bruno["id"], "2037-12-21", "2038-01-03")}
 
@@ -1419,7 +1434,7 @@ class TestDeletingAnAbsence:
         planning = Planning(client, new_client)
         absence = add_absence(planning.bruno_client, planning, "2037-11-09", "2037-11-15")
 
-        text = shown(delete_absence(planning.bruno_client, planning.slug, absence["id"]))
+        text = shown_text(delete_absence(planning.bruno_client, planning.slug, absence["id"]))
 
         assert "None" in text
         assert "None" in availability_section(planning.bruno_client, planning.slug, "Absences")
@@ -1433,7 +1448,7 @@ class TestDeletingAnAbsence:
         planning = Planning(client, new_client)
         add_absence(planning.bruno_client, planning, "2037-11-09", "2037-11-15")
 
-        text = shown(delete_absence(planning.bruno_client, planning.slug, absence_id))
+        text = shown_text(delete_absence(planning.bruno_client, planning.slug, absence_id))
 
         assert GENERIC in text
         assert absences_shown(planning.bruno_client, planning.slug) == [NOV]
@@ -1448,7 +1463,7 @@ class TestDeletingAnAbsence:
         absence = add_absence(planning.bruno_client, planning, "2037-11-09", "2037-11-15")
         other = client if who == "manager" else planning.chloe_client
 
-        text = shown(delete_absence(other, planning.slug, absence["id"]))
+        text = shown_text(delete_absence(other, planning.slug, absence["id"]))
 
         assert GENERIC in text
         assert absences_shown(planning.bruno_client, planning.slug) == [NOV]
@@ -1461,7 +1476,7 @@ class TestDeletingAnAbsence:
         planning = Planning(client, new_client)
         other, theirs = other_associations_absence(client)
 
-        text = shown(delete_absence(client, planning.slug, theirs["id"]))
+        text = shown_text(delete_absence(client, planning.slug, theirs["id"]))
 
         assert GENERIC in text
         assert absences_shown(client, other["slug"]) == [NOV]
@@ -1618,7 +1633,7 @@ class TestSavingTheNote:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(save_note(planning.bruno_client, planning.slug, NOTE))
+        text = shown_text(save_note(planning.bruno_client, planning.slug, NOTE))
 
         assert GENERIC not in text
         assert NOTE in text
@@ -1640,7 +1655,7 @@ class TestSavingTheNote:
     ) -> None:
         planning = Planning(client, new_client)
 
-        shown(save_note(planning.bruno_client, planning.slug, padded))
+        shown_text(save_note(planning.bruno_client, planning.slug, padded))
 
         assert notes_stored(planning)[planning.bruno["id"]] == "Pairs, please."
         assert note_shown(planning.bruno_client, planning.slug) == (
@@ -1651,7 +1666,7 @@ class TestSavingTheNote:
     def test_keeps_the_spaces_inside(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
-        shown(save_note(planning.bruno_client, planning.slug, " Mornings  only. "))
+        shown_text(save_note(planning.bruno_client, planning.slug, " Mornings  only. "))
 
         stored_text = notes_stored(planning)[planning.bruno["id"]]
         assert stored_text == "Mornings  only."
@@ -1662,7 +1677,7 @@ class TestSavingTheNote:
         planning = Planning(client, new_client)
         write_note(planning.bruno_client, planning, NOTE)
 
-        shown(save_note(planning.bruno_client, planning.slug, "Mornings only."))
+        shown_text(save_note(planning.bruno_client, planning.slug, "Mornings only."))
 
         assert note_shown(planning.bruno_client, planning.slug) == (
             "Note for the managers Mornings only."
@@ -1674,7 +1689,7 @@ class TestSavingTheNote:
     def test_saves_only_the_members_own(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
-        shown(save_note(client, planning.slug, NOTE))
+        shown_text(save_note(client, planning.slug, NOTE))
 
         assert notes_stored(planning) == {
             planning.alice["id"]: NOTE,
@@ -1693,7 +1708,7 @@ class TestSavingTheNote:
         planning = Planning(client, new_client)
         write_note(planning.bruno_client, planning, NOTE)
 
-        text = shown(save_note(planning.bruno_client, planning.slug, blank))
+        text = shown_text(save_note(planning.bruno_client, planning.slug, blank))
 
         assert NOTE_BLANK in text
         assert GENERIC not in text
@@ -1706,7 +1721,7 @@ class TestSavingTheNote:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(save_note(planning.bruno_client, planning.slug, "  "))
+        text = shown_text(save_note(planning.bruno_client, planning.slug, "  "))
 
         assert NOTE_BLANK in text
         assert notes_stored(planning)[planning.bruno["id"]] == ""
@@ -1721,7 +1736,7 @@ class TestSavingTheNote:
         planning = Planning(client, new_client)
         write_note(planning.bruno_client, planning, NOTE)
 
-        text = shown(
+        text = shown_text(
             save_note(planning.bruno_client, planning.slug, f"Mornings only.{line_break}Never.")
         )
 
@@ -1736,7 +1751,9 @@ class TestSavingTheNote:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(save_note(planning.bruno_client, planning.slug, "x" * 150 + "\n" + "y" * 100))
+        text = shown_text(
+            save_note(planning.bruno_client, planning.slug, "x" * 150 + "\n" + "y" * 100)
+        )
 
         assert NOTE_LINE in text
         assert NOTE_LONG not in text
@@ -1750,7 +1767,7 @@ class TestSavingTheNote:
         planning = Planning(client, new_client)
         write_note(planning.bruno_client, planning, NOTE)
 
-        text = shown(save_note(planning.bruno_client, planning.slug, "x" * 201))
+        text = shown_text(save_note(planning.bruno_client, planning.slug, "x" * 201))
 
         assert NOTE_LONG in text
         assert GENERIC not in text
@@ -1763,7 +1780,7 @@ class TestSavingTheNote:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(save_note(planning.bruno_client, planning.slug, "x" * 200))
+        text = shown_text(save_note(planning.bruno_client, planning.slug, "x" * 200))
 
         assert NOTE_LONG not in text
         assert notes_stored(planning)[planning.bruno["id"]] == "x" * 200
@@ -1776,7 +1793,7 @@ class TestSavingTheNote:
         planning = Planning(client, new_client)
         emojis = "\U0001f600" * 200
 
-        text = shown(save_note(planning.bruno_client, planning.slug, f"  \n{emojis}\t "))
+        text = shown_text(save_note(planning.bruno_client, planning.slug, f"  \n{emojis}\t "))
 
         assert NOTE_LONG not in text
         assert notes_stored(planning)[planning.bruno["id"]] == emojis
@@ -1791,7 +1808,7 @@ class TestSavingTheNote:
         write_note(planning.bruno_client, planning, NOTE)
 
         path = f"/association/{planning.slug}/availability/note"
-        text = shown(planning.bruno_client.post(path, json=body))
+        text = shown_text(planning.bruno_client.post(path, json=body))
 
         assert GENERIC in text
         assert notes_stored(planning)[planning.bruno["id"]] == NOTE
@@ -1817,7 +1834,7 @@ class TestDeletingTheNote:
         planning = Planning(client, new_client)
         write_note(planning.bruno_client, planning, NOTE)
 
-        text = shown(delete_note(planning.bruno_client, planning.slug))
+        text = shown_text(delete_note(planning.bruno_client, planning.slug))
 
         assert GENERIC not in text
         assert "None" in text
@@ -1832,7 +1849,7 @@ class TestDeletingTheNote:
         write_note(planning.bruno_client, planning, NOTE)
         write_note(client, planning, "Mornings only.")
 
-        shown(delete_note(planning.bruno_client, planning.slug))
+        shown_text(delete_note(planning.bruno_client, planning.slug))
 
         assert notes_stored(planning) == {
             planning.alice["id"]: "Mornings only.",
@@ -1847,9 +1864,9 @@ class TestDeletingTheNote:
         planning = Planning(client, new_client)
         other = create_association(client, "Repair Café Belleville", unique_slug())
         write_note(client, planning, NOTE)
-        shown(save_note(client, other["slug"], "Elsewhere."))
+        shown_text(save_note(client, other["slug"], "Elsewhere."))
 
-        shown(delete_note(client, other["slug"]))
+        shown_text(delete_note(client, other["slug"]))
 
         assert note_shown(client, other["slug"]) == "Note for the managers None"
         assert note_shown(client, planning.slug) == f"Note for the managers {NOTE}"
@@ -1861,7 +1878,7 @@ class TestDeletingTheNote:
         planning = Planning(client, new_client)
         write_note(client, planning, NOTE)
 
-        text = shown(delete_note(planning.bruno_client, planning.slug))
+        text = shown_text(delete_note(planning.bruno_client, planning.slug))
 
         assert GENERIC not in text
         assert note_shown(planning.bruno_client, planning.slug) == "Note for the managers None"

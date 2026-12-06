@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from tests.core.conftest import delete_association, my_associations_listed, shown
+from tests.core.conftest import delete_association, leaves, my_associations_listed, shown_text
 from tests.planning.conftest import (
     GENERIC,
     Planning,
@@ -60,8 +60,9 @@ def rows_held(association_id: str, slot_id: str) -> dict[str, int]:
 
 def deleted(planning: Planning) -> None:
     """Alice confirms "Delete the association" on Members, which leads to My associations."""
-    text = shown(delete_association(planning.alice_client, planning.association["slug"]))
-    assert "window.location" in text, text
+    response = delete_association(planning.alice_client, planning.association["slug"])
+    text = shown_text(response)
+    assert leaves(response), text
 
 
 def filled(planning: Planning) -> tuple[dict[str, Any], str, str]:
@@ -72,7 +73,7 @@ def filled(planning: Planning) -> tuple[dict[str, Any], str, str]:
     day = day_of_week("thursday")
     planning.set_period(day, day)
     planning.registered(bruno, planning.bruno, day, *THURSDAY)
-    preference = shown(set_my_preference(bruno, planning.slug, slot["id"], "possible"))
+    preference = shown_text(set_my_preference(bruno, planning.slug, slot["id"], "possible"))
     assert "Something went wrong" not in preference, preference
     add_absence(bruno, planning, day, day)
     write_note(bruno, planning, "Mornings only.")
@@ -120,7 +121,9 @@ def test_another_association_of_its_members_keeps_what_it_holds(
     add_member(client, other["slug"], "Bruno", planning.bruno["email"])
     slot = add_slot(client, other, "thursday", "10:00", "13:00")
     weeks = {"from": day, "to": day}
-    text = shown(sign_up_for(planning.bruno_client, other["slug"], day, "10:00", "13:00", weeks))
+    text = shown_text(
+        sign_up_for(planning.bruno_client, other["slug"], day, "10:00", "13:00", weeks)
+    )
     assert GENERIC not in text, text
 
     deleted(planning)

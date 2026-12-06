@@ -23,9 +23,11 @@ from tests.planning.conftest import (
     day_in,
     day_of_week,
     headings_of,
+    leaves,
     own_in,
     own_shown,
     part,
+    patched,
     revoke_share_link,
     schedule_entries,
     schedule_shown,
@@ -38,7 +40,7 @@ from tests.planning.conftest import (
     shared_token,
     shared_weeks,
     shared_weeks_again,
-    shown,
+    shown_text,
     sign_up,
     text_of,
     unique_email,
@@ -211,7 +213,7 @@ class TestCreatingAShareLink:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(create_share_link(client, planning.slug))
+        text = shown_text(create_share_link(client, planning.slug))
 
         assert GENERIC not in text
         token = share_link_shown(client, planning.slug)
@@ -226,7 +228,7 @@ class TestCreatingAShareLink:
         planning = Planning(client, new_client)
         previous = shared_token(planning)
 
-        text = shown(create_share_link(client, planning.slug))
+        text = shown_text(create_share_link(client, planning.slug))
 
         token = share_link_shown(client, planning.slug)
         assert token and token != previous
@@ -269,9 +271,9 @@ class TestCreatingAShareLink:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(create_share_link(new_client(), planning.slug))
+        response = create_share_link(new_client(), planning.slug)
 
-        assert "window.location" in text
+        assert leaves(response)
         assert share_link_shown(client, planning.slug) is None
 
 
@@ -286,7 +288,7 @@ class TestRevokingTheShareLink:
         planning = Planning(client, new_client)
         token = shared_token(planning)
 
-        text = shown(revoke_share_link(client, planning.slug))
+        text = shown_text(revoke_share_link(client, planning.slug))
 
         assert GENERIC not in text
         assert "None" in text
@@ -300,7 +302,7 @@ class TestRevokingTheShareLink:
     ) -> None:
         planning = Planning(client, new_client)
         shared_token(planning)
-        shown(revoke_share_link(client, planning.slug))
+        shown_text(revoke_share_link(client, planning.slug))
 
         token = shared_token(planning)
 
@@ -332,9 +334,9 @@ class TestRevokingTheShareLink:
         planning = Planning(client, new_client)
         token = shared_token(planning)
 
-        text = shown(revoke_share_link(new_client(), planning.slug))
+        response = revoke_share_link(new_client(), planning.slug)
 
-        assert "window.location" in text
+        assert leaves(response)
         assert shows_the_schedule(token, new_client())
 
 
@@ -357,10 +359,12 @@ def filled(planning: Planning) -> None:
     )
     planning.cancel(planning.chloe_client, later)
     saturday = day_of_week("saturday", 2)
-    text = shown(add_closure_on_screen(planning.alice_client, planning.slug, saturday, saturday))
+    text = shown_text(
+        add_closure_on_screen(planning.alice_client, planning.slug, saturday, saturday)
+    )
     assert GENERIC not in text, text
     monday, sunday = day_of_week("monday"), day_of_week("sunday")
-    period = shown(set_period(planning.alice_client, planning.slug, monday, sunday))
+    period = shown_text(set_period(planning.alice_client, planning.slug, monday, sunday))
     assert GENERIC not in period, period
 
 
@@ -422,14 +426,14 @@ class TestSharedSchedule:
         weeks = (day_of_week("monday", -1), day_of_week("sunday", 4))
 
         page = part(shared(planning.bruno_client, token), "main")
-        more = shown(shared_weeks(planning.bruno_client, token, *weeks))
+        response = shared_weeks(planning.bruno_client, token, *weeks)
         again = shared_weeks_again(planning.bruno_client, token, *weeks)
 
         assert own_shown(planning.bruno_client, planning.slug, thursday) == ["Bruno"]
         assert day_in(schedule_entries(page), thursday) == "[Bruno]"
         assert own_in(page, thursday) == []
-        assert day_in(schedule_entries(more), thursday) == "[Bruno]"
-        assert own_in(more, thursday) == []
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Bruno]"
+        assert own_in(patched(response), thursday) == []
         assert again.status_code == 200
         assert day_in(schedule_entries(again.text), thursday) == "[Bruno]"
         assert own_in(again.text, thursday) == []
@@ -591,7 +595,7 @@ class TestSharedScheduleNoLongerValid:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
         token = shared_token(planning)
-        shown(revoke_share_link(client, planning.slug))
+        shown_text(revoke_share_link(client, planning.slug))
 
         page = html.unescape(shared(new_client(), token))
 
@@ -618,14 +622,14 @@ class TestSharedMoreWeeks:
         planning.registered(planning.bruno_client, planning.bruno, late, "10:00", "13:00")
         token = shared_token(planning)
 
-        text = shown(
-            shared_weeks(new_client(), token, day_of_week("monday", -1), day_of_week("sunday", 4))
+        response = shared_weeks(
+            new_client(), token, day_of_week("monday", -1), day_of_week("sunday", 4)
         )
 
-        entries = schedule_entries(text)
+        entries = schedule_entries(patched(response))
         assert len(headings_of(entries)) == 10
         assert day_in(entries, late) == "[Bruno]"
-        assert re.search(r"<button[^>]*>\s*More weeks\s*</button>", text)
+        assert len(buttons_named(patched(response), "More weeks")) == 1
 
     # /planning/ui/shared-schedule/shown
     def test_the_weeks_added_open_no_menu(self, client: Any, new_client: Callable[[], Any]) -> None:
@@ -633,11 +637,13 @@ class TestSharedMoreWeeks:
         planning.add_slot("thursday", "10:00", "13:00")
         token = shared_token(planning)
 
-        text = shown(
-            shared_weeks(new_client(), token, day_of_week("monday", -1), day_of_week("sunday", 4))
+        response = shared_weeks(
+            new_client(), token, day_of_week("monday", -1), day_of_week("sunday", 4)
         )
 
-        assert f"/association/{planning.slug}" not in text
+        assert headings_of(schedule_entries(patched(response)))
+        # Raw: no URL of the association leaks into the weeks, in an attribute either.
+        assert f"/association/{planning.slug}" not in html.unescape(patched(response))
 
     # /planning/ui/shared-schedule/shown
     # /core/ui/header/language
@@ -648,11 +654,10 @@ class TestSharedMoreWeeks:
         visitor = new_client()
         visitor.cookies.set("language", "fr")
 
-        text = shown(
-            shared_weeks(visitor, token, day_of_week("monday", -1), day_of_week("sunday", 4))
-        )
+        response = shared_weeks(visitor, token, day_of_week("monday", -1), day_of_week("sunday", 4))
+        text = shown_text(response)
 
-        headings = headings_of(schedule_entries(text))
+        headings = headings_of(schedule_entries(patched(response)))
         assert headings and all(h.startswith("Semaine ") for h in headings)
         assert "Plus de semaines" in text
 
@@ -672,7 +677,7 @@ class TestSharedMoreWeeks:
         planning = Planning(client, new_client)
         token = shared_token(planning)
 
-        text = shown(new_client().post(f"/shared/{token}/weeks", json=body))
+        text = shown_text(new_client().post(f"/shared/{token}/weeks", json=body))
 
         assert GENERIC in text
         assert "Week" not in text
@@ -689,7 +694,7 @@ class TestSharedMoreWeeks:
             planning.bruno_client, planning.bruno, day_of_week("thursday"), "10:00", "13:00"
         )
         token = shared_token(planning)
-        shown(revoke_share_link(client, planning.slug))
+        shown_text(revoke_share_link(client, planning.slug))
 
         response = shared_weeks(new_client(), token, day_of_week("monday"), day_of_week("sunday"))
 
@@ -706,19 +711,20 @@ class TestSharedMoreWeeks:
         planning.add_slot("thursday", "10:00", "13:00")
         token = shared_token(planning)
         if how == "revoked":
-            shown(revoke_share_link(client, planning.slug))
+            shown_text(revoke_share_link(client, planning.slug))
         elif how == "replaced":
             shared_token(planning)
         else:
             token = "unknown-token"
 
-        text = shown(
-            shared_weeks(new_client(), token, day_of_week("monday", -1), day_of_week("sunday", 4))
+        response = shared_weeks(
+            new_client(), token, day_of_week("monday", -1), day_of_week("sunday", 4)
         )
+        text = shown_text(response)
 
         assert INVALID in text
         assert GENERIC not in text
-        assert not headings_of(schedule_entries(text))
+        assert not headings_of(schedule_entries(patched(response)))
 
     # /planning/ui/shared-schedule/gone
     # /core/ui/header/language
@@ -727,11 +733,11 @@ class TestSharedMoreWeeks:
     ) -> None:
         planning = Planning(client, new_client)
         token = shared_token(planning)
-        shown(revoke_share_link(client, planning.slug))
+        shown_text(revoke_share_link(client, planning.slug))
         visitor = new_client()
         visitor.cookies.set("language", "fr")
 
-        text = shown(
+        text = shown_text(
             shared_weeks(visitor, token, day_of_week("monday", -1), day_of_week("sunday", 4))
         )
 
@@ -790,7 +796,7 @@ class TestSharedWeeksAgain:
         planning = Planning(client, new_client)
         token = shared_token(planning)
         if how == "revoked":
-            shown(revoke_share_link(client, planning.slug))
+            shown_text(revoke_share_link(client, planning.slug))
         elif how == "replaced":
             shared_token(planning)
         else:

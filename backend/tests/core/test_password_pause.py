@@ -10,21 +10,16 @@ from tests.core.conftest import (
     PASSWORD,
     add_member,
     create_association,
-    patched,
+    leaves,
+    shown_text,
     sign_in,
     sign_up,
     signed_in_as,
     unique_email,
 )
-from tests.page import text_of
 
 WRONG = "Wrong password."
 PAUSED = "Too many wrong passwords. Sign in with a code, or try again in 15 minutes."
-
-
-def shown_text(response: Any) -> str:
-    """What an action's response shows, its spaces collapsed."""
-    return text_of(patched(response))
 
 
 def wrong_passwords(client: Any, email: str, count: int) -> None:
@@ -81,14 +76,14 @@ class TestPasswordPause:
         for index in range(5):
             assert PAUSED in shown_text(sign_in(client, email, f"still not it {index}"))
         other = new_client()
-        assert "window.location" in patched(sign_in(other, bruno))
+        assert leaves(sign_in(other, bruno))
         assert signed_in_as(other) == "Bruno"
 
         clock.shift(timedelta(minutes=5, seconds=1))
 
         response = sign_in(client, email.upper())
         assert PAUSED not in shown_text(response)
-        assert "window.location" in patched(response)
+        assert leaves(response)
         assert signed_in_as(client) == "Alice"
 
     # /core/operations/sign-in/paused
@@ -104,7 +99,7 @@ class TestPasswordPause:
         response = sign_in(client, email, PASSWORD)
 
         assert PAUSED not in shown_text(response)
-        assert "window.location" in patched(response)
+        assert leaves(response)
         assert signed_in_as(client) == "Alice"
 
     # /core/operations/sign-in/long-password
@@ -122,7 +117,7 @@ class TestPasswordPause:
         response = sign_in(client, email, PASSWORD)
 
         assert PAUSED not in shown_text(response)
-        assert "window.location" in patched(response)
+        assert leaves(response)
         assert signed_in_as(client) == "Alice"
 
     # /core/operations/sign-in/wrong

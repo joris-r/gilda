@@ -8,8 +8,16 @@ from typing import Any
 import pytest
 
 from tests.conftest import clock
-from tests.core.conftest import SIGN_IN_TITLE, delete_association, unique_slug
-from tests.page import current_tabs, header_path, header_path_links, header_tabs, heading_of, parse
+from tests.core.conftest import SIGN_IN_TITLE, delete_association, leaves, patched, unique_slug
+from tests.page import (
+    buttons_named,
+    current_tabs,
+    header_path,
+    header_path_links,
+    header_tabs,
+    heading_of,
+    parse,
+)
 from tests.planning.conftest import (
     GENERIC,
     WEEKDAYS,
@@ -33,7 +41,7 @@ from tests.planning.conftest import (
     schedule_page,
     schedule_shown,
     set_period,
-    shown,
+    shown_text,
     sign_up,
     sign_up_for,
     text_of,
@@ -78,7 +86,7 @@ def thursdays(first: int, last: int) -> list[str]:
 
 
 def period_set(planning: Planning, first: str, last: str) -> None:
-    text = shown(set_period(planning.alice_client, planning.slug, first, last))
+    text = shown_text(set_period(planning.alice_client, planning.slug, first, last))
     assert GENERIC not in text, text
 
 
@@ -201,7 +209,7 @@ class TestUnknownAssociation:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         planning = Planning(client, new_client)
-        shown(delete_association(client, planning.slug))
+        shown_text(delete_association(client, planning.slug))
 
         response = planning.bruno_client.get(f"/association/{planning.slug}")
 
@@ -559,7 +567,7 @@ class TestColumns:
         planning.add_slot("saturday", "10:00", "13:00")
 
         clock.move_to(NOW)
-        shown(add_closure_on_screen(client, planning.slug, "2026-11-14", "2026-11-14", "Fête"))
+        shown_text(add_closure_on_screen(client, planning.slug, "2026-11-14", "2026-11-14", "Fête"))
         entries = schedule_shown(planning.bruno_client, planning.slug)
 
         weeks = [entry for entry in entries if isinstance(entry, tuple)]
@@ -1063,7 +1071,7 @@ class TestClosedDays:
         planning.add_closure("2026-12-14", "2026-12-20", "Fêtes")
         before = schedule_shown(planning.bruno_client, planning.slug)
         more = schedule_entries(
-            shown(more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13"))
+            patched(more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13"))
         )
 
         assert "Closed" not in str(before)
@@ -1079,9 +1087,9 @@ class TestClosedDays:
 
         clock.move_to(NOW)
         planning.add_closure("2026-11-02", "2026-12-13", "Vacances")
-        text = shown(more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13"))
+        response = more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13")
 
-        entries = schedule_entries(text)
+        entries = schedule_entries(patched(response))
         assert len(headings_of(entries)) == 10
         assert day_in(entries, "2026-11-07") == "Closed Vacances"
         assert day_in(entries, "2026-12-19") == "[]"
@@ -1311,9 +1319,9 @@ class TestMoreWeeks:
     def test_adds_the_four_weeks_that_follow(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
 
-        text = shown(more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13"))
+        response = more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13")
 
-        entries = schedule_entries(text)
+        entries = schedule_entries(patched(response))
         assert headings_of(entries) == [
             *WEEKS_OPENED,
             "Week 51",
@@ -1322,23 +1330,23 @@ class TestMoreWeeks:
             "Week 1",
         ]
         assert "Today · Monday 9 November 2026" in entries
-        assert re.search(r"<button[^>]*>\s*More weeks\s*</button>", text)
+        assert len(buttons_named(patched(response), "More weeks")) == 1
 
     # /planning/ui/schedule/more
     # /planning/operations/get-schedule/range
     def test_adds_four_more_each_time(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
 
-        text = shown(more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2027-01-10"))
+        response = more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2027-01-10")
 
-        assert headings_of(schedule_entries(text))[-5:] == [
+        assert headings_of(schedule_entries(patched(response)))[-5:] == [
             "Week 1",
             "Week 2",
             "Week 3",
             "Week 4",
             "Week 5",
         ]
-        assert len(headings_of(schedule_entries(text))) == 14
+        assert len(headings_of(schedule_entries(patched(response)))) == 14
 
     # /planning/ui/schedule/more
     def test_the_weeks_added_show_their_occurrences_closures_and_period_line(
@@ -1351,16 +1359,14 @@ class TestMoreWeeks:
         planning.registered(planning.bruno_client, planning.bruno, late_thursday, "10:00", "13:00")
         planning.add_closure(late_saturday, late_saturday, "Fête")
 
-        text = shown(
-            more_weeks(
-                planning.chloe_client,
-                planning.slug,
-                day_of_week("monday", -1),
-                day_of_week("sunday", 4),
-            )
+        response = more_weeks(
+            planning.chloe_client,
+            planning.slug,
+            day_of_week("monday", -1),
+            day_of_week("sunday", 4),
         )
 
-        entries = schedule_entries(text)
+        entries = schedule_entries(patched(response))
         assert len(headings_of(entries)) == 10
         assert day_in(entries, late_thursday) == "[Bruno]"
         assert day_in(entries, late_saturday) == "Closed Fête"
@@ -1372,7 +1378,9 @@ class TestMoreWeeks:
     ) -> None:
         planning = thursdays_on_now
 
-        text = shown(more_weeks(planning.bruno_client, planning.slug, "2026-12-28", "2026-11-02"))
+        text = shown_text(
+            more_weeks(planning.bruno_client, planning.slug, "2026-12-28", "2026-11-02")
+        )
 
         assert GENERIC in text
         assert "Week" not in text
@@ -1383,9 +1391,10 @@ class TestMoreWeeks:
         planning = thursdays_on_now
         planning.bruno_client.cookies.set("language", "fr")
 
-        text = shown(more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13"))
+        response = more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13")
+        text = shown_text(response)
 
-        assert headings_of(schedule_entries(text))[-1] == "Semaine 1"
+        assert headings_of(schedule_entries(patched(response)))[-1] == "Semaine 1"
         assert "Plus de semaines" in text
 
     # /ui/errors/generic
@@ -1404,7 +1413,7 @@ class TestMoreWeeks:
     ) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(client.post(f"/association/{planning.slug}/weeks", json=body))
+        text = shown_text(client.post(f"/association/{planning.slug}/weeks", json=body))
 
         assert GENERIC in text
         assert "Week" not in text
@@ -1429,11 +1438,12 @@ class TestMoreWeeks:
     def test_signed_out_leads_to_sign_in(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
-        text = shown(
-            more_weeks(new_client(), planning.slug, day_of_week("monday"), day_of_week("sunday"))
+        response = more_weeks(
+            new_client(), planning.slug, day_of_week("monday"), day_of_week("sunday")
         )
+        text = shown_text(response)
 
-        assert "window.location" in text
+        assert leaves(response)
         assert "Week" not in text
 
 
@@ -1526,12 +1536,12 @@ class TestOwnOccurrences:
         planning = thursdays_on_now
         planning.registered(planning.bruno_client, planning.bruno, "2026-12-17", "10:00", "13:00")
 
-        bruno = shown(more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13"))
-        chloe = shown(more_weeks(planning.chloe_client, planning.slug, "2026-11-02", "2026-12-13"))
+        bruno = more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13")
+        chloe = more_weeks(planning.chloe_client, planning.slug, "2026-11-02", "2026-12-13")
 
-        assert own_in(bruno, "2026-12-17") == ["Bruno"]
-        assert day_in(schedule_entries(chloe), "2026-12-17") == "[Bruno]"
-        assert own_in(chloe, "2026-12-17") == []
+        assert own_in(patched(bruno), "2026-12-17") == ["Bruno"]
+        assert day_in(schedule_entries(patched(chloe)), "2026-12-17") == "[Bruno]"
+        assert own_in(patched(chloe), "2026-12-17") == []
 
     # /planning/ui/schedule/own
     # /planning/ui/schedule/new-day
@@ -1556,10 +1566,10 @@ class TestOwnOccurrences:
         planning.add_slot("thursday", "10:00", "13:00")
         thursday = day_of_week("thursday")
 
-        text = shown(sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00"))
+        response = sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00")
 
-        assert day_in(schedule_entries(text), thursday) == "[Bruno]"
-        assert own_in(text, thursday) == ["Bruno"]
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Bruno]"
+        assert own_in(patched(response), thursday) == ["Bruno"]
 
 
 Marked = tuple[str, list[tuple[str | None, str | None]]]
@@ -1678,9 +1688,11 @@ class TestOwnAbsent:
         add_absence(planning.bruno_client, planning, "2026-12-17", "2026-12-17")
         planning.registered(planning.bruno_client, planning.bruno, "2026-12-17", "10:00", "13:00")
 
-        bruno = shown(more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13"))
+        response = more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2026-12-13")
 
-        assert marked_in(bruno, "2026-12-17") == [("Bruno", [absent("Absent Thu 17 Dec 2026")])]
+        assert marked_in(patched(response), "2026-12-17") == [
+            ("Bruno", [absent("Absent Thu 17 Dec 2026")])
+        ]
 
     # /planning/ui/schedule/own-absent
     # /planning/ui/schedule/new-day
