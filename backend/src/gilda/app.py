@@ -42,7 +42,12 @@ from gilda.core.pages import (
 )
 from gilda.core.services import MembershipEndHook
 from gilda.core.sessions import SESSION_COOKIE, SessionBackend
-from gilda.db import apply_migrations, create_database_config, create_database_plugin
+from gilda.db import (
+    apply_migrations,
+    create_database_config,
+    create_database_plugin,
+    release_on_cut_response,
+)
 from gilda.home.pages import access_link, ok_on_summary
 from gilda.home.pages import home as my_associations
 from gilda.planning.pages import (
@@ -172,7 +177,10 @@ def create_app(clock: Clock | None = None) -> Litestar:
         state=State({"clock": clock or Clock()}),
         exception_handlers={NotFoundException: not_found, MethodNotAllowedException: not_found},
         plugins=[create_database_plugin(database)],
-        middleware=[DefineMiddleware(SessionMiddleware, backend=sessions)],
+        middleware=[
+            DefineMiddleware(SessionMiddleware, backend=sessions),
+            release_on_cut_response(database),
+        ],
         guards=[sent_by_a_page],
         compression_config=CompressionConfig(backend="gzip"),
         template_config=TemplateConfig(
