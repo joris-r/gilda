@@ -60,9 +60,9 @@ What the software gets wrong today, against the specification or the user.
 - Register: settle a `replacing` registration of another association (today ignored, not refused).
 - Settle whether an unknown user id is malformed or not a member, and fix the variants of the Register not-member test.
 - Name the screens shown as "Slots" and "Association" so in the specification (sections "Schedule settings" and "Members", their mockups and test citations), and their URLs (`/settings`, `/members`) too.
-- Backend suite over its 3-minute budget (3m32 to 4m20 for 1875 tests): the ten slowest tests are the `*_migration.py` tests at about 4 s each, and the [shared-expiry] table test builds one world per action; speed up the migration tests, share the table's worlds, or raise the budget.
 - Drop AccessLink (model, Look up access link, the email filled on Access link) once no old sign-in link is in use; Access link then shows only its notice.
 - `technical.md`: the header logo line says only its dot changes in dark mode; its ring does too.
 - Backend: log the traceback of each 500 in production (Litestar's `log_exceptions` is `"debug"` by default), so a production error can be traced.
 - Backend: send emails off the event loop (e.g. `anyio.to_thread`), so a slow mail server does not block every other request.
 - Backend: a Datastar action whose client leaves before its answer is rolled back with gzip but committed without; settle which.
+- Database lacks indexes for its frequent lookups (membership by association, registration by association and date, account by lower(email), absence, closure, session by user): add them with a migration.

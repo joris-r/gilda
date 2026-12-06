@@ -45,6 +45,9 @@ up, so the next run fails on its port. Find the pid (`ss -ltnp | grep
 8001`) and `kill` it. Run a suite longer than the foreground timeout
 (2 minutes) in the background.
 
+Never start a test run while another one is going: each backend run
+empties the test database.
+
 In a worktree other than the main one, run `make` with
 `COMPOSE_PROJECT_NAME=gilda`, or Compose starts a second set of
 containers on the same ports.

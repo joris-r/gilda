@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 import subprocess
@@ -17,6 +18,8 @@ from litestar.exceptions import HTTPException
 from litestar.logging.config import BaseLoggingConfig
 from litestar.testing import TestClient
 from litestar.types import Scope
+from sqlalchemy import make_url, text
+from sqlalchemy.ext.asyncio import create_async_engine
 
 from gilda import mailer
 from gilda.app import create_app
@@ -33,10 +36,28 @@ time.tzset()
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
+async def _recreate_test_database() -> None:
+    """Drops and creates again the database of `DATABASE_URL`, which must be a test one."""
+    url = make_url(os.environ["DATABASE_URL"])
+    name = url.database or ""
+    if not name.endswith("_test"):
+        pytest.exit(f"DATABASE_URL names {name!r}, not a test database (*_test)", returncode=4)
+    engine = create_async_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    try:
+        async with engine.connect() as connection:
+            quoted = connection.dialect.identifier_preparer.quote(name)
+            await connection.execute(text(f"DROP DATABASE IF EXISTS {quoted} WITH (FORCE)"))
+            await connection.execute(text(f"CREATE DATABASE {quoted}"))
+    finally:
+        await engine.dispose()
+
+
 def pytest_configure(config: pytest.Config) -> None:
-    # Under pytest-xdist, only the controller migrates, before the workers start.
+    # Under pytest-xdist, only the controller resets and migrates, before the workers start.
     if hasattr(config, "workerinput"):
         return
+    # The tests' queries scan what earlier runs left: each run starts from an empty database.
+    asyncio.run(_recreate_test_database())
     subprocess.run(
         [
             sys.executable,

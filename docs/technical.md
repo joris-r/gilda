@@ -140,6 +140,7 @@
   given by `DATABASE_URL`; never SQLite or a mocked database.
 - Tests run in parallel with pytest-xdist, one worker per CPU; each
   test sees only the data it creates.
+- Each run starts from an empty test database.
 - A test fails after 60 s (pytest-timeout), naming itself, rather than
   holding up the run.
 - Each worker builds the application once; every test client of the
