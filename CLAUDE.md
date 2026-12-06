@@ -35,6 +35,10 @@ A change that touches only `docs/`, `docs_future/`, `deps_feedback/`
 or `CLAUDE.md` runs neither `make test` nor `make lint`; the Dev43
 script checks suffice.
 
+A full `make test` or `make lint` that passed holds for the next
+hand-over or exit commit while only those documents have changed
+since; it is not run again.
+
 Never stop a run with `pkill -f` or `pgrep -f`: the pattern matches
 the shell's own command line and kills it, and the run's server stays
 up, so the next run fails on its port. Find the pid (`ss -ltnp | grep
@@ -64,6 +68,11 @@ Paris.
 Tests read from the database only what no screen shows (ids, rows
 already erased).
 
+On My associations a registration's list item sits inside its
+association's, so a list item found by a registration's text may be the
+association's: a test matches the innermost one, as `listed` of
+`tests/core/conftest.py` does.
+
 ## Changing what a screen shows
 
 When a change alters what a screen shows, search the tests also by the
@@ -71,7 +80,9 @@ visible text (in English and in French) and by the helpers that build
 it, not only by the paths they cite: a test may check the text without
 citing the path. Search also by the markup a test uses to recognise a
 screen (e.g. an input's type) and by the routes it posts to directly
-(e.g. `/sign-in`).
+(e.g. `/sign-in`). Search too by the readers that compare a whole line
+or its end (e.g. `.lines`, `endswith`): such a test breaks when the line
+gains text, without citing its path.
 
 ## Looking at a page
 
