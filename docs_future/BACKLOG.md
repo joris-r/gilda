@@ -65,3 +65,4 @@ What the software gets wrong today, against the specification or the user.
 - `technical.md`: the header logo line says only its dot changes in dark mode; its ring does too.
 - Backend: log the traceback of each 500 in production (Litestar's `log_exceptions` is `"debug"` by default), so a production error can be traced.
 - Backend: send emails off the event loop (e.g. `anyio.to_thread`), so a slow mail server does not block every other request.
+- End-to-end: the server leaks database connections (SQLAlchemy `SAWarning`: the garbage collector cleans up a non-checked-in connection); find where and fix it.
