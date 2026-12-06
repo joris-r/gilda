@@ -129,16 +129,17 @@ class Element:
                 found.extend(child.outermost(tag))
         return found
 
-    def text_with(self, rewrite: Callable[["Element"], str | None]) -> str:
+    def text_with(self, rewrite: Callable[["Element"], str | None], *, hidden: bool = False) -> str:
         """What the element shows, its spaces collapsed, where `rewrite` gives the text of each
-        descendant it does not answer None for."""
+        descendant it does not answer None for; with `hidden`, as if every element showed, but a
+        `script`, `style`, `template` or `head`."""
         pieces: list[str] = []
 
         def walk(element: Element) -> None:
             for child in element.children:
                 if isinstance(child, str):
                     pieces.append(child)
-                elif child.is_shown():
+                elif child.tag not in _NEVER_SHOWN if hidden else child.is_shown():
                     replaced = rewrite(child)
                     apart = " " if child.tag in _BLOCKS or replaced is not None else ""
                     pieces.append(apart)
@@ -230,9 +231,42 @@ def field_limits(fragment: str) -> dict[str, int | None]:
     return limits
 
 
-def text_of(fragment: str) -> str:
-    """What a piece of HTML shows, its spaces collapsed."""
-    return parse(fragment).text
+def signals_of(fragment: str) -> list[str]:
+    """The `data-signals` of each element of a piece of HTML, shown or not, unescaped: what the
+    page sets its signals to, e.g. the value a field is bound to."""
+    return [
+        element.get("data-signals") or ""
+        for element in parse(fragment).elements(hidden=True)
+        if element.has("data-signals")
+    ]
+
+
+def button_after_every(fragment: str, name: str, tag: str) -> bool:
+    """Whether the one button `name` that a piece of HTML shows comes after every `tag` it
+    shows, within none of them."""
+    found = list(parse(fragment).elements())
+    buttons = [e for e in found if e.tag == "button" and collapsed(e.text) == name]
+    assert len(buttons) == 1, f"{len(buttons)} buttons {name}"
+    [button] = buttons
+    parent = button.parent
+    while parent is not None:
+        if parent.tag == tag:
+            return False
+        parent = parent.parent
+    tags = [e for e in found if e.tag == tag]
+    return all(found.index(e) < found.index(button) for e in tags)
+
+
+def labels_of(fragment: str) -> list[str]:
+    """The text of each label a piece of HTML shows, in order."""
+    return [label.text for label in parse(fragment).elements("label")]
+
+
+def text_of(fragment: str, *, hidden: bool = False) -> str:
+    """What a piece of HTML shows, its spaces collapsed; with `hidden`, as if every element
+    showed, its closed dialogs and popovers open, but a `script`, `style`, `template` or `head`:
+    where a test looks for the absence of a text from the page, dialogs included."""
+    return parse(fragment).text_with(lambda _: None, hidden=hidden)
 
 
 def part(page: str, tag: str) -> str:
@@ -286,12 +320,12 @@ def _detached(element: Element) -> Element:
     return copy
 
 
-def buttons_named(fragment: str, name: str) -> list[Element]:
+def buttons_named(fragment: str, name: str, *, hidden: bool = False) -> list[Element]:
     """The buttons a piece of HTML shows whose accessible name is `name`: their `aria-label`, or
-    else their text."""
+    else their text; with `hidden`, those of its closed dialogs and popovers too."""
     return [
         button
-        for button in parse(fragment).elements("button")
+        for button in parse(fragment).elements("button", hidden=hidden)
         if collapsed(button.get("aria-label") or button.text) == name
     ]
 

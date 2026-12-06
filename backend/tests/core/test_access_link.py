@@ -20,16 +20,16 @@ from tests.core.conftest import (
     unique_email,
     user_id_of,
 )
-from tests.page import part, text_of
+from tests.page import part, signals_of, text_of
 
 RETIRED = "Sign-in links are replaced by codes sent by email."
 RETIRED_FR = "Les liens de connexion sont remplacés par des codes envoyés par e-mail."
 
 
 def main_of(response: Any) -> str:
-    """The main part of a page, unescaped."""
+    """The main part of a page."""
     assert response.status_code == 200
-    return html.unescape(part(response.text, "main"))
+    return part(response.text, "main")
 
 
 def member_with_link(client: Any) -> tuple[str, str]:
@@ -57,7 +57,7 @@ class TestRetiredLink:
         assert heading(response) == SIGN_IN_TITLE
         main = main_of(response)
         assert RETIRED in text_of(main)
-        assert email in main
+        assert any(email in signals for signals in signals_of(main))
         assert text_of(main).index(RETIRED) < text_of(main).index("Email")
 
     # /core/ui/access-link/retired
@@ -73,7 +73,8 @@ class TestRetiredLink:
         assert heading(response) == SIGN_IN_TITLE
         main = main_of(response)
         assert RETIRED in text_of(main)
-        assert email not in main
+        # Raw: the email leaks nowhere, in an attribute either.
+        assert email not in html.unescape(main)
 
     # /core/ui/access-link/retired
     def test_without_a_token_shows_sign_in_with_the_notice(self, client: Any) -> None:
@@ -94,6 +95,7 @@ class TestRetiredLink:
         response = client.get("/access", params={"token": "'\"><script>alert(1)</script>"})
 
         assert response.status_code == 200
+        # Raw: the escaping shows only in the markup.
         assert "<script>alert(1)</script>" not in html.unescape(response.text)
 
     # /core/ui/access-link/retired

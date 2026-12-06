@@ -1,4 +1,3 @@
-import html
 import re
 from collections.abc import Callable
 from typing import Any
@@ -40,6 +39,7 @@ from tests.core.conftest import (
     unique_slug,
 )
 from tests.page import (
+    buttons_named,
     current_tabs,
     dialog_named,
     dialogs_named,
@@ -64,6 +64,7 @@ MALFORMED_SLUG = (
     "Use only lowercase letters, digits and hyphens, starting and ending with a letter or a digit."
 )
 TAKEN_SLUG = "This association identifier is already taken."
+ADD_A_MEMBER = "+ Add a member"
 CONFIRM_DELETE = (
     f"Delete {NAME}? Its schedule and its members' registrations are erased. This cannot be undone."
 )
@@ -215,6 +216,7 @@ class TestMembers:
         page = members_page(client, association["slug"])
 
         assert len(lines(page)) == 2
+        # Raw: no member of another association leaks, in an attribute either.
         assert "Zoé" not in page
         assert "David" not in page
 
@@ -225,6 +227,7 @@ class TestMembers:
 
         page = members_page(client, association["slug"])
 
+        # Raw: the escaping shows only in the markup.
         assert "<b>Chloé</b>" not in page
         assert "&lt;b&gt;Chloé&lt;/b&gt;" in page
 
@@ -254,6 +257,7 @@ class TestMembers:
 
         assert response.status_code == 200
         assert heading_of(response.text) == SIGN_IN_TITLE
+        # Raw: the association's name leaks nowhere, in an attribute either.
         assert NAME not in response.text
 
 
@@ -398,7 +402,7 @@ class TestShowAll:
             add_member(client, association["slug"], f"Member {n}", unique_email(f"member{n}"))
         client.cookies.set("language", "fr")
 
-        assert "Voir les 7 membres" in members_page(client, association["slug"])
+        assert buttons_named(members_page(client, association["slug"]), "Voir les 7 membres")
 
 
 class TestAsAManager:
@@ -409,7 +413,7 @@ class TestAsAManager:
 
         main = part(members_page(client, association["slug"]), "main")
 
-        assert re.search(r"<button[^>]*>\s*\+\s*Add a member\s*</button>", main)
+        assert buttons_named(main, ADD_A_MEMBER)
 
     # /core/ui/members/add
     # /ui/forms/dialog
@@ -445,7 +449,7 @@ class TestAsAManager:
 
         add_member(client, slug, "Yann", email)
 
-        assert email in members_page(client, slug)
+        assert email in text_of(part(members_page(client, slug), "main"))
 
     # /core/ui/members/manager
     # /ui/forms/icon-names
@@ -453,10 +457,10 @@ class TestAsAManager:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
 
-        main = html.unescape(part(members_page(client, association["slug"]), "main"))
+        main = part(members_page(client, association["slug"]), "main")
 
-        assert re.search(r'<button[^>]*aria-label="Edit Chloé"', main)
-        assert re.search(r'<button[^>]*aria-label="Edit Alice"', main)
+        assert buttons_named(main, "Edit Chloé")
+        assert buttons_named(main, "Edit Alice")
 
     # /core/ui/members/manager
     # /core/ui/header/language
@@ -465,9 +469,9 @@ class TestAsAManager:
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
         client.cookies.set("language", "fr")
 
-        main = html.unescape(part(members_page(client, association["slug"]), "main"))
+        main = part(members_page(client, association["slug"]), "main")
 
-        assert 'aria-label="Modifier Chloé"' in main
+        assert buttons_named(main, "Modifier Chloé")
 
 
 class TestAsAVolunteer:
@@ -481,30 +485,32 @@ class TestAsAVolunteer:
 
         assert "manager" in line_of(page, "Alice").lower()
         assert "volunteer" in line_of(page, "Bruno").lower()
-        assert "Add a member" not in page
-        assert "Add member" not in page
-        assert "Edit Alice" not in page
+        assert "Add a member" not in text_of(page, hidden=True)
+        assert "Add member" not in text_of(page, hidden=True)
+        assert buttons_named(page, "Edit Alice", hidden=True) == []
 
     # /core/ui/members/volunteer
     def test_shows_no_edit_dialog(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
 
-        page = html.unescape(members_page(bruno, association["slug"]))
+        page = members_page(bruno, association["slug"])
 
-        assert "Edit Bruno" not in page
-        assert "Remove from the association" not in page
-        assert "Remove Alice from the association?" not in page
+        assert "Bruno" in text_of(part(page, "main"))
+        assert buttons_named(page, "Edit Bruno", hidden=True) == []
+        assert "Remove from the association" not in text_of(page, hidden=True)
+        assert "Remove Alice from the association?" not in text_of(page, hidden=True)
 
     # /core/ui/members/volunteer
     def test_shows_no_association_actions(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
 
-        page = html.unescape(members_page(bruno, association["slug"]))
+        page = members_page(bruno, association["slug"])
 
-        assert "Rename the association" not in page
-        assert "Change the association identifier" not in page
-        assert "Delete the association" not in page
-        assert f"Delete {NAME}?" not in page
+        assert "Alice" in text_of(part(page, "main"))
+        assert "Rename the association" not in text_of(page, hidden=True)
+        assert "Change the association identifier" not in text_of(page, hidden=True)
+        assert "Delete the association" not in text_of(page, hidden=True)
+        assert f"Delete {NAME}?" not in text_of(page, hidden=True)
 
 
 class TestUnknownAssociation:
@@ -514,10 +520,10 @@ class TestUnknownAssociation:
 
         response = client.get(f"/association/{unique_slug()}/members")
 
-        main = html.unescape(part(response.text, "main"))
-        assert UNKNOWN in main
-        assert re.search(r'<a[^>]*href="/"[^>]*>\s*Back to My associations\s*</a>', main)
-        assert "Page not found" not in response.text
+        main = part(response.text, "main")
+        assert UNKNOWN in text_of(main)
+        assert "/" in [link.get("href") for link in links_named(main, "Back to My associations")]
+        assert "Page not found" not in text_of(response.text)
 
     # /core/ui/header/location
     # /core/ui/header/tabs
@@ -541,7 +547,8 @@ class TestUnknownAssociation:
 
         response = other.get(f"/association/{association['slug']}/members")
 
-        assert UNKNOWN in html.unescape(response.text)
+        assert UNKNOWN in text_of(response.text)
+        # Raw: neither the association's name nor its members leak, in an attribute either.
         assert NAME not in response.text
         assert "Chloé" not in response.text
 
@@ -560,13 +567,17 @@ class TestUnknownAssociation:
         ):
             response = other.get(path)
             assert response.status_code == 200, path
-            assert UNKNOWN in html.unescape(response.text), path
+            assert UNKNOWN in text_of(response.text), path
 
     # /core/ui/unknown-association/shown
+    # /core/ui/header/location
     def test_does_not_show_for_an_association_of_the_user(self, client: Any) -> None:
         association = managed(client)
 
-        assert UNKNOWN not in html.unescape(members_page(client, association["slug"]))
+        page = members_page(client, association["slug"])
+
+        assert UNKNOWN not in text_of(page)
+        assert header_path(page) == ["My associations", NAME]
 
     # /core/ui/unknown-association/shown
     # /core/ui/header/language
@@ -574,9 +585,9 @@ class TestUnknownAssociation:
         sign_up(client, "Alice")
         client.cookies.set("language", "fr")
 
-        page = html.unescape(client.get(f"/association/{unique_slug()}/members").text)
+        page = client.get(f"/association/{unique_slug()}/members").text
 
-        assert "Cette association n'existe pas ou vous n'en êtes pas membre." in page
+        assert "Cette association n'existe pas ou vous n'en êtes pas membre." in text_of(page)
 
 
 class TestAddingAMember:
@@ -711,7 +722,7 @@ class TestAddingAMember:
 
         response = add_on_screen(bruno, association["slug"], "Chloé", unique_email("Chloe"))
 
-        assert "Chloé added." not in html.unescape(response.text)
+        assert "Chloé added." not in shown_text(response)
         assert member_count(client, association) == 2
 
     # /core/operations/add-member/manager
@@ -722,7 +733,7 @@ class TestAddingAMember:
 
         response = add_on_screen(other, association["slug"], "Chloé", unique_email("Chloe"))
 
-        assert "Chloé added." not in html.unescape(response.text)
+        assert "Chloé added." not in shown_text(response)
         assert member_count(client, association) == 1
 
 
@@ -776,7 +787,7 @@ class TestChangingTheRole:
         text = shown_text(change_role(client, association["slug"], alice, "volunteer"))
 
         assert "Alice is now volunteer." in text
-        assert "Add a member" not in members_page(client, association["slug"])
+        assert "Add a member" not in text_of(members_page(client, association["slug"]), hidden=True)
 
     # /core/operations/change-role/changed
     # /core/ui/members/manager
@@ -788,7 +799,7 @@ class TestChangingTheRole:
         member = user_id(client, association, "Bruno")
         shown_text(change_role(client, association["slug"], member, "manager"))
 
-        assert "Add a member" in members_page(bruno, association["slug"])
+        assert buttons_named(members_page(bruno, association["slug"]), ADD_A_MEMBER)
 
     # /core/ui/members/same-role
     def test_the_same_role_changes_nothing(self, client: Any) -> None:
@@ -861,7 +872,7 @@ class TestChangingTheRole:
         text = shown_text(change_role(client, association["slug"], zoe["id"], "manager"))
 
         assert GENERIC in text
-        assert "Zoé" not in members_page(client, association["slug"])
+        assert "Zoé" not in text_of(members_page(client, association["slug"]), hidden=True)
 
     # /core/operations/change-role/manager
     def test_a_volunteer_changes_no_role(self, client: Any, new_client: Callable[[], Any]) -> None:
@@ -870,7 +881,7 @@ class TestChangingTheRole:
         member = user_id(client, association, "Bruno")
         response = change_role(bruno, association["slug"], member, "manager")
 
-        assert "is now" not in html.unescape(response.text)
+        assert "is now" not in shown_text(response)
         assert "volunteer" in role_of(client, association, "Bruno")
 
     # /core/operations/change-role/manager
@@ -883,7 +894,7 @@ class TestChangingTheRole:
         member = user_id(client, association, "Chloé")
         response = change_role(other, association["slug"], member, "manager")
 
-        assert "is now" not in html.unescape(response.text)
+        assert "is now" not in shown_text(response)
         assert "volunteer" in role_of(client, association, "Chloé")
 
 
@@ -901,7 +912,8 @@ class TestRemovingAMember:
         assert "Bruno is removed." in text
         assert "Bruno" not in text_of(part(members_page(client, association["slug"]), "main"))
         page = bruno.get(f"/association/{association['slug']}/members")
-        assert UNKNOWN in html.unescape(page.text)
+        assert UNKNOWN in text_of(page.text)
+        # Raw: the association leaks nowhere to its former member, in an attribute either.
         assert association["name"] not in bruno.get("/").text
 
     # /core/ui/members/removed
@@ -931,7 +943,7 @@ class TestRemovingAMember:
         text = shown_text(add_on_screen(client, association["slug"], "Bruno", email))
 
         assert "Bruno added." in text
-        assert UNKNOWN not in html.unescape(members_page(bruno, association["slug"]))
+        assert UNKNOWN not in text_of(members_page(bruno, association["slug"]))
 
     # /core/ui/members/removed
     # /core/operations/remove-member/removed
@@ -943,7 +955,7 @@ class TestRemovingAMember:
         text = shown_text(remove_member(client, association["slug"], member))
 
         assert "Zoé is removed." in text
-        assert "Zoé" not in members_page(client, association["slug"])
+        assert "Zoé" not in text_of(members_page(client, association["slug"]), hidden=True)
 
     # /core/ui/members/remove-last-manager
     # /core/operations/remove-member/last-manager
@@ -981,18 +993,18 @@ class TestRemovingAMember:
         response = remove_member(client, association["slug"], member)
 
         assert redirect_of(response) == "/", response.text
-        page = html.unescape(client.get(f"/association/{association['slug']}/members").text)
-        assert UNKNOWN in page
+        page = client.get(f"/association/{association['slug']}/members").text
+        assert UNKNOWN in text_of(page)
 
     # /core/ui/members/remove
     def test_the_confirmation_asks_with_the_member_name(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
 
-        page = html.unescape(members_page(client, association["slug"]))
+        page = members_page(client, association["slug"])
 
-        assert (
-            "Remove Chloé from the association? Their upcoming registrations are cancelled." in page
+        assert dialogs_named(
+            page, "Remove Chloé from the association? Their upcoming registrations are cancelled."
         )
 
     # /core/ui/members/removed
@@ -1030,7 +1042,7 @@ class TestRemovingAMember:
 
         response = remove_member(bruno, association["slug"], user_id(client, association, "Bruno"))
 
-        assert "is removed." not in html.unescape(response.text)
+        assert "is removed." not in shown_text(response)
         assert member_count(client, association) == 2
 
     # /core/operations/remove-member/manager
@@ -1042,7 +1054,7 @@ class TestRemovingAMember:
 
         response = remove_member(other, association["slug"], user_id(client, association, "Chloé"))
 
-        assert "is removed." not in html.unescape(response.text)
+        assert "is removed." not in shown_text(response)
         assert member_count(client, association) == 2
 
 
@@ -1101,11 +1113,11 @@ class TestInvitationDialog:
     def test_a_volunteer_sees_none(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
 
-        page = html.unescape(members_page(bruno, association["slug"]))
+        page = members_page(bruno, association["slug"])
 
         assert "Alice" in text_of(part(page, "main"))
-        assert "Send an invitation" not in page
-        assert "an invitation to" not in page
+        assert "Send an invitation" not in text_of(page, hidden=True)
+        assert "an invitation to" not in text_of(page, hidden=True)
 
 
 class TestSendingAnInvitation:
@@ -1271,7 +1283,7 @@ class TestSendingAnInvitation:
         )
 
         assert response.status_code == 200
-        assert "is sent." not in html.unescape(response.text)
+        assert "is sent." not in shown_text(response)
         assert no_email_sent(chloe_email)
 
     # /core/operations/send-invitation/manager
@@ -1283,7 +1295,7 @@ class TestSendingAnInvitation:
         response = send_invitation(other, association["slug"], chloe)
 
         assert response.status_code == 200
-        assert "is sent." not in html.unescape(response.text)
+        assert "is sent." not in shown_text(response)
         assert no_email_sent(email)
 
 
@@ -1322,11 +1334,11 @@ class TestAssociationActions:
     def test_a_manager_sees_the_three_actions(self, client: Any) -> None:
         association = managed(client)
 
-        main = html.unescape(part(members_page(client, association["slug"]), "main"))
+        main = part(members_page(client, association["slug"]), "main")
 
-        assert re.search(r"<button[^>]*>\s*Rename the association\s*</button>", main)
-        assert re.search(r"<button[^>]*>\s*Change the association identifier\s*</button>", main)
-        assert re.search(r"<button[^>]*>\s*Delete the association\s*</button>", main)
+        assert buttons_named(main, "Rename the association")
+        assert buttons_named(main, "Change the association identifier")
+        assert buttons_named(main, "Delete the association")
 
     # /core/ui/members/rename
     def test_rename_the_association_opens_its_dialog(self, client: Any) -> None:
@@ -1392,7 +1404,7 @@ class TestRenamingTheAssociation:
         assert f"The association is now {NEW_NAME}." in text
         assert name_of(client, association) == NEW_NAME
         assert NEW_NAME in text_of(part(members_page(client, association["slug"]), "header"))
-        assert NEW_NAME in client.get("/").text
+        assert NEW_NAME in names_listed(client)
 
     # /core/ui/members/renamed
     # /core/ui/header/location
@@ -1411,7 +1423,7 @@ class TestRenamingTheAssociation:
         shown_text(rename_association(client, association["slug"], NEW_NAME))
 
         assert slug_of(client, association) == association["slug"]
-        assert UNKNOWN not in html.unescape(members_page(client, association["slug"]))
+        assert UNKNOWN not in text_of(members_page(client, association["slug"]))
 
     # /core/ui/members/same-name
     def test_the_same_name_changes_nothing(self, client: Any) -> None:
@@ -1460,6 +1472,7 @@ class TestRenamingTheAssociation:
 
         response = rename_association(client, association["slug"], "<b>Jardin</b>")
 
+        # Raw: the escaping shows only in the markup.
         assert "<b>Jardin</b>" not in response.text
         assert "<b>Jardin</b>" not in members_page(client, association["slug"])
 
@@ -1511,7 +1524,7 @@ class TestRenamingTheAssociation:
 
         response = rename_association(bruno, association["slug"], NEW_NAME)
 
-        assert "is now" not in html.unescape(response.text)
+        assert "is now" not in shown_text(response)
         assert name_of(client, association) == NAME
 
     # /core/operations/update-association/manager
@@ -1520,7 +1533,7 @@ class TestRenamingTheAssociation:
 
         response = rename_association(other_user(new_client), association["slug"], NEW_NAME)
 
-        assert "is now" not in html.unescape(response.text)
+        assert "is now" not in shown_text(response)
         assert name_of(client, association) == NAME
 
 
@@ -1535,7 +1548,7 @@ class TestChangingTheIdentifier:
 
         assert redirect_of(response) == f"/association/{slug}/members", response.text
         assert slug_of(client, association) == slug
-        assert NAME in members_page(client, slug)
+        assert NAME in text_of(part(members_page(client, slug), "header"))
 
     # /core/model/association/slug-format
     # /core/operations/update-association/new-slug
@@ -1554,8 +1567,8 @@ class TestChangingTheIdentifier:
 
         shown_text(change_identifier(client, association["slug"], unique_slug()))
 
-        page = html.unescape(client.get(f"/association/{association['slug']}/members").text)
-        assert UNKNOWN in page
+        page = client.get(f"/association/{association['slug']}/members").text
+        assert UNKNOWN in text_of(page)
 
     # /core/operations/update-association/new-slug
     def test_another_association_can_take_the_former_slug(
@@ -1568,7 +1581,7 @@ class TestChangingTheIdentifier:
 
         theirs = create_association(other, "Repair Café", association["slug"])
 
-        assert "Repair Café" in members_page(other, theirs["slug"])
+        assert "Repair Café" in text_of(part(members_page(other, theirs["slug"]), "header"))
 
     # /core/ui/members/same-slug
     def test_the_same_slug_changes_nothing(self, client: Any) -> None:
@@ -1669,7 +1682,7 @@ class TestChangingTheIdentifier:
 
         response = change_identifier(bruno, association["slug"], slug)
 
-        assert "is now" not in html.unescape(response.text)
+        assert "is now" not in shown_text(response)
         assert slug_of(client, association) == association["slug"]
 
     # /core/operations/update-association/manager
@@ -1679,6 +1692,7 @@ class TestChangingTheIdentifier:
 
         response = change_identifier(other_user(new_client), association["slug"], slug)
 
+        # Raw: the new identifier shows nowhere, in a URL either.
         assert slug not in response.text
         assert slug_of(client, association) == association["slug"]
 
@@ -1693,8 +1707,8 @@ class TestDeletingTheAssociation:
 
         assert redirect_of(response) == "/", response.text
         assert names_listed(client) == []
-        page = html.unescape(client.get(f"/association/{association['slug']}/members").text)
-        assert UNKNOWN in page
+        page = client.get(f"/association/{association['slug']}/members").text
+        assert UNKNOWN in text_of(page)
 
     # /core/ui/members/deleted-name
     # /core/operations/delete-association/deleted
@@ -1704,7 +1718,7 @@ class TestDeletingTheAssociation:
 
         shown_text(delete_association(client, association["slug"]))
 
-        assert f"{NEW_NAME} is deleted." in html.unescape(client.get("/").text)
+        assert f"{NEW_NAME} is deleted." in text_of(part(client.get("/").text, "main"))
 
     # /core/operations/delete-association/deleted
     def test_by_any_manager(self, client: Any, new_client: Callable[[], Any]) -> None:
@@ -1727,7 +1741,9 @@ class TestDeletingTheAssociation:
 
         assert signed_in_as(bruno) is not None
         assert names_listed(bruno) == [other["name"]]
-        assert "Repair Café Belleville" in members_page(client, other["slug"])
+        assert "Repair Café Belleville" in text_of(
+            part(members_page(client, other["slug"]), "header")
+        )
 
     # /core/operations/delete-association/silent
     def test_a_member_left_in_no_association_stays_a_user(
@@ -1771,7 +1787,7 @@ class TestDeletingTheAssociation:
     ) -> None:
         association, bruno = with_volunteer(client, new_client)
         promoted(client, association, "Bruno")
-        assert "Delete the association" in html.unescape(members_page(bruno, association["slug"]))
+        assert buttons_named(members_page(bruno, association["slug"]), "Delete the association")
         member = user_id(client, association, "Bruno")
         shown_text(change_role(client, association["slug"], member, "volunteer"))
 
@@ -1779,9 +1795,9 @@ class TestDeletingTheAssociation:
 
         members = f"/association/{association['slug']}/members"
         assert redirect_of(response) == members, response.text
-        page = html.unescape(members_page(bruno, association["slug"]))
-        assert UNKNOWN not in page
-        assert "Delete the association" not in page
+        page = members_page(bruno, association["slug"])
+        assert UNKNOWN not in text_of(page)
+        assert "Delete the association" not in text_of(page, hidden=True)
 
     # /core/ui/members/delete-refused
     # /core/operations/general/unknown-association
@@ -1796,20 +1812,26 @@ class TestDeletingTheAssociation:
 
         members = f"/association/{association['slug']}/members"
         assert redirect_of(response) == members, response.text
-        assert UNKNOWN in html.unescape(members_page(bruno, association["slug"]))
+        assert UNKNOWN in text_of(members_page(bruno, association["slug"]))
 
     # /core/operations/delete-association/manager
+    # /core/ui/header/location
     def test_a_volunteer_deletes_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
 
         delete_association(bruno, association["slug"])
 
-        assert UNKNOWN not in html.unescape(members_page(client, association["slug"]))
+        page = members_page(client, association["slug"])
+        assert UNKNOWN not in text_of(page)
+        assert header_path(page) == ["My associations", NAME]
 
     # /core/operations/delete-association/manager
+    # /core/ui/header/location
     def test_a_non_member_deletes_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
         association = managed(client)
 
         delete_association(other_user(new_client), association["slug"])
 
-        assert UNKNOWN not in html.unescape(members_page(client, association["slug"]))
+        page = members_page(client, association["slug"])
+        assert UNKNOWN not in text_of(page)
+        assert header_path(page) == ["My associations", NAME]

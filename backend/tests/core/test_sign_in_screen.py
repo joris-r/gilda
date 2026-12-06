@@ -15,7 +15,7 @@ from tests.core.conftest import (
     signed_in_as,
     unique_email,
 )
-from tests.page import text_of
+from tests.page import part, text_of
 
 WRONG_EN = "Wrong password."
 
@@ -40,10 +40,10 @@ class TestSignIn:
 
     # /core/ui/header/signed-out
     def test_signed_out_header_has_the_language_selector(self, client: Any) -> None:
-        page = client.get("/").text
+        header = text_of(part(client.get("/").text, "header"))
 
-        assert "English" in page
-        assert "Français" in page
+        assert "English" in header
+        assert "Français" in header
 
     # /core/ui/sign-in/wrong
     # /core/operations/sign-in/wrong
@@ -56,7 +56,7 @@ class TestSignIn:
         response = sign_in(client, email, "not the password")
 
         assert_is_event_stream(response)
-        assert WRONG_EN in response.text
+        assert WRONG_EN in shown_text(response)
         assert heading(client.get("/")) == SIGN_IN_TITLE
 
     # /core/ui/sign-in/wrong
@@ -65,7 +65,7 @@ class TestSignIn:
         response = sign_in(client, unique_email("Nobody"))
 
         assert_is_event_stream(response)
-        assert WRONG_EN in response.text
+        assert WRONG_EN in shown_text(response)
 
     # /core/ui/sign-in/signed-in
     # /core/operations/sign-in/signed-in
@@ -80,7 +80,7 @@ class TestSignIn:
         response = sign_in(client, email)
 
         assert_is_event_stream(response)
-        assert WRONG_EN not in response.text
+        assert WRONG_EN not in shown_text(response)
         assert heading(client.get("/")) == "My associations"
 
     # /core/model/session/id

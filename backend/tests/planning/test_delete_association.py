@@ -19,6 +19,7 @@ from tests.planning.conftest import (
     shared_page,
     shared_token,
     sign_up_for,
+    text_of,
     write_note,
 )
 
@@ -106,8 +107,8 @@ def test_the_share_link_no_longer_shows_the_schedule(
 
     response = shared_page(new_client(), token)
     assert response.status_code == 200
-    assert "This link is no longer valid." in response.text
-    assert "Week" not in response.text
+    assert "This link is no longer valid." in text_of(response.text)
+    assert "Week" not in text_of(response.text, hidden=True)
 
 
 # /core/operations/delete-association/silent

@@ -49,8 +49,6 @@ from tests.planning.conftest import (
     unique_email,
 )
 
-SIGNED_OUT = "window.location = '/'"
-
 
 class World:
     """Alice and Bruno manage an association, each signed in on their own client; Chloé
@@ -306,7 +304,7 @@ def _signed_in_name(w: World, signals: dict[str, Any]) -> str:
     again on a browser of their own."""
     browser = w.new_client()
     signs_in_by_code(browser, signals["email"])
-    # The parser collapses the spaces inside a name, as a browser does; the name is read as sent.
+    # Raw: the parser collapses the spaces inside a name, as a browser does; it is read as sent.
     found = re.search(r'class="user-button"[^>]*>(.*?) ▾</button>', browser.get("/").text, re.S)
     assert found, "not signed in"
     return html.unescape(found.group(1))
@@ -808,7 +806,8 @@ def test_an_input_missing_or_not_of_its_type_is_refused_and_changes_nothing(
     if None not in changes.values():
         assert_read_refused(action, response)
     if action.user:
-        assert SIGNED_OUT not in response.text
+        streamed = response.headers.get("content-type", "").startswith("text/event-stream")
+        assert not streamed or redirect_of(response) != "/"
     else:
         assert signed_in_as(as_client) is None
     if action.kept_nothing:

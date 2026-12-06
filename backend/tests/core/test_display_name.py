@@ -30,6 +30,7 @@ DIALOG = "My name in Jardin partagé des Lilas"
 
 def displayed(client: Any) -> str:
     """The display name that the header shows, as sent."""
+    # Raw: the parser collapses the spaces inside a name, as a browser does; it is read as sent.
     found = re.search(r'class="user-button"[^>]*>(.*?) ▾</button>', client.get("/").text, re.S)
     assert found, "not signed in"
     return found.group(1).strip()

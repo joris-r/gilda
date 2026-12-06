@@ -23,7 +23,7 @@ from tests.core.conftest import (
     unique_email,
     user_id_of,
 )
-from tests.page import part, text_of
+from tests.page import buttons_named, part, text_of
 
 UNKNOWN = "This association does not exist or you are not a member."
 
@@ -126,6 +126,7 @@ def test_the_access_link_no_longer_gives_the_email(
     assert "Sign-in links are replaced by codes sent by email." in text_of(
         part(response.text, "main")
     )
+    # Raw: the email leaks nowhere, in an attribute either.
     assert email not in html.unescape(part(response.text, "main"))
 
 
@@ -228,7 +229,8 @@ def test_the_remaining_members_become_managers_when_the_only_manager_leaves(
     assert delete_account(client).status_code == 200
 
     assert members_roles(bruno, association["slug"]) == {"Bruno": "manager", "Chloé": "manager"}
-    assert "Add a member" in bruno.get(f"/association/{association['slug']}/members").text
+    page = bruno.get(f"/association/{association['slug']}/members").text
+    assert buttons_named(page, "+ Add a member")
 
 
 # /core/operations/delete-account/last-manager

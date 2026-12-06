@@ -1,5 +1,4 @@
 # ruff: noqa: RUF001  (lines are written with a middle dot and dates with an en dash)
-import html
 import re
 from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime, timedelta
@@ -10,12 +9,14 @@ import pytest
 from tests.conftest import clock
 from tests.core.conftest import SIGN_IN_TITLE, delete_association, leaves, patched, unique_slug
 from tests.page import (
+    button_after_every,
     buttons_named,
     current_tabs,
     header_path,
     header_path_links,
     header_tabs,
     heading_of,
+    links_named,
     parse,
 )
 from tests.planning.conftest import (
@@ -174,6 +175,7 @@ class TestScheduleHeader:
 
         assert response.status_code == 200
         assert heading_of(response.text) == SIGN_IN_TITLE
+        # Raw: the association's name leaks nowhere, in an attribute either.
         assert NAME not in response.text
 
 
@@ -185,10 +187,10 @@ class TestUnknownAssociation:
         response = client.get(f"/association/{unique_slug()}")
 
         assert response.status_code == 200
-        main = html.unescape(part(response.text, "main"))
-        assert UNKNOWN in main
-        assert re.search(r'<a[^>]*href="/"[^>]*>\s*Back to My associations\s*</a>', main)
-        assert "Page not found" not in response.text
+        main = part(response.text, "main")
+        assert UNKNOWN in text_of(main)
+        assert "/" in [link.get("href") for link in links_named(main, "Back to My associations")]
+        assert "Page not found" not in text_of(response.text)
 
     # /core/ui/unknown-association/shown
     def test_an_association_of_others_says_so(
@@ -200,7 +202,8 @@ class TestUnknownAssociation:
         response = other_user(new_client).get(f"/association/{planning.slug}")
 
         assert response.status_code == 200
-        assert UNKNOWN in html.unescape(response.text)
+        assert UNKNOWN in text_of(response.text)
+        # Raw: neither the association's name nor its schedule leak, in an attribute either.
         assert NAME not in response.text
         assert "Week" not in response.text
 
@@ -214,7 +217,7 @@ class TestUnknownAssociation:
         response = planning.bruno_client.get(f"/association/{planning.slug}")
 
         assert response.status_code == 200
-        assert UNKNOWN in html.unescape(response.text)
+        assert UNKNOWN in text_of(response.text)
 
     # /core/ui/unknown-association/shown
     # /core/ui/header/language
@@ -222,9 +225,9 @@ class TestUnknownAssociation:
         sign_up(client, "Alice")
         client.cookies.set("language", "fr")
 
-        page = html.unescape(client.get(f"/association/{unique_slug()}").text)
+        page = client.get(f"/association/{unique_slug()}").text
 
-        assert "Cette association n'existe pas ou vous n'en êtes pas membre." in page
+        assert "Cette association n'existe pas ou vous n'en êtes pas membre." in text_of(page)
 
 
 class TestDefaultWeeks:
@@ -614,7 +617,7 @@ class TestOccurrences:
 
         page = schedule_page(planning.bruno_client, planning.slug)
 
-        names = re.findall(r'role="group"\s+aria-label="([^"]*)"', page)
+        names = [e.get("aria-label") for e in parse(page).elements() if e.get("role") == "group"]
         assert names
         assert day_label(thursday) in names
         assert len(set(names)) == len(names)
@@ -794,6 +797,7 @@ class TestOccurrences:
 
         page = schedule_page(client, planning.slug)
 
+        # Raw: the escaping shows only in the markup.
         assert "<b>Zoé</b>" not in page
         assert "&lt;b&gt;Zoé&lt;/b&gt;" in page
 
@@ -816,7 +820,10 @@ class TestNoOpenings:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
 
-        assert EMPTY not in schedule_page(client, planning.slug)
+        page = schedule_page(client, planning.slug)
+
+        assert day_in(schedule_entries(page), day_of_week("thursday")) == "[]"
+        assert EMPTY not in collapsed(part(page, "main"))
 
     # /planning/ui/schedule/empty
     def test_with_only_an_obsolete_registration_says_nothing_of_it(
@@ -827,7 +834,10 @@ class TestNoOpenings:
         planning.registered(client, planning.bruno, day_of_week("thursday"), "10:00", "13:00")
         planning.delete_slot(slot)
 
-        assert EMPTY not in schedule_page(client, planning.slug)
+        page = schedule_page(client, planning.slug)
+
+        assert "Bruno" in day_in(schedule_entries(page), day_of_week("thursday"))
+        assert EMPTY not in collapsed(part(page, "main"))
 
     # /planning/ui/schedule/empty
     # /core/ui/header/language
@@ -888,7 +898,8 @@ class TestNoOpenings:
         planning.add_closure("2026-11-12", "2026-11-12", "Travaux")
         page = schedule_page(client, planning.slug)
 
-        assert EMPTY not in page
+        assert day_in(schedule_entries(page), "2026-11-19") == "[]"
+        assert EMPTY not in collapsed(part(page, "main"))
 
     # /planning/ui/schedule/empty
     # /core/ui/header/language
@@ -1173,6 +1184,7 @@ class TestWeeksAgain:
         response = weeks_again(new_client(), thursdays_on_now.slug, self.FIRST, self.LAST)
 
         assert response.status_code == 401
+        # Raw: no part of the schedule leaks, in an attribute either.
         assert "Week" not in response.text
 
     # /planning/ui/schedule/new-day-failed
@@ -1184,6 +1196,7 @@ class TestWeeksAgain:
 
         assert response.status_code >= 400
         assert response.status_code != 401
+        # Raw: no part of the schedule leaks, in an attribute either.
         assert "Week" not in response.text
 
     # /planning/ui/schedule/new-day-failed
@@ -1195,6 +1208,7 @@ class TestWeeksAgain:
 
         assert response.status_code >= 400
         assert response.status_code != 401
+        # Raw: no part of the schedule leaks, in an attribute either.
         assert "Week" not in response.text
 
 
@@ -1310,9 +1324,8 @@ class TestMoreWeeks:
 
         main = part(schedule_page(planning.bruno_client, planning.slug), "main")
 
-        button = re.search(r"<button[^>]*>\s*More weeks\s*</button>", main)
-        assert button
-        assert main.rfind("</section>") < button.start()
+        assert parse(main).first("section")
+        assert button_after_every(main, "More weeks", "section")
 
     # /planning/ui/schedule/more
     # /planning/operations/get-schedule/range
@@ -1419,6 +1432,7 @@ class TestMoreWeeks:
         assert "Week" not in text
 
     # /planning/operations/get-schedule/member
+    # /ui/errors/generic
     def test_a_non_member_sees_none_of_the_weeks(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1431,6 +1445,8 @@ class TestMoreWeeks:
             other_user(new_client), planning.slug, day_of_week("monday"), day_of_week("sunday")
         )
 
+        assert GENERIC in shown_text(response)
+        # Raw: no part of the schedule leaks, in an attribute either.
         assert "Bruno" not in response.text
         assert "Week" not in response.text
 

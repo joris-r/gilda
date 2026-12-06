@@ -312,6 +312,7 @@ class TestMenu:
         assert "Sign up" not in text
 
     # /planning/operations/get-schedule/member
+    # /ui/errors/generic
     def test_a_non_member_is_offered_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -319,7 +320,9 @@ class TestMenu:
 
         response = open_menu(other_user(new_client), planning.slug, thursday, "10:00", "13:00")
 
-        assert "Sign up" not in response.text
+        text = shown_text(response)
+        assert GENERIC in text
+        assert "Sign up" not in text
 
     # /core/ui/access/action
     # /planning/ui/schedule/load-signed-out
@@ -1407,6 +1410,7 @@ class TestSignUp:
 
         response = sign_up_for(other_user(new_client), planning.slug, thursday, "10:00", "13:00")
 
+        # Raw: no part of the schedule leaks, in an attribute either.
         assert "Week" not in response.text
         assert day_shown(client, planning.slug, thursday) == "[]"
 
@@ -1592,6 +1596,7 @@ class TestPropose:
             other_user(new_client), planning.slug, planning.bruno["id"], thursday, "10:00", "13:00"
         )
 
+        # Raw: no part of the schedule leaks, in an attribute either.
         assert "Week" not in response.text
         assert day_shown(client, planning.slug, thursday) == "[]"
 

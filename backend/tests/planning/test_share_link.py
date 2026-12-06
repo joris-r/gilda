@@ -8,12 +8,15 @@ import pytest
 
 from tests.conftest import clock
 from tests.page import (
+    button_after_every,
     buttons_named,
     dialog_named,
     dialog_opened_by,
     header_links,
     header_path,
     header_tabs,
+    links_named,
+    parse,
 )
 from tests.planning.conftest import (
     GENERIC,
@@ -77,8 +80,8 @@ def shared(as_client: Any, token: str) -> str:
 
 def shows_the_schedule(token: str, as_client: Any) -> bool:
     """Whether the share link of `token` shows a Schedule, rather than "no longer valid"."""
-    page = html.unescape(shared(as_client, token))
-    if INVALID in page:
+    page = shared(as_client, token)
+    if INVALID in text_of(part(page, "main")):
         assert "Week" not in text_of(part(page, "main")), page
         return False
     assert "More weeks" in text_of(part(page, "main")), page
@@ -116,8 +119,8 @@ class TestShareLink:
 
         assert re.search(rf"https?://\S+/shared/{re.escape(token)}", collapsed(section))
         assert "None" not in collapsed(section)
-        assert re.search(r"<button[^>]*>\s*Copy\s*</button>", section)
-        assert 'aria-label="Revoke the share link"' in section
+        assert buttons_named(section, "Copy")
+        assert buttons_named(section, "Revoke the share link")
 
     # /planning/ui/schedule-settings/share-link
     # /planning/ui/shared-schedule/shown
@@ -183,10 +186,8 @@ class TestShareLink:
     ) -> None:
         planning = Planning(client, new_client)
 
-        headings = re.findall(
-            r"<h2[^>]*>\s*(.*?)\s*</h2>",
-            part(html.unescape(settings_page(client, planning.slug)), "main"),
-        )
+        main = parse(part(settings_page(client, planning.slug), "main"))
+        headings = [heading.text for heading in main.elements("h2")]
 
         assert headings.index("Slots") < headings.index("Share link")
         assert headings.index("Share link") < headings.index("Members' preferences")
@@ -197,12 +198,14 @@ class TestShareLink:
         planning = Planning(client, new_client)
         token = shared_token(planning)
 
-        page = html.unescape(settings_page(planning.bruno_client, planning.slug))
+        page = settings_page(planning.bruno_client, planning.slug)
 
-        assert "Share link" not in page
-        assert "Create a share link" not in page
-        assert token not in page
-        assert REVOKE not in page
+        assert "Slots" in text_of(part(page, "main"))
+        assert "Share link" not in text_of(page, hidden=True)
+        assert "Create a share link" not in text_of(page, hidden=True)
+        # Raw: the token leaks nowhere, in an attribute either.
+        assert token not in html.unescape(page)
+        assert REVOKE not in text_of(page, hidden=True)
 
 
 class TestCreatingAShareLink:
@@ -243,8 +246,10 @@ class TestCreatingAShareLink:
 
         response = create_share_link(planning.bruno_client, planning.slug)
 
+        # Raw: no share link leaks, in an attribute either.
         assert "/shared/" not in response.text
         assert share_link_shown(client, planning.slug) is None
+        assert "None" in share_section(client, planning.slug)
 
     # /planning/operations/create-share-link/manager
     def test_a_volunteer_replaces_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
@@ -262,8 +267,10 @@ class TestCreatingAShareLink:
 
         response = create_share_link(other_user(new_client), planning.slug)
 
+        # Raw: no share link leaks, in an attribute either.
         assert "/shared/" not in response.text
         assert share_link_shown(client, planning.slug) is None
+        assert "None" in share_section(client, planning.slug)
 
     # /core/ui/access/action
     def test_signed_out_leads_to_sign_in_and_creates_nothing(
@@ -459,8 +466,9 @@ class TestSharedSchedule:
         token = shared_token(planning)
 
         for as_client in (new_client(), client):
-            page = html.unescape(shared(as_client, token))
-            assert f"/association/{planning.slug}" not in page
+            page = shared(as_client, token)
+            # Raw: no URL of the association leaks, in an attribute either.
+            assert f"/association/{planning.slug}" not in html.unescape(page)
             main = text_of(part(page, "main"))
             for screen in ("My availability", "Slots", "Association", "Sign up"):
                 assert screen not in main
@@ -474,9 +482,8 @@ class TestSharedSchedule:
 
         main = part(shared(new_client(), token), "main")
 
-        button = re.search(r"<button[^>]*>\s*More weeks\s*</button>", main)
-        assert button
-        assert main.rfind("</section>") < button.start()
+        assert parse(main).first("section")
+        assert button_after_every(main, "More weeks", "section")
 
     # /planning/ui/shared-schedule/shown
     # /core/ui/header/language
@@ -487,11 +494,11 @@ class TestSharedSchedule:
         visitor = new_client()
         visitor.cookies.set("language", "fr")
 
-        page = html.unescape(shared(visitor, token))
+        page = shared(visitor, token)
 
         headings = headings_of(schedule_entries(page))
         assert headings and all(h.startswith("Semaine ") for h in headings)
-        assert "Plus de semaines" in page
+        assert buttons_named(page, "Plus de semaines")
 
 
 class TestSharedScheduleHeader:
@@ -514,12 +521,12 @@ class TestSharedScheduleHeader:
         planning = Planning(client, new_client)
         token = shared_token(planning)
 
-        header = part(html.unescape(shared(new_client(), token)), "header")
+        header = part(shared(new_client(), token), "header")
 
         assert NAME in collapsed(header)
-        assert not re.search(rf"<a[^>]*>\s*{re.escape(NAME)}\s*</a>", header)
-        assert "English" in header
-        assert "Français" in header
+        assert links_named(header, NAME) == []
+        assert "English" in text_of(header)
+        assert "Français" in text_of(header)
 
     # /core/ui/header/shared
     def test_signed_in_it_shows_the_same_without_the_users_menu(
@@ -528,15 +535,15 @@ class TestSharedScheduleHeader:
         planning = Planning(client, new_client)
         token = shared_token(planning)
 
-        page = html.unescape(shared(client, token))
+        page = shared(client, token)
         header = part(page, "header")
 
         assert NAME in collapsed(header)
-        assert not re.search(rf"<a[^>]*>\s*{re.escape(NAME)}\s*</a>", header)
-        assert "English" in header
+        assert links_named(header, NAME) == []
+        assert "English" in text_of(header)
         assert "Alice" not in collapsed(header)
-        assert "Sign out" not in page
-        assert "Delete my account" not in page
+        assert "Sign out" not in text_of(page, hidden=True)
+        assert "Delete my account" not in text_of(page, hidden=True)
 
 
 class TestSharedScheduleHeaderName:
@@ -572,11 +579,11 @@ class TestSharedScheduleNoLongerValid:
     # /planning/operations/get-shared-schedule/unknown
     @pytest.mark.parametrize("token", ["unknown-token", "Hq3v"])
     def test_an_unknown_link_says_so(self, client: Any, token: str) -> None:
-        page = html.unescape(shared(client, token))
+        page = shared(client, token)
 
         assert INVALID in text_of(part(page, "main"))
-        assert "Page not found" not in page
-        assert "Week" not in page
+        assert "Page not found" not in text_of(page)
+        assert "Week" not in text_of(page, hidden=True)
 
     # /planning/ui/shared-schedule/invalid
     # /planning/operations/create-share-link/created
@@ -597,17 +604,18 @@ class TestSharedScheduleNoLongerValid:
         token = shared_token(planning)
         shown_text(revoke_share_link(client, planning.slug))
 
-        page = html.unescape(shared(new_client(), token))
+        page = shared(new_client(), token)
 
-        assert INVALID in page
-        assert NAME not in page
+        assert INVALID in text_of(page)
+        # Raw: the association's name leaks nowhere, in an attribute either.
+        assert NAME not in html.unescape(page)
 
     # /planning/ui/shared-schedule/invalid
     # /core/ui/header/language
     def test_follows_the_language(self, client: Any) -> None:
         client.cookies.set("language", "fr")
 
-        assert "Ce lien n'est plus valide." in html.unescape(shared(client, "unknown-token"))
+        assert "Ce lien n'est plus valide." in text_of(shared(client, "unknown-token"))
 
 
 class TestSharedMoreWeeks:
@@ -698,6 +706,8 @@ class TestSharedMoreWeeks:
 
         response = shared_weeks(new_client(), token, day_of_week("monday"), day_of_week("sunday"))
 
+        assert INVALID in shown_text(response)
+        # Raw: no part of the schedule leaks, in an attribute either.
         assert "Bruno" not in response.text
         assert "Week" not in response.text
 
@@ -768,6 +778,7 @@ class TestSharedWeeksAgain:
         assert len(headings_of(entries)) == 6
         assert day_in(entries, "2026-11-12") == "[Chloé]"
         assert "Today · Monday 9 November 2026" in entries
+        # Raw: no URL of the association leaks, in an attribute either.
         assert f"/association/{planning.slug}" not in response.text
 
     # /planning/ui/shared-schedule/new-day
@@ -785,7 +796,8 @@ class TestSharedWeeksAgain:
         entries = schedule_entries(response.text)
         assert len(headings_of(entries)) == 10
         assert "Today · Friday 13 November 2026" in entries
-        assert "<button" not in re.sub(r"<button[^>]*>\s*More weeks\s*</button>", "", response.text)
+        buttons = parse(response.text).elements("button", hidden=True)
+        assert [button.text for button in buttons] == ["More weeks"]
 
     # /planning/ui/shared-schedule/new-day
     # /planning/ui/shared-schedule/gone
@@ -805,6 +817,7 @@ class TestSharedWeeksAgain:
         response = shared_weeks_again(new_client(), token, self.FIRST, self.LAST)
 
         assert response.status_code == 404
+        # Raw: no part of the schedule leaks, in an attribute either.
         assert "Week" not in response.text
 
     # /planning/ui/shared-schedule/new-day
@@ -819,6 +832,7 @@ class TestSharedWeeksAgain:
 
         assert response.status_code >= 400
         assert response.status_code != 404
+        # Raw: no part of the schedule leaks, in an attribute either.
         assert "Week" not in response.text
 
 

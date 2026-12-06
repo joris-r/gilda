@@ -1,5 +1,4 @@
 # ruff: noqa: RUF001  (times and ranges are written with an en dash, and lines end with a chevron)
-import re
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -8,7 +7,7 @@ import pytest
 
 from tests.conftest import clock
 from tests.core.conftest import Listed, leaves, listed, my_associations_listed, patched
-from tests.page import Element, collapsed, current_tabs, header_path, parse, part
+from tests.page import Element, collapsed, current_tabs, header_path, links_named, parse, part
 from tests.planning.conftest import (
     GENERIC,
     WEEKDAYS,
@@ -266,6 +265,7 @@ class TestMyAssociations:
 
         page = client.get("/").text
 
+        # Raw: the escaping shows only in the markup.
         assert "<b>Alice</b>" not in page
         assert entry(client).lines[0].endswith(" <b>Alice</b> ›")
 
@@ -790,8 +790,8 @@ class TestNoRegistrationYet:
 
         page = planning.bruno_client.get("/").text
 
-        link = rf'<a[^>]*href="/association/{planning.slug}"[^>]*>\s*Choose your slots\s*</a>'
-        assert re.search(link, page)
+        links = links_named(page, "Choose your slots")
+        assert f"/association/{planning.slug}" in [link.get("href") for link in links]
 
     # /home/ui/my-associations/dates
     # /core/ui/header/language

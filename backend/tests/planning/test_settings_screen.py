@@ -1,5 +1,4 @@
 # ruff: noqa: RUF001  (times and dates are written with an en dash, as the screen shows them)
-import html
 import re
 from collections.abc import Callable
 from datetime import date, datetime, time, timedelta
@@ -11,7 +10,9 @@ import pytest
 from tests.conftest import clock
 from tests.core.conftest import SIGN_IN_TITLE, delete_association, patched, unique_slug
 from tests.page import (
+    Element,
     buttons_named,
+    collapsed,
     current_tabs,
     dialog_named,
     dialog_opened_by,
@@ -20,6 +21,8 @@ from tests.page import (
     header_path_links,
     header_tabs,
     heading_of,
+    links_named,
+    parse,
 )
 from tests.planning.conftest import (
     GENERIC,
@@ -206,6 +209,7 @@ class TestScheduleSettings:
 
         assert response.status_code == 200
         assert heading_of(response.text) == SIGN_IN_TITLE
+        # Raw: the association's name leaks nowhere, in an attribute either.
         assert NAME not in response.text
 
 
@@ -275,7 +279,7 @@ class TestAsAManager:
 
         main = part(settings_page(client, planning.slug), "main")
 
-        assert re.search(r"<button[^>]*>\s*\+\s*Add a slot\s*</button>", main)
+        assert buttons_named(main, "+ Add a slot")
 
     # /planning/ui/schedule-settings/add-slot
     # /ui/forms/dialog
@@ -307,8 +311,8 @@ class TestAsAManager:
 
         main = part(settings_page(client, planning.slug), "main")
 
-        assert len(re.findall(r'<button[^>]*aria-label="Edit the slot"', main)) == 2
-        assert len(re.findall(r'<button[^>]*aria-label="Delete the slot"', main)) == 2
+        assert len(buttons_named(main, "Edit the slot")) == 2
+        assert len(buttons_named(main, "Delete the slot")) == 2
 
     # /planning/ui/schedule-settings/edit-warning
     def test_the_edit_dialog_warns_that_changing_the_day_or_times_makes_registrations_obsolete(
@@ -354,9 +358,9 @@ class TestAsAManager:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
 
-        main = " ".join(html.unescape(part(settings_page(client, planning.slug), "main")).split())
+        questions = questions_of(settings_page(client, planning.slug), "Delete the slot")
 
-        assert f"Delete the slot Thursday 10:00–13:00? {DELETE_SLOT_WARNING}" in main
+        assert f"Delete the slot Thursday 10:00–13:00? {DELETE_SLOT_WARNING}" in questions
 
     # /core/ui/header/language
     # /planning/ui/schedule-settings/add-slot
@@ -367,12 +371,15 @@ class TestAsAManager:
         planning.add_slot("thursday", "10:00", "13:00")
         client.cookies.set("language", "fr")
 
-        main = html.unescape(part(settings_page(client, planning.slug), "main"))
+        page = settings_page(client, planning.slug)
+        main = part(page, "main")
 
-        assert "Ajouter un créneau" in main
-        assert 'aria-label="Modifier le créneau"' in main
-        assert 'aria-label="Supprimer le créneau"' in main
-        assert "Supprimer le créneau Jeudi 10:00–13:00 ?" in main
+        assert "Ajouter un créneau" in text_of(main)
+        assert buttons_named(main, "Modifier le créneau")
+        assert any(
+            "Supprimer le créneau Jeudi 10:00–13:00 ?" in question
+            for question in questions_of(page, "Supprimer le créneau")
+        )
 
 
 class TestAsAVolunteer:
@@ -384,13 +391,15 @@ class TestAsAVolunteer:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
 
-        page = html.unescape(settings_page(planning.bruno_client, planning.slug))
+        page = settings_page(planning.bruno_client, planning.slug)
 
         assert lines_of(section_of(page, "Slots")) == ["Thursday 10:00–13:00"]
-        assert "Add a slot" not in page
-        assert "Add slot" not in page
-        assert "Edit the slot" not in page
-        assert "Delete the slot" not in page
+        assert "Add a slot" not in text_of(page, hidden=True)
+        assert "Add slot" not in text_of(page, hidden=True)
+        assert "Edit the slot" not in text_of(page, hidden=True)
+        assert buttons_named(page, "Edit the slot", hidden=True) == []
+        assert "Delete the slot" not in text_of(page, hidden=True)
+        assert buttons_named(page, "Delete the slot", hidden=True) == []
 
 
 class TestUnknownAssociation:
@@ -400,10 +409,10 @@ class TestUnknownAssociation:
 
         response = client.get(f"/association/{unique_slug()}/settings")
 
-        main = html.unescape(part(response.text, "main"))
-        assert UNKNOWN in main
-        assert re.search(r'<a[^>]*href="/"[^>]*>\s*Back to My associations\s*</a>', main)
-        assert "Page not found" not in response.text
+        main = part(response.text, "main")
+        assert UNKNOWN in text_of(main)
+        assert "/" in [link.get("href") for link in links_named(main, "Back to My associations")]
+        assert "Page not found" not in text_of(response.text)
 
     # /core/ui/unknown-association/shown
     def test_an_association_of_others_says_so(
@@ -414,7 +423,8 @@ class TestUnknownAssociation:
 
         response = other_user(new_client).get(f"/association/{planning.slug}/settings")
 
-        assert UNKNOWN in html.unescape(response.text)
+        assert UNKNOWN in text_of(response.text)
+        # Raw: neither the association's name nor its slots leak, in an attribute either.
         assert NAME not in response.text
         assert "Thursday" not in response.text
 
@@ -427,7 +437,7 @@ class TestUnknownAssociation:
 
         response = planning.bruno_client.get(f"/association/{planning.slug}/settings")
 
-        assert UNKNOWN in html.unescape(response.text)
+        assert UNKNOWN in text_of(response.text)
 
     # /core/ui/header/language
     # /core/ui/unknown-association/shown
@@ -435,9 +445,9 @@ class TestUnknownAssociation:
         sign_up(client, "Alice")
         client.cookies.set("language", "fr")
 
-        page = html.unescape(client.get(f"/association/{unique_slug()}/settings").text)
+        page = client.get(f"/association/{unique_slug()}/settings").text
 
-        assert "Cette association n'existe pas ou vous n'en êtes pas membre." in page
+        assert "Cette association n'existe pas ou vous n'en êtes pas membre." in text_of(page)
 
 
 class TestAddingASlot:
@@ -859,8 +869,18 @@ def with_period(planning: Planning, first: str = "2026-11-02", last: str = "2026
     planning.set_period(first, last)
 
 
-def section_html(client: Any, slug: str, heading: str) -> str:
-    return html.unescape(section_of(settings_page(client, slug), heading))
+def period_icons(client: Any, slug: str, name: str) -> list[Element]:
+    """The icons `name` that the Planning period section of Schedule settings shows."""
+    return buttons_named(section_of(settings_page(client, slug), "Planning period"), name)
+
+
+def questions_of(page: str, name: str) -> list[str]:
+    """The questions that the `name` icons of main ask, by their `data-question`, their spaces
+    collapsed."""
+    return [
+        collapsed(icon.get("data-question") or "")
+        for icon in buttons_named(part(page, "main"), name)
+    ]
 
 
 def dialog_titled(page: str, title: str) -> str:
@@ -916,12 +936,11 @@ class TestPlanningPeriodAsAManager:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         planning = Planning(client, new_client)
-        edit = 'aria-label="Edit the period"'
-        assert edit in section_html(client, planning.slug, "Planning period")
+        assert period_icons(client, planning.slug, "Edit the period")
 
         with_period(planning)
 
-        assert edit in section_html(client, planning.slug, "Planning period")
+        assert period_icons(client, planning.slug, "Edit the period")
 
     # /planning/ui/schedule-settings/clear-period
     # /ui/forms/icon-names
@@ -929,12 +948,11 @@ class TestPlanningPeriodAsAManager:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         planning = Planning(client, new_client)
-        assert "Clear the period" not in section_html(client, planning.slug, "Planning period")
+        assert period_icons(client, planning.slug, "Clear the period") == []
 
         with_period(planning)
 
-        clear = 'aria-label="Clear the period"'
-        assert clear in section_html(client, planning.slug, "Planning period")
+        assert period_icons(client, planning.slug, "Clear the period")
 
     # /planning/ui/schedule-settings/edit-period
     # /ui/forms/dialog
@@ -976,12 +994,14 @@ class TestPlanningPeriodAsAVolunteer:
         planning = Planning(client, new_client)
         with_period(planning)
 
-        page = html.unescape(settings_page(planning.bruno_client, planning.slug))
+        page = settings_page(planning.bruno_client, planning.slug)
 
         assert PERIOD_SHOWN in period_shown(planning.bruno_client, planning.slug)
-        assert "Edit the period" not in page
-        assert "Clear the period" not in page
-        assert "Clear the planning period?" not in page
+        assert "Edit the period" not in text_of(page, hidden=True)
+        assert buttons_named(page, "Edit the period", hidden=True) == []
+        assert "Clear the period" not in text_of(page, hidden=True)
+        assert buttons_named(page, "Clear the period", hidden=True) == []
+        assert "Clear the planning period?" not in text_of(page, hidden=True)
 
     # /planning/ui/schedule-settings/period
     def test_without_a_period_shows_none(self, client: Any, new_client: Callable[[], Any]) -> None:
@@ -1127,7 +1147,7 @@ class TestClearingThePlanningPeriod:
         assert PERIOD_SHOWN not in text
         assert "None" in text
         assert "None" in period_shown(client, planning.slug)
-        assert "Clear the period" not in section_html(client, planning.slug, "Planning period")
+        assert period_icons(client, planning.slug, "Clear the period") == []
 
     # /planning/operations/clear-planning-period/manager
     def test_a_volunteer_clears_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
@@ -1268,6 +1288,7 @@ class TestClosures:
 
         page = settings_page(client, planning.slug)
 
+        # Raw: the escaping shows only in the markup.
         assert "<b>Fête</b>" not in page
         assert closures_shown(client, planning.slug) == ["Sat 14 Nov 2037 <b>Fête</b>"]
 
@@ -1291,7 +1312,7 @@ class TestClosuresAsAManager:
 
         main = part(settings_page(client, planning.slug), "main")
 
-        assert re.search(r"<button[^>]*>\s*\+\s*Add a closure\s*</button>", main)
+        assert buttons_named(main, "+ Add a closure")
 
     # /planning/ui/schedule-settings/add-closure
     # /ui/forms/dialog
@@ -1319,10 +1340,10 @@ class TestClosuresAsAManager:
         planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
         planning.add_closure("2037-12-24", "2038-01-01")
 
-        section = section_html(client, planning.slug, "Closures")
+        section = section_of(settings_page(client, planning.slug), "Closures")
 
-        assert len(re.findall(r'<button[^>]*aria-label="Edit the closure"', section)) == 2
-        assert len(re.findall(r'<button[^>]*aria-label="Delete the closure"', section)) == 2
+        assert len(buttons_named(section, "Edit the closure")) == 2
+        assert len(buttons_named(section, "Delete the closure")) == 2
 
     # /planning/ui/schedule-settings/closure-warning
     def test_the_add_dialog_warns_that_registrations_on_its_dates_become_obsolete(
@@ -1353,11 +1374,11 @@ class TestClosuresAsAManager:
         planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
         planning.add_closure("2037-12-24", "2038-01-01")
 
-        main = " ".join(html.unescape(part(settings_page(client, planning.slug), "main")).split())
+        questions = questions_of(settings_page(client, planning.slug), "Delete the closure")
 
-        assert f'Delete the closure "Fête du quartier"? {DELETE_CLOSURE_WARNING}' in main
+        assert f'Delete the closure "Fête du quartier"? {DELETE_CLOSURE_WARNING}' in questions
         dates = "Thu 24 Dec 2037 – Fri 1 Jan 2038"
-        assert f"Delete the closure of {dates}? {DELETE_CLOSURE_WARNING}" in main
+        assert f"Delete the closure of {dates}? {DELETE_CLOSURE_WARNING}" in questions
 
     # /planning/ui/schedule-settings/edit-closure
     def test_the_edit_dialog_is_edit_the_closure_with_save(
@@ -1420,13 +1441,15 @@ class TestClosuresAsAVolunteer:
         planning = Planning(client, new_client)
         planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
 
-        page = html.unescape(settings_page(planning.bruno_client, planning.slug))
+        page = settings_page(planning.bruno_client, planning.slug)
 
         assert closures_shown(planning.bruno_client, planning.slug) == [FETE]
-        assert "Add a closure" not in page
-        assert "Add closure" not in page
-        assert "Edit the closure" not in page
-        assert "Delete the closure" not in page
+        assert "Add a closure" not in text_of(page, hidden=True)
+        assert "Add closure" not in text_of(page, hidden=True)
+        assert "Edit the closure" not in text_of(page, hidden=True)
+        assert buttons_named(page, "Edit the closure", hidden=True) == []
+        assert "Delete the closure" not in text_of(page, hidden=True)
+        assert buttons_named(page, "Delete the closure", hidden=True) == []
 
     # /planning/ui/schedule-settings/closures
     def test_without_a_closure_shows_none(self, client: Any, new_client: Callable[[], Any]) -> None:
@@ -1468,8 +1491,9 @@ class TestAddingAClosure:
 
         assert GENERIC not in text
         assert closures_shown(client, planning.slug) == ["Sat 14 Nov 2037"]
-        assert "Delete the closure of Sat 14 Nov 2037?" in html.unescape(
-            settings_page(client, planning.slug)
+        assert any(
+            question.startswith("Delete the closure of Sat 14 Nov 2037?")
+            for question in questions_of(settings_page(client, planning.slug), "Delete the closure")
         )
 
     # /planning/operations/add-closure/added
@@ -2035,10 +2059,8 @@ class TestMembersPreferences:
         planning.add_slot("thursday", "10:00", "13:00")
 
         section = section_of(settings_page(client, planning.slug), "Members' preferences")
-        select = re.search(r"<select.*?</select>", section, re.DOTALL)
-        assert select, section
-        labels = re.findall(r"<option[^>]*>(.*?)</option>", select[0], re.DOTALL)
-        assert [" ".join(label.split()) for label in labels] == [
+        select = parse(section).first("select")
+        assert [option.text for option in select.elements("option")] == [
             "—",
             "Preferred",
             "Possible",
@@ -2137,8 +2159,8 @@ class TestMembersPreferences:
         page = settings_page(planning.bruno_client, planning.slug)
 
         assert "Slots" in text_of(part(page, "main"))
-        assert "Members' preferences" not in html.unescape(page)
-        assert "<select" not in part(page, "main")
+        assert "Members' preferences" not in text_of(page, hidden=True)
+        assert list(parse(page).first("main").elements("select", hidden=True)) == []
 
 
 def chosen_mine(planning: Planning, as_client: Any, slot: dict[str, Any], value: str) -> None:

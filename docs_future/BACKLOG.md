@@ -55,7 +55,6 @@ What the software gets wrong today, against the specification or the user.
 - End-to-end: type-aware ESLint (`no-floating-promises`) to catch a missing await on a Playwright action.
 - End-to-end: the Members' preferences tests of Schedule settings wait for the save before reloading, as My availability does (`tests-only`).
 - Remove `_one_line()` from `planning/pages.py`, now that `patched()` rebuilds patches (`code-only`).
-- Tests read full pages through the page readers (visible text, named controls), not raw `response.text` / `unescape(page)` text; leak and escaping checks stay raw (`tests-only`).
 - Defensive guards no specified path reaches (core/planning/home re-checks, 'Give a name or a slug.', 'Give both from and to, or neither.', preference refusals, registration back to proposed, take-over error without the flag): keep or remove as dead code.
 - Register: settle a `replacing` registration of another association (today ignored, not refused).
 - Settle whether an unknown user id is malformed or not a member, and fix the variants of the Register not-member test.

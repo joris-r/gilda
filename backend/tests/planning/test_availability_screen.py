@@ -1,5 +1,4 @@
 # ruff: noqa: RUF001  (times and dates are written with an en dash, as the screen shows them)
-import html
 import re
 from collections.abc import Callable
 from datetime import date, timedelta
@@ -10,6 +9,7 @@ import pytest
 from tests.conftest import clock
 from tests.core.conftest import SIGN_IN_TITLE, delete_association, patched, unique_slug
 from tests.page import (
+    Element,
     buttons_named,
     current_tabs,
     dialog_named,
@@ -18,6 +18,7 @@ from tests.page import (
     header_path_links,
     header_tabs,
     heading_of,
+    links_named,
     parse,
 )
 from tests.planning.conftest import (
@@ -233,6 +234,7 @@ class TestMyPreferences:
 
         assert response.status_code == 200
         assert heading_of(response.text) == SIGN_IN_TITLE
+        # Raw: the association's name leaks nowhere, in an attribute either.
         assert NAME not in response.text
 
 
@@ -303,10 +305,10 @@ class TestUnknownAssociation:
         response = client.get(f"/association/{unique_slug()}/availability")
 
         assert response.status_code == 200
-        main = html.unescape(part(response.text, "main"))
-        assert UNKNOWN in main
-        assert re.search(r'<a[^>]*href="/"[^>]*>\s*Back to My associations\s*</a>', main)
-        assert "Page not found" not in response.text
+        main = part(response.text, "main")
+        assert UNKNOWN in text_of(main)
+        assert "/" in [link.get("href") for link in links_named(main, "Back to My associations")]
+        assert "Page not found" not in text_of(response.text)
 
     # /core/ui/unknown-association/shown
     def test_an_association_of_others_says_so(
@@ -318,7 +320,8 @@ class TestUnknownAssociation:
         response = other_user(new_client).get(f"/association/{planning.slug}/availability")
 
         assert response.status_code == 200
-        assert UNKNOWN in html.unescape(response.text)
+        assert UNKNOWN in text_of(response.text)
+        # Raw: neither the association's name nor its slots leak, in an attribute either.
         assert NAME not in response.text
         assert "Thursday" not in response.text
 
@@ -332,7 +335,7 @@ class TestUnknownAssociation:
         response = planning.bruno_client.get(f"/association/{planning.slug}/availability")
 
         assert response.status_code == 200
-        assert UNKNOWN in html.unescape(response.text)
+        assert UNKNOWN in text_of(response.text)
 
     # /core/ui/header/language
     # /core/ui/unknown-association/shown
@@ -340,9 +343,9 @@ class TestUnknownAssociation:
         sign_up(client, "Alice")
         client.cookies.set("language", "fr")
 
-        page = html.unescape(client.get(f"/association/{unique_slug()}/availability").text)
+        page = client.get(f"/association/{unique_slug()}/availability").text
 
-        assert "Cette association n'existe pas ou vous n'en êtes pas membre." in page
+        assert "Cette association n'existe pas ou vous n'en êtes pas membre." in text_of(page)
 
 
 class TestChoosingAPreference:
@@ -547,8 +550,9 @@ def dialog_titled(page: str, title: str) -> str:
     return dialog_named(page, title).html
 
 
-def section_html(as_client: Any, slug: str, heading: str) -> str:
-    return html.unescape(section_of(availability_page(as_client, slug), heading))
+def section_icons(as_client: Any, slug: str, heading: str, name: str) -> list[Element]:
+    """The icons `name` that the `heading` section of My availability shows."""
+    return buttons_named(section_of(availability_page(as_client, slug), heading), name)
 
 
 def other_associations_absence(alice_client: Any) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -649,7 +653,7 @@ class TestAbsences:
         client.cookies.set("language", "fr")
 
         assert absences_shown(client, planning.slug) == ["lun. 9 nov. 2037 – dim. 15 nov. 2037"]
-        main = html.unescape(part(availability_page(client, planning.slug), "main"))
+        main = text_of(part(availability_page(client, planning.slug), "main"))
         assert "Ajouter une absence" in main
 
     # /core/ui/header/language
@@ -676,7 +680,7 @@ class TestAbsencesDialogs:
 
         section = section_of(availability_page(as_client, planning.slug), "Absences")
 
-        assert re.search(r"<button[^>]*>\s*\+\s*Add an absence\s*</button>", section)
+        assert buttons_named(section, "+ Add an absence")
 
     # /planning/ui/my-availability/add-absence
     # /ui/forms/dialog
@@ -707,10 +711,8 @@ class TestAbsencesDialogs:
         add_absence(as_client, planning, "2037-11-09", "2037-11-15")
         add_absence(as_client, planning, "2037-12-21", "2038-01-03")
 
-        section = section_html(as_client, planning.slug, "Absences")
-
-        assert len(re.findall(r'<button[^>]*aria-label="Edit the absence"', section)) == 2
-        assert len(re.findall(r'<button[^>]*aria-label="Delete the absence"', section)) == 2
+        assert len(section_icons(as_client, planning.slug, "Absences", "Edit the absence")) == 2
+        assert len(section_icons(as_client, planning.slug, "Absences", "Delete the absence")) == 2
 
     # /planning/ui/my-availability/edit-absence
     def test_the_edit_dialog_is_edit_the_absence_with_save(
@@ -1539,6 +1541,7 @@ class TestNoteForTheManagers:
 
         page = availability_page(client, planning.slug)
 
+        # Raw: the escaping shows only in the markup.
         assert "<b>Pairs</b>" not in page
         assert note_shown(client, planning.slug) == "Note for the managers <b>Pairs</b>"
 
@@ -1563,9 +1566,9 @@ class TestNoteDialog:
         planning = Planning(client, new_client)
         as_client = client if who == "manager" else planning.bruno_client
 
-        section = section_html(as_client, planning.slug, "Note for the managers")
+        icons = section_icons(as_client, planning.slug, "Note for the managers", "Edit the note")
 
-        assert len(re.findall(r'<button[^>]*aria-label="Edit the note"', section)) == 1
+        assert len(icons) == 1
 
     # /planning/ui/my-availability/edit-note
     # /ui/forms/dialog
@@ -1590,10 +1593,10 @@ class TestNoteDialog:
         planning = Planning(client, new_client)
         client.cookies.set("language", "fr")
 
-        page = html.unescape(availability_page(client, planning.slug))
+        page = availability_page(client, planning.slug)
         form = dialog_titled(page, "Note pour les responsables")
 
-        assert 'aria-label="Modifier la note"' in page
+        assert buttons_named(part(page, "main"), "Modifier la note")
         assert re.search(r"<label[^>]*>\s*Texte\b", form)
 
     # /planning/ui/my-availability/delete-note
@@ -1618,10 +1621,11 @@ class TestNoteDialog:
     ) -> None:
         planning = Planning(client, new_client)
 
-        section = section_html(planning.bruno_client, planning.slug, "Note for the managers")
+        page = availability_page(planning.bruno_client, planning.slug)
+        section = section_of(page, "Note for the managers")
 
-        assert len(re.findall(r'<button[^>]*aria-label="Edit the note"', section)) == 1
-        assert 'aria-label="Delete the note"' not in section
+        assert len(buttons_named(section, "Edit the note")) == 1
+        assert buttons_named(section, "Delete the note") == []
 
 
 class TestSavingTheNote:

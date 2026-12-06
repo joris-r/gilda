@@ -33,7 +33,15 @@ from tests.core.conftest import (
     signs_in_by_code,
     unique_email,
 )
-from tests.page import Element, field_limits, parse, part, text_of, user_menu_entries
+from tests.page import (
+    Element,
+    field_limits,
+    parse,
+    part,
+    signals_of,
+    text_of,
+    user_menu_entries,
+)
 
 NOT_JOINED = "not joined yet"
 FORGOT = "Forgot your password? Get a code by email."
@@ -125,6 +133,7 @@ class TestEmailStep:
 
         assert submit_names(main) == ["Continue"]
         assert named(main, "Sign in with an email link") == []
+        # Raw: no URL leads to it, in an attribute either.
         assert "/sign-in-link" not in main
 
     # /core/ui/sign-in/email-step
@@ -135,7 +144,7 @@ class TestEmailStep:
 
         assert response.status_code == 200
         assert heading(response) == SIGN_IN_TITLE
-        assert email in html.unescape(part(response.text, "main"))
+        assert any(email in signals for signals in signals_of(part(response.text, "main")))
 
     # /core/ui/sign-in/email-step
     def test_the_urls_email_parameter_is_shown_safely(self, client: Any) -> None:
@@ -143,6 +152,7 @@ class TestEmailStep:
 
         assert response.status_code == 200
         assert heading(response) == SIGN_IN_TITLE
+        # Raw: the escaping shows only in the markup.
         assert "<script>alert(1)</script>" not in html.unescape(response.text)
 
     # /core/ui/access/signed-out

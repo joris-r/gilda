@@ -2,6 +2,8 @@ from typing import Any
 
 import pytest
 
+from tests.page import text_of
+
 FRENCH = "Se connecter"
 ENGLISH = "Sign in"
 
@@ -23,17 +25,20 @@ class TestLanguage:
     def test_opens_in_french_when_the_browser_prefers_french(
         self, client: Any, header: str, expected: str
     ) -> None:
-        page = client.get("/", headers={"Accept-Language": header}).text
+        raw = client.get("/", headers={"Accept-Language": header}).text
+        page = text_of(raw)
+        hidden = text_of(raw, hidden=True)
 
         assert expected in page
         assert (FRENCH in page) == (expected == FRENCH)
+        assert (FRENCH in hidden) == (expected == FRENCH)
 
     # /ui/language/default
     def test_opens_in_english_without_a_browser_preference(self, client: Any) -> None:
-        page = client.get("/").text
+        raw = client.get("/").text
 
-        assert ENGLISH in page
-        assert FRENCH not in page
+        assert ENGLISH in text_of(raw)
+        assert FRENCH not in text_of(raw, hidden=True)
 
     # /core/ui/header/language
     @pytest.mark.parametrize(
@@ -48,15 +53,18 @@ class TestLanguage:
     ) -> None:
         client.cookies.set("language", cookie)
 
-        page = client.get("/", headers={"Accept-Language": header}).text
+        raw = client.get("/", headers={"Accept-Language": header}).text
+        page = text_of(raw)
+        hidden = text_of(raw, hidden=True)
 
         assert expected in page
         assert (FRENCH in page) == (expected == FRENCH)
+        assert (FRENCH in hidden) == (expected == FRENCH)
 
     # /ui/language/default
     def test_an_unknown_cookie_value_falls_back_to_the_browser(self, client: Any) -> None:
         client.cookies.set("language", "de")
 
-        page = client.get("/", headers={"Accept-Language": "fr"}).text
+        page = text_of(client.get("/", headers={"Accept-Language": "fr"}).text)
 
         assert FRENCH in page

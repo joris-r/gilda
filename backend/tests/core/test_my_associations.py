@@ -1,4 +1,3 @@
-import html
 import re
 from collections.abc import Callable
 from typing import Any
@@ -20,11 +19,14 @@ from tests.core.conftest import (
     unique_slug,
 )
 from tests.page import (
+    buttons_named,
     field_limits,
     header_path,
     header_path_links,
     header_tabs,
     heading_of,
+    labels_of,
+    links_named,
     parse,
     part,
     text_of,
@@ -120,11 +122,13 @@ class TestMyAssociations:
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         sign_up(client, "Alice")
+        create_association(client, NAME)
         bruno = new_client()
         sign_up(bruno, "Bruno", unique_email("Bruno"))
         create_association(bruno, "Repair Café Belleville")
 
-        assert "Repair Café Belleville" not in my_associations(client)
+        assert names_listed(client) == [NAME]
+        assert "Repair Café Belleville" not in text_of(my_associations(client), hidden=True)
 
     # /home/ui/my-associations/list
     def test_each_name_leads_to_the_associations_schedule(self, client: Any) -> None:
@@ -132,9 +136,9 @@ class TestMyAssociations:
         slug = unique_slug()
         create_association(client, NAME, slug)
 
-        page = html.unescape(my_associations(client))
+        page = part(my_associations(client), "main")
 
-        assert re.search(rf'<a[^>]*href="/association/{slug}"[^>]*>\s*{NAME}\s*</a>', page)
+        assert f"/association/{slug}" in [link.get("href") for link in links_named(page, NAME)]
 
     # /home/ui/my-associations/list
     def test_each_association_has_a_schedule_link_to_its_schedule(
@@ -173,14 +177,18 @@ class TestMyAssociations:
 
         page = my_associations(client)
 
-        assert "You are not a member of any association yet." in part(page, "main")
+        assert "You are not a member of any association yet." in text_of(part(page, "main"))
 
     # /home/ui/my-associations/none
+    # /home/ui/my-associations/list
     def test_with_an_association_does_not_show_the_message(self, client: Any) -> None:
         sign_up(client, "Alice")
         create_association(client, NAME)
 
-        assert "You are not a member of any association yet." not in my_associations(client)
+        page = my_associations(client)
+
+        assert names_listed(client) == [NAME]
+        assert "You are not a member of any association yet." not in text_of(page)
 
     # /home/ui/my-associations/none
     # /home/ui/my-associations/new
@@ -204,9 +212,8 @@ class TestMyAssociations:
 
         page = part(my_associations(client), "main")
 
-        link = re.search(r'<a[^>]*href="/association/new"[^>]*>(.*?)</a>', page, re.DOTALL)
-        assert link, page
-        assert re.fullmatch(r"\s*\+\s*New association\s*", text_of(link.group(1)))
+        links = links_named(page, "+ New association")
+        assert "/association/new" in [link.get("href") for link in links], page
 
     def test_escapes_the_association_name(self, client: Any) -> None:
         sign_up(client, "Alice")
@@ -214,6 +221,7 @@ class TestMyAssociations:
 
         page = my_associations(client)
 
+        # Raw: the escaping shows only in the markup.
         assert "<b>Lilas</b>" not in page
         assert "&lt;b&gt;Lilas&lt;/b&gt;" in page
 
@@ -225,10 +233,11 @@ class TestNewAssociationScreen:
 
         page = part(new_association(client), "main")
 
-        assert re.search(r"<label[^>]*>\s*Name\b", page)
-        assert re.search(r"<label[^>]*>\s*Association identifier\b", page)
+        labels = labels_of(page)
+        assert any(re.match(r"Name\b", label) for label in labels), labels
+        assert any(re.match(r"Association identifier\b", label) for label in labels), labels
         assert "/association/" in text_of(page)
-        assert re.search(r"<button[^>]*>\s*Create association\s*</button>", page)
+        assert buttons_named(page, "Create association")
 
     # /ui/forms/limits
     def test_the_form_limits_name_to_100_characters(self, client: Any) -> None:
@@ -244,7 +253,7 @@ class TestNewAssociationScreen:
 
         page = part(new_association(client), "main")
 
-        assert re.search(r'<a[^>]*href="/"[^>]*>\s*Cancel\s*</a>', page)
+        assert "/" in [link.get("href") for link in links_named(page, "Cancel")]
 
     # /core/ui/header/location
     # /core/ui/header/menu
@@ -257,7 +266,7 @@ class TestNewAssociationScreen:
 
         assert header_path(page) == ["My associations", "New association"]
         assert header_path_links(page) == {"My associations": "/"}
-        assert "Alice" in part(page, "header")
+        assert "Alice" in text_of(part(page, "header"))
 
     # /core/ui/header/tabs
     def test_shows_no_tabs(self, client: Any) -> None:
@@ -287,7 +296,7 @@ class TestNewAssociationScreen:
 
         page = new_association(client)
 
-        assert "Mes associations" in part(page, "header")
+        assert "Mes associations" in text_of(part(page, "header"))
         assert "Nouvelle association" in text_of(part(page, "header"))
 
     # /core/ui/access/signed-out
@@ -308,7 +317,8 @@ class TestCreating:
         shown_text(create_on_screen(client, NAME, slug))
 
         assert names_listed(client) == [NAME]
-        assert f'href="/association/{slug}"' in my_associations(client)
+        links = links_named(my_associations(client), NAME)
+        assert f"/association/{slug}" in [link.get("href") for link in links]
         assert "manager" in line_of(my_associations(client), NAME).lower()
 
     # /core/ui/new-association/created
@@ -427,10 +437,12 @@ class TestCreating:
         if body.get("slug"):
             body = {**body, "slug": unique_slug()}
 
+        create_association(client, "Repair Café Belleville")
+
         response = client.post("/association/new", json=body)
 
         assert not leaves(response)
-        assert names_listed(client) == []
+        assert names_listed(client) == ["Repair Café Belleville"]
 
     # /ui/errors/generic
     # /core/model/name/trimmed

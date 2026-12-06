@@ -1,5 +1,3 @@
-import html
-import re
 from collections.abc import Callable
 from typing import Any
 
@@ -21,8 +19,13 @@ from tests.page import (
     header_path,
     header_path_links,
     header_tabs,
+    heading_of,
+    links_named,
+    parse,
     part,
     text_of,
+    user_menu,
+    user_menu_entries,
 )
 
 UNKNOWN_ID = "00000000-0000-4000-8000-000000000000"
@@ -37,8 +40,8 @@ class TestHeader:
         page = client.get("/").text
 
         assert heading(client.get("/")) == "My associations"
-        assert "Alice" in page
-        assert "Sign out" in page
+        assert "Alice" in text_of(part(page, "header"))
+        assert "Sign out" in user_menu_entries(page)
 
     # /core/ui/header/location
     # /core/ui/header/title
@@ -49,7 +52,7 @@ class TestHeader:
 
         assert header_path(page) == ["My associations"]
         assert header_path_links(page) == {"My associations": "/"}
-        assert "My associations" not in part(page, "main")
+        assert "My associations" not in text_of(part(page, "main"))
 
     # /core/ui/header/name
     @pytest.mark.parametrize("path", ["/", "/association/new", "/access"])
@@ -119,10 +122,11 @@ class TestHeader:
 
         page = client.get("/").text
 
-        assert "Français" in page
-        assert "Delete my account" in page
-        assert "Sign out" in page
-        assert "sign-in link" not in html.unescape(page)
+        assert "Français" in user_menu(page).text
+        assert "Delete my account" in user_menu_entries(page)
+        assert "Sign out" in user_menu_entries(page)
+        assert "sign-in link" not in text_of(page, hidden=True)
+        assert not any("sign-in link" in entry for entry in user_menu_entries(page))
 
     # /core/ui/header/location
     # /core/ui/header/menu
@@ -134,9 +138,9 @@ class TestHeader:
 
         page = client.get("/").text
 
-        assert "Mes associations" in part(page, "header")
-        assert "Se déconnecter" in page
-        assert "Supprimer mon compte" in page
+        assert "Mes associations" in text_of(part(page, "header"))
+        assert "Se déconnecter" in user_menu_entries(page)
+        assert "Supprimer mon compte" in user_menu_entries(page)
 
     # /core/ui/header/menu
     def test_escapes_the_display_name(self, client: Any) -> None:
@@ -144,6 +148,7 @@ class TestHeader:
 
         page = client.get("/").text
 
+        # Raw: the escaping shows only in the markup.
         assert "<b>Alice</b>" not in page
         assert "&lt;b&gt;Alice&lt;/b&gt;" in page
 
@@ -186,7 +191,7 @@ class TestNotFound:
 
         assert response.status_code == 404
         assert response.headers["content-type"].startswith("text/html")
-        assert re.search(r"<h1[^>]*>\s*Page not found\s*</h1>", response.text)
+        assert heading_of(response.text) == "Page not found"
 
     # /ui/not-found/status
     # /ui/not-found/shown
@@ -223,20 +228,20 @@ class TestNotFound:
         response = client.get(path)
 
         assert response.status_code == 404
-        assert "Page not found" in response.text
+        assert heading_of(response.text) == "Page not found"
 
     # /ui/not-found/shown
     def test_leads_to_the_home_page(self, client: Any) -> None:
         page = client.get("/nothing-here").text
 
-        assert re.search(r'<a[^>]*href="/"[^>]*>\s*Back to the home page\s*</a>', page)
+        assert "/" in [link.get("href") for link in links_named(page, "Back to the home page")]
 
     # /core/ui/header/signed-out
     def test_has_the_signed_out_header(self, client: Any) -> None:
         page = client.get("/nothing-here").text
 
-        assert "English" in page
-        assert "Français" in page
+        assert "English" in text_of(part(page, "header"))
+        assert "Français" in text_of(part(page, "header"))
 
     # /ui/not-found/status
     # /ui/not-found/shown
@@ -247,8 +252,8 @@ class TestNotFound:
         response = client.get("/nothing-here")
 
         assert response.status_code == 404
-        assert "Page not found" in response.text
-        assert "Sign out" not in response.text
+        assert heading_of(response.text) == "Page not found"
+        assert "Sign out" not in text_of(response.text, hidden=True)
         assert signed_in_as(client) == "Alice"
 
     # /ui/not-found/shown
@@ -256,15 +261,15 @@ class TestNotFound:
     def test_follows_the_language(self, client: Any) -> None:
         client.cookies.set("language", "fr")
 
-        assert "Page introuvable" in client.get("/nothing-here").text
+        assert heading_of(client.get("/nothing-here").text) == "Page introuvable"
 
     # /ui/not-found/shown
     # /ui/language/default
     def test_follows_the_browser_language(self, client: Any) -> None:
         page = client.get("/nothing-here", headers={"Accept-Language": "fr"}).text
 
-        assert "Page introuvable" in page
-        assert "Retour à la page d'accueil" in html.unescape(page)
+        assert heading_of(page) == "Page introuvable"
+        assert links_named(page, "Retour à la page d'accueil")
 
     # /ui/not-found/status
     # /ui/not-found/shown
@@ -325,7 +330,7 @@ class TestNotFound:
 
         assert response.status_code == 404
         assert response.headers["content-type"].startswith("text/html")
-        assert re.search(r"<h1[^>]*>\s*Page not found\s*</h1>", response.text)
+        assert heading_of(response.text) == "Page not found"
 
     # /ui/not-found/status
     def test_a_former_json_api_creation_creates_nothing(self, client: Any) -> None:
@@ -381,7 +386,7 @@ class TestNoJavaScript:
 
         assert response.status_code == status
         assert text_of(part(response.text, "noscript")) == notice
-        assert response.text.index("<noscript") < response.text.index("<header")
+        assert noscript_before_header(response.text)
 
     # /ui/no-javascript/notice
     def test_a_signed_in_page_has_the_notice_above_the_header(self, client: Any) -> None:
@@ -391,4 +396,10 @@ class TestNoJavaScript:
 
         assert response.status_code == 200
         assert text_of(part(response.text, "noscript")).startswith("Gilda needs JavaScript")
-        assert response.text.index("<noscript") < response.text.index("<header")
+        assert noscript_before_header(response.text)
+
+
+def noscript_before_header(page: str) -> bool:
+    """Whether the page's first `noscript` comes before its first `header`."""
+    tags = [e.tag for e in parse(page).elements() if e.tag in ("noscript", "header")]
+    return tags.index("noscript") < tags.index("header")

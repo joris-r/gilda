@@ -73,12 +73,15 @@ def hold(
 
 def hold_unchanging(server: Any, client: Any) -> Callable[[], None]:
     """Holds a request that changes nothing in its session: a Sign in refused. The function
-    returned lets it finish, and checks that it was answered."""
+    returned lets it finish, and checks that it was answered with its refusal."""
     signals = {"email": unique_email("Nobody"), "password": "x", "shared": False}
     finish = hold(server, client, "/sign-in", signals)
 
     def finished() -> None:
-        assert not leaves(finish())
+        response = finish()
+        assert not leaves(response)
+        # /core/operations/sign-in/wrong
+        assert "Wrong password." in shown_text(response)
 
     return finished
 

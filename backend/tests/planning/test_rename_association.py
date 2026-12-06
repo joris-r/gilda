@@ -1,9 +1,9 @@
-import html
 import re
 from collections.abc import Callable
 from typing import Any
 
 from tests.core.conftest import rename_association, shown_text
+from tests.page import parse
 from tests.planning.conftest import Planning, part, shared_page, shared_token, text_of
 
 
@@ -23,7 +23,7 @@ def test_rename_the_association_share_link_keeps_working_and_shows_the_new_name(
     assert "The association is now Jardin des Lilas." in text
     shared = shared_page(new_client(), token)
     assert shared.status_code == 200
-    header = " ".join(text_of(part(html.unescape(shared.text), "header")).split())
+    header = text_of(part(shared.text, "header"))
     assert "Jardin des Lilas" in header
     assert "Jardin partagé des Lilas" not in header
-    assert re.search(r"<h2[^>]*>\s*Week \d+\s*</h2>", shared.text)
+    assert any(re.fullmatch(r"Week \d+", h2.text) for h2 in parse(shared.text).elements("h2"))
