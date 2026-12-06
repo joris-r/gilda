@@ -176,8 +176,14 @@
 - That server can also delay the end of a response, as a slow proxy
   does: a request's header gives the delay in seconds, and only that
   server reads it.
+- That server's session cookie is not `Secure`.
 - The end-to-end tests run on Chromium; a test of a behavior only
   Firefox shows runs on Firefox instead.
+- A target of its own runs the whole suite on Firefox and WebKit,
+  before each release rather than before every hand-over. WebKit runs
+  in the official Playwright image, as a `compose.yaml` service of its
+  own profile, pinned to the tests' Playwright version; the target
+  fails, saying so, when the two versions differ.
 
 ### Test levels
 
