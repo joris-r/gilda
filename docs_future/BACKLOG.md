@@ -22,7 +22,7 @@
 
 What the software gets wrong today, against the specification or the user.
 
-- Flaky: general-rules input tests (e.g. 'weeks again: to=not a date', 'edit closure: no last') see the page snapshot change after a refused request.
+- Nothing To Report
 
 ## Security
 

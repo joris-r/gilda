@@ -136,12 +136,15 @@ class StoppedClock(Clock):
         self.instant += delta
 
 
-# The clock of this worker's application; each test starts it at the system's time.
+# The clock of this worker's application; each test starts and leaves it at the system's time.
 clock = StoppedClock()
 
 
 @pytest.fixture(autouse=True)
-def clock_at_the_system_time() -> None:
+def clock_at_the_system_time() -> Iterator[None]:
+    clock.move_to(datetime.now(UTC))
+    yield
+    # A fixture of a wider scope is set up before this one, at the clock the last test left.
     clock.move_to(datetime.now(UTC))
 
 
