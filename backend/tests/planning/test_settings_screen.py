@@ -2306,7 +2306,7 @@ class TestChoosingAMembersPreference:
         thursday = planning.add_slot("thursday", "10:00", "13:00")
         outsider = sign_up(new_client(), "Zoé", unique_email("Zoe"))
 
-        for user_id in (outsider["id"], UNKNOWN_ID):
+        for user_id in (outsider["id"], UNKNOWN_ID, "not-an-id"):
             response = set_member_preference(
                 client, planning.slug, thursday["id"], user_id, "preferred"
             )
@@ -2360,7 +2360,7 @@ class TestChoosingAMembersPreference:
         chosen_mine(planning, planning.bruno_client, thursday, "preferred")
         outsider = sign_up(new_client(), "Zoé", unique_email("Zoe"))
 
-        for user_id in (outsider["id"], UNKNOWN_ID):
+        for user_id in (outsider["id"], UNKNOWN_ID, "not-an-id"):
             response = set_member_preference(client, planning.slug, thursday["id"], user_id, "")
             assert GENERIC in shown_text(response)
 

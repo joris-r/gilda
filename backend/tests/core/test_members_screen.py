@@ -57,6 +57,8 @@ from tests.page import (
 NAME = "Jardin partagé des Lilas"
 GENERIC = "Something went wrong. Try again."
 UNKNOWN = "This association does not exist or you are not a member."
+UNKNOWN_ID = "00000000-0000-4000-8000-000000000000"
+"""A well-formed id that names no user."""
 NOT_JOINED = "not joined yet"
 LAST_MANAGER = "An association keeps at least one manager."
 NEW_NAME = "Jardin des Lilas"
@@ -869,9 +871,10 @@ class TestChangingTheRole:
         association = managed(client)
         zoe = sign_up(new_client(), "Zoé", unique_email("Zoe"))
 
-        text = shown_text(change_role(client, association["slug"], zoe["id"], "manager"))
+        for user_id in (zoe["id"], UNKNOWN_ID):
+            text = shown_text(change_role(client, association["slug"], user_id, "manager"))
+            assert GENERIC in text
 
-        assert GENERIC in text
         assert "Zoé" not in text_of(members_page(client, association["slug"]), hidden=True)
 
     # /core/operations/change-role/manager
@@ -1031,10 +1034,10 @@ class TestRemovingAMember:
         association = managed(client)
         zoe = sign_up(new_client(), "Zoé", unique_email("Zoe"))
 
-        text = shown_text(remove_member(client, association["slug"], zoe["id"]))
-
-        assert GENERIC in text
-        assert "is removed." not in text
+        for user_id in (zoe["id"], UNKNOWN_ID):
+            text = shown_text(remove_member(client, association["slug"], user_id))
+            assert GENERIC in text
+            assert "is removed." not in text
 
     # /core/operations/remove-member/manager
     def test_a_volunteer_removes_no_one(self, client: Any, new_client: Callable[[], Any]) -> None:
@@ -1266,10 +1269,11 @@ class TestSendingAnInvitation:
         zoe = sign_up(new_client(), "Zoé", email)
         before = email_count(email)
 
-        text = shown_text(send_invitation(client, association["slug"], zoe["id"]))
+        for user_id in (zoe["id"], UNKNOWN_ID):
+            text = shown_text(send_invitation(client, association["slug"], user_id))
+            assert GENERIC in text
+            assert "is sent." not in text
 
-        assert GENERIC in text
-        assert "is sent." not in text
         assert no_email_sent(email, already=before)
 
     # /core/operations/send-invitation/manager

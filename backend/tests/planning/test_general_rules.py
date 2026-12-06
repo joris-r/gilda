@@ -192,7 +192,9 @@ class Action:
     optional: dict[str, list[Any]] = field(default_factory=dict)
     """Each signal that is an optional input of its operation, with values not of its type."""
     ids: tuple[str, ...] = ()
-    """The route's parameters, besides the slug, that are inputs of its operation."""
+    """The route's parameters, besides the slug and `member`, that are inputs of its operation."""
+    member: str | None = None
+    """The route's parameter or the signal that is the input `member` of its operation."""
     by_bruno: bool = False
     """Run by Bruno rather than Alice, when signed in."""
     kept_nothing: Callable[[World, dict[str, Any]], None] | None = None
@@ -245,6 +247,7 @@ ROLE = ["owner"]
 VALUE = ["sometimes"]
 WEEKDAY = ["someday"]
 BOOLEAN = ["yes", 1]
+UNKNOWN_ID = "00000000-0000-4000-8000-000000000000"
 
 
 def _password_kept(w: World) -> None:
@@ -425,17 +428,17 @@ ACTIONS: dict[str, Action] = {
         lambda w: {"role": "manager"},
         lambda w: {"user_id": w.chloe_id},
         wrong={"role": ROLE},
-        ids=("user_id",),
+        member="user_id",
     ),
     "remove member": Action(
         A + "/members/{user_id:uuid}/remove",
         params=lambda w: {"user_id": w.chloe_id},
-        ids=("user_id",),
+        member="user_id",
     ),
     "send invitation": Action(
         A + "/members/{user_id:uuid}/invite",
         params=lambda w: {"user_id": w.chloe_id},
-        ids=("user_id",),
+        member="user_id",
     ),
     "set local name": Action(
         A + "/local-name",
@@ -507,7 +510,8 @@ ACTIONS: dict[str, Action] = {
         lambda w: {"value": "preferred"},
         lambda w: {"slot_id": w.slot["id"], "user_id": w.chloe_id},
         wrong={"value": VALUE},
-        ids=("slot_id", "user_id"),
+        ids=("slot_id",),
+        member="user_id",
     ),
     "members' preferences again": Action(A + "/settings/preferences", method="GET"),
     "create share link": Action(A + "/settings/share-link"),
@@ -569,7 +573,8 @@ ACTIONS: dict[str, Action] = {
     "propose": Action(
         A + "/propose",
         lambda w: {"user_id": w.chloe_id, **_register_signals(3)(w)},
-        wrong={"user_id": ["not an id", 12], "date": DATE, "start": TIME, "end": TIME},
+        wrong={"user_id": [], "date": DATE, "start": TIME, "end": TIME},
+        member="user_id",
     ),
     "confirm registration": Action(
         A + "/registrations/{registration_id:str}/confirm",
@@ -917,6 +922,41 @@ def test_an_identifier_not_of_its_type_is_refused_and_changes_nothing(
     action: Action, name: str, refusing: World
 ) -> None:
     response = action.run(_signed_in(action, refusing), refusing, **{name: "not-an-id"})
+
+    assert response.status_code < 500, response.text
+    assert refusing.unchanged()
+    assert_read_refused(action, response)
+
+
+def _no_user(action: Action) -> list[Any]:
+    """Values of `member` that name no user: in the route, strings; in the signals, also a
+    number."""
+    in_route = f"{{{action.member}:" in action.route
+    return [UNKNOWN_ID, "not-an-id"] + ([] if in_route else [12])
+
+
+def _member_rows() -> list[Any]:
+    return [
+        pytest.param(action, value, id=f"{key}: {_brief(value)}")
+        for key, action in ACTIONS.items()
+        if action.member
+        for value in _no_user(action)
+    ]
+
+
+# /core/operations/general/not-member
+# /core/operations/general/refused
+@pytest.mark.parametrize(("action", "value"), _member_rows())
+def test_a_member_given_that_is_no_user_is_refused_and_changes_nothing(
+    action: Action, value: Any, refusing: World
+) -> None:
+    assert action.member
+    as_client = _signed_in(action, refusing)
+    if f"{{{action.member}:" in action.route:
+        response = action.run(as_client, refusing, **{action.member: value})
+    else:
+        signals = {**action.signals(refusing), action.member: value}
+        response = action.run(as_client, refusing, signals)
 
     assert response.status_code < 500, response.text
     assert refusing.unchanged()
