@@ -8,7 +8,7 @@
         class="link"
         commandfor="rename"
         command="show-modal"
-        data-on:click='$name = {{ association.name|js }}; $_failed = false; document.getElementById("rename-error").hidden = true'
+        data-on:click='$name = {{ association.name|js }}; document.getElementById("rename-error").hidden = true'
       >{{ t("association.renameAssociation") }}</button>
     </p>
     <p>
@@ -17,7 +17,7 @@
         class="link"
         commandfor="identifier"
         command="show-modal"
-        data-on:click='$slug = {{ association.slug|js }}; $_failed = false; document.getElementById("identifier-error").hidden = true'
+        data-on:click='$slug = {{ association.slug|js }}; document.getElementById("identifier-error").hidden = true'
       >{{ t("association.changeIdentifier") }}</button>
     </p>
     <p>
@@ -26,7 +26,7 @@
         class="link danger"
         commandfor="delete-association"
         command="show-modal"
-        data-on:click="$_typedName = ''; $_failed = false"
+        data-on:click="$_typedName = ''"
       >{{ t("association.deleteAssociation") }}</button>
     </p>
   </div>

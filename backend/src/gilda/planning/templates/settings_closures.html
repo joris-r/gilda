@@ -19,7 +19,7 @@
           commandfor="edit-closure"
           command="show-modal"
           data-label="{{ closure.label or '' }}"
-          data-on:click="$_closure = {{ closure.id|js }}; $first = {{ closure.first|js }}; $last = {{ closure.last|js }}; $label = el.dataset.label; $_failed = false; document.getElementById('edit-closure-error').hidden = true"
+          data-on:click="$_closure = {{ closure.id|js }}; $first = {{ closure.first|js }}; $last = {{ closure.last|js }}; $label = el.dataset.label; document.getElementById('edit-closure-error').hidden = true"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>
         </button>
@@ -30,7 +30,7 @@
           commandfor="delete-closure"
           command="show-modal"
           data-question="{{ t('settings.confirmDeleteClosure', label=closure.label) if closure.label else t('settings.confirmDeleteUnlabelledClosure', date=dates) }} {{ t('settings.deleteClosureWarning') }}"
-          data-on:click="$_closure = {{ closure.id|js }}; $_question = el.dataset.question; $_failed = false; document.getElementById('delete-closure-error').hidden = true"
+          data-on:click="$_closure = {{ closure.id|js }}; $_question = el.dataset.question; document.getElementById('delete-closure-error').hidden = true"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
         </button>

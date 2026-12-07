@@ -6,8 +6,8 @@
 <div id="user-menu" class="user-menu" popover>
   {% include "language_selector.html" %}
   {{ password_entry(user) }}
-  <button type="button" class="link" commandfor="change-name" command="show-modal" data-on:click="$_displayName = {{ user.display_name|js }}; $_failed = false; document.getElementById('change-name-error').hidden = true">{{ t("account.changeName") }}</button>
-  <button type="button" class="link" commandfor="delete-account" command="show-modal" data-on:click="$_failed = false">{{ t("account.delete") }}</button>
+  <button type="button" class="link" commandfor="change-name" command="show-modal" data-on:click="$_displayName = {{ user.display_name|js }}; document.getElementById('change-name-error').hidden = true">{{ t("account.changeName") }}</button>
+  <button type="button" class="link" commandfor="delete-account" command="show-modal">{{ t("account.delete") }}</button>
   {# No retry: a request that failed is sent again only when the user acts again. #}
   <button type="button" class="link" data-on:click="@post('/sign-out', {retryMaxCount: 0})">{{ t("signOut") }}</button>
 </div>

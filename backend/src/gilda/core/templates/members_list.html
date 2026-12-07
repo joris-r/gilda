@@ -19,7 +19,7 @@
           aria-label="{{ t('association.changeMyName') }}"
           commandfor="local-name"
           command="show-modal"
-          data-on:click="$localName = {{ member.name|js }}; $_failed = false; document.getElementById('local-name-error').hidden = true"
+          data-on:click="$localName = {{ member.name|js }}; document.getElementById('local-name-error').hidden = true"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6" /></svg>
         </button>
@@ -31,7 +31,7 @@
           aria-label="{{ t('association.edit', name=member.name) }}"
           commandfor="edit-{{ member.user_id }}"
           command="show-modal"
-          data-on:click="$role = {{ member.role|js }}; $_failed = false; document.getElementById('edit-' + {{ member.user_id|js }} + '-error').hidden = true"
+          data-on:click="$role = {{ member.role|js }}; document.getElementById('edit-' + {{ member.user_id|js }} + '-error').hidden = true"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>
         </button>
@@ -90,10 +90,10 @@
     </div>
   </form>
   <div class="dialog-actions">
-    <button type="button" commandfor="invite-{{ member.user_id }}" command="show-modal" data-on:click="$_failed = false">{{ t("association.sendInvitation") }}</button>
+    <button type="button" commandfor="invite-{{ member.user_id }}" command="show-modal">{{ t("association.sendInvitation") }}</button>
   </div>
   <div class="dialog-actions">
-    <button type="button" class="link danger" commandfor="remove-{{ member.user_id }}" command="show-modal" data-on:click="$_failed = false">{{ t("association.removeMember") }}</button>
+    <button type="button" class="link danger" commandfor="remove-{{ member.user_id }}" command="show-modal">{{ t("association.removeMember") }}</button>
   </div>
   {% endcall %}
   {{ confirmation(

@@ -13,10 +13,10 @@
     <button type="button" data-on:click="@post({{ here|js }} + '/registrations/' + {{ menu.registration_id|js }} + '/confirm', {headers: {'X-Association': {{ association.id|js }}}, payload: {from: {{ weeks['from']|js }}, to: {{ weeks['to']|js }}}, retryMaxCount: 0})">{{ t("schedule.confirm") }}</button>
     {% endif %}
     {% if menu.cancel %}
-    <button type="button" class="link danger" commandfor="cancel-registration" command="show-modal" data-on:click="$_failed = false; document.getElementById('cancel-registration-error').hidden = true">{{ t("schedule.cancel") }}</button>
+    <button type="button" class="link danger" commandfor="cancel-registration" command="show-modal" data-on:click="document.getElementById('cancel-registration-error').hidden = true">{{ t("schedule.cancel") }}</button>
     {% endif %}
     {% if menu.take_over %}
-    <button type="button" class="link" commandfor="take-over" command="show-modal" data-on:click="$_failed = false; document.getElementById('take-over-error').hidden = true">{{ t("schedule.takeOver") }}</button>
+    <button type="button" class="link" commandfor="take-over" command="show-modal" data-on:click="document.getElementById('take-over-error').hidden = true">{{ t("schedule.takeOver") }}</button>
     {% endif %}
   </div>
   {% endif %}
@@ -39,7 +39,7 @@
       {% if menu.sign_up %}
       <button type="button" class="name" data-on:click="@post({{ here|js }} + '/propose', {headers: {'X-Association': {{ association.id|js }}}, payload: {user_id: {{ name.user_id|js }}, date: {{ menu.date|js }}, start: {{ menu.start|js }}, end: {{ menu.end|js }}, from: {{ weeks['from']|js }}, to: {{ weeks['to']|js }}}, retryMaxCount: 0})">{{ name.name }}{% if name.count is not none %} ({{ name.count }}){% endif %}</button>
       {% else %}
-      <button type="button" class="name" commandfor="move-{{ name.user_id }}" command="show-modal" data-on:click="$_failed = false; document.getElementById('move-error-' + {{ name.user_id|js }}).hidden = true">{{ name.name }}{% if name.count is not none %} ({{ name.count }}){% endif %}</button>
+      <button type="button" class="name" commandfor="move-{{ name.user_id }}" command="show-modal" data-on:click="document.getElementById('move-error-' + {{ name.user_id|js }}).hidden = true">{{ name.name }}{% if name.count is not none %} ({{ name.count }}){% endif %}</button>
       {% endif %}
       {% if name.absence %}
       <button type="button" class="icon-button menu-icon" aria-label="{{ name.absence }}" title="{{ name.absence }}" data-on:click="gildaMenu.toggleText(el)">

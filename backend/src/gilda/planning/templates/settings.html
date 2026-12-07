@@ -53,7 +53,7 @@
       class="add"
       commandfor="add-closure"
       command="show-modal"
-      data-on:click="$first = ''; $last = ''; $label = ''; $_failed = false; document.getElementById('add-closure-error').hidden = true"
+      data-on:click="$first = ''; $last = ''; $label = ''; document.getElementById('add-closure-error').hidden = true"
     >+ {{ t("settings.addClosureTitle") }}</button>
     {% endif %}
   </div>
@@ -110,7 +110,7 @@
       class="add"
       commandfor="add-slot"
       command="show-modal"
-      data-on:click="$weekday = $_nextWeekday; $start = $_nextStart; $end = $_nextEnd; $_lastStart = $_nextStart; $_failed = false; document.getElementById('add-slot-error').hidden = true"
+      data-on:click="$weekday = $_nextWeekday; $start = $_nextStart; $end = $_nextEnd; $_lastStart = $_nextStart; document.getElementById('add-slot-error').hidden = true"
     >+ {{ t("settings.addSlotTitle") }}</button>
     {% endif %}
   </div>
