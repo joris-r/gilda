@@ -228,6 +228,31 @@ test.describe('Members: a form opened again', () => {
     await expect(page.getByText(GENERIC).filter({ visible: true })).toHaveCount(1)
   })
 
+  for (const [way, close] of [
+    ['Cancel', (page: Page) => page.getByRole('button', { name: 'Cancel' }).click()],
+    ['the close button', (page: Page) => page.getByRole('button', { name: 'Close' }).click()],
+    ['Escape', (page: Page) => page.keyboard.press('Escape')],
+  ] as const) {
+    // /ui/forms/fresh
+    test(`${way} leaves no generic error of a failed try on the page`, async ({
+      page,
+      request,
+    }) => {
+      await openMembers(page, request)
+      await page.route('**/rename', (route) => route.fulfill({ status: 500, body: 'failure' }))
+
+      const dialog = await openRename(page)
+      await dialog.getByLabel('Name', { exact: true }).fill('Jardin des Lilas')
+      await dialog.getByRole('button', { name: 'Save' }).click()
+      await expect(dialog.getByText(GENERIC)).toBeVisible()
+      await close(page)
+      await expect(dialog).toBeHidden()
+
+      await expect(page.getByRole('button', { name: 'Rename the association' })).toBeVisible()
+      await expect(page.getByText(GENERIC).filter({ visible: true })).toHaveCount(0)
+    })
+  }
+
   // /ui/forms/fresh
   test('Escape closes a failed form, which opens again with no message', async ({
     page,

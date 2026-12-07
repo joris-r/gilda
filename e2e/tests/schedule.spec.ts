@@ -647,6 +647,26 @@ test.describe('Schedule menu: the Occurrence menu of a manager', () => {
     await expect(page.getByText(GENERIC).filter({ visible: true })).toHaveCount(1)
   })
 
+  // /ui/forms/fresh
+  test('closing a failed cancellation leaves no generic error on the schedule', async ({
+    page,
+    request,
+  }) => {
+    await openSchedule(page, request)
+    await dayGroup(page, 1).getByRole('listitem').click()
+    await page.route('**/cancel', (route) => route.fulfill({ status: 500, body: 'failure' }))
+    await page.getByRole('button', { name: 'Cancel registration…' }).click()
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Cancel this registration?' })
+    await dialog.getByRole('button', { name: 'Yes, cancel' }).click()
+    await expect(dialog.getByText(GENERIC).filter({ visible: true })).toBeVisible()
+
+    await dialog.getByRole('button', { name: 'Keep it' }).click()
+    await expect(dialog).toBeHidden()
+
+    await expect(dayGroup(page, 1).getByRole('listitem')).toBeVisible()
+    await expect(page.getByText(GENERIC).filter({ visible: true })).toHaveCount(0)
+  })
+
   // /planning/ui/occurrence-menu/fresh
   test('opened again, the menu shows no message of an earlier try', async ({ page, request }) => {
     const slug = await openManagersSchedule(page, request)

@@ -279,6 +279,26 @@ test.describe('Members: Remove from the association', () => {
   })
 })
 
+test.describe('Members: a confirmation asked from the edit dialog', () => {
+  // /ui/forms/fresh
+  test('cancelled after a failed try, leaves no generic error in the form', async ({
+    page,
+    request,
+  }) => {
+    await openMembers(page, request)
+    await page.route('**/remove', (route) => route.abort())
+
+    const confirmation = await askToRemove(page, 'Chloé', REMOVE_CHLOE)
+    await confirmation.getByRole('button', { name: 'Remove' }).click()
+    await expect(confirmation.getByText(GENERIC)).toBeVisible()
+    await confirmation.getByRole('button', { name: 'Cancel' }).click()
+    await expect(confirmation).toBeHidden()
+
+    await expect(page.getByRole('dialog', { name: 'Chloé', exact: true })).toBeVisible()
+    await expect(page.getByText(GENERIC).filter({ visible: true })).toHaveCount(0)
+  })
+})
+
 test.describe('Members: Send an invitation', () => {
   // /core/ui/members/invite
   // /core/ui/members/sent
