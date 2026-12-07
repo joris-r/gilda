@@ -5,12 +5,12 @@ const TITLE = 'My name in Jardin partagé'
 const TAKEN = 'Another member already has this name here, or one too close to it.'
 
 /** Alice signs in on `page`, creates an association where Bruno volunteers, and opens its
- * Members. */
+ * Association. */
 async function openMembers(page: Page, request: APIRequestContext) {
   await signedIn(page, request)
   const slug = await createAssociation(page.request)
   await addMember(page.request, slug, 'Bruno')
-  await page.goto(`/association/${slug}/members`)
+  await page.goto(`/association/${slug}/association`)
   await datastarReady(page)
 }
 
@@ -25,9 +25,9 @@ function line(page: Page, text: string) {
   return page.locator('main').getByRole('listitem').filter({ hasText: text })
 }
 
-test.describe('Members: Change my name here', () => {
-  // /core/ui/members/own
-  // /core/ui/members/local-name
+test.describe('Association: Change my name here', () => {
+  // /core/ui/association/own
+  // /core/ui/association/local-name
   test('Save is enabled only when Name is not blank', async ({ page, request }) => {
     await openMembers(page, request)
     const dialog = await openDialog(page)
@@ -40,7 +40,7 @@ test.describe('Members: Change my name here', () => {
     await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 
-  // /core/ui/members/local-saved
+  // /core/ui/association/local-saved
   // /core/operations/set-local-name/set
   test('Save with another name closes the dialog, says so and shows the name', async ({
     page,
@@ -57,7 +57,7 @@ test.describe('Members: Change my name here', () => {
     await expect(line(page, 'Alicia')).toHaveCount(1)
   })
 
-  // /core/ui/members/local-saved
+  // /core/ui/association/local-saved
   test('"Use my display name" shows the display name again and says so', async ({
     page,
     request,
@@ -77,7 +77,7 @@ test.describe('Members: Change my name here', () => {
     await expect((await openDialog(page)).getByLabel('Name', { exact: true })).toHaveValue('Alice')
   })
 
-  // /core/ui/members/local-same
+  // /core/ui/association/local-same
   test('Save with the member name, between spaces or not, closes the dialog and says nothing', async ({
     page,
     request,
@@ -94,7 +94,7 @@ test.describe('Members: Change my name here', () => {
     await expect(page.getByText(/You are/)).toHaveCount(0)
   })
 
-  // /core/ui/members/local-taken
+  // /core/ui/association/local-taken
   // /ui/forms/failure
   test('a name that is taken shows its message in the dialog, keeping what was typed', async ({
     page,

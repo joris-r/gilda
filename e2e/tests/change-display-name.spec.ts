@@ -79,7 +79,7 @@ test.describe('Header: Change my name', () => {
     await signedIn(page, request)
     const slug = await createAssociation(page.request)
     await addMember(page.request, slug, 'Bruno')
-    await page.goto(`/association/${slug}/members`)
+    await page.goto(`/association/${slug}/association`)
     await datastarReady(page)
     const dialog = await openDialog(page)
 

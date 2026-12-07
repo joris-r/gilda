@@ -164,8 +164,8 @@ def test_the_move_question_names_the_members_by_member_name(
     assert dialogs_named(menu, "Give this slot to Bruno-1 instead of Bruno-2?")
 
 
-# /planning/ui/schedule-settings/preferences
-# /planning/ui/schedule-settings/preferences-order
+# /planning/ui/slots/preferences
+# /planning/ui/slots/preferences-order
 def test_preference_rows_are_labelled_with_the_member_name_in_the_members_order(
     client: Any, new_client: Callable[[], Any]
 ) -> None:

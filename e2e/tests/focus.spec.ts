@@ -265,11 +265,11 @@ async function association(page: Page, request: APIRequestContext) {
   return slug
 }
 
-test.describe('Focus: the dialogs of Members', () => {
+test.describe('Focus: the dialogs of Association', () => {
   // /ui/forms/form-focus
   test('a form opens on its first field, and again when reopened', async ({ page, request }) => {
     const slug = await association(page, request)
-    await open(page, `/association/${slug}/members`)
+    await open(page, `/association/${slug}/association`)
 
     for (const [name, title, label] of [
       ['Add a member', 'Add a member', 'Display name'],
@@ -296,7 +296,7 @@ test.describe('Focus: the dialogs of Members', () => {
   // /ui/forms/focus
   test('a confirmation asked from the edit dialog opens on Cancel', async ({ page, request }) => {
     const slug = await association(page, request)
-    await open(page, `/association/${slug}/members`)
+    await open(page, `/association/${slug}/association`)
     const edit = await opens(page, button(page, 'Edit Chloé'), 'Chloé')
 
     for (const [action, question] of [
@@ -312,10 +312,10 @@ test.describe('Focus: the dialogs of Members', () => {
     }
   })
 
-  // /core/ui/members/delete-focus
+  // /core/ui/association/delete-focus
   test('"Delete the association" opens on the field of the name', async ({ page, request }) => {
     const slug = await association(page, request)
-    await open(page, `/association/${slug}/members`)
+    await open(page, `/association/${slug}/association`)
 
     await button(page, 'Delete the association').click()
 
@@ -324,13 +324,13 @@ test.describe('Focus: the dialogs of Members', () => {
   })
 })
 
-test.describe('Focus: the dialogs of Schedule settings', () => {
+test.describe('Focus: the dialogs of Slots', () => {
   async function openSettings(page: Page, request: APIRequestContext) {
     const slug = await association(page, request)
     await addSlot(page.request, slug, 'thursday', '10:00', '13:00')
     await addClosure(page.request, slug, inDays(30), inDays(31), 'Works')
     await setPeriod(page.request, slug, inDays(0), inDays(20))
-    await open(page, `/association/${slug}/settings`)
+    await open(page, `/association/${slug}/slots`)
   }
 
   // /ui/forms/form-focus

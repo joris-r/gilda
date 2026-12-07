@@ -32,12 +32,12 @@ function thursday(weeksAhead: number) {
   return { iso, label: `${WEEKDAYS[day.getDay()]} ${day.getDate()} ${MONTHS[day.getMonth()]}` }
 }
 
-/** Another tab of the association's manager changes its identifier, as Members does, and the
+/** Another tab of the association's manager changes its identifier, as Association does, and the
  * `page` already open keeps showing the former one; returns the new identifier. */
 async function changeIdentifierElsewhere(page: Page, slug: string) {
   const changed = uniqueSlug()
   const other = await page.context().newPage()
-  await other.goto(`/association/${slug}/members`)
+  await other.goto(`/association/${slug}/association`)
   await datastarReady(other)
   await other
     .getByRole('button', { name: 'Change the association identifier', exact: true })
@@ -48,7 +48,7 @@ async function changeIdentifierElsewhere(page: Page, slug: string) {
   })
   await dialog.getByLabel('Association identifier').fill(changed)
   await dialog.getByRole('button', { name: 'Save' }).click()
-  await expect(other).toHaveURL(new RegExp(`/association/${changed}/members$`))
+  await expect(other).toHaveURL(new RegExp(`/association/${changed}/association$`))
   await other.close()
   return changed
 }
@@ -74,13 +74,13 @@ function main(page: Page) {
   return page.locator('main')
 }
 
-test.describe('Changed identifier: Members', () => {
+test.describe('Changed identifier: Association', () => {
   // /ui/changed-identifier/actions
   test('Add a member from a screen opened before the change adds the member', async ({
     page,
     request,
   }) => {
-    const { slug, open } = await openScreen(page, request, '/members', 'Association')
+    const { slug, open } = await openScreen(page, request, '/association', 'Association')
     await open()
     await changeIdentifierElsewhere(page, slug)
 
@@ -99,7 +99,7 @@ test.describe('Changed identifier: Members', () => {
     page,
     request,
   }) => {
-    const { slug, open } = await openScreen(page, request, '/members', 'Association')
+    const { slug, open } = await openScreen(page, request, '/association', 'Association')
     await open()
     await changeIdentifierElsewhere(page, slug)
 
@@ -117,7 +117,7 @@ test.describe('Changed identifier: Members', () => {
     page,
     request,
   }) => {
-    const { slug, open } = await openScreen(page, request, '/members', 'Association')
+    const { slug, open } = await openScreen(page, request, '/association', 'Association')
     await open()
     await changeIdentifierElsewhere(page, slug)
     const next = uniqueSlug()
@@ -132,17 +132,17 @@ test.describe('Changed identifier: Members', () => {
     await dialog.getByLabel('Association identifier').fill(next)
     await dialog.getByRole('button', { name: 'Save' }).click()
 
-    await expect(page).toHaveURL(new RegExp(`/association/${next}/members$`))
+    await expect(page).toHaveURL(new RegExp(`/association/${next}/association$`))
     await expect(page.getByText(`The association identifier is now ${next}.`)).toBeVisible()
   })
 
   // /ui/changed-identifier/actions
-  // /core/ui/members/same-slug
+  // /core/ui/association/same-slug
   test('Save with the current identifier from a screen opened before the change closes the dialog and says nothing', async ({
     page,
     request,
   }) => {
-    const { slug, open } = await openScreen(page, request, '/members', 'Association')
+    const { slug, open } = await openScreen(page, request, '/association', 'Association')
     await open()
     const current = await changeIdentifierElsewhere(page, slug)
 
@@ -166,7 +166,7 @@ test.describe('Changed identifier: Members', () => {
     page,
     request,
   }) => {
-    const { slug, open } = await openScreen(page, request, '/members', 'Association')
+    const { slug, open } = await openScreen(page, request, '/association', 'Association')
     await open()
     await changeIdentifierElsewhere(page, slug)
 
@@ -180,25 +180,25 @@ test.describe('Changed identifier: Members', () => {
   })
 
   // /ui/changed-identifier/actions
-  // /core/ui/members/delete-refused
-  test('a refused Delete from a screen opened before the change shows Members at its current URL', async ({
+  // /core/ui/association/delete-refused
+  test('a refused Delete from a screen opened before the change shows Association at its current URL', async ({
     page,
     request,
     browser,
   }) => {
-    const { slug, open } = await openScreen(page, request, '/members', 'Association')
+    const { slug, open } = await openScreen(page, request, '/association', 'Association')
     const bruno = uniqueEmail('Bruno')
     await addMember(page.request, slug, 'Bruno', bruno, 'manager')
     const brunoContext = await browser.newContext()
     const brunoPage = await brunoContext.newPage()
     await createAccount(brunoContext.request, 'Bruno', bruno)
-    await brunoPage.goto(`/association/${slug}/members`)
+    await brunoPage.goto(`/association/${slug}/association`)
     await datastarReady(brunoPage)
     await expect(
       brunoPage.getByRole('button', { name: 'Delete the association', exact: true }),
     ).toBeVisible()
     const brunoId = await userIdOf(page.request, slug, 'Bruno')
-    await page.request.post(`/association/${slug}/members/${brunoId}/role`, {
+    await page.request.post(`/association/${slug}/association/members/${brunoId}/role`, {
       headers: DATASTAR,
       data: { role: 'volunteer' },
     })
@@ -210,7 +210,7 @@ test.describe('Changed identifier: Members', () => {
     await confirmation.getByLabel("Type the association's name to confirm").fill(NAME)
     await confirmation.getByRole('button', { name: 'Delete', exact: true }).click()
 
-    await expect(brunoPage).toHaveURL(new RegExp(`/association/${current}/members$`))
+    await expect(brunoPage).toHaveURL(new RegExp(`/association/${current}/association$`))
     await expect(
       brunoPage.getByRole('button', { name: 'Delete the association', exact: true }),
     ).toHaveCount(0)
@@ -221,13 +221,13 @@ test.describe('Changed identifier: Members', () => {
   })
 })
 
-test.describe('Changed identifier: Schedule settings', () => {
+test.describe('Changed identifier: Slots', () => {
   // /ui/changed-identifier/actions
   test('Add a slot from a screen opened before the change adds the slot', async ({
     page,
     request,
   }) => {
-    const { slug, open } = await openScreen(page, request, '/settings', 'Slots')
+    const { slug, open } = await openScreen(page, request, '/slots', 'Slots')
     await open()
     await changeIdentifierElsewhere(page, slug)
 
@@ -362,10 +362,10 @@ test.describe('Changed identifier: My associations', () => {
   })
 })
 
-test.describe('Changed identifier: Members, the edit dialog', () => {
-  /** Alice opens Members, where Chloé volunteers, then another tab changes the identifier. */
+test.describe('Changed identifier: Association, the edit dialog', () => {
+  /** Alice opens Association, where Chloé volunteers, then another tab changes the identifier. */
   async function openMembers(page: Page, request: APIRequestContext) {
-    const { slug, open } = await openScreen(page, request, '/members', 'Association')
+    const { slug, open } = await openScreen(page, request, '/association', 'Association')
     await addMember(page.request, slug, 'Chloé', uniqueEmail('Chloe'))
     await open()
     await changeIdentifierElsewhere(page, slug)
@@ -437,7 +437,7 @@ test.describe('Changed identifier: Members, the edit dialog', () => {
   })
 })
 
-test.describe('Changed identifier: Schedule settings, its dialogs', () => {
+test.describe('Changed identifier: Slots, its dialogs', () => {
   const CLOSURE = 'Sat 14 Nov 2037'
 
   function section(page: Page, heading: string) {
@@ -446,20 +446,20 @@ test.describe('Changed identifier: Schedule settings, its dialogs', () => {
       .filter({ has: page.getByRole('heading', { name: heading, exact: true }) })
   }
 
-  /** Alice opens Schedule settings, with the period and closure given, then another tab
+  /** Alice opens Slots, with the period and closure given, then another tab
    * changes the identifier. */
   async function openSettings(
     page: Page,
     request: APIRequestContext,
     setup: { period?: boolean; closure?: boolean; link?: boolean } = {},
   ) {
-    const { slug, open } = await openScreen(page, request, '/settings', 'Slots')
+    const { slug, open } = await openScreen(page, request, '/slots', 'Slots')
     if (setup.period) await setPeriod(page.request, slug, '2037-01-05', '2037-01-25')
     if (setup.closure) await addClosure(page.request, slug, '2037-11-14', '2037-11-14', 'Fête')
     if (setup.link) {
       expect(
         (
-          await page.request.post(`/association/${slug}/settings/share-link`, {
+          await page.request.post(`/association/${slug}/slots/share-link`, {
             headers: DATASTAR,
             data: {},
           })
@@ -689,11 +689,11 @@ test.describe('Changed identifier: Schedule, the menu', () => {
   })
 })
 
-test.describe('Changed identifier: Schedule settings, a slot and a preference', () => {
-  /** Alice opens Schedule settings with a Thursday slot and Bruno as volunteer, then another tab
+test.describe('Changed identifier: Slots, a slot and a preference', () => {
+  /** Alice opens Slots with a Thursday slot and Bruno as volunteer, then another tab
    * changes the identifier. */
   async function openSettings(page: Page, request: APIRequestContext) {
-    const { slug, open } = await openScreen(page, request, '/settings', 'Slots')
+    const { slug, open } = await openScreen(page, request, '/slots', 'Slots')
     await addSlot(page.request, slug, 'thursday', '10:00', '13:00')
     await addMember(page.request, slug, 'Bruno', uniqueEmail('Bruno'))
     await open()
@@ -703,7 +703,7 @@ test.describe('Changed identifier: Schedule settings, a slot and a preference', 
   function slots(page: Page) {
     return main(page)
       .locator('section')
-      .filter({ has: page.getByRole('heading', { name: 'Slots', exact: true }) })
+      .filter({ has: page.getByRole('heading', { name: 'Weekly slots', exact: true }) })
   }
 
   // /ui/changed-identifier/actions
@@ -767,7 +767,7 @@ test.describe('Changed identifier: Schedule settings, a slot and a preference', 
     await expect(main(page).getByText(GENERIC).filter({ visible: true })).toHaveCount(0)
     const other = await page.context().newPage()
     await expect(async () => {
-      await other.goto(`/association/${current}/settings`)
+      await other.goto(`/association/${current}/slots`)
       await datastarReady(other)
       await expect(cell(other)).toHaveValue('unavailable', { timeout: 1000 })
     }).toPass()

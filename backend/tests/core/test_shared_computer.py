@@ -146,7 +146,7 @@ class TestSharedExpiry:
             json={"slug": new_slug},
             headers={"X-Tab": "tab-1"},
         )
-        assert redirect_of(response) == f"/association/{new_slug}/members"
+        assert redirect_of(response) == f"/association/{new_slug}/association"
 
         clock.shift(timedelta(hours=3, minutes=1))
 

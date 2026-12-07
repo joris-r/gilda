@@ -63,7 +63,7 @@ def other_user(new_client: Callable[[], Any]) -> Any:
 
 
 def share_section(as_client: Any, slug: str) -> str:
-    """The text of the Share link section of Schedule settings, its title included."""
+    """The text of the Share link section of Slots, its title included."""
     return settings_section(as_client, slug, "Share link")
 
 
@@ -84,12 +84,12 @@ def shows_the_schedule(token: str, as_client: Any) -> bool:
     return True
 
 
-# Schedule settings: Share link
+# Slots: Share link
 
 
 class TestShareLink:
-    # /planning/ui/schedule-settings/share-link
-    # /planning/ui/schedule-settings/create-link
+    # /planning/ui/slots/share-link
+    # /planning/ui/slots/create-link
     def test_without_a_link_shows_none_and_create_a_share_link(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -102,9 +102,9 @@ class TestShareLink:
         assert "/shared/" not in section
         assert share_link_shown(client, planning.slug) is None
 
-    # /planning/ui/schedule-settings/share-link
-    # /planning/ui/schedule-settings/copy
-    # /planning/ui/schedule-settings/revoke-link
+    # /planning/ui/slots/share-link
+    # /planning/ui/slots/copy
+    # /planning/ui/slots/revoke-link
     def test_shows_the_link_with_copy_and_its_delete_icon(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -118,7 +118,7 @@ class TestShareLink:
         assert buttons_named(section, "Copy")
         assert buttons_named(section, "Revoke the share link")
 
-    # /planning/ui/schedule-settings/share-link
+    # /planning/ui/slots/share-link
     # /planning/ui/shared-schedule/shown
     def test_the_link_shown_opens_the_shared_schedule(
         self, client: Any, new_client: Callable[[], Any]
@@ -138,7 +138,7 @@ class TestShareLink:
 
         assert shared_token(planning) != shared_token(other)
 
-    # /planning/ui/schedule-settings/create-link
+    # /planning/ui/slots/create-link
     def test_with_a_link_create_asks_to_replace_it(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -149,7 +149,7 @@ class TestShareLink:
 
         assert buttons_named(dialog.html, "Replace")
 
-    # /planning/ui/schedule-settings/revoke-link
+    # /planning/ui/slots/revoke-link
     def test_its_delete_icon_asks_to_revoke_it(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -163,7 +163,7 @@ class TestShareLink:
         assert dialog_named(page, REVOKE).get("id") == dialog.get("id")
         assert buttons_named(dialog.html, "Revoke")
 
-    # /planning/ui/schedule-settings/share-link
+    # /planning/ui/slots/share-link
     # /core/ui/header/language
     def test_in_french_it_is_lien_de_partage(
         self, client: Any, new_client: Callable[[], Any]
@@ -176,7 +176,7 @@ class TestShareLink:
         assert "Aucun" in section
         assert "Créer un lien de partage" in section
 
-    # /planning/ui/schedule-settings/share-link
+    # /planning/ui/slots/share-link
     def test_comes_after_slots_and_before_members_preferences(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -185,18 +185,18 @@ class TestShareLink:
         main = parse(part(settings_page(client, planning.slug), "main"))
         headings = [heading.text for heading in main.elements("h2")]
 
-        assert headings.index("Slots") < headings.index("Share link")
+        assert headings.index("Weekly slots") < headings.index("Share link")
         assert headings.index("Share link") < headings.index("Members' preferences")
 
-    # /planning/ui/schedule-settings/share-link
-    # /planning/ui/schedule-settings/volunteer
+    # /planning/ui/slots/share-link
+    # /planning/ui/slots/volunteer
     def test_a_volunteer_does_not_see_it(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         token = shared_token(planning)
 
         page = settings_page(planning.bruno_client, planning.slug)
 
-        assert "Slots" in text_of(part(page, "main"))
+        assert "Weekly slots" in text_of(part(page, "main"))
         assert "Share link" not in text_of(page, hidden=True)
         assert "Create a share link" not in text_of(page, hidden=True)
         # Raw: the token leaks nowhere, in an attribute either.
@@ -205,7 +205,7 @@ class TestShareLink:
 
 
 class TestCreatingAShareLink:
-    # /planning/ui/schedule-settings/create-link
+    # /planning/ui/slots/create-link
     # /planning/operations/create-share-link/created
     def test_creates_it_and_the_screen_shows_it_at_once(
         self, client: Any, new_client: Callable[[], Any]
@@ -281,8 +281,8 @@ class TestCreatingAShareLink:
 
 
 class TestRevokingTheShareLink:
-    # /planning/ui/schedule-settings/revoke-link
-    # /planning/ui/schedule-settings/share-link
+    # /planning/ui/slots/revoke-link
+    # /planning/ui/slots/share-link
     # /planning/operations/revoke-share-link/revoked
     # /planning/ui/shared-schedule/invalid
     def test_revokes_it_and_the_screen_shows_none_at_once(

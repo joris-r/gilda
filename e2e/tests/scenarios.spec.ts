@@ -94,7 +94,7 @@ async function addMember(page: Page, displayName: string, email: string, role: s
   await expect(dialog).toBeHidden()
 }
 
-/** Opens the edit dialog of the member `displayName` on Members. */
+/** Opens the edit dialog of the member `displayName` on Association. */
 async function editMember(page: Page, displayName: string) {
   await page.getByRole('button', { name: `Edit ${displayName}`, exact: true }).click()
   return page.getByRole('dialog', { name: displayName, exact: true })
@@ -119,10 +119,10 @@ async function openSchedule(page: Page, association: string) {
   await follow(page.getByText(association, { exact: true }))
 }
 
-/** Opens Members from the Schedule, by its link. */
+/** Opens Association from the Schedule, by its link. */
 async function openMembers(page: Page) {
   await follow(page.getByRole('link', { name: 'Association', exact: true }))
-  await expect(page).toHaveURL(/\/members$/)
+  await expect(page).toHaveURL(/\/association$/)
 }
 
 async function createAssociation(page: Page, association: string) {

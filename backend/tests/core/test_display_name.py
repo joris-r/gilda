@@ -130,7 +130,7 @@ class TestChanged:
         assert names_shown(client, third) == ["ALICIA"]
 
     # /core/operations/change-display-name/changed
-    # /core/ui/members/local-name
+    # /core/ui/association/local-name
     def test_the_members_dialog_offers_the_new_display_name(self, client: Any) -> None:
         association = managed(client)
         shown_text(set_local_name(client, association["slug"], "Alicia"))

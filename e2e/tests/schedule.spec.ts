@@ -60,8 +60,8 @@ function weekHeadings(page: Page) {
 test.describe('Schedule', () => {
   for (const [tab, rest] of [
     ['My availability', '/availability'],
-    ['Slots', '/settings'],
-    ['Association', '/members'],
+    ['Slots', '/slots'],
+    ['Association', '/association'],
   ]) {
     // /core/ui/header/tabs
     test(`the "${tab}" tab leads to its screen, and "Schedule" back`, async ({ page, request }) => {

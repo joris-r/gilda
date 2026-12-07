@@ -156,7 +156,7 @@ class TestEmailStep:
         assert "<script>alert(1)</script>" not in html.unescape(response.text)
 
     # /core/ui/access/signed-out
-    @pytest.mark.parametrize("path", ["/association/new", "/association/jardin/members"])
+    @pytest.mark.parametrize("path", ["/association/new", "/association/jardin/association"])
     def test_shows_at_the_url_of_any_page_signed_out(self, client: Any, path: str) -> None:
         response = client.get(path)
 

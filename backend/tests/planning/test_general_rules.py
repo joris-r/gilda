@@ -127,8 +127,8 @@ class World:
         pages = {
             "alice /": (self.alice, "/"),
             "alice schedule": (self.alice, f"/association/{slug}"),
-            "alice members": (self.alice, f"/association/{slug}/members"),
-            "alice settings": (self.alice, f"/association/{slug}/settings"),
+            "alice members": (self.alice, f"/association/{slug}/association"),
+            "alice settings": (self.alice, f"/association/{slug}/slots"),
             "alice availability": (self.alice, f"/association/{slug}/availability"),
         }
         state: dict[str, Any] = {}
@@ -284,8 +284,8 @@ def _code_kept(w: World, signals: dict[str, Any]) -> None:
 
 def _member_label(w: World, email: str) -> str:
     """The display name of the member with `email`, as the label of their edit icon on Alice's
-    Members screen shows it."""
-    page = parse(w.alice.get(f"/association/{w.slug}/members").text)
+    Association screen shows it."""
+    page = parse(w.alice.get(f"/association/{w.slug}/association").text)
     for item in page.elements("li"):
         if email in item.text:
             label = next(
@@ -298,7 +298,7 @@ def _member_label(w: World, email: str) -> str:
 
 
 def _own_member_name(w: World) -> str:
-    """Alice's member name, as the label of her edit icon on her Members screen shows it."""
+    """Alice's member name, as the label of her edit icon on her Association screen shows it."""
     return _member_label(w, w.alice_email)
 
 
@@ -314,9 +314,9 @@ def _signed_in_name(w: World, signals: dict[str, Any]) -> str:
 
 
 def _association_name(w: World, slug: str) -> str:
-    """The name of the association `slug`, as the rename dialog of its Members screen fills
+    """The name of the association `slug`, as the rename dialog of its Association screen fills
     Name with it."""
-    page = parse(w.alice.get(f"/association/{slug}/members").text)
+    page = parse(w.alice.get(f"/association/{slug}/association").text)
     field_ = next(i for i in page.elements("input", hidden=True) if i.has("data-bind:name"))
     value = field_.get("value")
     assert value is not None
@@ -418,25 +418,25 @@ ACTIONS: dict[str, Action] = {
         names={"name": lambda w, signals: _association_name(w, signals["slug"])},
     ),
     "add member": Action(
-        A + "/members",
+        A + "/association/members",
         lambda w: {"displayName": "Yann", "email": unique_email("Yann"), "role": "volunteer"},
         wrong={"displayName": NAME, "email": EMAIL, "role": ROLE},
         names={"displayName": lambda w, signals: _member_label(w, signals["email"])},
     ),
     "change role": Action(
-        A + "/members/{user_id:uuid}/role",
+        A + "/association/members/{user_id:uuid}/role",
         lambda w: {"role": "manager"},
         lambda w: {"user_id": w.chloe_id},
         wrong={"role": ROLE},
         member="user_id",
     ),
     "remove member": Action(
-        A + "/members/{user_id:uuid}/remove",
+        A + "/association/members/{user_id:uuid}/remove",
         params=lambda w: {"user_id": w.chloe_id},
         member="user_id",
     ),
     "send invitation": Action(
-        A + "/members/{user_id:uuid}/invite",
+        A + "/association/members/{user_id:uuid}/invite",
         params=lambda w: {"user_id": w.chloe_id},
         member="user_id",
     ),
@@ -456,32 +456,32 @@ ACTIONS: dict[str, Action] = {
         A + "/identifier", lambda w: {"slug": unique_slug()}, wrong={"slug": TEXT}
     ),
     "delete association": Action(A + "/delete"),
-    # Schedule settings
+    # Slots
     "add slot": Action(
-        A + "/settings/slots",
+        A + "/slots/slots",
         lambda w: {"weekday": "saturday", "start": "10:00", "end": "13:00"},
         wrong={"weekday": WEEKDAY, "start": TIME, "end": TIME},
     ),
     "edit slot": Action(
-        A + "/settings/slots/{slot_id:str}/edit",
+        A + "/slots/slots/{slot_id:str}/edit",
         lambda w: {"weekday": "friday", "start": "10:00", "end": "13:00"},
         lambda w: {"slot_id": w.slot["id"]},
         wrong={"weekday": WEEKDAY, "start": TIME, "end": TIME},
         ids=("slot_id",),
     ),
     "delete slot": Action(
-        A + "/settings/slots/{slot_id:str}/delete",
+        A + "/slots/slots/{slot_id:str}/delete",
         params=lambda w: {"slot_id": w.slot["id"]},
         ids=("slot_id",),
     ),
     "set planning period": Action(
-        A + "/settings/period",
+        A + "/slots/period",
         lambda w: {"first": day_of_week("monday", 1), "last": day_of_week("sunday", 8)},
         wrong={"first": DATE, "last": DATE},
     ),
-    "clear planning period": Action(A + "/settings/period/clear"),
+    "clear planning period": Action(A + "/slots/period/clear"),
     "add closure": Action(
-        A + "/settings/closures",
+        A + "/slots/closures",
         lambda w: {
             "first": day_of_week("monday", 7),
             "last": day_of_week("friday", 7),
@@ -490,7 +490,7 @@ ACTIONS: dict[str, Action] = {
         wrong={"first": DATE, "last": DATE, "label": LABEL},
     ),
     "edit closure": Action(
-        A + "/settings/closures/{closure_id:str}/edit",
+        A + "/slots/closures/{closure_id:str}/edit",
         lambda w: {
             "first": day_of_week("monday", 7),
             "last": day_of_week("friday", 7),
@@ -501,21 +501,21 @@ ACTIONS: dict[str, Action] = {
         ids=("closure_id",),
     ),
     "delete closure": Action(
-        A + "/settings/closures/{closure_id:str}/delete",
+        A + "/slots/closures/{closure_id:str}/delete",
         params=lambda w: {"closure_id": w.closure["id"]},
         ids=("closure_id",),
     ),
     "set member preference": Action(
-        A + "/settings/preferences/{slot_id:str}/{user_id:str}",
+        A + "/slots/preferences/{slot_id:str}/{user_id:str}",
         lambda w: {"value": "preferred"},
         lambda w: {"slot_id": w.slot["id"], "user_id": w.chloe_id},
         wrong={"value": VALUE},
         ids=("slot_id",),
         member="user_id",
     ),
-    "members' preferences again": Action(A + "/settings/preferences", method="GET"),
-    "create share link": Action(A + "/settings/share-link"),
-    "revoke share link": Action(A + "/settings/share-link/revoke"),
+    "members' preferences again": Action(A + "/slots/preferences", method="GET"),
+    "create share link": Action(A + "/slots/share-link"),
+    "revoke share link": Action(A + "/slots/share-link/revoke"),
     # My availability
     "set my preference": Action(
         A + "/availability/preferences/{slot_id:str}",
@@ -638,8 +638,8 @@ PAGES = {
     "/",
     "/association/new",
     A,
-    A + "/members",
-    A + "/settings",
+    A + "/association",
+    A + "/slots",
     A + "/availability",
     "/shared/{token:str}",
     "/access",

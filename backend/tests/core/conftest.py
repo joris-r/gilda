@@ -340,10 +340,10 @@ def create_association(
 def add_member(
     client: Any, slug: str, display_name: str, email: str, role: str = "volunteer"
 ) -> dict[str, Any]:
-    """Adds a member with "Add a member" on Members; their user id is read from the database."""
+    """Adds a member with "Add a member" on Association; their user id is read from the database."""
     text = shown_text(
         client.post(
-            f"/association/{slug}/members",
+            f"/association/{slug}/association/members",
             json={"displayName": display_name, "email": email, "role": role},
         )
     )
@@ -352,10 +352,10 @@ def add_member(
 
 
 def member_line(client: Any, slug: str, email: str) -> str:
-    """What the line of the member with `email` shows on Members, its spaces collapsed, e.g.
-    "Chloé not joined yet chloe@example.org Volunteer"; Members shows the first five lines only,
+    """What the line of the member with `email` shows on Association, its spaces collapsed, e.g.
+    "Chloé not joined yet chloe@example.org Volunteer"; Association shows the first five lines only,
     until "Show all"."""
-    response = client.get(f"/association/{slug}/members")
+    response = client.get(f"/association/{slug}/association")
     assert response.status_code == 200
     texts = lines_of(part(response.text, "main"))
     found = [text for text in texts if f" {email} " in f" {text} "]
@@ -364,9 +364,9 @@ def member_line(client: Any, slug: str, email: str) -> str:
 
 
 def members_roles(client: Any, slug: str) -> dict[str, str]:
-    """The role of each member that Members shows, by display name, e.g. {"Alice": "manager"}:
+    """The role of each member that Association shows, by display name, e.g. {"Alice": "manager"}:
     the first five only, until "Show all"."""
-    response = client.get(f"/association/{slug}/members")
+    response = client.get(f"/association/{slug}/association")
     assert response.status_code == 200
     roles = {}
     for item in parse(response.text).first("main").outermost("li"):
@@ -379,32 +379,36 @@ def members_roles(client: Any, slug: str) -> dict[str, str]:
 
 
 def change_role(client: Any, slug: str, user_id: str, role: str) -> Any:
-    """Saves the edit dialog of a member on Members, with `role`."""
-    return client.post(f"/association/{slug}/members/{user_id}/role", json={"role": role})
+    """Saves the edit dialog of a member on Association, with `role`."""
+    return client.post(
+        f"/association/{slug}/association/members/{user_id}/role", json={"role": role}
+    )
 
 
 def remove_member(client: Any, slug: str, user_id: str) -> Any:
-    """Confirms "Remove from the association" for a member on Members."""
-    return client.post(f"/association/{slug}/members/{user_id}/remove", json={})
+    """Confirms "Remove from the association" for a member on Association."""
+    return client.post(f"/association/{slug}/association/members/{user_id}/remove", json={})
 
 
 def send_invitation(client: Any, slug: str, user_id: str, **kwargs: Any) -> Any:
-    """Confirms "Send an invitation" in the edit dialog of a member on Members."""
-    return client.post(f"/association/{slug}/members/{user_id}/invite", json={}, **kwargs)
+    """Confirms "Send an invitation" in the edit dialog of a member on Association."""
+    return client.post(
+        f"/association/{slug}/association/members/{user_id}/invite", json={}, **kwargs
+    )
 
 
 def rename_association(client: Any, slug: str, name: str) -> Any:
-    """Saves "Rename the association" on Members, with `name`."""
+    """Saves "Rename the association" on Association, with `name`."""
     return client.post(f"/association/{slug}/rename", json={"name": name})
 
 
 def change_identifier(client: Any, slug: str, new_slug: str) -> Any:
-    """Saves "Change the association identifier" on Members, with `new_slug`."""
+    """Saves "Change the association identifier" on Association, with `new_slug`."""
     return client.post(f"/association/{slug}/identifier", json={"slug": new_slug})
 
 
 def delete_association(client: Any, slug: str) -> Any:
-    """Confirms "Delete the association" on Members."""
+    """Confirms "Delete the association" on Association."""
     return client.post(f"/association/{slug}/delete", json={})
 
 
@@ -494,6 +498,6 @@ def change_display_name(client: Any, display_name: str) -> Any:
 
 
 def set_local_name(client: Any, slug: str, local_name: str | None) -> Any:
-    """Saves "My name in <association>" on Members with `local_name`; "Use my display name" sends
-    none."""
+    """Saves "My name in <association>" on Association with `local_name`; "Use my display name"
+    sends none."""
     return client.post(f"/association/{slug}/local-name", json={"localName": local_name})

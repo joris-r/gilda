@@ -3,11 +3,11 @@ import { createAssociation, datastarReady, signedIn, uniqueEmail } from './helpe
 
 const GENERIC = 'Something went wrong. Try again.'
 
-/** Alice signs in on `page`, creates an association and opens its Members; returns its slug. */
+/** Alice signs in on `page`, creates an association and opens its Association; returns its slug. */
 async function openMembers(page: Page, request: APIRequestContext) {
   await signedIn(page, request)
   const slug = await createAssociation(page.request)
-  await page.goto(`/association/${slug}/members`)
+  await page.goto(`/association/${slug}/association`)
   await datastarReady(page)
   await expect(
     page.locator('header nav').getByRole('link', { name: 'Association', exact: true }),
@@ -33,7 +33,7 @@ function line(page: Page, text: string) {
   return page.locator('main').getByRole('listitem').filter({ hasText: text })
 }
 
-test.describe('Members', () => {
+test.describe('Association', () => {
   // /core/ui/header/location
   test("the header's association name leads to its Schedule", async ({ page, request }) => {
     const slug = await openMembers(page, request)
@@ -43,8 +43,8 @@ test.describe('Members', () => {
     await expect(page).toHaveURL(new RegExp(`/association/${slug}$`))
   })
 
-  // /core/ui/members/first-five
-  // /core/ui/members/list
+  // /core/ui/association/first-five
+  // /core/ui/association/list
   test('"Show all 7 members" shows the others', async ({ page, request }) => {
     await openMembers(page, request)
     for (const name of ['Bruno', 'Chloé', 'David', 'Emma', 'Fanny', 'Gaël']) {
@@ -70,8 +70,8 @@ test.describe('Members', () => {
 })
 
 test.describe('Add a member', () => {
-  // /core/ui/members/added
-  // /core/ui/members/not-joined
+  // /core/ui/association/added
+  // /core/ui/association/not-joined
   // /core/operations/add-member/new-user
   // /ui/forms/success
   test('adding closes the dialog, says so and shows the member', async ({ page, request }) => {
@@ -88,7 +88,7 @@ test.describe('Add a member', () => {
     await expect(line(page, email)).toContainText(/manager/i)
   })
 
-  // /core/ui/members/already
+  // /core/ui/association/already
   // /ui/forms/failure
   // /ui/errors/kept
   test('an existing member: the dialog stays open, with its message', async ({ page, request }) => {
@@ -132,7 +132,7 @@ test.describe('Add a member', () => {
     request,
   }) => {
     const slug = await openMembers(page, request)
-    await page.route(`**/association/${slug}/members`, (route) =>
+    await page.route(`**/association/${slug}/association/members`, (route) =>
       route.request().method() === 'POST'
         ? route.fulfill({ status: 500, body: 'failure' })
         : route.continue(),

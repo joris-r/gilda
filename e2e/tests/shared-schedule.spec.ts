@@ -18,13 +18,13 @@ function dayOfWeek(weekday: number, weeksAhead: number) {
 }
 
 /** Alice signs in on `page`, creates an association open on Thursdays from 10:00 to 13:00, signs
- * up for next week's Thursday, creates its share link on Schedule settings, and returns it. */
+ * up for next week's Thursday, creates its share link on Slots, and returns it. */
 async function shareSchedule(page: Page, request: APIRequestContext) {
   await signedIn(page, request)
   const slug = await createAssociation(page.request)
   await addSlot(page.request, slug, 'thursday', '10:00', '13:00')
   await signUpFor(page.request, slug, dayOfWeek(4, 1).iso, '10:00', '13:00')
-  await page.goto(`/association/${slug}/settings`)
+  await page.goto(`/association/${slug}/slots`)
   await datastarReady(page)
   await page.getByRole('button', { name: 'Create a share link' }).click()
   const shown = page.locator('main').getByText(/\/shared\/[\w-]+/)
@@ -137,10 +137,10 @@ async function nextDay(page: Page) {
   await page.clock.runFor(60_000)
 }
 
-/** Alice revokes the share link, from the Schedule settings she has open on `page`. */
+/** Alice revokes the share link, from the Slots she has open on `page`. */
 async function revokeLink(page: Page) {
-  const slug = /\/association\/([^/]+)\/settings/.exec(page.url())![1]
-  const response = await page.request.post(`/association/${slug}/settings/share-link/revoke`, {
+  const slug = /\/association\/([^/]+)\/slots/.exec(page.url())![1]
+  const response = await page.request.post(`/association/${slug}/slots/share-link/revoke`, {
     headers: DATASTAR,
     data: {},
   })
@@ -159,7 +159,7 @@ test.describe('Shared schedule: once today changes', () => {
     browser,
   }) => {
     const link = await shareSchedule(page, request)
-    const slug = /\/association\/([^/]+)\/settings/.exec(page.url())![1]
+    const slug = /\/association\/([^/]+)\/slots/.exec(page.url())![1]
     const visitor = await openSignedOutWithClock(link, browser)
     await visitor.getByRole('button', { name: 'More weeks' }).click()
     await expect(weekHeadings(visitor)).toHaveCount(10)
@@ -182,7 +182,7 @@ test.describe('Shared schedule: once today changes', () => {
   // /planning/ui/shared-schedule/new-day
   test('when it fails, it stays as it was, with no message', async ({ page, request, browser }) => {
     const link = await shareSchedule(page, request)
-    const slug = /\/association\/([^/]+)\/settings/.exec(page.url())![1]
+    const slug = /\/association\/([^/]+)\/slots/.exec(page.url())![1]
     const visitor = await openSignedOutWithClock(link, browser)
     let refreshes = 0
     await visitor.route(/\/weeks-again\?/, (route) => {

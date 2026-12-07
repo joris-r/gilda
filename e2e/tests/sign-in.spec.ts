@@ -162,13 +162,13 @@ test.describe('Sign in', () => {
   test('signing in shows the page of its URL', async ({ page, request }) => {
     const email = await createAccount(request, 'Alice')
     const slug = await createAssociation(request)
-    await openSignIn(page, `/association/${slug}/members`)
+    await openSignIn(page, `/association/${slug}/association`)
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
 
     await submitPassword(page, email, PASSWORD)
 
     await expect(page.getByRole('button', { name: 'Add a member' })).toBeVisible()
-    await expect(page).toHaveURL(new RegExp(`/association/${slug}/members$`))
+    await expect(page).toHaveURL(new RegExp(`/association/${slug}/association$`))
   })
 
   // /core/ui/access/return

@@ -7,7 +7,7 @@ from tests.page import parse
 from tests.planning.conftest import Planning, part, shared_page, shared_token, text_of
 
 
-# /core/ui/members/renamed
+# /core/ui/association/renamed
 # /core/operations/update-association/renamed
 # /core/ui/header/shared
 # /planning/ui/shared-schedule/shown

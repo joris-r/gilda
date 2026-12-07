@@ -29,7 +29,7 @@ def managed(client: Any) -> dict[str, Any]:
 
 
 def names_shown(client: Any, association: dict[str, Any]) -> list[str]:
-    """The member names that Members shows, in order: the first five members, until "Show all"."""
+    """The member names that Association shows, in order: the first five, until "Show all"."""
     return list(members_roles(client, association["slug"]))
 
 
@@ -161,7 +161,7 @@ class TestSuffixes:
 
 
 def _id_of_member_named(client: Any, association: dict[str, Any], name: str) -> str:
-    """The user id of the member that Members shows as `name`, read from the database."""
+    """The user id of the member that Association shows as `name`, read from the database."""
     rows = run_sql_rows(
         "SELECT u.id FROM membership m JOIN user_account u ON u.id = m.user_id"
         " WHERE m.association_id = :association"
@@ -175,7 +175,7 @@ def _id_of_member_named(client: Any, association: dict[str, Any], name: str) -> 
 
 class TestAddingAnExistingUser:
     # /core/operations/add-member/existing-user
-    # /core/ui/members/list
+    # /core/ui/association/list
     def test_the_display_name_given_becomes_the_local_name(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -266,7 +266,7 @@ class TestAddingAnExistingUser:
 
 
 class TestMembersScreen:
-    # /core/ui/members/list
+    # /core/ui/association/list
     # /ui/name-order/names
     def test_lists_managers_first_then_by_member_name(self, client: Any) -> None:
         association = managed(client)
@@ -278,7 +278,7 @@ class TestMembersScreen:
 
         assert names_shown(client, association) == ["Alice", "Zoé", "Bruno-1", "Bruno-2", "Chloé"]
 
-    # /core/ui/members/list
+    # /core/ui/association/list
     def test_shows_the_member_name_with_the_email_and_the_role(self, client: Any) -> None:
         association = managed(client)
         email = unique_email("Chloe")
@@ -291,8 +291,8 @@ class TestMembersScreen:
         assert "volunteer" in line.lower()
         assert len(lines(members_page(client, association["slug"]))) == 3
 
-    # /core/ui/members/edit
-    # /core/ui/members/names
+    # /core/ui/association/edit
+    # /core/ui/association/names
     def test_the_edit_dialog_is_titled_with_the_member_name(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
@@ -303,8 +303,8 @@ class TestMembersScreen:
         assert "Chloé-2" in dialog_named(page, "Chloé-2").text
         assert "Chloé-1" in dialog_named(page, "Chloé-1").text
 
-    # /core/ui/members/names
-    # /core/ui/members/added
+    # /core/ui/association/names
+    # /core/ui/association/added
     def test_the_message_of_an_added_member_has_the_member_name_after_the_operation(
         self, client: Any
     ) -> None:
@@ -317,8 +317,8 @@ class TestMembersScreen:
 
         assert "Chloé-2 added." in text
 
-    # /core/ui/members/names
-    # /core/ui/members/already
+    # /core/ui/association/names
+    # /core/ui/association/already
     def test_the_already_a_member_message_has_the_member_name_of_the_existing_member(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -332,10 +332,10 @@ class TestMembersScreen:
         assert "Bruno the gardener is already a member." in text
         assert "added." not in text
 
-    # /core/ui/members/names
-    # /core/ui/members/changed
-    # /core/ui/members/invite
-    # /core/ui/members/removed
+    # /core/ui/association/names
+    # /core/ui/association/changed
+    # /core/ui/association/invite
+    # /core/ui/association/removed
     def test_the_other_messages_and_questions_have_the_member_name(self, client: Any) -> None:
         association = managed(client)
         slug = association["slug"]
@@ -350,7 +350,7 @@ class TestMembersScreen:
         assert "Chloé-2 is now manager." in shown_text(change_role(client, slug, chloe, "manager"))
         assert "Chloé-2 is removed." in shown_text(remove_member(client, slug, chloe))
 
-    # /core/ui/members/names
+    # /core/ui/association/names
     def test_a_removal_message_has_the_member_name_as_it_was_before(self, client: Any) -> None:
         association = managed(client)
         slug = association["slug"]

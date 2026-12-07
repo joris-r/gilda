@@ -60,7 +60,7 @@ def rows_held(association_id: str, slot_id: str) -> dict[str, int]:
 
 
 def deleted(planning: Planning) -> None:
-    """Alice confirms "Delete the association" on Members, which leads to My associations."""
+    """Alice confirms "Delete the association" on Association, which leads to My associations."""
     response = delete_association(planning.alice_client, planning.association["slug"])
     text = shown_text(response)
     assert leaves(response), text

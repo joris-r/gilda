@@ -263,8 +263,8 @@ class TestMyAvailabilityHeader:
         assert header_tabs(page) == [
             ("Schedule", here),
             ("My availability", f"{here}/availability"),
-            ("Slots", f"{here}/settings"),
-            ("Association", f"{here}/members"),
+            ("Slots", f"{here}/slots"),
+            ("Association", f"{here}/association"),
         ]
         assert current_tabs(page) == ["My availability"]
 

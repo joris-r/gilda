@@ -8,11 +8,11 @@ const MALFORMED =
 const TAKEN = 'This association identifier is already taken.'
 const CONFIRM_DELETE = `Delete ${NAME}? Its schedule and its members' registrations are erased. This cannot be undone.`
 
-/** Alice signs in on `page`, creates an association and opens its Members; returns its slug. */
+/** Alice signs in on `page`, creates an association and opens its Association; returns its slug. */
 async function openMembers(page: Page, request: APIRequestContext) {
   await signedIn(page, request)
   const slug = await createAssociation(page.request, NAME)
-  await page.goto(`/association/${slug}/members`)
+  await page.goto(`/association/${slug}/association`)
   await datastarReady(page)
   await expect(
     page.locator('header nav').getByRole('link', { name: 'Association', exact: true }),
@@ -27,7 +27,7 @@ async function inFrench(page: Page) {
   await datastarReady(page)
 }
 
-/** Clicks the action `name` on Members and returns the dialog it opens, named `title`. */
+/** Clicks the action `name` on Association and returns the dialog it opens, named `title`. */
 async function open(page: Page, name: string, title: string) {
   await page.locator('main').getByRole('button', { name, exact: true }).click()
   const dialog = page.getByRole('dialog', { name: title, exact: true })
@@ -47,8 +47,8 @@ function openDelete(page: Page) {
   return open(page, 'Delete the association', CONFIRM_DELETE)
 }
 
-test.describe('Members: Rename the association', () => {
-  // /core/ui/members/rename
+test.describe('Association: Rename the association', () => {
+  // /core/ui/association/rename
   // /ui/forms/dialog
   test('its dialog shows the name, with Save enabled only when Name is not blank', async ({
     page,
@@ -74,7 +74,7 @@ test.describe('Members: Rename the association', () => {
     await expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled()
   })
 
-  // /core/ui/members/renamed
+  // /core/ui/association/renamed
   // /core/operations/update-association/renamed
   // /ui/forms/success
   test('Save with another name closes the dialog, says so and updates the header', async ({
@@ -102,7 +102,7 @@ test.describe('Members: Rename the association', () => {
     )
   })
 
-  // /core/ui/members/same-name
+  // /core/ui/association/same-name
   test('Save with the same name closes the dialog and says nothing', async ({ page, request }) => {
     await openMembers(page, request)
 
@@ -113,7 +113,7 @@ test.describe('Members: Rename the association', () => {
     await expect(page.getByText(/is now/)).toHaveCount(0)
   })
 
-  // /core/ui/members/same-name
+  // /core/ui/association/same-name
   test('Save with the same name between spaces closes the dialog and says nothing', async ({
     page,
     request,
@@ -159,7 +159,7 @@ test.describe('Members: Rename the association', () => {
   })
 })
 
-test.describe('Members: a form opened again', () => {
+test.describe('Association: a form opened again', () => {
   // /ui/forms/fresh
   test('shows no message of a failed try after it was closed', async ({ page, request }) => {
     await openMembers(page, request)
@@ -274,8 +274,8 @@ test.describe('Members: a form opened again', () => {
   })
 })
 
-test.describe('Members: Change the association identifier', () => {
-  // /core/ui/members/change-slug
+test.describe('Association: Change the association identifier', () => {
+  // /core/ui/association/change-slug
   test('its dialog shows the slug, with Save enabled only when it is not empty', async ({
     page,
     request,
@@ -292,7 +292,7 @@ test.describe('Members: Change the association identifier', () => {
     await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 
-  // /core/ui/members/slug-changed
+  // /core/ui/association/slug-changed
   // /core/operations/update-association/new-slug
   test('Save with another slug moves the screen to its new URL and says so', async ({
     page,
@@ -305,7 +305,7 @@ test.describe('Members: Change the association identifier', () => {
     await dialog.getByLabel('Association identifier').fill(slug)
     await dialog.getByRole('button', { name: 'Save' }).click()
 
-    await expect(page).toHaveURL(new RegExp(`/association/${slug}/members$`))
+    await expect(page).toHaveURL(new RegExp(`/association/${slug}/association$`))
     await expect(page.getByText(`The association identifier is now ${slug}.`)).toBeVisible()
     await expect(
       page.locator('header nav').getByRole('link', { name: 'Association', exact: true }),
@@ -313,7 +313,7 @@ test.describe('Members: Change the association identifier', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
-  // /core/ui/members/same-slug
+  // /core/ui/association/same-slug
   test('Save with the same slug closes the dialog and says nothing', async ({ page, request }) => {
     const slug = await openMembers(page, request)
 
@@ -321,11 +321,11 @@ test.describe('Members: Change the association identifier', () => {
     await dialog.getByRole('button', { name: 'Save' }).click()
 
     await expect(dialog).toBeHidden()
-    await expect(page).toHaveURL(new RegExp(`/association/${slug}/members$`))
+    await expect(page).toHaveURL(new RegExp(`/association/${slug}/association$`))
     await expect(page.getByText(/is now/)).toHaveCount(0)
   })
 
-  // /core/ui/members/refused
+  // /core/ui/association/refused
   // /core/ui/new-association/malformed
   // /ui/errors/kept
   test('a malformed slug shows its message in the dialog, keeping what was typed', async ({
@@ -340,10 +340,10 @@ test.describe('Members: Change the association identifier', () => {
 
     await expect(dialog.getByText(MALFORMED)).toBeVisible()
     await expect(dialog.getByLabel('Association identifier')).toHaveValue('Not A Slug')
-    await expect(page).toHaveURL(new RegExp(`/association/${slug}/members$`))
+    await expect(page).toHaveURL(new RegExp(`/association/${slug}/association$`))
   })
 
-  // /core/ui/members/refused
+  // /core/ui/association/refused
   // /core/ui/new-association/taken
   test('a taken slug shows its message in the dialog', async ({ page, request }) => {
     await openMembers(page, request)
@@ -368,7 +368,7 @@ test.describe('Members: Change the association identifier', () => {
     await expect(dialog).toBeHidden()
     await page.reload()
     await datastarReady(page)
-    await expect(page).toHaveURL(new RegExp(`/association/${slug}/members$`))
+    await expect(page).toHaveURL(new RegExp(`/association/${slug}/association$`))
     await expect(
       page.locator('header nav').getByRole('link', { name: 'Association', exact: true }),
     ).toHaveAttribute('aria-current', 'page')
@@ -389,7 +389,7 @@ test.describe('Members: Change the association identifier', () => {
     await expect(dialog.getByLabel('Association identifier')).toHaveValue('jardin-des-lilas')
   })
 
-  // /core/ui/members/slug-changed
+  // /core/ui/association/slug-changed
   test('the message follows the language', async ({ page, request }) => {
     await openMembers(page, request)
     await inFrench(page)
@@ -409,8 +409,8 @@ test.describe('Members: Change the association identifier', () => {
   })
 })
 
-test.describe('Members: Delete the association', () => {
-  // /core/ui/members/delete
+test.describe('Association: Delete the association', () => {
+  // /core/ui/association/delete
   test('Delete is enabled only when the field holds exactly the name', async ({
     page,
     request,
@@ -432,8 +432,8 @@ test.describe('Members: Delete the association', () => {
     await expect(deleteButton).toBeEnabled()
   })
 
-  // /core/ui/members/delete
-  // /core/ui/members/deleted-name
+  // /core/ui/association/delete
+  // /core/ui/association/deleted-name
   // /core/operations/delete-association/deleted
   test('a screen opened before a rename deletes with the name it shows, and says the current one', async ({
     page,
@@ -441,7 +441,7 @@ test.describe('Members: Delete the association', () => {
   }) => {
     const slug = await openMembers(page, request)
     const other = await page.context().newPage()
-    await other.goto(`/association/${slug}/members`)
+    await other.goto(`/association/${slug}/association`)
     await datastarReady(other)
     await (
       await open(other, 'Rename the association', 'Rename the association')
@@ -462,7 +462,7 @@ test.describe('Members: Delete the association', () => {
     await expect(page.getByText('Les Lilas is deleted.')).toBeVisible()
   })
 
-  // /core/ui/members/delete
+  // /core/ui/association/delete
   // /core/operations/delete-association/deleted
   // /core/ui/unknown-association/shown
   test('confirming deletes it, leads to My associations and says so', async ({ page, request }) => {
@@ -476,7 +476,7 @@ test.describe('Members: Delete the association', () => {
     await expect(page.locator('header').getByText('My associations')).toBeVisible()
     await expect(page.getByText(`${NAME} is deleted.`)).toBeVisible()
     await expect(page.locator('main').getByRole('link', { name: NAME, exact: true })).toHaveCount(0)
-    await page.goto(`/association/${slug}/members`)
+    await page.goto(`/association/${slug}/association`)
     await datastarReady(page)
     await expect(
       page.getByText('This association does not exist or you are not a member.'),
@@ -492,7 +492,7 @@ test.describe('Members: Delete the association', () => {
     await confirmation.getByRole('button', { name: 'Cancel' }).click()
 
     await expect(confirmation).toBeHidden()
-    await page.goto(`/association/${slug}/members`)
+    await page.goto(`/association/${slug}/association`)
     await datastarReady(page)
     await expect(
       page.locator('header nav').getByRole('link', { name: 'Association', exact: true }),
@@ -516,7 +516,7 @@ test.describe('Members: Delete the association', () => {
     await expect(confirmation).toContainText(CONFIRM_DELETE)
   })
 
-  // /core/ui/members/delete
+  // /core/ui/association/delete
   test('the message follows the language', async ({ page, request }) => {
     await openMembers(page, request)
     await inFrench(page)

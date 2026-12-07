@@ -35,7 +35,7 @@ def with_bruno(client: Any) -> dict[str, Any]:
 
 class TestSetting:
     # /core/operations/set-local-name/set
-    # /core/ui/members/local-saved
+    # /core/ui/association/local-saved
     def test_a_name_given_becomes_the_member_name_and_says_so(self, client: Any) -> None:
         association = with_bruno(client)
 
@@ -58,7 +58,7 @@ class TestSetting:
         assert "Bruno" in names_shown(client, association)
 
     # /core/operations/set-local-name/set
-    # /core/ui/members/local-saved
+    # /core/ui/association/local-saved
     def test_none_given_leaves_no_local_name_and_says_the_display_name(self, client: Any) -> None:
         association = managed(client)
         shown_text(set_local_name(client, association["slug"], "Alicia"))
@@ -222,7 +222,7 @@ class TestOwnName:
 
 class TestTaken:
     # /core/operations/set-local-name/taken
-    # /core/ui/members/local-taken
+    # /core/ui/association/local-taken
     def test_the_member_name_of_another_member_is_refused_and_changes_nothing(
         self, client: Any
     ) -> None:
@@ -367,7 +367,7 @@ class TestRefused:
 
 
 class TestScreen:
-    # /core/ui/members/own
+    # /core/ui/association/own
     def test_each_member_has_the_icon_on_their_own_line_only(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -383,7 +383,7 @@ class TestScreen:
             icons = _icons(page)
             assert icons == [own], icons
 
-    # /core/ui/members/own
+    # /core/ui/association/own
     def test_a_member_sees_the_icon_whatever_their_role(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -395,7 +395,7 @@ class TestScreen:
 
         assert _icons(members_page(bruno, association["slug"])) == ["Bruno"]
 
-    # /core/ui/members/local-name
+    # /core/ui/association/local-name
     # /ui/forms/limits
     # /core/model/name/long
     def test_the_dialog_has_its_text_and_the_member_name_in_name(self, client: Any) -> None:
@@ -408,7 +408,7 @@ class TestScreen:
         assert dialog.first("input").get("value") == "Alice"
         assert "Use my display name" not in dialog.text
 
-    # /core/ui/members/local-name
+    # /core/ui/association/local-name
     def test_the_name_is_the_member_name_when_it_is_suffixed(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Alice", unique_email("Alice"))
@@ -418,7 +418,7 @@ class TestScreen:
         assert dialog.first("input").get("value") == "Alice-1"
         assert "Use my display name (Alice)" in dialog.text
 
-    # /core/ui/members/local-name
+    # /core/ui/association/local-name
     def test_with_a_local_name_the_dialog_offers_the_display_name(self, client: Any) -> None:
         association = managed(client)
         shown_text(set_local_name(client, association["slug"], "Alicia"))

@@ -55,18 +55,18 @@ def section_of(page: str, heading: str) -> str:
 
 
 def settings_page(as_client: Any, slug: str) -> str:
-    response = as_client.get(f"/association/{slug}/settings")
+    response = as_client.get(f"/association/{slug}/slots")
     assert response.status_code == 200
     return str(response.text)
 
 
 def settings_section(as_client: Any, slug: str, heading: str) -> str:
-    """The text that the `heading` section of Schedule settings shows, its spaces collapsed."""
+    """The text that the `heading` section of Slots shows, its spaces collapsed."""
     return text_of(section_of(settings_page(as_client, slug), heading))
 
 
 def settings_lines(as_client: Any, slug: str, heading: str) -> list[str]:
-    """The lines that the `heading` section of Schedule settings lists."""
+    """The lines that the `heading` section of Slots lists."""
     return lines_of(section_of(settings_page(as_client, slug), heading))
 
 
@@ -84,7 +84,7 @@ def added_id(table: str, association_id: str, action: Callable[[], Any]) -> str:
 def add_slot(
     as_client: Any, association: dict[str, Any], weekday: str, start: str, end: str
 ) -> dict[str, Any]:
-    """Adds a slot with "Add a slot" on Schedule settings."""
+    """Adds a slot with "Add a slot" on Slots."""
 
     def add() -> None:
         text = shown_text(add_slot_on_screen(as_client, association["slug"], weekday, start, end))
@@ -97,7 +97,7 @@ def add_slot(
 def add_closure(
     as_client: Any, association: dict[str, Any], first: str, last: str, label: str | None = None
 ) -> dict[str, Any]:
-    """Adds a closure with "Add a closure" on Schedule settings."""
+    """Adds a closure with "Add a closure" on Slots."""
 
     def add() -> None:
         text = shown_text(add_closure_on_screen(as_client, association["slug"], first, last, label))
@@ -128,34 +128,34 @@ class Planning:
         return volunteer_client, user
 
     def add_slot(self, weekday: str, start: str, end: str) -> dict[str, Any]:
-        """Alice adds a slot with "Add a slot" on Schedule settings."""
+        """Alice adds a slot with "Add a slot" on Slots."""
         slot = add_slot(self.alice_client, self.association, weekday, start, end)
         self.slots.append(slot)
         return slot
 
     def edit_slot(self, slot: dict[str, Any], weekday: str, start: str, end: str) -> None:
-        """Alice saves the dialog "Edit the slot" of `slot` on Schedule settings."""
+        """Alice saves the dialog "Edit the slot" of `slot` on Slots."""
         text = shown_text(edit_slot(self.alice_client, self.slug, slot["id"], weekday, start, end))
         assert GENERIC not in text, text
 
     def delete_slot(self, slot: dict[str, Any]) -> None:
-        """Alice confirms "Delete the slot" of `slot` on Schedule settings."""
+        """Alice confirms "Delete the slot" of `slot` on Slots."""
         text = shown_text(delete_slot(self.alice_client, self.slug, slot["id"]))
         assert GENERIC not in text, text
 
     def add_closure(self, first: str, last: str, label: str | None = None) -> dict[str, Any]:
-        """Alice adds a closure with "Add a closure" on Schedule settings."""
+        """Alice adds a closure with "Add a closure" on Slots."""
         return add_closure(self.alice_client, self.association, first, last, label)
 
     def edit_closure(
         self, closure: dict[str, Any], first: str, last: str, label: str | None = None
     ) -> None:
-        """Alice saves the dialog "Edit the closure" of `closure` on Schedule settings."""
+        """Alice saves the dialog "Edit the closure" of `closure` on Slots."""
         response = edit_closure(self.alice_client, self.slug, closure["id"], first, last, label)
         assert GENERIC not in shown_text(response)
 
     def set_period(self, first: str, last: str) -> None:
-        """Alice saves the dialog "Planning period" on Schedule settings."""
+        """Alice saves the dialog "Planning period" on Slots."""
         text = shown_text(set_period(self.alice_client, self.slug, first, last))
         assert GENERIC not in text, text
 
@@ -182,44 +182,42 @@ class Planning:
 
 
 def add_slot_on_screen(as_client: Any, slug: str, weekday: str, start: str, end: str) -> Any:
-    """Submits the dialog "Add a slot" on Schedule settings."""
+    """Submits the dialog "Add a slot" on Slots."""
     return as_client.post(
-        f"/association/{slug}/settings/slots",
+        f"/association/{slug}/slots/slots",
         json={"weekday": weekday, "start": start, "end": end},
     )
 
 
 def edit_slot(as_client: Any, slug: str, slot_id: str, weekday: str, start: str, end: str) -> Any:
-    """Submits the dialog "Edit the slot" of a slot on Schedule settings."""
+    """Submits the dialog "Edit the slot" of a slot on Slots."""
     return as_client.post(
-        f"/association/{slug}/settings/slots/{slot_id}/edit",
+        f"/association/{slug}/slots/slots/{slot_id}/edit",
         json={"weekday": weekday, "start": start, "end": end},
     )
 
 
 def delete_slot(as_client: Any, slug: str, slot_id: str) -> Any:
-    """Confirms "Delete the slot" of a slot on Schedule settings."""
-    return as_client.post(f"/association/{slug}/settings/slots/{slot_id}/delete", json={})
+    """Confirms "Delete the slot" of a slot on Slots."""
+    return as_client.post(f"/association/{slug}/slots/slots/{slot_id}/delete", json={})
 
 
 def set_period(as_client: Any, slug: str, first: str, last: str) -> Any:
-    """Submits the dialog "Planning period" on Schedule settings."""
-    return as_client.post(
-        f"/association/{slug}/settings/period", json={"first": first, "last": last}
-    )
+    """Submits the dialog "Planning period" on Slots."""
+    return as_client.post(f"/association/{slug}/slots/period", json={"first": first, "last": last})
 
 
 def clear_period(as_client: Any, slug: str) -> Any:
-    """Confirms "Clear the planning period?" on Schedule settings."""
-    return as_client.post(f"/association/{slug}/settings/period/clear", json={})
+    """Confirms "Clear the planning period?" on Slots."""
+    return as_client.post(f"/association/{slug}/slots/period/clear", json={})
 
 
 def add_closure_on_screen(
     as_client: Any, slug: str, first: str, last: str, label: str | None = ""
 ) -> Any:
-    """Submits the dialog "Add a closure" on Schedule settings."""
+    """Submits the dialog "Add a closure" on Slots."""
     return as_client.post(
-        f"/association/{slug}/settings/closures",
+        f"/association/{slug}/slots/closures",
         json={"first": first, "last": last, "label": label},
     )
 
@@ -227,23 +225,23 @@ def add_closure_on_screen(
 def edit_closure(
     as_client: Any, slug: str, closure_id: str, first: str, last: str, label: str | None = ""
 ) -> Any:
-    """Submits the dialog "Edit the closure" of a closure on Schedule settings."""
+    """Submits the dialog "Edit the closure" of a closure on Slots."""
     return as_client.post(
-        f"/association/{slug}/settings/closures/{closure_id}/edit",
+        f"/association/{slug}/slots/closures/{closure_id}/edit",
         json={"first": first, "last": last, "label": label},
     )
 
 
 def delete_closure(as_client: Any, slug: str, closure_id: str) -> Any:
-    """Confirms "Delete the closure" of a closure on Schedule settings."""
-    return as_client.post(f"/association/{slug}/settings/closures/{closure_id}/delete", json={})
+    """Confirms "Delete the closure" of a closure on Slots."""
+    return as_client.post(f"/association/{slug}/slots/closures/{closure_id}/delete", json={})
 
 
 def set_member_preference(as_client: Any, slug: str, slot_id: str, user_id: str, value: str) -> Any:
     """Chooses `value` in the selector of a member and slot in Members' preferences on Schedule
     settings; "" stands for "—"."""
     return as_client.post(
-        f"/association/{slug}/settings/preferences/{slot_id}/{user_id}", json={"value": value}
+        f"/association/{slug}/slots/preferences/{slot_id}/{user_id}", json={"value": value}
     )
 
 
@@ -276,7 +274,7 @@ def _preference_rows(section: str) -> tuple[list[str], list[tuple[str, list[Elem
 
 
 def preferences_grid(as_client: Any, slug: str) -> tuple[list[str], list[tuple[str, list[str]]]]:
-    """Members' preferences on Schedule settings: the slot of each column, and each row's member
+    """Members' preferences on Slots: the slot of each column, and each row's member
     with the label that each of its selectors shows."""
     section = section_of(settings_page(as_client, slug), "Members' preferences")
     columns, rows = _preference_rows(section)
@@ -647,21 +645,21 @@ def weeks_again(as_client: Any, slug: str, first: str, last: str) -> Any:
 
 
 def create_share_link(as_client: Any, slug: str) -> Any:
-    """Clicks "Create a share link" on Schedule settings, confirming "Replace" when there is
+    """Clicks "Create a share link" on Slots, confirming "Replace" when there is
     one."""
-    return as_client.post(f"/association/{slug}/settings/share-link", json={})
+    return as_client.post(f"/association/{slug}/slots/share-link", json={})
 
 
 def revoke_share_link(as_client: Any, slug: str) -> Any:
-    """Confirms "Revoke the share link?" on Schedule settings."""
-    return as_client.post(f"/association/{slug}/settings/share-link/revoke", json={})
+    """Confirms "Revoke the share link?" on Slots."""
+    return as_client.post(f"/association/{slug}/slots/share-link/revoke", json={})
 
 
 _SHARED_URL = re.compile(r"https?://[^\s\"'<>]+/shared/([A-Za-z0-9_-]+)")
 
 
 def share_link_shown(as_client: Any, slug: str) -> str | None:
-    """The token of the link that the Share link section of Schedule settings shows, None when
+    """The token of the link that the Share link section of Slots shows, None when
     it shows none."""
     section = section_of(settings_page(as_client, slug), "Share link")
     tokens = set(_SHARED_URL.findall(text_of(section)))
@@ -670,7 +668,7 @@ def share_link_shown(as_client: Any, slug: str) -> str | None:
 
 
 def shared_token(planning: Planning) -> str:
-    """Alice creates a share link on Schedule settings; returns the token of the link shown."""
+    """Alice creates a share link on Slots; returns the token of the link shown."""
     text = shown_text(create_share_link(planning.alice_client, planning.slug))
     assert GENERIC not in text, text
     token = share_link_shown(planning.alice_client, planning.slug)

@@ -155,9 +155,9 @@ const TRIGGERS: Trigger[] = [
     name: "Members' preferences: a selector",
     open: async (page, request) => {
       const slug = await associationWithSlot(page, request)
-      await page.goto(`/association/${slug}/settings`)
+      await page.goto(`/association/${slug}/slots`)
       await datastarReady(page)
-      return new RegExp(`^/association/${slug}/settings/preferences/`)
+      return new RegExp(`^/association/${slug}/slots/preferences/`)
     },
     fire: (page) =>
       page

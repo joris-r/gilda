@@ -228,7 +228,7 @@ export async function createAssociation(
   return slug
 }
 
-/** Adds a member with "Add a member" on Members. */
+/** Adds a member with "Add a member" on Association. */
 export async function addMember(
   api: APIRequestContext,
   slug: string,
@@ -236,23 +236,23 @@ export async function addMember(
   email = uniqueEmail('Member'),
   role = 'volunteer',
 ) {
-  // Members sends back its list, whose dialogs hold hidden copies of the generic error.
-  expect(await run(api, `/association/${slug}/members`, { displayName, email, role })).toContain(
-    ' added.',
-  )
+  // Association sends back its list, whose dialogs hold hidden copies of the generic error.
+  expect(
+    await run(api, `/association/${slug}/association/members`, { displayName, email, role }),
+  ).toContain(' added.')
 }
 
-/** The user id of the member `displayName`, as the edit icon of their line on Members holds it. */
+/** The user id of the member `displayName`, as the edit icon of their line on Association holds it. */
 export async function userIdOf(api: APIRequestContext, slug: string, displayName: string) {
-  const page = await (await api.get(`/association/${slug}/members`)).text()
+  const page = await (await api.get(`/association/${slug}/association`)).text()
   const match = new RegExp(`aria-label="Edit ${displayName}"[^>]*commandfor="edit-([\\w-]+)"`).exec(
     page,
   )
-  if (!match) throw new Error(`no member ${displayName} on Members`)
+  if (!match) throw new Error(`no member ${displayName} on Association`)
   return match[1]
 }
 
-/** Adds a slot with "Add a slot" on Schedule settings. */
+/** Adds a slot with "Add a slot" on Slots. */
 export async function addSlot(
   api: APIRequestContext,
   slug: string,
@@ -260,10 +260,10 @@ export async function addSlot(
   start: string,
   end: string,
 ) {
-  await act(api, `/association/${slug}/settings/slots`, { weekday, start, end })
+  await act(api, `/association/${slug}/slots/slots`, { weekday, start, end })
 }
 
-/** Adds a closure with "Add a closure" on Schedule settings. */
+/** Adds a closure with "Add a closure" on Slots. */
 export async function addClosure(
   api: APIRequestContext,
   slug: string,
@@ -271,12 +271,12 @@ export async function addClosure(
   last: string,
   label = '',
 ) {
-  await act(api, `/association/${slug}/settings/closures`, { first, last, label })
+  await act(api, `/association/${slug}/slots/closures`, { first, last, label })
 }
 
-/** Saves the dialog "Planning period" on Schedule settings. */
+/** Saves the dialog "Planning period" on Slots. */
 export async function setPeriod(api: APIRequestContext, slug: string, first: string, last: string) {
-  await act(api, `/association/${slug}/settings/period`, { first, last })
+  await act(api, `/association/${slug}/slots/period`, { first, last })
 }
 
 /** Adds an absence of the user's own with "Add an absence" on My availability. */

@@ -37,7 +37,7 @@ test.describe('Notices', () => {
   }) => {
     await signedIn(page, request)
     const slug = await createAssociation(page.request, NAME)
-    await page.goto(`/association/${slug}/members`)
+    await page.goto(`/association/${slug}/association`)
     await datastarReady(page)
     await page.getByRole('button', { name: 'Delete the association', exact: true }).click()
     const confirmation = page.getByRole('dialog', { name: /^Delete Jardin partagé\?/ })
@@ -58,14 +58,14 @@ test.describe('Notices', () => {
   })
 
   // /ui/notices/led
-  test('the notice of an identifier change shows on Members in the tab where it ran, not on another screen of another tab', async ({
+  test('the notice of an identifier change shows on Association in the tab where it ran, not on another screen of another tab', async ({
     page,
     request,
   }) => {
     await signedIn(page, request)
     const slug = await createAssociation(page.request, NAME)
     const changed = uniqueSlug()
-    await page.goto(`/association/${slug}/members`)
+    await page.goto(`/association/${slug}/association`)
     await datastarReady(page)
     await page
       .getByRole('button', { name: 'Change the association identifier', exact: true })
@@ -87,7 +87,7 @@ test.describe('Notices', () => {
       },
     )
 
-    await expect(page).toHaveURL(new RegExp(`/association/${changed}/members$`))
+    await expect(page).toHaveURL(new RegExp(`/association/${changed}/association$`))
     await expect(page.getByText(notice)).toBeVisible()
 
     await page.goto('/')

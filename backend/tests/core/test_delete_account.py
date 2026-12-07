@@ -179,7 +179,7 @@ def test_the_email_can_be_used_by_a_new_account(client: Any, new_client: Callabl
 
 # /core/operations/delete-account/deleted
 # /core/operations/add-member/new-user
-# /core/ui/members/not-joined
+# /core/ui/association/not-joined
 def test_the_email_can_be_added_as_a_new_member(client: Any, new_client: Callable[[], Any]) -> None:
     email = unique_email("Bruno")
     bruno = new_client()
@@ -214,7 +214,7 @@ def test_ends_every_membership(client: Any, new_client: Callable[[], Any]) -> No
 
 
 # /core/operations/delete-account/last-manager
-# /core/ui/members/manager
+# /core/ui/association/manager
 def test_the_remaining_members_become_managers_when_the_only_manager_leaves(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -229,7 +229,7 @@ def test_the_remaining_members_become_managers_when_the_only_manager_leaves(
     assert delete_account(client).status_code == 200
 
     assert members_roles(bruno, association["slug"]) == {"Bruno": "manager", "Chloé": "manager"}
-    page = bruno.get(f"/association/{association['slug']}/members").text
+    page = bruno.get(f"/association/{association['slug']}/association").text
     assert buttons_named(page, "+ Add a member")
 
 
@@ -267,6 +267,6 @@ def test_the_only_member_of_an_association_can_delete_their_account(
     again = new_client()
     sign_up(again, "Alice", email)
     assert names_listed(again) == []
-    members = again.get(f"/association/{association['slug']}/members")
+    members = again.get(f"/association/{association['slug']}/association")
     assert members.status_code == 200
     assert UNKNOWN in text_of(part(members.text, "main"))

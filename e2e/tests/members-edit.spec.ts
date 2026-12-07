@@ -16,7 +16,7 @@ const INVITE_CHLOE = 'Send Chloé an invitation to Jardin partagé by email?'
 
 /**
  * Alice signs in on `page`, creates an association, adds Chloé as volunteer (and the
- * `others`), then opens its Members; returns Chloé's email.
+ * `others`), then opens its Association; returns Chloé's email.
  */
 async function openMembers(
   page: Page,
@@ -30,7 +30,7 @@ async function openMembers(
     const email = displayName === 'Chloé' ? chloe : uniqueEmail('Other')
     await addMember(page.request, slug, displayName, email, role)
   }
-  await page.goto(`/association/${slug}/members`)
+  await page.goto(`/association/${slug}/association`)
   await datastarReady(page)
   await expect(
     page.locator('header nav').getByRole('link', { name: 'Association', exact: true }),
@@ -72,8 +72,8 @@ async function ask(page: Page, displayName: string, action: string, question: st
   return confirmation
 }
 
-test.describe('Members: the edit dialog', () => {
-  // /core/ui/members/edit
+test.describe('Association: the edit dialog', () => {
+  // /core/ui/association/edit
   // /ui/forms/dialog
   test('the edit icon opens it, with the email, the role and its actions', async ({
     page,
@@ -93,7 +93,7 @@ test.describe('Members: the edit dialog', () => {
     await expect(dialog).not.toContainText(/sign-in link/i)
   })
 
-  // /core/ui/members/edit
+  // /core/ui/association/edit
   test("a manager's dialog shows Manager", async ({ page, request }) => {
     await openMembers(page, request)
 
@@ -129,8 +129,8 @@ test.describe('Members: the edit dialog', () => {
   })
 })
 
-test.describe('Members: changing the role', () => {
-  // /core/ui/members/changed
+test.describe('Association: changing the role', () => {
+  // /core/ui/association/changed
   // /core/operations/change-role/changed
   test('Save with another role closes the dialog, says so and shows the role', async ({
     page,
@@ -148,7 +148,7 @@ test.describe('Members: changing the role', () => {
     await expect(role(await openEdit(page, 'Chloé'))).toHaveValue('manager')
   })
 
-  // /core/ui/members/same-role
+  // /core/ui/association/same-role
   test('Save with the same role closes the dialog and says nothing', async ({ page, request }) => {
     await openMembers(page, request)
 
@@ -160,7 +160,7 @@ test.describe('Members: changing the role', () => {
     await expect(line(page, 'Chloé')).toContainText(/volunteer/i)
   })
 
-  // /core/ui/members/last-manager
+  // /core/ui/association/last-manager
   // /ui/forms/failure
   // /core/operations/change-role/last-manager
   test('demoting the last manager: the dialog stays open, with its message', async ({
@@ -196,8 +196,8 @@ test.describe('Members: changing the role', () => {
   })
 })
 
-test.describe('Members: Remove from the association', () => {
-  // /core/ui/members/removed
+test.describe('Association: Remove from the association', () => {
+  // /core/ui/association/removed
   // /core/operations/remove-member/removed
   // /ui/forms/nested
   test('confirming removes the member and says so', async ({ page, request }) => {
@@ -227,7 +227,7 @@ test.describe('Members: Remove from the association', () => {
     await expect(line(page, 'Chloé')).toBeVisible()
   })
 
-  // /core/ui/members/remove-last-manager
+  // /core/ui/association/remove-last-manager
   // /core/operations/remove-member/last-manager
   test('removing the last manager says so and changes nothing', async ({ page, request }) => {
     await openMembers(page, request)
@@ -245,7 +245,7 @@ test.describe('Members: Remove from the association', () => {
     await expect(line(page, 'Alice')).toContainText(/manager/i)
   })
 
-  // /core/ui/members/themself
+  // /core/ui/association/themself
   // /core/operations/remove-member/removed
   test('a manager who removes themself is led to My associations', async ({ page, request }) => {
     await openMembers(page, request, [['Zoé', 'manager']])
@@ -279,7 +279,7 @@ test.describe('Members: Remove from the association', () => {
   })
 })
 
-test.describe('Members: a confirmation asked from the edit dialog', () => {
+test.describe('Association: a confirmation asked from the edit dialog', () => {
   // /ui/forms/fresh
   test('cancelled after a failed try, leaves no generic error in the form', async ({
     page,
@@ -299,9 +299,9 @@ test.describe('Members: a confirmation asked from the edit dialog', () => {
   })
 })
 
-test.describe('Members: Send an invitation', () => {
-  // /core/ui/members/invite
-  // /core/ui/members/sent
+test.describe('Association: Send an invitation', () => {
+  // /core/ui/association/invite
+  // /core/ui/association/sent
   // /core/operations/send-invitation/sent
   // /ui/forms/nested
   test('confirming sends the invitation and says so', async ({ page, request }) => {
