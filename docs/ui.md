@@ -34,6 +34,8 @@ Mockup in `_design/forms.html`.
   request that exceeds them shows the generic error.
 - [dialog] A form opens in a dialog with a title, its fields, its
   submit button, "Cancel" and a close button.
+- [form-focus] It opens with the focus on its first field, unless its
+  screen names another place.
 - [close] "Cancel", the close button and Escape close it, changing
   nothing.
 - [success] On success, the dialog closes and the screen shows the
@@ -42,6 +44,8 @@ Mockup in `_design/forms.html`.
 - [confirmation] A confirmation opens in a dialog with its question,
   its action button and "Cancel", unless its screen names another
   button for "Cancel".
+  - [focus] It opens with the focus on "Cancel", or the button named
+    for it, unless its screen names another place.
   - [cancel] "Cancel" and Escape close it, changing nothing, even after
     a failed try.
   - [nested] Confirming one asked from a form's dialog also closes

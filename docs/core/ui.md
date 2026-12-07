@@ -52,6 +52,10 @@ Actions:
     a code to <email>." with "Send me a code"; once a code is sent,
     "We sent a 6-digit code to <email>. It is valid for 30 minutes.",
     Code and "Send a new code" in their place.
+- [password-focus] When the dialog offers "Send me a code", it opens
+  with the focus on it.
+- [code-focus] Once a code is sent from the dialog, the focus is on
+  Code.
 - [send-code] "Send me a code" and "Send a new code" run
   /core/operations/request-sign-in-code with the user's email:
   - [code-sent] success: as /core/ui/header/code once a code is sent,
@@ -119,6 +123,12 @@ Shows:
   valid for 30 minutes.", the email with "Change", as on the password
   step; Display name, when the email has no account; Code and
   "Sign in"; then "Send a new code".
+- [email-focus] The email step has the focus on Email, when the page
+  opens and after "Change".
+- [password-focus] The password step shows with the focus on Password.
+- [code-focus] The code step shows with the focus on Display name when
+  it is shown, else on Code; once "Send a new code" has sent one, on
+  Code.
 - [!shared-password] With "Shared computer (temporary sign-in)" checked,
   the browser is not offered to remember the password.
 
@@ -299,6 +309,7 @@ Actions:
   renamed since the screen opened.
   Confirming runs /core/operations/delete-association, leads to My
   associations and shows "<name> is deleted."
+  - [delete-focus] It opens with the focus on that field.
   - [delete-refused] Refused: Members shows again, as it now is.
   - [deleted-name] The <name> of "<name> is deleted." is the
     association's name when it was deleted.
