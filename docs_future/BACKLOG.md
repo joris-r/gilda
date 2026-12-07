@@ -44,7 +44,6 @@ What the software gets wrong today, against the specification or the user.
 
 ## Code and tooling
 
-- Backend: a Datastar action whose client leaves before its answer is rolled back with gzip but committed without; settle which.
 - Settle whether an id that is not an id at all, for a slot, closure, registration or absence, is malformed or unknown, as done for `member`.
 - Supported browsers: state the minimum versions in technical.md, or add a fallback for `commandfor`, as older browsers open no dialog.
 - Settle whether a member name or a closure label may hold a line break, as a note may not (a hand-made request can send one).

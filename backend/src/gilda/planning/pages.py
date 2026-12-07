@@ -6,7 +6,7 @@ from typing import Any, cast
 from uuid import UUID
 
 import msgspec
-from datastar_py.litestar import DatastarResponse, ServerSentEventGenerator
+from datastar_py.litestar import ServerSentEventGenerator
 from datastar_py.sse import DatastarEvent
 from litestar import Request, get, post
 from litestar.di import NamedDependency
@@ -51,6 +51,7 @@ from gilda.planning.services import (
     TimeOrderException,
 )
 from gilda.web.actions import READ_ACTION
+from gilda.web.answers import DatastarResponse
 from gilda.web.leaving import redirect, reload
 from gilda.web.ordering import name_key
 from gilda.web.rendering import (

@@ -1,7 +1,7 @@
 """The application the end-to-end tests run: the system clock, shifted for each request by its
 `X-Test-Clock-Shift` header, in seconds. Only this factory reads the header, so a test shifts only
 its own browser's requests. A request's `X-Test-Hold-End` header, in seconds, holds back the last
-part of its response (the closing of a stream), as a slow proxy does. Passwords are hashed with
+part of its response (its closing chunk), as a slow proxy does. Passwords are hashed with
 Argon2 at its minimal cost, as in the backend tests. The `session` cookie is not `Secure`, as WebKit
 keeps no `Secure` cookie over plain HTTP."""
 
@@ -41,13 +41,19 @@ def _seconds_of(scope: Scope, header: bytes) -> float:
 
 
 def _held(send: Send, seconds: float) -> Send:
-    """`send`, holding back the last body message of the response by `seconds`."""
+    """`send`, delivering the whole body of the response at once, but its end `seconds` later: the
+    response goes without `Content-Length`, chunked, and its last chunk is held back."""
     if not seconds:
         return send
 
     async def held(message: Message) -> None:
-        if message["type"] == "http.response.body" and not message.get("more_body", False):
+        if message["type"] == "http.response.start":
+            headers = [h for h in message["headers"] if h[0].lower() != b"content-length"]
+            message = {**message, "headers": headers}
+        elif message["type"] == "http.response.body" and not message.get("more_body", False):
+            await send({**message, "more_body": True})
             await asyncio.sleep(seconds)
+            message = {**message, "body": b""}
         await send(message)
 
     return held

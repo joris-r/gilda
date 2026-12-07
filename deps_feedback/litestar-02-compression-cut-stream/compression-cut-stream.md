@@ -126,17 +126,11 @@ ValueError: I/O operation on closed file.
 
 ## What we do
 
-A middleware of our own, inside the session middleware:
-
-- once the application is done with a request, it calls the plugin's
-  `before_send_handler` with an `http.disconnect` message, which closes
-  a session still open, rolling it back, and does nothing otherwise;
-- it sends `http.response.start` inside an anyio `CancelScope(shield=True)`,
-  so that the commit, the close and the session middleware's write are
-  never cut halfway.
-
-The compression facade's error stays: it only shows when the garbage
-collector frees it.
+We stream no answer that uses the database: each Datastar answer, a short and finite list of
+events, is a plain `Response` holding them all, in place of
+`datastar-py`'s `DatastarResponse`, a `Stream`. Its start is not held
+back by a task Litestar cancels, so the session is committed and closed
+as without compression.
 
 ## What upstream could do
 

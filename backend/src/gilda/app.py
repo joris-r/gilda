@@ -50,7 +50,6 @@ from gilda.db import (
     apply_migrations,
     create_database_config,
     create_database_plugin,
-    release_on_cut_response,
 )
 from gilda.home.pages import access_link, ok_on_summary
 from gilda.home.pages import home as my_associations
@@ -194,7 +193,6 @@ def create_app(clock: Clock | None = None) -> Litestar:
         ),
         middleware=[
             DefineMiddleware(SessionMiddleware, backend=sessions),
-            release_on_cut_response(database),
         ],
         guards=[sent_by_a_page],
         compression_config=CompressionConfig(backend="gzip"),

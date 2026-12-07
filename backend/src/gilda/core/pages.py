@@ -2,7 +2,7 @@ from typing import Any
 from uuid import UUID
 
 import msgspec
-from datastar_py.litestar import DatastarResponse, ServerSentEventGenerator
+from datastar_py.litestar import ServerSentEventGenerator
 from litestar import Request, get, post
 from litestar.di import NamedDependency
 from litestar.exceptions import (
@@ -44,6 +44,7 @@ from gilda.core.services import (
     SignInRefusedError,
 )
 from gilda.core.sessions import current_session_id, find_current_user, sign_in_as
+from gilda.web.answers import DatastarResponse
 from gilda.web.leaving import redirect, reload
 from gilda.web.ordering import name_key
 from gilda.web.rendering import (

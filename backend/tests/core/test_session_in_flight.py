@@ -1,11 +1,13 @@
 import asyncio
 import json
-from collections.abc import AsyncIterator, Callable
+from collections.abc import Callable
 from typing import Any
+from unittest.mock import patch
 
 import httpx
 import pytest
 
+from gilda.core.sessions import SessionBackend
 from tests.conftest import DATASTAR
 from tests.core.conftest import (
     create_association,
@@ -20,6 +22,8 @@ from tests.core.conftest import (
     unique_slug,
 )
 
+HELD_HEADER = "x-test-held"
+
 
 def hold(
     server: Any,
@@ -28,16 +32,20 @@ def hold(
     signals: dict[str, Any],
     headers: dict[str, str] | None = None,
 ) -> Callable[[], httpx.Response]:
-    """Sends a POST of `client`'s browser that has loaded its session once this returns, its
-    body held back. The function returned lets it finish, gives the browser the cookies its
+    """Sends a POST of `client`'s browser that has loaded its session once this returns, and is
+    held there. The function returned lets it finish, gives the browser the cookies its
     response sets, and returns that response."""
     loaded = asyncio.Event()
     release = asyncio.Event()
 
-    async def body() -> AsyncIterator[bytes]:
-        loaded.set()
-        await release.wait()
-        yield json.dumps(signals).encode()
+    load = SessionBackend.load_from_connection
+
+    async def load_then_wait(backend: SessionBackend, connection: Any) -> Any:
+        data = await load(backend, connection)
+        if HELD_HEADER in connection.headers:
+            loaded.set()
+            await release.wait()
+        return data
 
     async def send() -> httpx.Response:
         async with httpx.AsyncClient(
@@ -47,20 +55,26 @@ def hold(
         ) as browser:
             return await browser.post(
                 path,
-                content=body(),
-                headers={"content-type": "application/json", **DATASTAR, **(headers or {})},
+                content=json.dumps(signals).encode(),
+                headers={
+                    "content-type": "application/json",
+                    HELD_HEADER: "1",
+                    **DATASTAR,
+                    **(headers or {}),
+                },
             )
 
     async def until_loaded() -> None:
         await asyncio.wait_for(loaded.wait(), 10)
 
     portal = server.blocking_portal
-    future = portal.start_task_soon(send)
-    try:
-        portal.call(until_loaded)
-    except TimeoutError:
-        portal.call(release.set)
-        raise
+    with patch.object(SessionBackend, "load_from_connection", load_then_wait):
+        future = portal.start_task_soon(send)
+        try:
+            portal.call(until_loaded)
+        except TimeoutError:
+            portal.call(release.set)
+            raise
 
     def finish() -> httpx.Response:
         portal.call(release.set)
