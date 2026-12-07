@@ -117,35 +117,61 @@ test.describe('Schedule settings: Add a slot', () => {
   })
 
   // /planning/ui/schedule-settings/defaults
-  test('opens with From and To at 09:00', async ({ page, request }) => {
+  test('opens with From at 09:00 and To at 10:00', async ({ page, request }) => {
     await openSettings(page, request)
 
     const dialog = await openAdd(page)
 
     await expect(from(dialog)).toHaveValue('09:00')
-    await expect(to(dialog)).toHaveValue('09:00')
+    await expect(to(dialog)).toHaveValue('10:00')
   })
 
-  // /planning/ui/schedule-settings/defaults
-  test('changing From sets To to the same time', async ({ page, request }) => {
+  // The To given first, the From set next, and the To it gives.
+  for (const [move, end, start, moved] of [
+    ['later', '10:00', '14:15', '15:15'],
+    ['earlier', '10:00', '07:30', '08:30'],
+    ['after To was changed', '12:00', '10:00', '13:00'],
+    ['past midnight', '10:00', '23:30', '00:30'],
+    ['back past midnight', '00:30', '08:00', '23:30'],
+  ]) {
+    // /planning/ui/schedule-settings/follow
+    test(`changing From moves To by the same amount, ${move}`, async ({ page, request }) => {
+      await openSettings(page, request)
+      const dialog = await openAdd(page)
+      await to(dialog).fill(end)
+
+      await from(dialog).fill(start)
+
+      await expect(to(dialog)).toHaveValue(moved)
+    })
+  }
+
+  // /planning/ui/schedule-settings/follow
+  test('From emptied then set again moves To from the last time of From', async ({
+    page,
+    request,
+  }) => {
     await openSettings(page, request)
     const dialog = await openAdd(page)
+    await from(dialog).fill('11:00')
+    await expect(to(dialog)).toHaveValue('12:00')
+
+    await from(dialog).fill('')
+    await from(dialog).fill('14:00')
+
+    await expect(to(dialog)).toHaveValue('15:00')
+  })
+
+  // /planning/ui/schedule-settings/follow
+  test('an empty To stays empty when From changes', async ({ page, request }) => {
+    await openSettings(page, request)
+    const dialog = await openAdd(page)
+    await to(dialog).fill('')
 
     await from(dialog).fill('14:00')
 
-    await expect(to(dialog)).toHaveValue('14:00')
-  })
-
-  // /planning/ui/schedule-settings/defaults
-  test('once To is changed, changing From leaves To as it is', async ({ page, request }) => {
-    await openSettings(page, request)
-    const dialog = await openAdd(page)
-
-    await to(dialog).fill('12:00')
-    await from(dialog).fill('10:00')
-
-    await expect(from(dialog)).toHaveValue('10:00')
-    await expect(to(dialog)).toHaveValue('12:00')
+    await expect(from(dialog)).toHaveValue('14:00')
+    await expect(to(dialog)).toHaveValue('')
   })
 
   // /planning/ui/schedule-settings/add-slot
@@ -164,7 +190,7 @@ test.describe('Schedule settings: Add a slot', () => {
   })
 
   // /planning/ui/schedule-settings/next-slot
-  test('after a slot is added, the next dialog opens with its Day, and From and To at its end', async ({
+  test('after a slot is added, the next dialog opens with its Day, From and To', async ({
     page,
     request,
   }) => {
@@ -174,19 +200,23 @@ test.describe('Schedule settings: Add a slot', () => {
     const dialog = await openAdd(page)
 
     await expect(day(dialog)).toHaveValue('friday')
-    await expect(from(dialog)).toHaveValue('19:00')
+    await expect(from(dialog)).toHaveValue('16:00')
     await expect(to(dialog)).toHaveValue('19:00')
   })
 
+  // /planning/ui/schedule-settings/follow
   // /planning/ui/schedule-settings/next-slot
-  test('in the next dialog, To follows From again', async ({ page, request }) => {
+  test('in the next dialog, To moves with From from the values shown', async ({
+    page,
+    request,
+  }) => {
     await openSettings(page, request)
-    await addSlot(page, 'Friday', '09:00', '13:00')
+    await addSlot(page, 'Friday', '14:00', '18:00')
 
     const dialog = await openAdd(page)
     await from(dialog).fill('15:00')
 
-    await expect(to(dialog)).toHaveValue('15:00')
+    await expect(to(dialog)).toHaveValue('19:00')
   })
 
   // /planning/ui/schedule-settings/next-slot
@@ -198,13 +228,31 @@ test.describe('Schedule settings: Add a slot', () => {
     const dialog = await openAdd(page)
 
     await expect(day(dialog)).toHaveValue('saturday')
-    await expect(from(dialog)).toHaveValue('17:30')
+    await expect(from(dialog)).toHaveValue('14:00')
     await expect(to(dialog)).toHaveValue('17:30')
   })
 
   // /planning/ui/schedule-settings/next-slot
   // /planning/ui/schedule-settings/defaults
-  test('after a slot is edited, Add a slot still opens with From and To at 09:00', async ({
+  test('after a refused slot, Add a slot still opens at 09:00–10:00', async ({ page, request }) => {
+    await openSettings(page, request, [['thursday', '10:00', '13:00']])
+    const refused = await openAdd(page)
+    await day(refused).selectOption({ label: 'Thursday' })
+    await from(refused).fill('10:00')
+    await to(refused).fill('13:00')
+    await refused.getByRole('button', { name: 'Add slot' }).click()
+    await expect(refused.getByText(EXISTS, { exact: true })).toBeVisible()
+    await refused.getByRole('button', { name: 'Cancel' }).click()
+
+    const dialog = await openAdd(page)
+
+    await expect(from(dialog)).toHaveValue('09:00')
+    await expect(to(dialog)).toHaveValue('10:00')
+  })
+
+  // /planning/ui/schedule-settings/next-slot
+  // /planning/ui/schedule-settings/defaults
+  test('after a slot is edited, Add a slot still opens at 09:00–10:00', async ({
     page,
     request,
   }) => {
@@ -217,7 +265,7 @@ test.describe('Schedule settings: Add a slot', () => {
     const dialog = await openAdd(page)
 
     await expect(from(dialog)).toHaveValue('09:00')
-    await expect(to(dialog)).toHaveValue('09:00')
+    await expect(to(dialog)).toHaveValue('10:00')
   })
 
   for (const way of ['Cancel', 'the close button', 'Escape']) {
@@ -241,8 +289,9 @@ test.describe('Schedule settings: Add a slot', () => {
   }
 
   // /planning/ui/schedule-settings/defaults
+  // /planning/ui/schedule-settings/follow
   // /ui/forms/close
-  test('opened again after Cancel, it opens with From and To at 09:00', async ({
+  test('opened again after Cancel, it opens at 09:00–10:00, and To moves from there', async ({
     page,
     request,
   }) => {
@@ -255,7 +304,9 @@ test.describe('Schedule settings: Add a slot', () => {
     dialog = await openAdd(page)
 
     await expect(from(dialog)).toHaveValue('09:00')
-    await expect(to(dialog)).toHaveValue('09:00')
+    await expect(to(dialog)).toHaveValue('10:00')
+    await from(dialog).fill('11:00')
+    await expect(to(dialog)).toHaveValue('12:00')
   })
 
   // /planning/ui/schedule-settings/exists
