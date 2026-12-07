@@ -123,11 +123,6 @@ async def _all_preferences(
     return {(p.user_id, p.slot_id): p.value for p in preferences}
 
 
-def _one_line(shown: str) -> str:
-    """On one line, so that each line of a list stays whole in the event."""
-    return re.sub(r"\s*\n\s*", " ", shown)
-
-
 def _error(request: Request[Any, Any, Any], error_id: str, key: str) -> DatastarResponse:
     """The message of a dialog, which stays open."""
     message = translate(interface_language(request), key)
@@ -159,7 +154,7 @@ async def _slots_patched(
         members=members_in_order(association.members),
         values=await _all_preferences(service, user, association),
     )
-    return _patched(dialog, shown, ServerSentEventGenerator.patch_elements(_one_line(grid)), *more)
+    return _patched(dialog, shown, ServerSentEventGenerator.patch_elements(grid), *more)
 
 
 def _patched(dialog: str, shown: str, *more: Any) -> DatastarResponse:
@@ -167,7 +162,7 @@ def _patched(dialog: str, shown: str, *more: Any) -> DatastarResponse:
     return DatastarResponse(
         [
             ServerSentEventGenerator.execute_script(f"document.getElementById('{dialog}').close()"),
-            ServerSentEventGenerator.patch_elements(_one_line(shown)),
+            ServerSentEventGenerator.patch_elements(shown),
             *more,
         ]
     )
@@ -565,7 +560,7 @@ def _patched_by(script: str, shown: str) -> DatastarResponse:
     return DatastarResponse(
         [
             ServerSentEventGenerator.execute_script(script),
-            ServerSentEventGenerator.patch_elements(_one_line(shown)),
+            ServerSentEventGenerator.patch_elements(shown),
         ]
     )
 
@@ -729,7 +724,7 @@ async def _absences_patched(
     return _patched(
         dialog,
         shown,
-        ServerSentEventGenerator.patch_elements(_one_line(asked)),
+        ServerSentEventGenerator.patch_elements(asked),
         ServerSentEventGenerator.execute_script(_OPEN_ABSENCE_REGISTRATIONS),
     )
 
@@ -1241,7 +1236,7 @@ async def more_weeks(
             await _own_absences(request, service, user, association),
         ),
     )
-    return DatastarResponse(ServerSentEventGenerator.patch_elements(_one_line(shown)))
+    return DatastarResponse(ServerSentEventGenerator.patch_elements(shown))
 
 
 def _query_range(request: Request[Any, Any, Any]) -> dict[str, Any]:
@@ -1313,7 +1308,7 @@ def _gone(request: Request[Any, Any, Any]) -> DatastarResponse:
     shown = fragment(request, "shared_gone.html")
     return DatastarResponse(
         [
-            ServerSentEventGenerator.patch_elements(_one_line(shown)),
+            ServerSentEventGenerator.patch_elements(shown),
             reload(),
         ]
     )
@@ -1366,7 +1361,7 @@ async def shared_more_weeks(
         shared=token,
         view=_weeks_view(schedule, period, _today(request, association), None),
     )
-    return DatastarResponse(ServerSentEventGenerator.patch_elements(_one_line(shown)))
+    return DatastarResponse(ServerSentEventGenerator.patch_elements(shown))
 
 
 # The Schedule's menu, opened on an occurrence or an obsolete registration.
@@ -1527,7 +1522,7 @@ async def _weeks_event(
             await _own_absences(request, service, user, association),
         ),
     )
-    return ServerSentEventGenerator.patch_elements(_one_line(shown))
+    return ServerSentEventGenerator.patch_elements(shown)
 
 
 async def _weeks_patched(
@@ -1585,7 +1580,7 @@ def _menu_message(request: Request[Any, Any, Any], asked: _Menu | None, key: str
     """The menu with its title and a message only."""
     message = translate(interface_language(request), key)
     body = fragment(request, "schedule_menu.html", menu=None, asked=asked, message=message)
-    return ServerSentEventGenerator.patch_elements(_one_line(body))
+    return ServerSentEventGenerator.patch_elements(body)
 
 
 async def _past_in_menu(
@@ -1652,14 +1647,12 @@ async def _load_menu(
         "user_id": user.id,
     }
     events = [
-        ServerSentEventGenerator.patch_elements(
-            _one_line(fragment(request, "schedule_menu.html", **context))
-        )
+        ServerSentEventGenerator.patch_elements(fragment(request, "schedule_menu.html", **context))
     ]
     if menu.cancel:
         events.append(
             ServerSentEventGenerator.patch_elements(
-                _one_line(fragment(request, "schedule_cancel.html", **context))
+                fragment(request, "schedule_cancel.html", **context)
             )
         )
     return events
