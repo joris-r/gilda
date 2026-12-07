@@ -7,6 +7,7 @@
 ### Later (Real use feedback)
 
 - sharing of user planning for google agenda or similar (by T.)
+- Backend: send emails off the event loop (e.g. `anyio.to_thread`), so a slow mail server does not block every other request.
 - send a recal email the day before, activated in preferences (by F.) (needs an external scheduler: the idle app is stopped)
 - Planning period: email every member when a new period opens, with a link to the schedule. (by J.)
 - Audit the screens with a screen reader and the axe tool, and fix what it finds (e.g. a heading on every screen, occurrence labels that say a registration is cancelled).
@@ -43,7 +44,6 @@ What the software gets wrong today, against the specification or the user.
 
 ## Code and tooling
 
-- Backend: send emails off the event loop (e.g. `anyio.to_thread`), so a slow mail server does not block every other request.
 - Backend: a Datastar action whose client leaves before its answer is rolled back with gzip but committed without; settle which.
 - Settle whether an id that is not an id at all, for a slot, closure, registration or absence, is malformed or unknown, as done for `member`.
 - Supported browsers: state the minimum versions in technical.md, or add a fallback for `commandfor`, as older browsers open no dialog.
