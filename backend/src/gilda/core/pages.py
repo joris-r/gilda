@@ -111,7 +111,7 @@ async def _members_list(
     )
 
 
-@get("/association/{slug:str}/members")
+@get("/association/{slug:str}/association")
 async def members_page(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
 ) -> Template:
@@ -133,7 +133,7 @@ async def members_page(
     )
 
 
-@post("/association/{slug:str}/members", status_code=200)
+@post("/association/{slug:str}/association/members", status_code=200)
 async def add_member(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
 ) -> DatastarResponse:
@@ -276,7 +276,7 @@ async def _members_patched(
     return DatastarResponse(events)
 
 
-@post("/association/{slug:str}/members/{user_id:uuid}/role", status_code=200)
+@post("/association/{slug:str}/association/members/{user_id:uuid}/role", status_code=200)
 async def change_role(
     request: Request[Any, Any, Any],
     db_session: NamedDependency[AsyncSession],
@@ -316,7 +316,7 @@ async def change_role(
     return await _members_patched(request, associations, user, association.id, message, user_id)
 
 
-@post("/association/{slug:str}/members/{user_id:uuid}/remove", status_code=200)
+@post("/association/{slug:str}/association/members/{user_id:uuid}/remove", status_code=200)
 async def remove_member(
     request: Request[Any, Any, Any],
     db_session: NamedDependency[AsyncSession],
@@ -343,7 +343,7 @@ async def remove_member(
     return await _members_patched(request, associations, user, association.id, message, user_id)
 
 
-@post("/association/{slug:str}/members/{user_id:uuid}/invite", status_code=200)
+@post("/association/{slug:str}/association/members/{user_id:uuid}/invite", status_code=200)
 async def send_invitation(
     request: Request[Any, Any, Any],
     db_session: NamedDependency[AsyncSession],
@@ -447,7 +447,7 @@ async def change_identifier(
         return _dialog_error(request, "identifier", "error")
     language = interface_language(request)
     flash(request, translate(language, "association.identifierChanged", slug=new_slug))
-    return DatastarResponse(redirect(f"/association/{new_slug}/members"))
+    return DatastarResponse(redirect(f"/association/{new_slug}/association"))
 
 
 @post("/association/{slug:str}/delete", status_code=200)
@@ -464,7 +464,7 @@ async def delete_association(
     except (NotFoundException, PermissionDeniedException):
         # The page no longer matches what the user may do: show it as it now is.
         current = await associations.current_slug(association_ref(request, slug))
-        members = f"/association/{current}/members"
+        members = f"/association/{current}/association"
         return DatastarResponse(redirect(members))
     language = interface_language(request)
     flash(request, translate(language, "association.deleted", name=association.name))

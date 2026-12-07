@@ -84,7 +84,7 @@ _DATE_MESSAGES = {
 _DATE_REFUSALS = tuple(_DATE_MESSAGES)
 
 
-@get("/association/{slug:str}/settings")
+@get("/association/{slug:str}/slots")
 async def settings_page(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
 ) -> Template:
@@ -172,7 +172,7 @@ def _asked(signals: dict[str, Any]) -> SlotCreate:
     return msgspec.convert({k: signals.get(k) for k in ("weekday", "start", "end")}, SlotCreate)
 
 
-@post("/association/{slug:str}/settings/slots", status_code=200)
+@post("/association/{slug:str}/slots/slots", status_code=200)
 async def add_slot(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
 ) -> DatastarResponse:
@@ -210,7 +210,7 @@ def _slot_id(value: str) -> UUID:
         raise NotFoundException("Slot not found.") from None
 
 
-@post("/association/{slug:str}/settings/slots/{slot_id:str}/edit", status_code=200)
+@post("/association/{slug:str}/slots/slots/{slot_id:str}/edit", status_code=200)
 async def edit_slot(
     request: Request[Any, Any, Any],
     db_session: NamedDependency[AsyncSession],
@@ -241,7 +241,7 @@ async def edit_slot(
     return await _slots_patched(request, db_session, user, association, "edit-slot")
 
 
-@post("/association/{slug:str}/settings/slots/{slot_id:str}/delete", status_code=200)
+@post("/association/{slug:str}/slots/slots/{slot_id:str}/delete", status_code=200)
 async def delete_slot(
     request: Request[Any, Any, Any],
     db_session: NamedDependency[AsyncSession],
@@ -266,7 +266,7 @@ async def delete_slot(
 # Members' preferences
 
 
-@get("/association/{slug:str}/settings/preferences", opt=READ_ACTION)
+@get("/association/{slug:str}/slots/preferences", opt=READ_ACTION)
 async def members_preferences(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
 ) -> Response[str]:
@@ -295,7 +295,7 @@ async def members_preferences(
     return Response(shown, media_type="text/html")
 
 
-@post("/association/{slug:str}/settings/preferences/{slot_id:str}/{user_id:str}", status_code=200)
+@post("/association/{slug:str}/slots/preferences/{slot_id:str}/{user_id:str}", status_code=200)
 async def choose_member_preference(
     request: Request[Any, Any, Any],
     db_session: NamedDependency[AsyncSession],
@@ -361,7 +361,7 @@ async def _period_patched(
     return _patched(dialog, shown)
 
 
-@post("/association/{slug:str}/settings/period", status_code=200)
+@post("/association/{slug:str}/slots/period", status_code=200)
 async def set_period(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
 ) -> DatastarResponse:
@@ -388,7 +388,7 @@ async def set_period(
     return await _period_patched(request, db_session, user, association, "edit-period")
 
 
-@post("/association/{slug:str}/settings/period/clear", status_code=200)
+@post("/association/{slug:str}/slots/period/clear", status_code=200)
 async def clear_period(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
 ) -> DatastarResponse:
@@ -446,7 +446,7 @@ def _closure_id(value: str) -> UUID:
         raise NotFoundException("Closure not found.") from None
 
 
-@post("/association/{slug:str}/settings/closures", status_code=200)
+@post("/association/{slug:str}/slots/closures", status_code=200)
 async def add_closure(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
 ) -> DatastarResponse:
@@ -472,7 +472,7 @@ async def add_closure(
     return await _closures_patched(request, db_session, user, association, "add-closure")
 
 
-@post("/association/{slug:str}/settings/closures/{closure_id:str}/edit", status_code=200)
+@post("/association/{slug:str}/slots/closures/{closure_id:str}/edit", status_code=200)
 async def edit_closure(
     request: Request[Any, Any, Any],
     db_session: NamedDependency[AsyncSession],
@@ -501,7 +501,7 @@ async def edit_closure(
     return await _closures_patched(request, db_session, user, association, "edit-closure")
 
 
-@post("/association/{slug:str}/settings/closures/{closure_id:str}/delete", status_code=200)
+@post("/association/{slug:str}/slots/closures/{closure_id:str}/delete", status_code=200)
 async def delete_closure(
     request: Request[Any, Any, Any],
     db_session: NamedDependency[AsyncSession],
@@ -565,7 +565,7 @@ def _patched_by(script: str, shown: str) -> DatastarResponse:
     )
 
 
-@post("/association/{slug:str}/settings/share-link", status_code=200)
+@post("/association/{slug:str}/slots/share-link", status_code=200)
 async def create_share_link(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
 ) -> DatastarResponse:
@@ -583,7 +583,7 @@ async def create_share_link(
     return await _share_link_patched(request, service, user, association)
 
 
-@post("/association/{slug:str}/settings/share-link/revoke", status_code=200)
+@post("/association/{slug:str}/slots/share-link/revoke", status_code=200)
 async def revoke_share_link(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
 ) -> DatastarResponse:

@@ -1,5 +1,5 @@
 {# The Share link section, for managers: its head and line, then its confirmations. #}
-{% set action = "/association/" ~ association.slug ~ "/settings/share-link" %}
+{% set action = "/association/" ~ association.slug ~ "/slots/share-link" %}
 <section data-signals="{_copy: ''}">
   {% include "settings_share_link_line.html" %}
   <p role="status" data-text="$_copy"></p>

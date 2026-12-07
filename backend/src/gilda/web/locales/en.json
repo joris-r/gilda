@@ -175,7 +175,7 @@
     }
   },
   "settings": {
-    "slots": "Slots",
+    "slots": "Weekly slots",
     "noSlots": "None",
     "day": "Day",
     "from": "From",

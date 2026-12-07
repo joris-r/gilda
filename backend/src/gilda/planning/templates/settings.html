@@ -1,12 +1,12 @@
 {% extends "layout.html" %}
 {% from "form_dialog.html" import form_dialog with context %}
-{% set base = "/association/" ~ association.slug ~ "/settings/slots" %}
+{% set base = "/association/" ~ association.slug ~ "/slots/slots" %}
 {% block header_actions %}{% include "user_menu.html" %}{% endblock %}
 {% block location %}{% include "association_location.html" %}{% endblock %}
 {% block tabs %}{% with current = "slots" %}{% include "association_tabs.html" %}{% endwith %}{% endblock %}
 {% block main %}
 {% set manages = association.role == "manager" %}
-{% set settings = "/association/" ~ association.slug ~ "/settings" %}
+{% set settings = "/association/" ~ association.slug ~ "/slots" %}
 {# The period and closure dialogs share first and last; _closure is the closure that Edit or Delete acts on. #}
 <section data-signals="{first: '', last: '', label: '', _closure: ''}">
   <div class="section-head">

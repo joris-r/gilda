@@ -7,7 +7,7 @@
 {% if association.role == "manager" %}
 {% call form_dialog("add-member", t("association.addMember")) %}
 {# No retry: a request that failed after adding would come back as "already a member". #}
-<form action="javascript:void(0)" data-on:submit="@post('/association/' + {{ association.slug|js }} + '/members', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {exclude: /^language$/}, retryMaxCount: 0})">
+<form action="javascript:void(0)" data-on:submit="@post('/association/' + {{ association.slug|js }} + '/association/members', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {exclude: /^language$/}, retryMaxCount: 0})">
   <label>
     {{ t("fields.displayName") }}
     <input data-bind:display-name autofocus autocomplete="off" maxlength="100" required>

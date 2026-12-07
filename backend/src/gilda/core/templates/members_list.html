@@ -74,7 +74,7 @@
   {% call form_dialog(id, member.name) %}
   <p class="sub">{{ member.email }}</p>
   {# No retry: a request that failed must not go through later, once the dialog is cancelled. #}
-  <form action="javascript:void(0)" data-on:submit="@post('/association/' + {{ association.slug|js }} + '/members/' + {{ member.user_id|js }} + '/role', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^role$/}, retryMaxCount: 0})">
+  <form action="javascript:void(0)" data-on:submit="@post('/association/' + {{ association.slug|js }} + '/association/members/' + {{ member.user_id|js }} + '/role', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^role$/}, retryMaxCount: 0})">
     <label>
       {{ t("fields.role") }}
       <select data-bind:role autofocus>
@@ -100,13 +100,13 @@
     "invite-" ~ member.user_id,
     t("association.confirmInvitation", name=member.name, association=association.name),
     t("association.send"),
-    "/association/" ~ association.slug ~ "/members/" ~ member.user_id ~ "/invite",
+    "/association/" ~ association.slug ~ "/association/members/" ~ member.user_id ~ "/invite",
   ) }}
   {{ confirmation(
     "remove-" ~ member.user_id,
     t("association.confirmRemove", name=member.name),
     t("association.remove"),
-    "/association/" ~ association.slug ~ "/members/" ~ member.user_id ~ "/remove",
+    "/association/" ~ association.slug ~ "/association/members/" ~ member.user_id ~ "/remove",
   ) }}
   {% endfor %}
   {% endif %}

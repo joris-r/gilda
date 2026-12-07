@@ -175,7 +175,7 @@
     }
   },
   "settings": {
-    "slots": "Créneaux",
+    "slots": "Créneaux hebdomadaires",
     "noSlots": "Aucun",
     "day": "Jour",
     "from": "De",
