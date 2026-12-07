@@ -40,7 +40,6 @@ What the software gets wrong today, against the specification or the user.
 
 ## Code and tooling
 
-- Frontend: remove the layout's unused `after_error` block.
 - Cleanup: purge regularly the expired sessions (Advanced Alchemy's `delete_expired`), the expired sign-in codes, and the code sends and password failures older than their window.
 - Remove `_one_line()` from `planning/pages.py`, now that `patched()` rebuilds patches (`code-only`).
 - Defensive guards no specified path reaches (core/planning/home re-checks, 'Give a name or a slug.', 'Give both from and to, or neither.', preference refusals, registration back to proposed, take-over error without the flag): keep or remove as dead code.

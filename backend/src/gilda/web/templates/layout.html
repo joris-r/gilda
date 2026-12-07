@@ -51,7 +51,6 @@
         <p id="notice" role="status"{% if not notice %} hidden{% endif %}>{{ notice }}</p>
         {% if notice_pending %}<div data-init="@get('/notice', {headers: {'X-Tab': window.gildaTab}, retryMaxCount: 0})"></div>{% endif %}
         <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
-        {% block after_error %}{% endblock %}
       </main>
     </div>
   </body>
