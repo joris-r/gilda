@@ -286,3 +286,17 @@ The managers of an association trust each other.
   a form put in its URL, a password or a code included.
   - Mitigated: a form is never sent by the browser itself.
     - /ui/forms/native
+- [logged-error] Someone with access to the server's logs reads users'
+  data and secrets in the traceback of an error.
+  - Mitigated: a logged database error leaves out the list of its
+    query's parameters.
+    - /technical/deployment-and-local-development/query-values
+  - Accepted: what the error's own message holds, as long as the logs
+    keep it: the values or the whole row PostgreSQL names, session ids,
+    codes, share links and password hashes included; the email a
+    sign-in code could not be sent to; and the path of the request, a
+    share link's included.
+- [logged-share-link] Someone with access to the server's logs reads a
+  share link in the URLs opened.
+  - Accepted: the association's Schedule, as long as the logs keep the
+    link, until it is revoked or replaced.

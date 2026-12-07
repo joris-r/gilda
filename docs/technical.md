@@ -124,6 +124,10 @@
   A purge that fails is logged and stops neither the application nor
   the next purges.
 - Responses are gzip-compressed when the browser accepts it.
+- The application logs the traceback of each 500 it answers. A refusal
+  or a Not found logs none, but a sign-in code that cannot be sent.
+- [!query-values] A logged database error leaves out the list of its
+  query's parameters.
 - Local development: `compose.yaml` runs Mailpit and two PostgreSQL
   servers: the development one, whose data lives in a named volume, and
   the tests' one, whose data lives in memory.
@@ -149,9 +153,9 @@
 - A test fails after 60 s (pytest-timeout), naming itself, rather than
   holding up the run.
 - Each worker builds the application once; every test client of the
-  worker, one per browser, runs on it. The application logs the
-  traceback of each 500 it answers, under the test that ran; at the end
-  of the run it cancels any request a failed test left pending.
+  worker, one per browser, runs on it. The application's logged
+  tracebacks show under the test that ran; at the end of the run
+  the application cancels any request a failed test left pending.
 - The whole suite runs in at most 3 min on 8 cores, and a run
   reports no warning.
 - The page readers of the tests read a page as the browser shows it:
