@@ -20,6 +20,7 @@ from gilda.clock import Clock, clock_of
 from gilda.core.models import UserSession
 from gilda.core.pages import (
     add_member,
+    association_page,
     change_display_name,
     change_identifier,
     change_role,
@@ -27,7 +28,6 @@ from gilda.core.pages import (
     delete_account,
     delete_association,
     look_up_email,
-    members_page,
     new_association_page,
     remove_member,
     rename_association,
@@ -79,10 +79,10 @@ from gilda.planning.pages import (
     schedule_propose,
     schedule_sign_up,
     set_period,
-    settings_page,
     shared_more_weeks,
     shared_schedule_page,
     shared_weeks_again,
+    slots_page,
     weeks_again,
 )
 from gilda.planning.services import end_membership as end_planning_membership
@@ -118,7 +118,7 @@ def create_app(clock: Clock | None = None) -> Litestar:
             ok_on_summary,
             new_association_page,
             create_association,
-            members_page,
+            association_page,
             add_member,
             change_role,
             remove_member,
@@ -127,7 +127,7 @@ def create_app(clock: Clock | None = None) -> Litestar:
             rename_association,
             change_identifier,
             delete_association,
-            settings_page,
+            slots_page,
             add_slot,
             edit_slot,
             delete_slot,

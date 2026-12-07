@@ -10,7 +10,7 @@ from tests.core.conftest import (
     unique_email,
     unique_slug,
 )
-from tests.core.test_association_screen import add_on_screen, members_page
+from tests.core.test_association_screen import add_on_screen, association_page
 from tests.core.test_member_names import (
     assert_distinct_names,
     joined,
@@ -379,7 +379,7 @@ class TestScreen:
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
 
         for who, own in [(client, "Alice"), (bruno, "Bruno")]:
-            page = members_page(who, association["slug"])
+            page = association_page(who, association["slug"])
             icons = _icons(page)
             assert icons == [own], icons
 
@@ -393,7 +393,7 @@ class TestScreen:
         sign_up(bruno, "Bruno", email)
         add_member(client, association["slug"], "Bruno", email)
 
-        assert _icons(members_page(bruno, association["slug"])) == ["Bruno"]
+        assert _icons(association_page(bruno, association["slug"])) == ["Bruno"]
 
     # /core/ui/association/local-name
     # /ui/forms/limits
@@ -401,7 +401,7 @@ class TestScreen:
     def test_the_dialog_has_its_text_and_the_member_name_in_name(self, client: Any) -> None:
         association = with_bruno(client)
 
-        dialog = dialog_named(members_page(client, association["slug"]), DIALOG)
+        dialog = dialog_named(association_page(client, association["slug"]), DIALOG)
 
         assert "Other members see this name here." in dialog.text
         assert field_limits(dialog.html)["Name"] == 100
@@ -413,7 +413,7 @@ class TestScreen:
         association = managed(client)
         add_member(client, association["slug"], "Alice", unique_email("Alice"))
 
-        dialog = dialog_named(members_page(client, association["slug"]), DIALOG)
+        dialog = dialog_named(association_page(client, association["slug"]), DIALOG)
 
         assert dialog.first("input").get("value") == "Alice-1"
         assert "Use my display name (Alice)" in dialog.text
@@ -423,7 +423,7 @@ class TestScreen:
         association = managed(client)
         shown_text(set_local_name(client, association["slug"], "Alicia"))
 
-        dialog = dialog_named(members_page(client, association["slug"]), DIALOG)
+        dialog = dialog_named(association_page(client, association["slug"]), DIALOG)
 
         assert dialog.first("input").get("value") == "Alicia"
         assert "Use my display name (Alice)" in dialog.text

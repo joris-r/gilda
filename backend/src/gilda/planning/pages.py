@@ -85,7 +85,7 @@ _DATE_REFUSALS = tuple(_DATE_MESSAGES)
 
 
 @get("/association/{slug:str}/slots")
-async def settings_page(
+async def slots_page(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
 ) -> Template:
     user = await find_current_user(request, db_session)

@@ -36,8 +36,6 @@ from tests.planning.conftest import (
     schedule_shown,
     section_of,
     set_period,
-    settings_page,
-    settings_section,
     share_link_shown,
     shared_page,
     shared_token,
@@ -45,6 +43,8 @@ from tests.planning.conftest import (
     shared_weeks_again,
     shown_text,
     sign_up,
+    slots_page,
+    slots_section,
     text_of,
     unique_email,
 )
@@ -64,7 +64,7 @@ def other_user(new_client: Callable[[], Any]) -> Any:
 
 def share_section(as_client: Any, slug: str) -> str:
     """The text of the Share link section of Slots, its title included."""
-    return settings_section(as_client, slug, "Share link")
+    return slots_section(as_client, slug, "Share link")
 
 
 def shared(as_client: Any, token: str) -> str:
@@ -111,7 +111,7 @@ class TestShareLink:
         planning = Planning(client, new_client)
         token = shared_token(planning)
 
-        section = section_of(settings_page(client, planning.slug), "Share link")
+        section = section_of(slots_page(client, planning.slug), "Share link")
 
         assert re.search(rf"https?://\S+/shared/{re.escape(token)}", text_of(section))
         assert "None" not in text_of(section)
@@ -145,7 +145,7 @@ class TestShareLink:
         planning = Planning(client, new_client)
         shared_token(planning)
 
-        dialog = dialog_named(settings_page(client, planning.slug), REPLACE)
+        dialog = dialog_named(slots_page(client, planning.slug), REPLACE)
 
         assert buttons_named(dialog.html, "Replace")
 
@@ -156,7 +156,7 @@ class TestShareLink:
         planning = Planning(client, new_client)
         shared_token(planning)
 
-        page = settings_page(client, planning.slug)
+        page = slots_page(client, planning.slug)
 
         [icon] = buttons_named(part(page, "main"), "Revoke the share link")
         dialog = dialog_opened_by(page, icon)
@@ -171,7 +171,7 @@ class TestShareLink:
         planning = Planning(client, new_client)
         client.cookies.set("language", "fr")
 
-        section = settings_section(client, planning.slug, "Lien de partage")
+        section = slots_section(client, planning.slug, "Lien de partage")
 
         assert "Aucun" in section
         assert "Créer un lien de partage" in section
@@ -182,7 +182,7 @@ class TestShareLink:
     ) -> None:
         planning = Planning(client, new_client)
 
-        main = parse(part(settings_page(client, planning.slug), "main"))
+        main = parse(part(slots_page(client, planning.slug), "main"))
         headings = [heading.text for heading in main.elements("h2")]
 
         assert headings.index("Weekly slots") < headings.index("Share link")
@@ -194,7 +194,7 @@ class TestShareLink:
         planning = Planning(client, new_client)
         token = shared_token(planning)
 
-        page = settings_page(planning.bruno_client, planning.slug)
+        page = slots_page(planning.bruno_client, planning.slug)
 
         assert "Weekly slots" in text_of(part(page, "main"))
         assert "Share link" not in text_of(page, hidden=True)

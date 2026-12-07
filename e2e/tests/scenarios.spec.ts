@@ -120,7 +120,7 @@ async function openSchedule(page: Page, association: string) {
 }
 
 /** Opens Association from the Schedule, by its link. */
-async function openMembers(page: Page) {
+async function openAssociation(page: Page) {
   await follow(page.getByRole('link', { name: 'Association', exact: true }))
   await expect(page).toHaveURL(/\/association$/)
 }
@@ -191,7 +191,7 @@ test.describe('Scenarios', () => {
     })
 
     await test.step('2. Alice adds Bruno as manager, Chloé and David as volunteers', async () => {
-      await openMembers(page)
+      await openAssociation(page)
       await addMember(page, 'Bruno', bruno, 'Manager')
       await addMember(page, 'Chloé', chloe, 'Volunteer')
       await addMember(page, 'David', uniqueEmail('David'), 'Volunteer')
@@ -208,7 +208,7 @@ test.describe('Scenarios', () => {
       await signInByCode(page, bruno, { offer: 'Set a password' })
       await expect(myLine).toContainText(/manager/i)
       await openSchedule(page, association)
-      await openMembers(page)
+      await openAssociation(page)
       const dialog = await editMember(page, 'Chloé')
       await dialog.getByRole('combobox', { name: /^Role/ }).selectOption({ label: 'Manager' })
       await dialog.getByRole('button', { name: 'Save' }).click()
@@ -350,7 +350,7 @@ test.describe('Scenarios', () => {
     await test.step('1. Alice adds Chloé, who shows "not joined yet", and invites her', async () => {
       await signUp(page, 'Alice', alice)
       await createAssociation(page, association)
-      await openMembers(page)
+      await openAssociation(page)
       await addMember(page, 'Chloé', chloe, 'Volunteer')
       await expect(chloeLine).toContainText('not joined yet')
       const dialog = await editMember(page, 'Chloé')
@@ -387,7 +387,7 @@ test.describe('Scenarios', () => {
     await test.step('3. Alice sees Chloé joined', async () => {
       await signInByCode(page, alice)
       await openSchedule(page, association)
-      await openMembers(page)
+      await openAssociation(page)
       await expect(chloeLine).toContainText('chloe')
       await expect(chloeLine).not.toContainText('not joined yet')
     })
@@ -681,7 +681,7 @@ test.describe('Abuse scenarios', () => {
     await test.step('1. Alice adds Chloé as a volunteer and signs out', async () => {
       await signUp(page, 'Alice', uniqueEmail('Alice'))
       await createAssociation(page, `Jardin partagé ${Date.now()}`)
-      await openMembers(page)
+      await openAssociation(page)
       await addMember(page, 'Chloé', chloe, 'Volunteer')
       await signOut(page)
     })

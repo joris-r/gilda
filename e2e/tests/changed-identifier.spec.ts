@@ -364,7 +364,7 @@ test.describe('Changed identifier: My associations', () => {
 
 test.describe('Changed identifier: Association, the edit dialog', () => {
   /** Alice opens Association, where Chloé volunteers, then another tab changes the identifier. */
-  async function openMembers(page: Page, request: APIRequestContext) {
+  async function openAssociation(page: Page, request: APIRequestContext) {
     const { slug, open } = await openScreen(page, request, '/association', 'Association')
     await addMember(page.request, slug, 'Chloé', uniqueEmail('Chloe'))
     await open()
@@ -390,7 +390,7 @@ test.describe('Changed identifier: Association, the edit dialog', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const dialog = await openEdit(page)
     await dialog.getByRole('combobox', { name: /^Role/ }).selectOption({ label: 'Manager' })
@@ -405,7 +405,7 @@ test.describe('Changed identifier: Association, the edit dialog', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     await confirm(
       page,
@@ -423,7 +423,7 @@ test.describe('Changed identifier: Association, the edit dialog', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     await confirm(
       page,
@@ -448,7 +448,7 @@ test.describe('Changed identifier: Slots, its dialogs', () => {
 
   /** Alice opens Slots, with the period and closure given, then another tab
    * changes the identifier. */
-  async function openSettings(
+  async function openSlots(
     page: Page,
     request: APIRequestContext,
     setup: { period?: boolean; closure?: boolean; link?: boolean } = {},
@@ -475,7 +475,7 @@ test.describe('Changed identifier: Slots, its dialogs', () => {
     page,
     request,
   }) => {
-    await openSettings(page, request)
+    await openSlots(page, request)
 
     await page.getByRole('button', { name: 'Edit the period' }).click()
     const dialog = page.getByRole('dialog', { name: 'Planning period' })
@@ -492,7 +492,7 @@ test.describe('Changed identifier: Slots, its dialogs', () => {
     page,
     request,
   }) => {
-    await openSettings(page, request, { period: true })
+    await openSlots(page, request, { period: true })
 
     await page.getByRole('button', { name: 'Clear the period' }).click()
     const confirmation = page.getByRole('dialog', {
@@ -510,7 +510,7 @@ test.describe('Changed identifier: Slots, its dialogs', () => {
     page,
     request,
   }) => {
-    await openSettings(page, request)
+    await openSlots(page, request)
 
     await page.getByRole('button', { name: 'Add a closure' }).click()
     const dialog = page.getByRole('dialog', { name: 'Add a closure' })
@@ -530,7 +530,7 @@ test.describe('Changed identifier: Slots, its dialogs', () => {
     page,
     request,
   }) => {
-    await openSettings(page, request, { closure: true })
+    await openSlots(page, request, { closure: true })
 
     await section(page, 'Closures')
       .getByRole('listitem')
@@ -552,7 +552,7 @@ test.describe('Changed identifier: Slots, its dialogs', () => {
     page,
     request,
   }) => {
-    await openSettings(page, request, { closure: true })
+    await openSlots(page, request, { closure: true })
 
     await section(page, 'Closures')
       .getByRole('listitem')
@@ -571,7 +571,7 @@ test.describe('Changed identifier: Slots, its dialogs', () => {
     page,
     request,
   }) => {
-    await openSettings(page, request)
+    await openSlots(page, request)
 
     await page.getByRole('button', { name: 'Create a share link' }).click()
 
@@ -584,7 +584,7 @@ test.describe('Changed identifier: Slots, its dialogs', () => {
     page,
     request,
   }) => {
-    await openSettings(page, request, { link: true })
+    await openSlots(page, request, { link: true })
 
     await page.getByRole('button', { name: 'Revoke the share link' }).click()
     const confirmation = page.getByRole('dialog', {
@@ -692,7 +692,7 @@ test.describe('Changed identifier: Schedule, the menu', () => {
 test.describe('Changed identifier: Slots, a slot and a preference', () => {
   /** Alice opens Slots with a Thursday slot and Bruno as volunteer, then another tab
    * changes the identifier. */
-  async function openSettings(page: Page, request: APIRequestContext) {
+  async function openSlots(page: Page, request: APIRequestContext) {
     const { slug, open } = await openScreen(page, request, '/slots', 'Slots')
     await addSlot(page.request, slug, 'thursday', '10:00', '13:00')
     await addMember(page.request, slug, 'Bruno', uniqueEmail('Bruno'))
@@ -711,7 +711,7 @@ test.describe('Changed identifier: Slots, a slot and a preference', () => {
     page,
     request,
   }) => {
-    await openSettings(page, request)
+    await openSlots(page, request)
 
     await slots(page)
       .getByRole('listitem')
@@ -732,7 +732,7 @@ test.describe('Changed identifier: Slots, a slot and a preference', () => {
     page,
     request,
   }) => {
-    await openSettings(page, request)
+    await openSlots(page, request)
 
     await slots(page)
       .getByRole('listitem')
@@ -753,7 +753,7 @@ test.describe('Changed identifier: Slots, a slot and a preference', () => {
     page,
     request,
   }) => {
-    const current = await openSettings(page, request)
+    const current = await openSlots(page, request)
     const cell = (on: Page) =>
       on
         .locator('main section')

@@ -4,7 +4,7 @@ import { createAssociation, datastarReady, signedIn, uniqueEmail } from './helpe
 const GENERIC = 'Something went wrong. Try again.'
 
 /** Alice signs in on `page`, creates an association and opens its Association; returns its slug. */
-async function openMembers(page: Page, request: APIRequestContext) {
+async function openAssociation(page: Page, request: APIRequestContext) {
   await signedIn(page, request)
   const slug = await createAssociation(page.request)
   await page.goto(`/association/${slug}/association`)
@@ -36,7 +36,7 @@ function line(page: Page, text: string) {
 test.describe('Association', () => {
   // /core/ui/header/location
   test("the header's association name leads to its Schedule", async ({ page, request }) => {
-    const slug = await openMembers(page, request)
+    const slug = await openAssociation(page, request)
 
     await page.locator('header').getByRole('link', { name: 'Jardin partagé' }).click()
 
@@ -46,7 +46,7 @@ test.describe('Association', () => {
   // /core/ui/association/first-five
   // /core/ui/association/list
   test('"Show all 7 members" shows the others', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     for (const name of ['Bruno', 'Chloé', 'David', 'Emma', 'Fanny', 'Gaël']) {
       const dialog = await fillAdd(page, name, uniqueEmail(name))
       await dialog.getByRole('button', { name: 'Add member' }).click()
@@ -75,7 +75,7 @@ test.describe('Add a member', () => {
   // /core/operations/add-member/new-user
   // /ui/forms/success
   test('adding closes the dialog, says so and shows the member', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     const email = uniqueEmail('Chloe')
 
     const dialog = await fillAdd(page, 'Chloé', email)
@@ -92,7 +92,7 @@ test.describe('Add a member', () => {
   // /ui/forms/failure
   // /ui/errors/kept
   test('an existing member: the dialog stays open, with its message', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     const email = uniqueEmail('Chloe')
     let dialog = await fillAdd(page, 'Chloé', email)
     await dialog.getByRole('button', { name: 'Add member' }).click()
@@ -109,7 +109,7 @@ test.describe('Add a member', () => {
   for (const way of ['Cancel', 'the close button', 'Escape']) {
     // /ui/forms/close
     test(`${way} closes it, changing nothing`, async ({ page, request }) => {
-      await openMembers(page, request)
+      await openAssociation(page, request)
       const email = uniqueEmail('Chloe')
       const dialog = await fillAdd(page, 'Chloé', email)
 
@@ -131,7 +131,7 @@ test.describe('Add a member', () => {
     page,
     request,
   }) => {
-    const slug = await openMembers(page, request)
+    const slug = await openAssociation(page, request)
     await page.route(`**/association/${slug}/association/members`, (route) =>
       route.request().method() === 'POST'
         ? route.fulfill({ status: 500, body: 'failure' })

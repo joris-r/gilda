@@ -52,11 +52,11 @@ from tests.planning.conftest import (
     set_member_preference,
     set_my_preference,
     set_period,
-    settings_lines,
-    settings_page,
-    settings_section,
     shown_text,
     sign_up,
+    slots_lines,
+    slots_page,
+    slots_section,
     text_of,
     unique_email,
 )
@@ -96,7 +96,7 @@ def days_from_today(days: int) -> str:
 
 def slots_shown(client: Any, slug: str) -> list[str]:
     """The lines that the Weekly slots section of Slots shows."""
-    return lines_of(section_of(settings_page(client, slug), "Weekly slots"))
+    return lines_of(section_of(slots_page(client, slug), "Weekly slots"))
 
 
 def other_user(new_client: Callable[[], Any]) -> Any:
@@ -114,8 +114,8 @@ class TestInitialState:
         slug = association["slug"]
 
         for heading in ("Planning period", "Closures", "Weekly slots", "Share link"):
-            assert settings_section(client, slug, heading).endswith(" None"), heading
-        assert "None" in settings_section(client, slug, "Members' preferences")
+            assert slots_section(client, slug, heading).endswith(" None"), heading
+        assert "None" in slots_section(client, slug, "Members' preferences")
         for heading in ("Absences", "Note for the managers"):
             assert availability_section(client, slug, heading).endswith(" None"), heading
         assert "No openings in these weeks." in text_of(
@@ -196,7 +196,7 @@ class TestSlotsScreen:
         planning.add_slot("thursday", "10:00", "13:00")
         client.cookies.set("language", "fr")
 
-        page = settings_page(client, planning.slug)
+        page = slots_page(client, planning.slug)
 
         assert "Créneaux hebdomadaires" in text_of(part(page, "main"))
         assert lines_of(section_of(page, "Créneaux hebdomadaires")) == ["Jeudi 10:00–13:00"]
@@ -221,7 +221,7 @@ class TestSlotsScreenHeader:
     ) -> None:
         planning = Planning(client, new_client)
 
-        page = settings_page(client, planning.slug)
+        page = slots_page(client, planning.slug)
 
         assert header_path(page) == ["My associations", NAME]
         assert header_path_links(page) == {
@@ -237,7 +237,7 @@ class TestSlotsScreenHeader:
         planning = Planning(client, new_client)
         here = f"/association/{planning.slug}"
 
-        page = settings_page(planning.bruno_client, planning.slug)
+        page = slots_page(planning.bruno_client, planning.slug)
 
         assert header_tabs(page) == [
             ("Schedule", here),
@@ -253,7 +253,7 @@ class TestSlotsScreenHeader:
     ) -> None:
         planning = Planning(client, new_client)
 
-        main = text_of(part(settings_page(client, planning.slug), "main"))
+        main = text_of(part(slots_page(client, planning.slug), "main"))
 
         assert "Planning period" in main
         assert NAME not in main
@@ -266,7 +266,7 @@ class TestSlotsScreenHeader:
         planning = Planning(client, new_client)
         client.cookies.set("language", "fr")
 
-        page = settings_page(client, planning.slug)
+        page = slots_page(client, planning.slug)
 
         assert current_tabs(page) == ["Créneaux"]
 
@@ -277,7 +277,7 @@ class TestAsAManager:
     def test_shows_add_a_slot(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
-        main = part(settings_page(client, planning.slug), "main")
+        main = part(slots_page(client, planning.slug), "main")
 
         assert buttons_named(main, "+ Add a slot")
 
@@ -288,7 +288,7 @@ class TestAsAManager:
     ) -> None:
         planning = Planning(client, new_client)
 
-        form = dialog_titled(settings_page(client, planning.slug), "Add a slot")
+        form = dialog_titled(slots_page(client, planning.slug), "Add a slot")
 
         assert [b.get("aria-label") for b in buttons_named(form, "Close")] == ["Close"]
         [day] = fields_labelled(form, "Day")
@@ -310,7 +310,7 @@ class TestAsAManager:
         planning.add_slot("thursday", "10:00", "13:00")
         planning.add_slot("saturday", "10:00", "13:00")
 
-        main = part(settings_page(client, planning.slug), "main")
+        main = part(slots_page(client, planning.slug), "main")
 
         assert len(buttons_named(main, "Edit the slot")) == 2
         assert len(buttons_named(main, "Delete the slot")) == 2
@@ -322,7 +322,7 @@ class TestAsAManager:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
 
-        form = dialog_titled(settings_page(client, planning.slug), "Edit the slot")
+        form = dialog_titled(slots_page(client, planning.slug), "Edit the slot")
 
         assert EDIT_SLOT_WARNING in text_of(form)
 
@@ -333,7 +333,7 @@ class TestAsAManager:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
 
-        form = dialog_titled(settings_page(client, planning.slug), "Edit the slot")
+        form = dialog_titled(slots_page(client, planning.slug), "Edit the slot")
 
         assert buttons_named(form, "Save")
 
@@ -345,7 +345,7 @@ class TestAsAManager:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
 
-        page = settings_page(client, planning.slug)
+        page = slots_page(client, planning.slug)
 
         [icon] = buttons_named(part(page, "main"), "Delete the slot")
         assert (icon.get("data-question") or "").startswith("Delete the slot Thursday 10:00–13:00?")
@@ -359,7 +359,7 @@ class TestAsAManager:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
 
-        questions = questions_of(settings_page(client, planning.slug), "Delete the slot")
+        questions = questions_of(slots_page(client, planning.slug), "Delete the slot")
 
         assert f"Delete the slot Thursday 10:00–13:00? {DELETE_SLOT_WARNING}" in questions
 
@@ -372,7 +372,7 @@ class TestAsAManager:
         planning.add_slot("thursday", "10:00", "13:00")
         client.cookies.set("language", "fr")
 
-        page = settings_page(client, planning.slug)
+        page = slots_page(client, planning.slug)
         main = part(page, "main")
 
         assert "Ajouter un créneau" in text_of(main)
@@ -392,7 +392,7 @@ class TestAsAVolunteer:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
 
-        page = settings_page(planning.bruno_client, planning.slug)
+        page = slots_page(planning.bruno_client, planning.slug)
 
         assert lines_of(section_of(page, "Weekly slots")) == ["Thursday 10:00–13:00"]
         assert "Add a slot" not in text_of(page, hidden=True)
@@ -859,11 +859,11 @@ class TestDeletingASlot:
 
 def period_shown(client: Any, slug: str) -> str:
     """The text of the Planning period section, its title included."""
-    return settings_section(client, slug, "Planning period")
+    return slots_section(client, slug, "Planning period")
 
 
 def closures_shown(client: Any, slug: str) -> list[str]:
-    return settings_lines(client, slug, "Closures")
+    return slots_lines(client, slug, "Closures")
 
 
 def with_period(planning: Planning, first: str = "2026-11-02", last: str = "2026-11-25") -> None:
@@ -872,7 +872,7 @@ def with_period(planning: Planning, first: str = "2026-11-02", last: str = "2026
 
 def period_icons(client: Any, slug: str, name: str) -> list[Element]:
     """The icons `name` that the Planning period section of Slots shows."""
-    return buttons_named(section_of(settings_page(client, slug), "Planning period"), name)
+    return buttons_named(section_of(slots_page(client, slug), "Planning period"), name)
 
 
 def questions_of(page: str, name: str) -> list[str]:
@@ -925,7 +925,7 @@ class TestPlanningPeriod:
         with_period(planning)
         client.cookies.set("language", "fr")
 
-        main = text_of(part(settings_page(client, planning.slug), "main"))
+        main = text_of(part(slots_page(client, planning.slug), "main"))
 
         assert "lun. 2 nov. 2026 – mer. 25 nov. 2026" in main
 
@@ -962,7 +962,7 @@ class TestPlanningPeriodAsAManager:
     ) -> None:
         planning = Planning(client, new_client)
 
-        form = dialog_titled(settings_page(client, planning.slug), "Planning period")
+        form = dialog_titled(slots_page(client, planning.slug), "Planning period")
 
         assert [b.get("aria-label") for b in buttons_named(form, "Close")] == ["Close"]
         assert fields_labelled(form, "From")
@@ -978,7 +978,7 @@ class TestPlanningPeriodAsAManager:
         planning = Planning(client, new_client)
         with_period(planning)
 
-        page = settings_page(client, planning.slug)
+        page = slots_page(client, planning.slug)
 
         [icon] = buttons_named(part(page, "main"), "Clear the period")
         dialog = dialog_opened_by(page, icon)
@@ -995,7 +995,7 @@ class TestPlanningPeriodAsAVolunteer:
         planning = Planning(client, new_client)
         with_period(planning)
 
-        page = settings_page(planning.bruno_client, planning.slug)
+        page = slots_page(planning.bruno_client, planning.slug)
 
         assert PERIOD_SHOWN in period_shown(planning.bruno_client, planning.slug)
         assert "Edit the period" not in text_of(page, hidden=True)
@@ -1214,7 +1214,7 @@ class TestClosures:
     ) -> None:
         planning = Planning(client, new_client)
         planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
-        page = settings_page(client, planning.slug)
+        page = slots_page(client, planning.slug)
 
         for title in ("Add a closure", "Edit the closure"):
             assert field_limits(dialog_titled(page, title))["Label"] == 200, title
@@ -1224,7 +1224,7 @@ class TestClosures:
         planning = Planning(client, new_client)
 
         assert closures_shown(client, planning.slug) == []
-        assert "None" in settings_section(client, planning.slug, "Closures")
+        assert "None" in slots_section(client, planning.slug, "Closures")
 
     # /planning/ui/slots/closures
     def test_lists_the_closures_ending_today_or_later_and_not_the_earlier_ones(
@@ -1268,8 +1268,8 @@ class TestClosures:
         clock.shift(timedelta(days=1))
 
         assert closures_shown(client, planning.slug) == []
-        assert "None" in settings_section(client, planning.slug, "Closures")
-        assert "None" in settings_section(planning.bruno_client, planning.slug, "Closures")
+        assert "None" in slots_section(client, planning.slug, "Closures")
+        assert "None" in slots_section(planning.bruno_client, planning.slug, "Closures")
 
     # /planning/ui/slots/closures
     def test_shows_only_the_closures_of_its_association(
@@ -1287,7 +1287,7 @@ class TestClosures:
         planning = Planning(client, new_client)
         planning.add_closure("2037-11-14", "2037-11-14", "<b>Fête</b>")
 
-        page = settings_page(client, planning.slug)
+        page = slots_page(client, planning.slug)
 
         # Raw: the escaping shows only in the markup.
         assert "<b>Fête</b>" not in page
@@ -1300,7 +1300,7 @@ class TestClosures:
         planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
         client.cookies.set("language", "fr")
 
-        main = text_of(part(settings_page(client, planning.slug), "main"))
+        main = text_of(part(slots_page(client, planning.slug), "main"))
 
         assert "sam. 14 nov. 2037 Fête du quartier" in main
 
@@ -1311,7 +1311,7 @@ class TestClosuresAsAManager:
     def test_shows_add_a_closure(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
-        main = part(settings_page(client, planning.slug), "main")
+        main = part(slots_page(client, planning.slug), "main")
 
         assert buttons_named(main, "+ Add a closure")
 
@@ -1322,7 +1322,7 @@ class TestClosuresAsAManager:
     ) -> None:
         planning = Planning(client, new_client)
 
-        form = dialog_titled(settings_page(client, planning.slug), "Add a closure")
+        form = dialog_titled(slots_page(client, planning.slug), "Add a closure")
 
         assert [b.get("aria-label") for b in buttons_named(form, "Close")] == ["Close"]
         assert fields_labelled(form, "From")
@@ -1341,7 +1341,7 @@ class TestClosuresAsAManager:
         planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
         planning.add_closure("2037-12-24", "2038-01-01")
 
-        section = section_of(settings_page(client, planning.slug), "Closures")
+        section = section_of(slots_page(client, planning.slug), "Closures")
 
         assert len(buttons_named(section, "Edit the closure")) == 2
         assert len(buttons_named(section, "Delete the closure")) == 2
@@ -1352,7 +1352,7 @@ class TestClosuresAsAManager:
     ) -> None:
         planning = Planning(client, new_client)
 
-        form = dialog_titled(settings_page(client, planning.slug), "Add a closure")
+        form = dialog_titled(slots_page(client, planning.slug), "Add a closure")
 
         assert ADD_CLOSURE_WARNING in text_of(form)
 
@@ -1363,7 +1363,7 @@ class TestClosuresAsAManager:
         planning = Planning(client, new_client)
         planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
 
-        form = dialog_titled(settings_page(client, planning.slug), "Edit the closure")
+        form = dialog_titled(slots_page(client, planning.slug), "Edit the closure")
 
         assert EDIT_CLOSURE_WARNING in text_of(form)
 
@@ -1375,7 +1375,7 @@ class TestClosuresAsAManager:
         planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
         planning.add_closure("2037-12-24", "2038-01-01")
 
-        questions = questions_of(settings_page(client, planning.slug), "Delete the closure")
+        questions = questions_of(slots_page(client, planning.slug), "Delete the closure")
 
         assert f'Delete the closure "Fête du quartier"? {DELETE_CLOSURE_WARNING}' in questions
         dates = "Thu 24 Dec 2037 – Fri 1 Jan 2038"
@@ -1388,7 +1388,7 @@ class TestClosuresAsAManager:
         planning = Planning(client, new_client)
         planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
 
-        form = dialog_titled(settings_page(client, planning.slug), "Edit the closure")
+        form = dialog_titled(slots_page(client, planning.slug), "Edit the closure")
 
         assert fields_labelled(form, "Label")
         assert buttons_named(form, "Save")
@@ -1425,7 +1425,7 @@ class TestClosuresAsAManager:
         planning = Planning(client, new_client)
         planning.add_closure(first, last, label)
 
-        page = settings_page(client, planning.slug)
+        page = slots_page(client, planning.slug)
 
         [icon] = buttons_named(part(page, "main"), "Delete the closure")
         assert (icon.get("data-question") or "").startswith(question)
@@ -1442,7 +1442,7 @@ class TestClosuresAsAVolunteer:
         planning = Planning(client, new_client)
         planning.add_closure("2037-11-14", "2037-11-14", "Fête du quartier")
 
-        page = settings_page(planning.bruno_client, planning.slug)
+        page = slots_page(planning.bruno_client, planning.slug)
 
         assert closures_shown(planning.bruno_client, planning.slug) == [FETE]
         assert "Add a closure" not in text_of(page, hidden=True)
@@ -1456,7 +1456,7 @@ class TestClosuresAsAVolunteer:
     def test_without_a_closure_shows_none(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
-        assert "None" in settings_section(planning.bruno_client, planning.slug, "Closures")
+        assert "None" in slots_section(planning.bruno_client, planning.slug, "Closures")
 
 
 class TestAddingAClosure:
@@ -1494,7 +1494,7 @@ class TestAddingAClosure:
         assert closures_shown(client, planning.slug) == ["Sat 14 Nov 2037"]
         assert any(
             question.startswith("Delete the closure of Sat 14 Nov 2037?")
-            for question in questions_of(settings_page(client, planning.slug), "Delete the closure")
+            for question in questions_of(slots_page(client, planning.slug), "Delete the closure")
         )
 
     # /planning/operations/add-closure/added
@@ -1950,7 +1950,7 @@ class TestDeletingAClosure:
         text = shown_text(delete_closure(client, planning.slug, fete["id"]))
 
         assert "None" in text
-        assert "None" in settings_section(client, planning.slug, "Closures")
+        assert "None" in slots_section(client, planning.slug, "Closures")
 
     # /ui/errors/generic
     # /planning/operations/delete-closure/unknown
@@ -2059,7 +2059,7 @@ class TestMembersPreferences:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
 
-        section = section_of(settings_page(client, planning.slug), "Members' preferences")
+        section = section_of(slots_page(client, planning.slug), "Members' preferences")
         select = parse(section).first("select")
         assert [option.text for option in select.elements("option")] == [
             "—",
@@ -2103,7 +2103,7 @@ class TestMembersPreferences:
     def test_without_a_slot_shows_none(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
-        section = settings_section(client, planning.slug, "Members' preferences")
+        section = slots_section(client, planning.slug, "Members' preferences")
 
         assert section == "Members' preferences None"
 
@@ -2131,7 +2131,7 @@ class TestMembersPreferences:
         chosen_mine(planning, planning.bruno_client, thursday, "preferred")
         client.cookies.set("language", "fr")
 
-        page = settings_page(client, planning.slug)
+        page = slots_page(client, planning.slug)
 
         section = section_of(page, "Préférences des membres")
         assert "jeu. 10:00–13:00" in text_of(section)
@@ -2147,7 +2147,7 @@ class TestMembersPreferences:
         planning = Planning(client, new_client)
         client.cookies.set("language", "fr")
 
-        section = settings_section(client, planning.slug, "Préférences des membres")
+        section = slots_section(client, planning.slug, "Préférences des membres")
 
         assert section == "Préférences des membres Aucun"
 
@@ -2157,7 +2157,7 @@ class TestMembersPreferences:
         thursday = planning.add_slot("thursday", "10:00", "13:00")
         chosen_mine(planning, planning.chloe_client, thursday, "unavailable")
 
-        page = settings_page(planning.bruno_client, planning.slug)
+        page = slots_page(planning.bruno_client, planning.slug)
 
         assert "Weekly slots" in text_of(part(page, "main"))
         assert "Members' preferences" not in text_of(page, hidden=True)

@@ -6,7 +6,7 @@ const TAKEN = 'Another member already has this name here, or one too close to it
 
 /** Alice signs in on `page`, creates an association where Bruno volunteers, and opens its
  * Association. */
-async function openMembers(page: Page, request: APIRequestContext) {
+async function openAssociation(page: Page, request: APIRequestContext) {
   await signedIn(page, request)
   const slug = await createAssociation(page.request)
   await addMember(page.request, slug, 'Bruno')
@@ -29,7 +29,7 @@ test.describe('Association: Change my name here', () => {
   // /core/ui/association/own
   // /core/ui/association/local-name
   test('Save is enabled only when Name is not blank', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     const dialog = await openDialog(page)
 
     const name = dialog.getByLabel('Name', { exact: true })
@@ -46,7 +46,7 @@ test.describe('Association: Change my name here', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const dialog = await openDialog(page)
     await dialog.getByLabel('Name', { exact: true }).fill('Alicia')
@@ -62,7 +62,7 @@ test.describe('Association: Change my name here', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     let dialog = await openDialog(page)
     await dialog.getByLabel('Name', { exact: true }).fill('Alicia')
     await dialog.getByRole('button', { name: 'Save' }).click()
@@ -82,7 +82,7 @@ test.describe('Association: Change my name here', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     for (const typed of ['Alice', ' Alice ']) {
       const dialog = await openDialog(page)
@@ -100,7 +100,7 @@ test.describe('Association: Change my name here', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const dialog = await openDialog(page)
     await dialog.getByLabel('Name', { exact: true }).fill('bruno')
@@ -114,7 +114,7 @@ test.describe('Association: Change my name here', () => {
 
   // /ui/forms/close
   test('Cancel closes it, changing nothing', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const dialog = await openDialog(page)
     await dialog.getByLabel('Name', { exact: true }).fill('Alicia')

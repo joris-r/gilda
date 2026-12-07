@@ -12,7 +12,7 @@ from tests.core.conftest import (
     unique_email,
     unique_slug,
 )
-from tests.core.test_association_screen import add_on_screen, members_page
+from tests.core.test_association_screen import add_on_screen, association_page
 from tests.core.test_member_names import (
     assert_distinct_names,
     joined,
@@ -137,7 +137,7 @@ class TestChanged:
 
         shown_text(change_display_name(client, "Alina"))
 
-        dialog = dialog_named(members_page(client, association["slug"]), DIALOG)
+        dialog = dialog_named(association_page(client, association["slug"]), DIALOG)
         assert "Use my display name (Alina)" in dialog.text
 
     # /core/operations/change-display-name/changed

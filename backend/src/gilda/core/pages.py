@@ -102,7 +102,7 @@ async def _members_list(
     associations: AssociationService,
     association: AssociationDetail,
 ) -> str:
-    """The list of Members as it now is, with each member's dialogs."""
+    """The list of members as it now is, with each member's dialogs."""
     return fragment(
         request,
         "association_members.html",
@@ -112,7 +112,7 @@ async def _members_list(
 
 
 @get("/association/{slug:str}/association")
-async def members_page(
+async def association_page(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
 ) -> Template:
     user = await find_current_user(request, db_session)

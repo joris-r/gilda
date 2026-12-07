@@ -54,20 +54,20 @@ def section_of(page: str, heading: str) -> str:
     return section.html
 
 
-def settings_page(as_client: Any, slug: str) -> str:
+def slots_page(as_client: Any, slug: str) -> str:
     response = as_client.get(f"/association/{slug}/slots")
     assert response.status_code == 200
     return str(response.text)
 
 
-def settings_section(as_client: Any, slug: str, heading: str) -> str:
+def slots_section(as_client: Any, slug: str, heading: str) -> str:
     """The text that the `heading` section of Slots shows, its spaces collapsed."""
-    return text_of(section_of(settings_page(as_client, slug), heading))
+    return text_of(section_of(slots_page(as_client, slug), heading))
 
 
-def settings_lines(as_client: Any, slug: str, heading: str) -> list[str]:
+def slots_lines(as_client: Any, slug: str, heading: str) -> list[str]:
     """The lines that the `heading` section of Slots lists."""
-    return lines_of(section_of(settings_page(as_client, slug), heading))
+    return lines_of(section_of(slots_page(as_client, slug), heading))
 
 
 def added_id(table: str, association_id: str, action: Callable[[], Any]) -> str:
@@ -238,8 +238,8 @@ def delete_closure(as_client: Any, slug: str, closure_id: str) -> Any:
 
 
 def set_member_preference(as_client: Any, slug: str, slot_id: str, user_id: str, value: str) -> Any:
-    """Chooses `value` in the selector of a member and slot in Members' preferences on Schedule
-    settings; "" stands for "—"."""
+    """Chooses `value` in the selector of a member and slot in Members' preferences on Slots; ""
+    stands for "—"."""
     return as_client.post(
         f"/association/{slug}/slots/preferences/{slot_id}/{user_id}", json={"value": value}
     )
@@ -276,7 +276,7 @@ def _preference_rows(section: str) -> tuple[list[str], list[tuple[str, list[Elem
 def preferences_grid(as_client: Any, slug: str) -> tuple[list[str], list[tuple[str, list[str]]]]:
     """Members' preferences on Slots: the slot of each column, and each row's member
     with the label that each of its selectors shows."""
-    section = section_of(settings_page(as_client, slug), "Members' preferences")
+    section = section_of(slots_page(as_client, slug), "Members' preferences")
     columns, rows = _preference_rows(section)
     assert columns or rows, section
     members = []
@@ -289,7 +289,7 @@ def preferences_grid(as_client: Any, slug: str) -> tuple[list[str], list[tuple[s
 def preferences_stored(as_client: Any, slug: str) -> set[tuple[str, str, str]]:
     """The preferences of the association, as a manager's Members' preferences shows them: each
     member's name, the slot's column and the value of each selector not on "—"."""
-    section = section_of(settings_page(as_client, slug), "Members' preferences")
+    section = section_of(slots_page(as_client, slug), "Members' preferences")
     columns, rows = _preference_rows(section)
     stored = set()
     for name, selects in rows:
@@ -661,7 +661,7 @@ _SHARED_URL = re.compile(r"https?://[^\s\"'<>]+/shared/([A-Za-z0-9_-]+)")
 def share_link_shown(as_client: Any, slug: str) -> str | None:
     """The token of the link that the Share link section of Slots shows, None when
     it shows none."""
-    section = section_of(settings_page(as_client, slug), "Share link")
+    section = section_of(slots_page(as_client, slug), "Share link")
     tokens = set(_SHARED_URL.findall(text_of(section)))
     assert len(tokens) <= 1, section
     return tokens.pop() if tokens else None

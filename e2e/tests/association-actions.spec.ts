@@ -9,7 +9,7 @@ const TAKEN = 'This association identifier is already taken.'
 const CONFIRM_DELETE = `Delete ${NAME}? Its schedule and its members' registrations are erased. This cannot be undone.`
 
 /** Alice signs in on `page`, creates an association and opens its Association; returns its slug. */
-async function openMembers(page: Page, request: APIRequestContext) {
+async function openAssociation(page: Page, request: APIRequestContext) {
   await signedIn(page, request)
   const slug = await createAssociation(page.request, NAME)
   await page.goto(`/association/${slug}/association`)
@@ -54,7 +54,7 @@ test.describe('Association: Rename the association', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const dialog = await openRename(page)
 
@@ -81,7 +81,7 @@ test.describe('Association: Rename the association', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const dialog = await openRename(page)
     await dialog.getByLabel('Name', { exact: true }).fill('Jardin des Lilas')
@@ -104,7 +104,7 @@ test.describe('Association: Rename the association', () => {
 
   // /core/ui/association/same-name
   test('Save with the same name closes the dialog and says nothing', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const dialog = await openRename(page)
     await dialog.getByRole('button', { name: 'Save' }).click()
@@ -118,7 +118,7 @@ test.describe('Association: Rename the association', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const dialog = await openRename(page)
     await dialog.getByLabel('Name', { exact: true }).fill(` ${NAME} `)
@@ -131,7 +131,7 @@ test.describe('Association: Rename the association', () => {
 
   // /ui/forms/close
   test('Cancel closes it, changing nothing', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const dialog = await openRename(page)
     await dialog.getByLabel('Name', { exact: true }).fill('Jardin des Lilas')
@@ -147,7 +147,7 @@ test.describe('Association: Rename the association', () => {
   // /ui/errors/generic
   // /ui/errors/kept
   test('when the server fails: the generic error in the dialog', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     await page.route('**/rename', (route) => route.fulfill({ status: 500, body: 'failure' }))
 
     const dialog = await openRename(page)
@@ -162,7 +162,7 @@ test.describe('Association: Rename the association', () => {
 test.describe('Association: a form opened again', () => {
   // /ui/forms/fresh
   test('shows no message of a failed try after it was closed', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     await page.route('**/rename', (route) => route.fulfill({ status: 500, body: 'failure' }))
 
     const dialog = await openRename(page)
@@ -182,7 +182,7 @@ test.describe('Association: a form opened again', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     await page.route('**/delete', (route) => route.fulfill({ status: 500, body: 'failure' }))
 
     const confirmation = await openDelete(page)
@@ -199,7 +199,7 @@ test.describe('Association: a form opened again', () => {
 
   // /ui/forms/fresh
   test('the message of a failed try shows in that dialog only', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     await page.route('**/rename', (route) => route.fulfill({ status: 500, body: 'failure' }))
 
     const dialog = await openRename(page)
@@ -217,7 +217,7 @@ test.describe('Association: a form opened again', () => {
 
   // /ui/forms/fresh
   test('the generic error of a failed try shows in its dialog only', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     await page.route('**/rename', (route) => route.fulfill({ status: 500, body: 'failure' }))
 
     const dialog = await openRename(page)
@@ -238,7 +238,7 @@ test.describe('Association: a form opened again', () => {
       page,
       request,
     }) => {
-      await openMembers(page, request)
+      await openAssociation(page, request)
       await page.route('**/rename', (route) => route.fulfill({ status: 500, body: 'failure' }))
 
       const dialog = await openRename(page)
@@ -258,7 +258,7 @@ test.describe('Association: a form opened again', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     await page.route('**/rename', (route) => route.fulfill({ status: 500, body: 'failure' }))
 
     const dialog = await openRename(page)
@@ -280,7 +280,7 @@ test.describe('Association: Change the association identifier', () => {
     page,
     request,
   }) => {
-    const slug = await openMembers(page, request)
+    const slug = await openAssociation(page, request)
 
     const dialog = await openIdentifier(page)
 
@@ -298,7 +298,7 @@ test.describe('Association: Change the association identifier', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     const slug = uniqueSlug()
 
     const dialog = await openIdentifier(page)
@@ -315,7 +315,7 @@ test.describe('Association: Change the association identifier', () => {
 
   // /core/ui/association/same-slug
   test('Save with the same slug closes the dialog and says nothing', async ({ page, request }) => {
-    const slug = await openMembers(page, request)
+    const slug = await openAssociation(page, request)
 
     const dialog = await openIdentifier(page)
     await dialog.getByRole('button', { name: 'Save' }).click()
@@ -332,7 +332,7 @@ test.describe('Association: Change the association identifier', () => {
     page,
     request,
   }) => {
-    const slug = await openMembers(page, request)
+    const slug = await openAssociation(page, request)
 
     const dialog = await openIdentifier(page)
     await dialog.getByLabel('Association identifier').fill('Not A Slug')
@@ -346,7 +346,7 @@ test.describe('Association: Change the association identifier', () => {
   // /core/ui/association/refused
   // /core/ui/new-association/taken
   test('a taken slug shows its message in the dialog', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     const taken = uniqueSlug()
     await createAssociation(page.request, 'Repair Café', taken)
 
@@ -359,7 +359,7 @@ test.describe('Association: Change the association identifier', () => {
 
   // /ui/forms/close
   test('Cancel closes it, changing nothing', async ({ page, request }) => {
-    const slug = await openMembers(page, request)
+    const slug = await openAssociation(page, request)
 
     const dialog = await openIdentifier(page)
     await dialog.getByLabel('Association identifier').fill(uniqueSlug())
@@ -378,7 +378,7 @@ test.describe('Association: Change the association identifier', () => {
   // /ui/errors/generic
   // /ui/errors/kept
   test('when the server fails: the generic error in the dialog', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     await page.route('**/identifier', (route) => route.abort())
 
     const dialog = await openIdentifier(page)
@@ -391,7 +391,7 @@ test.describe('Association: Change the association identifier', () => {
 
   // /core/ui/association/slug-changed
   test('the message follows the language', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     await inFrench(page)
     const slug = uniqueSlug()
 
@@ -415,7 +415,7 @@ test.describe('Association: Delete the association', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const confirmation = await openDelete(page)
     const field = confirmation.getByLabel("Type the association's name to confirm")
@@ -439,7 +439,7 @@ test.describe('Association: Delete the association', () => {
     page,
     request,
   }) => {
-    const slug = await openMembers(page, request)
+    const slug = await openAssociation(page, request)
     const other = await page.context().newPage()
     await other.goto(`/association/${slug}/association`)
     await datastarReady(other)
@@ -466,7 +466,7 @@ test.describe('Association: Delete the association', () => {
   // /core/operations/delete-association/deleted
   // /core/ui/unknown-association/shown
   test('confirming deletes it, leads to My associations and says so', async ({ page, request }) => {
-    const slug = await openMembers(page, request)
+    const slug = await openAssociation(page, request)
 
     const confirmation = await openDelete(page)
     await confirmation.getByLabel("Type the association's name to confirm").fill(NAME)
@@ -485,7 +485,7 @@ test.describe('Association: Delete the association', () => {
 
   // /ui/forms/cancel
   test('Cancel changes nothing', async ({ page, request }) => {
-    const slug = await openMembers(page, request)
+    const slug = await openAssociation(page, request)
 
     const confirmation = await openDelete(page)
     await confirmation.getByLabel("Type the association's name to confirm").fill(NAME)
@@ -505,7 +505,7 @@ test.describe('Association: Delete the association', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     await page.route('**/delete', (route) => route.fulfill({ status: 500, body: 'failure' }))
 
     const confirmation = await openDelete(page)
@@ -518,7 +518,7 @@ test.describe('Association: Delete the association', () => {
 
   // /core/ui/association/delete
   test('the message follows the language', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     await inFrench(page)
 
     const confirmation = await open(

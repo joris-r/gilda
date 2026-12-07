@@ -127,8 +127,8 @@ class World:
         pages = {
             "alice /": (self.alice, "/"),
             "alice schedule": (self.alice, f"/association/{slug}"),
-            "alice members": (self.alice, f"/association/{slug}/association"),
-            "alice settings": (self.alice, f"/association/{slug}/slots"),
+            "alice association": (self.alice, f"/association/{slug}/association"),
+            "alice slots": (self.alice, f"/association/{slug}/slots"),
             "alice availability": (self.alice, f"/association/{slug}/availability"),
         }
         state: dict[str, Any] = {}

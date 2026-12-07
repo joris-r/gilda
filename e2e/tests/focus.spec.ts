@@ -325,7 +325,7 @@ test.describe('Focus: the dialogs of Association', () => {
 })
 
 test.describe('Focus: the dialogs of Slots', () => {
-  async function openSettings(page: Page, request: APIRequestContext) {
+  async function openSlots(page: Page, request: APIRequestContext) {
     const slug = await association(page, request)
     await addSlot(page.request, slug, 'thursday', '10:00', '13:00')
     await addClosure(page.request, slug, inDays(30), inDays(31), 'Works')
@@ -335,7 +335,7 @@ test.describe('Focus: the dialogs of Slots', () => {
 
   // /ui/forms/form-focus
   test('a form opens on its first field', async ({ page, request }) => {
-    await openSettings(page, request)
+    await openSlots(page, request)
 
     for (const [name, title, label] of [
       ['Edit the period', 'Planning period', 'From'],
@@ -352,7 +352,7 @@ test.describe('Focus: the dialogs of Slots', () => {
 
   // /ui/forms/focus
   test('a confirmation opens on Cancel', async ({ page, request }) => {
-    await openSettings(page, request)
+    await openSlots(page, request)
     await opener(page, 'Create a share link').click()
     await expect(button(page, 'Revoke the share link')).toBeVisible()
 

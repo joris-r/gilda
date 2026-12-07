@@ -26,6 +26,7 @@ What the software gets wrong today, against the specification or the user.
 - Request body size: cap it (the app sets no limit today; check the reverse proxy too), so a huge request is refused before it is read.
 - Rate limit the actions that build up to 520 weeks per request (More weeks, Sign up, Confirm and Cancel registration, public `POST /shared/{token}/weeks`); a lower maximum of weeks would also help.
 - Association deletion: archive first and erase after a delay, so a manager's mistake or a stolen session can be undone.
+- Check whether `/schema` is served in production, and turn it off if so.
 
 
 ## Dependencies

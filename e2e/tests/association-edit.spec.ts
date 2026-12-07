@@ -18,7 +18,7 @@ const INVITE_CHLOE = 'Send Chloé an invitation to Jardin partagé by email?'
  * Alice signs in on `page`, creates an association, adds Chloé as volunteer (and the
  * `others`), then opens its Association; returns Chloé's email.
  */
-async function openMembers(
+async function openAssociation(
   page: Page,
   request: APIRequestContext,
   others: [string, string][] = [],
@@ -79,7 +79,7 @@ test.describe('Association: the edit dialog', () => {
     page,
     request,
   }) => {
-    const chloe = await openMembers(page, request)
+    const chloe = await openAssociation(page, request)
 
     const dialog = await openEdit(page, 'Chloé')
 
@@ -95,7 +95,7 @@ test.describe('Association: the edit dialog', () => {
 
   // /core/ui/association/edit
   test("a manager's dialog shows Manager", async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     await expect(role(await openEdit(page, 'Alice'))).toHaveValue('manager')
   })
@@ -103,7 +103,7 @@ test.describe('Association: the edit dialog', () => {
   for (const way of ['Cancel', 'the close button', 'Escape']) {
     // /ui/forms/close
     test(`${way} closes it, changing nothing`, async ({ page, request }) => {
-      await openMembers(page, request)
+      await openAssociation(page, request)
       const dialog = await openEdit(page, 'Chloé')
       await role(dialog).selectOption({ label: 'Manager' })
 
@@ -120,7 +120,7 @@ test.describe('Association: the edit dialog', () => {
 
   // /ui/forms/close
   test('reopened after a Cancel, it shows the role again', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     const dialog = await openEdit(page, 'Chloé')
     await role(dialog).selectOption({ label: 'Manager' })
     await dialog.getByRole('button', { name: 'Cancel' }).click()
@@ -136,7 +136,7 @@ test.describe('Association: changing the role', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const dialog = await openEdit(page, 'Chloé')
     await role(dialog).selectOption({ label: 'Manager' })
@@ -150,7 +150,7 @@ test.describe('Association: changing the role', () => {
 
   // /core/ui/association/same-role
   test('Save with the same role closes the dialog and says nothing', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const dialog = await openEdit(page, 'Chloé')
     await dialog.getByRole('button', { name: 'Save' }).click()
@@ -167,7 +167,7 @@ test.describe('Association: changing the role', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const dialog = await openEdit(page, 'Alice')
     await role(dialog).selectOption({ label: 'Volunteer' })
@@ -184,7 +184,7 @@ test.describe('Association: changing the role', () => {
   // /ui/errors/generic
   // /ui/errors/kept
   test('when the server fails: the generic error in the dialog', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     await page.route('**/role', (route) => route.fulfill({ status: 500, body: 'failure' }))
 
     const dialog = await openEdit(page, 'Chloé')
@@ -201,7 +201,7 @@ test.describe('Association: Remove from the association', () => {
   // /core/operations/remove-member/removed
   // /ui/forms/nested
   test('confirming removes the member and says so', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const confirmation = await askToRemove(page, 'Chloé', REMOVE_CHLOE)
     await confirmation.getByRole('button', { name: 'Remove' }).click()
@@ -216,7 +216,7 @@ test.describe('Association: Remove from the association', () => {
 
   // /ui/forms/cancel
   test('Cancel of the confirmation changes nothing', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const confirmation = await askToRemove(page, 'Chloé', REMOVE_CHLOE)
     await confirmation.getByRole('button', { name: 'Cancel' }).click()
@@ -230,7 +230,7 @@ test.describe('Association: Remove from the association', () => {
   // /core/ui/association/remove-last-manager
   // /core/operations/remove-member/last-manager
   test('removing the last manager says so and changes nothing', async ({ page, request }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
 
     const confirmation = await askToRemove(
       page,
@@ -248,7 +248,7 @@ test.describe('Association: Remove from the association', () => {
   // /core/ui/association/themself
   // /core/operations/remove-member/removed
   test('a manager who removes themself is led to My associations', async ({ page, request }) => {
-    await openMembers(page, request, [['Zoé', 'manager']])
+    await openAssociation(page, request, [['Zoé', 'manager']])
 
     const confirmation = await askToRemove(
       page,
@@ -268,7 +268,7 @@ test.describe('Association: Remove from the association', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     await page.route('**/remove', (route) => route.abort())
 
     const confirmation = await askToRemove(page, 'Chloé', REMOVE_CHLOE)
@@ -285,7 +285,7 @@ test.describe('Association: a confirmation asked from the edit dialog', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     await page.route('**/remove', (route) => route.abort())
 
     const confirmation = await askToRemove(page, 'Chloé', REMOVE_CHLOE)
@@ -305,7 +305,7 @@ test.describe('Association: Send an invitation', () => {
   // /core/operations/send-invitation/sent
   // /ui/forms/nested
   test('confirming sends the invitation and says so', async ({ page, request }) => {
-    const chloe = await openMembers(page, request)
+    const chloe = await openAssociation(page, request)
     const before = await emailCount(chloe)
 
     const confirmation = await ask(page, 'Chloé', 'Send an invitation', INVITE_CHLOE)
@@ -318,7 +318,7 @@ test.describe('Association: Send an invitation', () => {
 
   // /ui/forms/cancel
   test('Cancel of the confirmation changes nothing', async ({ page, request }) => {
-    const chloe = await openMembers(page, request)
+    const chloe = await openAssociation(page, request)
     const before = await emailCount(chloe)
 
     const confirmation = await ask(page, 'Chloé', 'Send an invitation', INVITE_CHLOE)
@@ -337,7 +337,7 @@ test.describe('Association: Send an invitation', () => {
     page,
     request,
   }) => {
-    await openMembers(page, request)
+    await openAssociation(page, request)
     await page.route('**/invite', (route) => route.abort())
 
     const confirmation = await ask(page, 'Chloé', 'Send an invitation', INVITE_CHLOE)

@@ -15,9 +15,9 @@ from tests.core.conftest import (
 )
 from tests.core.test_association_screen import (
     add_on_screen,
+    association_page,
     line_of,
     lines,
-    members_page,
 )
 from tests.page import dialog_named
 
@@ -265,7 +265,7 @@ class TestAddingAnExistingUser:
         assert names_shown(client, association) == ["Alice", "Brunette", "Bruno-2"]
 
 
-class TestMembersScreen:
+class TestAssociationScreen:
     # /core/ui/association/list
     # /ui/name-order/names
     def test_lists_managers_first_then_by_member_name(self, client: Any) -> None:
@@ -286,10 +286,10 @@ class TestMembersScreen:
 
         add_member(client, association["slug"], "Chloé", email)
 
-        line = line_of(members_page(client, association["slug"]), "Chloé-2")
+        line = line_of(association_page(client, association["slug"]), "Chloé-2")
         assert email in line
         assert "volunteer" in line.lower()
-        assert len(lines(members_page(client, association["slug"]))) == 3
+        assert len(lines(association_page(client, association["slug"]))) == 3
 
     # /core/ui/association/edit
     # /core/ui/association/names
@@ -298,7 +298,7 @@ class TestMembersScreen:
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
 
-        page = members_page(client, association["slug"])
+        page = association_page(client, association["slug"])
 
         assert "Chloé-2" in dialog_named(page, "Chloé-2").text
         assert "Chloé-1" in dialog_named(page, "Chloé-1").text
@@ -343,7 +343,7 @@ class TestMembersScreen:
         add_member(client, slug, "Chloé", unique_email("Chloe"))
         chloe = _id_of_member_named(client, association, "Chloé-2")
 
-        page = members_page(client, slug)
+        page = association_page(client, slug)
         assert dialog_named(
             page, "Send Chloé-2 an invitation to Jardin partagé des Lilas by email?"
         )
