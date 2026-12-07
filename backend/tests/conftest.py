@@ -14,7 +14,6 @@ import httpx
 import pytest
 from anyio.from_thread import start_blocking_portal
 from argon2 import PasswordHasher
-from litestar.exceptions import HTTPException
 from litestar.logging.config import BaseLoggingConfig
 from litestar.testing import TestClient
 from litestar.types import Scope
@@ -165,23 +164,24 @@ def browser_of(server: Any) -> TestClient[Any]:
     return browser
 
 
-def _log_to_the_test(_logger: Any, scope: Scope, traceback: list[str]) -> None:
-    """Logs an exception the application answers with a 500 where pytest shows it, under the
-    test that ran when it was raised."""
-    raised = sys.exc_info()[1]
-    if isinstance(raised, HTTPException) and raised.status_code < 500:
-        return
-    method = scope.get("method", "")
-    logging.getLogger("gilda.tests").error("%s %s:\n%s", method, scope["path"], "".join(traceback))
+def _log_under_the_test(config: BaseLoggingConfig) -> None:
+    """Has the application's exception logging write where pytest shows it, under the test that
+    ran when the exception was raised: its own logger writes from a thread of its own."""
+    log = config.exception_logging_handler
+    assert log is not None
+
+    def log_to_the_test(_logger: Any, scope: Scope, traceback: list[str]) -> None:
+        log(logging.getLogger("gilda.tests"), scope, traceback)
+
+    config.exception_logging_handler = log_to_the_test
 
 
 @pytest.fixture(scope="session")
 def server() -> Iterator[Any]:
     """The application of this worker, started once, with its event loop."""
     app = create_app(clock=clock)
-    if isinstance(app.logging_config, BaseLoggingConfig):
-        app.logging_config.log_exceptions = "always"
-        app.logging_config.exception_logging_handler = _log_to_the_test
+    assert isinstance(app.logging_config, BaseLoggingConfig)
+    _log_under_the_test(app.logging_config)
     # The fixture owns the event loop, to stop it once the application has shut down even if
     # a test failed while one of its requests was held: the loop would wait for it forever.
     with start_blocking_portal() as portal:
