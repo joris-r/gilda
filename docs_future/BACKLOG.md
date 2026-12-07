@@ -42,7 +42,6 @@ What the software gets wrong today, against the specification or the user.
 
 ## Code and tooling
 
-- Register: settle a `replacing` registration of another association (today ignored, not refused).
 - Name the screens shown as "Slots" and "Association" so in the specification (sections "Schedule settings" and "Members", their mockups and test citations), and their URLs (`/settings`, `/members`) too.
 - `technical.md`: the header logo line says only its dot changes in dark mode; its ring does too.
 - Backend: log the traceback of each 500 in production (Litestar's `log_exceptions` is `"debug"` by default), so a production error can be traced.
