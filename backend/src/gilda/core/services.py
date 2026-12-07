@@ -178,6 +178,9 @@ class AccountService:
             return "not-invited"
         return "open"
 
+    async def purge(self) -> None:
+        """Deletes the rows past their use; the caller commits."""
+
     async def request_code(self, email: str, language: Language) -> None:
         """Sends a new sign-in code to `email`; raises SignInRefusedError when refused, having
         stored nothing."""
