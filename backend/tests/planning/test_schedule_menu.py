@@ -2223,13 +2223,48 @@ class TestTakeOver:
         assert_stays_open_with_weeks(response, thursday)
         assert day_shown(client, planning.slug, thursday) == "[Chloé]"
 
-    # /planning/operations/register/taken
+    # /planning/operations/register/past
+    # /planning/ui/schedule/past
     # /planning/ui/occurrence-menu/move-messages
-    def test_a_manager_made_volunteer_giving_themself_a_slot_is_answered_in_that_confirmation(
+    def test_a_volunteer_giving_themself_a_past_slot_is_told_in_that_confirmation(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
-        """Bruno, now a volunteer, confirms a "Yes, give it" to themself, opened while they
-        were a manager."""
+        """Bruno, a volunteer, confirms a "Yes, give it" to themself, as left open from when
+        they were a manager."""
+        planning, thursday = thursday_planning(client, new_client)
+        registration = planning.registered(
+            planning.chloe_client, planning.chloe, thursday, "10:00", "13:00"
+        )
+
+        day_after = TestChangeAPastRegistration.the_day_after(thursday)
+        clock.move_to(TestChangeAPastRegistration.on(day_after, 10))
+        response = give(planning.bruno_client, planning, registration, planning.bruno, thursday)
+
+        assert_in_element(response, f"move-error-{planning.bruno['id']}", PAST)
+        assert_stays_open_with_weeks(response, thursday)
+        assert day_shown(client, planning.slug, thursday) == "[Chloé]"
+
+
+def assert_taken_in_menu(response: Any, day: str, entry: str, confirmation: str) -> None:
+    """The menu loads again, without the element `confirmation`, and shows "Someone took this
+    slot in the meantime."; it stays open, and the weeks show `entry` on `day`."""
+    ids = [e.get("id") for patch in patches(response) for e in patch.root.elements(hidden=True)]
+    assert "occurrence-menu-body" in ids, response.text
+    assert confirmation not in ids, response.text
+    assert_in_element(response, "menu-error", TAKEN)
+    assert not any("hidePopover" in script for script in scripts_of(response))
+    assert day_in(schedule_entries(patched(response)), day) == entry
+
+
+class TestTakenConfirmationGone:
+    # /planning/operations/register/taken
+    # /planning/ui/occurrence-menu/taken-gone
+    # /planning/ui/schedule/taken
+    def test_a_volunteer_no_longer_offered_to_give_the_slot_is_told_in_the_menu(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        """Bruno, a volunteer, confirms a "Yes, give it" to themself, as left open from when
+        they were a manager."""
         planning, thursday = thursday_planning(client, new_client)
         registration = planning.registered(
             planning.chloe_client, planning.chloe, thursday, "10:00", "13:00"
@@ -2239,9 +2274,62 @@ class TestTakeOver:
 
         response = give(planning.bruno_client, planning, registration, planning.bruno, thursday)
 
-        assert_in_element(response, f"move-error-{planning.bruno['id']}", TAKEN)
-        assert_stays_open_with_weeks(response, thursday)
-        assert day_shown(client, planning.slug, thursday) == "[Alice]"
+        assert_taken_in_menu(response, thursday, "[Alice]", f"move-{planning.bruno['id']}")
+
+    # /planning/operations/register/taken
+    # /planning/ui/occurrence-menu/taken-gone
+    # /planning/ui/schedule/taken
+    def test_a_manager_giving_the_slot_to_the_member_now_holding_it_is_told_in_the_menu(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday = thursday_planning(client, new_client)
+        registration = planning.registered(
+            planning.chloe_client, planning.chloe, thursday, "10:00", "13:00"
+        )
+        planning.cancel(planning.chloe_client, registration)
+        planning.registered(planning.bruno_client, planning.bruno, thursday, "10:00", "13:00")
+
+        response = give(client, planning, registration, planning.bruno, thursday)
+
+        assert_taken_in_menu(response, thursday, "[Bruno]", f"move-{planning.bruno['id']}")
+
+    # /planning/operations/register/taken
+    # /planning/ui/occurrence-menu/taken-gone
+    # /planning/ui/schedule/taken
+    def test_a_volunteer_taking_over_the_slot_they_now_hold_is_told_in_the_menu(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday = thursday_planning(client, new_client)
+        registration = planning.registered(
+            planning.chloe_client, planning.chloe, thursday, "10:00", "13:00"
+        )
+        planning.cancel(planning.chloe_client, registration)
+        planning.registered(client, planning.bruno, thursday, "10:00", "13:00")
+
+        response = take_over(
+            planning.bruno_client, planning, registration, planning.bruno, thursday
+        )
+
+        assert_taken_in_menu(response, thursday, "[Bruno ?]", "take-over")
+
+    # /planning/operations/register/taken
+    # /planning/ui/occurrence-menu/taken-gone
+    # /planning/ui/schedule/taken
+    def test_a_manager_no_longer_offered_to_take_over_is_told_in_the_menu(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        """Alice, a manager, confirms a "Yes, take it", as left open from when they were a
+        volunteer."""
+        planning, thursday = thursday_planning(client, new_client)
+        registration = planning.registered(
+            planning.chloe_client, planning.chloe, thursday, "10:00", "13:00"
+        )
+        planning.cancel(planning.chloe_client, registration)
+        planning.registered(planning.bruno_client, planning.bruno, thursday, "10:00", "13:00")
+
+        response = take_over(client, planning, registration, planning.alice, thursday)
+
+        assert_taken_in_menu(response, thursday, "[Bruno]", "take-over")
 
 
 class TestMove:
