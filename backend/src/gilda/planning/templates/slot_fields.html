@@ -1,7 +1,7 @@
 {# The fields of a slot's dialog; `follows` makes To move with From. #}
 <label>
   {{ t("settings.day") }}
-  <select data-bind:weekday>
+  <select data-bind:weekday autofocus>
     {% for day in ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] %}
     <option value="{{ day }}">{{ t("weekdays." ~ day) }}</option>
     {% endfor %}

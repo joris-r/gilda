@@ -25,7 +25,7 @@
     <p id="take-over-question">{{ t("schedule.askTakeOver", registered=menu.taken_by_name) }}</p>
     <div class="dialog-actions">
       <button type="button" data-on:click="@post({{ here|js }} + '/propose', {headers: {'X-Association': {{ association.id|js }}}, payload: {user_id: {{ user_id|js }}, replacing: {{ menu.registration_id|js }}, take_over: true, date: {{ menu.date|js }}, start: {{ menu.start|js }}, end: {{ menu.end|js }}, from: {{ weeks['from']|js }}, to: {{ weeks['to']|js }}}, retryMaxCount: 0})">{{ t("schedule.yesTakeOver") }}</button>
-      <button type="button" class="link" commandfor="take-over" command="close">{{ t("schedule.keep") }}</button>
+      <button type="button" class="link" commandfor="take-over" command="close" autofocus>{{ t("schedule.keep") }}</button>
     </div>
     {% with error_id = "take-over-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
@@ -61,7 +61,7 @@
     <p id="move-question-{{ name.user_id }}">{{ t("schedule.askMove", name=name.name, registered=menu.taken_by_name) }}</p>
     <div class="dialog-actions">
       <button type="button" data-on:click="@post({{ here|js }} + '/propose', {headers: {'X-Association': {{ association.id|js }}}, payload: {user_id: {{ name.user_id|js }}, replacing: {{ menu.registration_id|js }}, date: {{ menu.date|js }}, start: {{ menu.start|js }}, end: {{ menu.end|js }}, from: {{ weeks['from']|js }}, to: {{ weeks['to']|js }}}, retryMaxCount: 0})">{{ t("schedule.yesMove") }}</button>
-      <button type="button" class="link" commandfor="move-{{ name.user_id }}" command="close">{{ t("schedule.keep") }}</button>
+      <button type="button" class="link" commandfor="move-{{ name.user_id }}" command="close" autofocus>{{ t("schedule.keep") }}</button>
     </div>
     {% with error_id = "move-error-" ~ name.user_id, message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>

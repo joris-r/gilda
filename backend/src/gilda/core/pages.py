@@ -502,8 +502,18 @@ def _not_invited(request: Request[Any, Any, Any], email: str) -> str:
     return _message(request, "signIn.notInvited", email=email)
 
 
-def _code_step(request: Request[Any, Any, Any], email: str, new_account: bool) -> list[Any]:
-    """The code step for `email`, with Display name for an email without an account."""
+def _focus(selector: str) -> Any:
+    """The focus on the first element of the page `selector` finds, once the patches before it
+    show: `autofocus` serves only what a page or a dialog opens with. Nothing when it finds
+    none."""
+    return ServerSentEventGenerator.execute_script(f"document.querySelector('{selector}')?.focus()")
+
+
+def _code_step(
+    request: Request[Any, Any, Any], email: str, new_account: bool, again: bool
+) -> list[Any]:
+    """The code step for `email`, with Display name for an email without an account; the focus
+    on its first field, or on Code when the code was asked for `again`."""
     return [
         ServerSentEventGenerator.patch_elements(
             fragment(request, "sign_in_code.html", email=email, new_account=new_account)
@@ -512,11 +522,14 @@ def _code_step(request: Request[Any, Any, Any], email: str, new_account: bool) -
         ServerSentEventGenerator.patch_signals(
             {"_step": "code", "_lookedUp": email, "_open": False}
         ),
+        _focus(
+            '#sign-in-step input[autocomplete="one-time-code"]' if again else "#sign-in-step input"
+        ),
     ]
 
 
 async def _send_code(
-    request: Request[Any, Any, Any], db_session: AsyncSession, email: str
+    request: Request[Any, Any, Any], db_session: AsyncSession, email: str, again: bool = False
 ) -> DatastarResponse:
     """Sends a code to `email`, and answers the code step, or the message of its refusal."""
     accounts = AccountService(db_session, clock_of(request))
@@ -535,7 +548,7 @@ async def _send_code(
             ]
         )
     new_account = await accounts.find_by_email(email) is None
-    return DatastarResponse(_code_step(request, email, new_account))
+    return DatastarResponse(_code_step(request, email, new_account, again))
 
 
 @post("/sign-in/email", status_code=200)
@@ -561,6 +574,7 @@ async def look_up_email(
                 ServerSentEventGenerator.patch_signals(
                     {"_step": "password", "_lookedUp": email, "_open": False}
                 ),
+                _focus("#sign-in-step input"),
             ]
         )
     return DatastarResponse(
@@ -578,10 +592,11 @@ async def look_up_email(
 async def send_sign_in_code(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
 ) -> DatastarResponse:
-    email = _sign_in_email(await read_signals_dict(request))
+    signals = await read_signals_dict(request)
+    email = _sign_in_email(signals)
     if email is None:
         return _form_error(request, "error")
-    return await _send_code(request, db_session, email)
+    return await _send_code(request, db_session, email, again=signals.get("again") is True)
 
 
 @post("/sign-in/code", status_code=200)
@@ -845,6 +860,7 @@ async def send_password_code(
             ServerSentEventGenerator.patch_elements(
                 fragment(request, "form_error.html", message="", error_id="set-password-error")
             ),
+            _focus("#set-password-proof input"),
         ]
     )
 

@@ -17,7 +17,7 @@
 <form action="javascript:void(0)" data-on:submit="@post('/display-name', {payload: {displayName: $_displayName}, retryMaxCount: 0})">
   <label>
     {{ t("fields.displayName") }}
-    <input data-bind:_display-name value="{{ user.display_name }}" autocomplete="off" maxlength="100">
+    <input data-bind:_display-name autofocus value="{{ user.display_name }}" autocomplete="off" maxlength="100">
   </label>
   {% with error_id = "change-name-error", message = "" %}{% include "form_error.html" %}{% endwith %}
   <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
@@ -33,7 +33,7 @@
   {% with granted = password_granted, code_sent = false, resent = false %}{% include "password_proof.html" %}{% endwith %}
   <label>
     {{ t("password.new") }}
-    <input type="password" data-bind:_new-password autocomplete="new-password" minlength="8" required>
+    <input type="password" data-bind:_new-password autofocus autocomplete="new-password" minlength="8" required>
   </label>
   {% with error_id = "set-password-error", message = "" %}{% include "form_error.html" %}{% endwith %}
   <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>

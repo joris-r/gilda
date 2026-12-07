@@ -8,7 +8,7 @@
     <p id="replace-share-link-question">{{ t("settings.confirmReplaceShareLink") }}</p>
     <div class="dialog-actions">
       <button type="button" data-on:click="$_copy = ''; @post({{ action|js }}, {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("settings.replaceAction") }}</button>
-      <button type="button" class="link" commandfor="replace-share-link" command="close">{{ t("dialog.cancel") }}</button>
+      <button type="button" class="link" commandfor="replace-share-link" command="close" autofocus>{{ t("dialog.cancel") }}</button>
     </div>
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
   </dialog>
@@ -16,7 +16,7 @@
     <p id="revoke-share-link-question">{{ t("settings.confirmRevokeShareLink") }}</p>
     <div class="dialog-actions">
       <button type="button" data-on:click="$_copy = ''; @post({{ action|js }} + '/revoke', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("settings.revokeAction") }}</button>
-      <button type="button" class="link" commandfor="revoke-share-link" command="close">{{ t("dialog.cancel") }}</button>
+      <button type="button" class="link" commandfor="revoke-share-link" command="close" autofocus>{{ t("dialog.cancel") }}</button>
     </div>
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
   </dialog>

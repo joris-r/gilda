@@ -7,7 +7,7 @@
   <p id="absence-registrations-question">{{ question }}</p>
   <div class="dialog-actions">
     <button type="button" data-on:click="@post('/association/' + {{ association.slug|js }} + '/availability/absences/' + {{ absence.id|js }} + '/cancel-registrations', {headers: {'X-Association': {{ association.id|js }}}, payload: {registrations: {{ registration_ids|js }}}, retryMaxCount: 0})">{{ t("availability.yesCancelThem") }}</button>
-    <button type="button" class="link" commandfor="absence-registrations" command="close">{{ t("availability.keepThem") }}</button>
+    <button type="button" class="link" commandfor="absence-registrations" command="close" autofocus>{{ t("availability.keepThem") }}</button>
   </div>
   {% with error_id = "absence-registrations-error", message = "" %}{% include "form_error.html" %}{% endwith %}
   <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>

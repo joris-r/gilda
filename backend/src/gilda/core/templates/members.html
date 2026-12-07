@@ -10,7 +10,7 @@
 <form action="javascript:void(0)" data-on:submit="@post('/association/' + {{ association.slug|js }} + '/members', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {exclude: /^language$/}, retryMaxCount: 0})">
   <label>
     {{ t("fields.displayName") }}
-    <input data-bind:display-name autocomplete="off" maxlength="100" required>
+    <input data-bind:display-name autofocus autocomplete="off" maxlength="100" required>
   </label>
   <label>
     {{ t("fields.email") }}

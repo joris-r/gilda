@@ -66,7 +66,7 @@
     <p id="delete-absence-question" data-text="$_question"></p>
     <div class="dialog-actions">
       <button type="button" data-on:click="@post({{ availability|js }} + '/absences/' + $_absence + '/delete', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("settings.deleteAction") }}</button>
-      <button type="button" class="link" commandfor="delete-absence" command="close">{{ t("dialog.cancel") }}</button>
+      <button type="button" class="link" commandfor="delete-absence" command="close" autofocus>{{ t("dialog.cancel") }}</button>
     </div>
     {% with error_id = "delete-absence-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
@@ -80,7 +80,7 @@
   <form action="javascript:void(0)" data-on:submit="@post({{ availability|js }} + '/note', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^text$/}, retryMaxCount: 0})">
     <label>
       {{ t("availability.text") }}
-      <input type="text" data-bind:text>
+      <input type="text" data-bind:text autofocus>
     </label>
     {% with error_id = "edit-note-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
@@ -95,7 +95,7 @@
     <p id="delete-note-question" data-text="$_question"></p>
     <div class="dialog-actions">
       <button type="button" data-on:click="@post({{ availability|js }} + '/note/delete', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("settings.deleteAction") }}</button>
-      <button type="button" class="link" commandfor="delete-note" command="close">{{ t("dialog.cancel") }}</button>
+      <button type="button" class="link" commandfor="delete-note" command="close" autofocus>{{ t("dialog.cancel") }}</button>
     </div>
     {% with error_id = "delete-note-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>

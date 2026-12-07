@@ -19,7 +19,7 @@
   <form action="javascript:void(0)" data-on:submit="@post({{ settings|js }} + '/period', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^(first|last)$/}, retryMaxCount: 0})">
     <label>
       {{ t("settings.first") }}
-      <input type="date" data-bind:first required>
+      <input type="date" data-bind:first required autofocus>
     </label>
     <label>
       {{ t("settings.last") }}
@@ -37,7 +37,7 @@
     <p id="clear-period-question">{{ t("settings.confirmClearPeriod") }}</p>
     <div class="dialog-actions">
       <button type="button" data-on:click="@post({{ settings|js }} + '/period/clear', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("settings.clearAction") }}</button>
-      <button type="button" class="link" commandfor="clear-period" command="close">{{ t("dialog.cancel") }}</button>
+      <button type="button" class="link" commandfor="clear-period" command="close" autofocus>{{ t("dialog.cancel") }}</button>
     </div>
     {% with error_id = "clear-period-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
@@ -89,7 +89,7 @@
     <p id="delete-closure-question" data-text="$_question"></p>
     <div class="dialog-actions">
       <button type="button" data-on:click="@post({{ settings|js }} + '/closures/' + $_closure + '/delete', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("settings.deleteAction") }}</button>
-      <button type="button" class="link" commandfor="delete-closure" command="close">{{ t("dialog.cancel") }}</button>
+      <button type="button" class="link" commandfor="delete-closure" command="close" autofocus>{{ t("dialog.cancel") }}</button>
     </div>
     {% with error_id = "delete-closure-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
@@ -146,7 +146,7 @@
     <p id="delete-slot-question" data-text="$_question"></p>
     <div class="dialog-actions">
       <button type="button" data-on:click="@post({{ base|js }} + '/' + $_slot + '/delete', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("settings.deleteAction") }}</button>
-      <button type="button" class="link" commandfor="delete-slot" command="close">{{ t("dialog.cancel") }}</button>
+      <button type="button" class="link" commandfor="delete-slot" command="close" autofocus>{{ t("dialog.cancel") }}</button>
     </div>
     {% with error_id = "delete-slot-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>

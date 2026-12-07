@@ -35,7 +35,7 @@
   <form action="javascript:void(0)" data-on:submit="@post({{ at|js }} + '/rename', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^name$/}, retryMaxCount: 0})">
     <label>
       {{ t("fields.name") }}
-      <input data-bind:name value="{{ association.name }}" autocomplete="off" maxlength="100">
+      <input data-bind:name autofocus value="{{ association.name }}" autocomplete="off" maxlength="100">
     </label>
     {% with error_id = "rename-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
@@ -51,7 +51,7 @@
       {{ t("fields.associationIdentifier") }}
       <span class="slug-field">
         <span class="hint">/association/</span>
-        <input data-bind:slug value="{{ association.slug }}" autocomplete="off" maxlength="50">
+        <input data-bind:slug autofocus value="{{ association.slug }}" autocomplete="off" maxlength="50">
       </span>
     </label>
     {% with error_id = "identifier-error", message = "" %}{% include "form_error.html" %}{% endwith %}
@@ -66,7 +66,7 @@
     <p id="delete-association-question">{{ t("association.confirmDelete", name=association.name) }}</p>
     <label>
       {{ t("association.typeName") }}
-      <input data-bind:_typed-name autocomplete="off">
+      <input data-bind:_typed-name autofocus autocomplete="off">
     </label>
     <div class="dialog-actions">
       <button

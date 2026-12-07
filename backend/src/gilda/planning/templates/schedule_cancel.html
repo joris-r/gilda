@@ -3,7 +3,7 @@
   <p id="cancel-registration-question">{{ t("schedule.askCancel") }}</p>
   <div class="dialog-actions">
     <button type="button"{% if menu %} data-on:click="@post('/association/' + {{ association.slug|js }} + '/registrations/' + {{ menu.registration_id|js }} + '/cancel', {headers: {'X-Association': {{ association.id|js }}}, payload: {from: {{ weeks['from']|js }}, to: {{ weeks['to']|js }}}, retryMaxCount: 0})"{% endif %}>{{ t("schedule.yesCancel") }}</button>
-    <button type="button" class="link" commandfor="cancel-registration" command="close">{{ t("schedule.keep") }}</button>
+    <button type="button" class="link" commandfor="cancel-registration" command="close" autofocus>{{ t("schedule.keep") }}</button>
   </div>
   {% with error_id = "cancel-registration-error", message = "" %}{% include "form_error.html" %}{% endwith %}
   <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
