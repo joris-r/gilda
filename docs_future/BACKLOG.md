@@ -12,26 +12,24 @@
 - sharing of user planning for google agenda or similar (by T.)
 - send a recal email the day before, activated in preferences (by F.)
 - Planning period: email every member when a new period opens, with a link to the schedule. (by J.)
-
+- Audit the screens with a screen reader and the axe tool, and fix what it finds (e.g. a heading on every screen, occurrence labels that say a registration is cancelled).
+- Drop AccessLink (model, Look up access link, the email filled on Access link) once no old sign-in link is in use; Access link then shows only its notice.
+  
 ## Fixes
 
 What the software gets wrong today, against the specification or the user.
 
-- Nothing To Report
-
+- Names: two simultaneous "Add a member" requests with the same name in one association can both pass; a lock per association, or a unique index on lower(member name), would keep /core/model/membership/distinct-names.
+- Database lacks indexes for its frequent lookups (membership by association, registration by association and date, account by lower(email), absence, closure, session by user): add them with a migration.
+  
 ## Security
 
-- Rate limit the actions that build up to 520 weeks per request (More weeks, Sign up, Confirm and Cancel registration, public `POST /shared/{token}/weeks`); a lower maximum of weeks would also help.
-- Abuse scenarios: one per accepted threat whose fix waits in this backlog, showing the risk now and turning into a regression test with the fix.
 - Request body size: cap it (the app sets no limit today; check the reverse proxy too), so a huge request is refused before it is read.
+- Rate limit the actions that build up to 520 weeks per request (More weeks, Sign up, Confirm and Cancel registration, public `POST /shared/{token}/weeks`); a lower maximum of weeks would also help.
 - Association deletion: archive first and erase after a delay, so a manager's mistake or a stolen session can be undone.
+- Abuse scenarios: one per accepted threat whose fix waits in this backlog, showing the risk now and turning into a regression test with the fix.
 - security.md: add password spraying (one common password tried against many emails, which the per-email limit misses) as a threat, and rule it.
 - security.md: add, as accepted, the compression side channel (BREACH) on Settings, where a volunteer's stored name and the share link share a gzipped page.
-- Names: two simultaneous "Add a member" requests with the same name in one association can both pass; a lock per association, or a unique index on lower(member name), would keep /core/model/membership/distinct-names.
-
-## Accessibility
-
-- Audit the screens with a screen reader and the axe tool, and fix what it finds (e.g. a heading on every screen, occurrence labels that say a registration is cancelled).
 
 ## Dependencies
 
@@ -50,11 +48,9 @@ What the software gets wrong today, against the specification or the user.
 - Defensive guards no specified path reaches (core/planning/home re-checks, 'Give a name or a slug.', 'Give both from and to, or neither.', preference refusals, registration back to proposed, take-over error without the flag): keep or remove as dead code.
 - Register: settle a `replacing` registration of another association (today ignored, not refused).
 - Name the screens shown as "Slots" and "Association" so in the specification (sections "Schedule settings" and "Members", their mockups and test citations), and their URLs (`/settings`, `/members`) too.
-- Drop AccessLink (model, Look up access link, the email filled on Access link) once no old sign-in link is in use; Access link then shows only its notice.
 - `technical.md`: the header logo line says only its dot changes in dark mode; its ring does too.
 - Backend: log the traceback of each 500 in production (Litestar's `log_exceptions` is `"debug"` by default), so a production error can be traced.
 - Backend: send emails off the event loop (e.g. `anyio.to_thread`), so a slow mail server does not block every other request.
 - Backend: a Datastar action whose client leaves before its answer is rolled back with gzip but committed without; settle which.
-- Database lacks indexes for its frequent lookups (membership by association, registration by association and date, account by lower(email), absence, closure, session by user): add them with a migration.
 - Settle whether an id that is not an id at all, for a slot, closure, registration or absence, is malformed or unknown, as done for `member`.
 - Supported browsers: state the minimum versions in technical.md, or add a fallback for `commandfor`, as older browsers open no dialog.
