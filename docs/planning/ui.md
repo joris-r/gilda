@@ -62,13 +62,13 @@ Actions:
 - [add-slot] "Add a slot" opens the dialog "Add a slot": Day, From,
   To, "Add slot"; it runs /planning/operations/add-slot with the
   fields.
-  - [defaults] The dialog opens with From at 09:00 and To at 09:00.
-    Changing From sets To to the same time, until the manager changes
-    To.
+  - [defaults] The dialog opens with From at 09:00 and To at 10:00.
+  - [follow] Changing From moves To by the same amount, around the
+    clock: from 09:00–10:00, From set to 23:30 puts To at 00:30. The
+    amount is counted from From's last time, if From was emptied in
+    between; an empty To stays empty.
   - [next-slot] After a slot is added, the next Add a slot dialog of
-    the screen opens with the added slot's Day, and From and To both
-    at its end; To follows From again as in
-    /planning/ui/schedule-settings/defaults.
+    the screen opens with the added slot's Day, From and To.
   - [exists] /planning/operations/add-slot/exists: "This slot already
     exists."
   - [order] /planning/operations/add-slot/order: "The end time must be
