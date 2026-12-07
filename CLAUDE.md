@@ -65,6 +65,9 @@ copies of the generic error.
 
 A test asserting only an absence also asserts something present.
 
+A test of a message patched into an element also checks that the page
+then holds that element.
+
 A test shifting the clock by days across Paris dates starts from noon in
 Paris.
 

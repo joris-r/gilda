@@ -17,6 +17,8 @@
 What the software gets wrong today, against the specification or the user.
 
 - Names: two simultaneous "Add a member" requests with the same name in one association can both pass; a lock per association, or a unique index on lower(member name), would keep /core/model/membership/distinct-names.
+- Schedule menu: a message in the menu stays after the next try from a confirmation (seen in the code, not tried).
+- Schedule menu: settle what an open confirmation shows when a third member has taken the slot since.
 - Database lacks indexes for its frequent lookups (membership by association, registration by association and date, account by lower(email), absence, closure, session by user): add them with a migration.
   
 ## Security

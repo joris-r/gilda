@@ -1411,6 +1411,13 @@ class _Menu:
     def times(self) -> str:
         return f"{_short_clock(self.start)}–{_short_clock(self.end)}"  # noqa: RUF001
 
+    def offers(self, confirmation: str) -> bool:
+        """Whether the menu holds the confirmation with this id."""
+        if confirmation == "take-over":
+            return self.take_over
+        # A free occurrence lists the names without a confirmation.
+        return not self.sign_up and any(confirmation == f"move-{n.user_id}" for n in self.names)
+
 
 def _asked_occurrence(signals: dict[str, Any]) -> tuple[date, str, str]:
     day, start, end = signals.get("date"), signals.get("start"), signals.get("end")
@@ -1556,7 +1563,8 @@ async def _refused_weeks(
     asked: _Menu | None = None,
 ) -> DatastarResponse:
     """The message of a refused try, whose menu or confirmation stays open, and the weeks as
-    they now are; with `asked`, the menu too, as it now is."""
+    they now are; with `asked`, the menu too, as it now is, the message in it when it no longer
+    offers that confirmation."""
     message = translate(interface_language(request), key)
     error = ServerSentEventGenerator.patch_elements(
         fragment(request, "form_error.html", message=message, error_id=error_id)
@@ -1564,15 +1572,17 @@ async def _refused_weeks(
     weeks = await _weeks_event(request, service, user, association, first, last)
     if asked is None:
         return DatastarResponse([error, weeks])
-    if error_id == "menu-error":
-        menu = await _load_menu(request, service, user, association, asked, first, last, message)
+    dialog = None if error_id == "menu-error" else error_id.replace("-error", "", 1)
+    menu = await _load_menu(
+        request, service, user, association, asked, first, last, message, dialog
+    )
+    if dialog is None or not asked.offers(dialog):
         return DatastarResponse([*menu, weeks])
     # Patching the menu closes its confirmations: the one of the try opens again.
-    dialog = error_id.replace("-error", "", 1)
     reopen = ServerSentEventGenerator.execute_script(
-        f"const d = document.getElementById({dialog!r}); if (d && !d.open) d.showModal()"
+        # In a block, as a second script declaring `d` on the page would not run.
+        f"{{ const d = document.getElementById({dialog!r}); if (d && !d.open) d.showModal() }}"
     )
-    menu = await _load_menu(request, service, user, association, asked, first, last)
     return DatastarResponse([*menu, error, weeks, reopen])
 
 
@@ -1614,8 +1624,10 @@ async def _load_menu(
     first: date,
     last: date,
     message: str = "",
+    confirmation: str | None = None,
 ) -> list[DatastarEvent]:
-    """The events that show the menu of `asked` as it now is, `message` in it; or its title and
+    """Fills `asked` and gives the events that show its menu as it now is, `message` in it unless
+    it offers `confirmation`; or its title and
     "This day is past.", with the weeks as they now are; or its title and the generic error."""
     try:
         if asked.date < _today(request, association):
@@ -1643,7 +1655,7 @@ async def _load_menu(
         "association": association,
         "menu": menu,
         "weeks": weeks,
-        "message": message,
+        "message": "" if confirmation and menu.offers(confirmation) else message,
         "user_id": user.id,
     }
     events = [
@@ -1751,9 +1763,6 @@ async def schedule_propose(
         association = await AssociationService(db_session).detail_by_ref(
             user, association_ref(request, slug)
         )
-        # Without the flag, a volunteer replacing for themself can only be taking over.
-        if replaced is not None and user_id == user.id and association.role != "manager":
-            error_id, close = "take-over-error", take_over_close
         service = PlanningService(db_session, clock_of(request))
         await service.register(user, association.id, user_id, day, start, end, replaced)
     except TakenException:
