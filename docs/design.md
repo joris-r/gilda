@@ -26,8 +26,8 @@
   - the days before today look different from the others;
   - the planning period's lines and the background of the days within
     it share an accent colour, used by nothing else on the screen;
-  - occurrences and obsolete registrations after the period's last
-    date are greyed;
+  - after the period's last date, only the occurrences in red are
+    greyed;
   - an occurrence that stands out as the user's shows their name in
     bold and a wider edge; the occurrence the Schedule was opened at
     has a ring around it, in the text colour; neither brings a new
