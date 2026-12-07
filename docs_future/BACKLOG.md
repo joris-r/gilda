@@ -2,18 +2,17 @@
 
 ## Real use feedback
 
-- sharing of user planning for google agenda or similar (by T.)
+### TODO
 
-### UX
-
+- keep normal color on non empty slot after end of planning period (by J.)
 - Sign in: focus the field to type at each step: email on opening and after "Change", password, code (display name first for a new account).
 - Dialogs: a form dialog focuses its first field, not the close button; a confirmation focuses Cancel, so Enter does not confirm a deletion.
 - on large screen, information density too low on schedule (by F.)
-- keep normal color on non empty slot after end of planning period (by J.)
 - a page for user preference, move some menu action into. List local name and let's edit them.
 
-### Email and notification
+### Later
 
+- sharing of user planning for google agenda or similar (by T.)
 - send a recal email the day before, activated in preferences (by F.)
 - Planning period: email every member when a new period opens, with a link to the schedule. (by J.)
 
