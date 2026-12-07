@@ -886,7 +886,8 @@ button.link.danger {
   filter: grayscale(0.7);
 }
 
-.day.after .track {
+.day.after .occ.free,
+.day.after .occ.cancelled {
   filter: grayscale(1);
 }
 

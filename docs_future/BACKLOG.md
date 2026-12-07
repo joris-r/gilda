@@ -4,7 +4,6 @@
 
 ### TODO
 
-- keep normal color on non empty slot after end of planning period (by J.)
 - Sign in: focus the field to type at each step: email on opening and after "Change", password, code (display name first for a new account).
 - Dialogs: a form dialog focuses its first field, not the close button; a confirmation focuses Cancel, so Enter does not confirm a deletion.
 - on large screen, information density too low on schedule (by F.)
