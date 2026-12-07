@@ -1,4 +1,4 @@
-{# The fields of a slot's dialog; `follows` makes To follow From, as R17 says. #}
+{# The fields of a slot's dialog; `follows` makes To move with From. #}
 <label>
   {{ t("settings.day") }}
   <select data-bind:weekday>
@@ -9,9 +9,9 @@
 </label>
 <label>
   {{ t("settings.from") }}
-  <input type="time" data-bind:start required{% if follows | default(true) %} data-on:input="$_endTouched || ($end = evt.target.value)"{% endif %}>
+  <input type="time" data-bind:start required{% if follows | default(true) %} data-on:input="evt.target.value && ($end = window.gildaShiftTime($end, $_lastStart, evt.target.value), $_lastStart = evt.target.value)"{% endif %}>
 </label>
 <label>
   {{ t("settings.to") }}
-  <input type="time" data-bind:end required{% if follows | default(true) %} data-on:input="$_endTouched = true"{% endif %}>
+  <input type="time" data-bind:end required>
 </label>

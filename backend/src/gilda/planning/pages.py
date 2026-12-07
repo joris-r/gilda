@@ -201,9 +201,9 @@ async def add_slot(
         return _error(request, "add-slot-error", "settings.slotExists")
     except _REFUSALS:
         return _error(request, "add-slot-error", "error")
-    # R18: the next Add a slot opens from the slot just added.
+    # The next Add a slot opens with the slot just added.
     following = ServerSentEventGenerator.patch_signals(
-        {"_nextWeekday": added.weekday, "_nextStart": added.end}
+        {"_nextWeekday": added.weekday, "_nextStart": added.start, "_nextEnd": added.end}
     )
     return await _slots_patched(request, db_session, user, association, "add-slot", following)
 

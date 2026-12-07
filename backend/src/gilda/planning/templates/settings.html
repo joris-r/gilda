@@ -98,10 +98,10 @@
 </section>
 {#
   The slot dialogs share weekday, start and end; _slot is the slot that Edit or Delete acts on.
-  R18: _nextWeekday and _nextStart are where the next Add a slot opens; R17: To follows From until
-  _endTouched.
+  The _next signals are what the next Add a slot opens with; _lastStart is the last time From had in
+  it, kept while From is empty.
 #}
-<section data-signals="{weekday: 'monday', start: '09:00', end: '09:00', _slot: '', _question: '', _nextWeekday: 'monday', _nextStart: '09:00', _endTouched: false}">
+<section data-signals="{weekday: 'monday', start: '09:00', end: '10:00', _slot: '', _question: '', _nextWeekday: 'monday', _nextStart: '09:00', _nextEnd: '10:00', _lastStart: '09:00'}">
   <div class="section-head">
     <h2>{{ t("settings.slots") }}</h2>
     {% if manages %}
@@ -110,7 +110,7 @@
       class="add"
       commandfor="add-slot"
       command="show-modal"
-      data-on:click="$weekday = $_nextWeekday; $start = $_nextStart; $end = $_nextStart; $_endTouched = false; $_failed = false; document.getElementById('add-slot-error').hidden = true"
+      data-on:click="$weekday = $_nextWeekday; $start = $_nextStart; $end = $_nextEnd; $_lastStart = $_nextStart; $_failed = false; document.getElementById('add-slot-error').hidden = true"
     >+ {{ t("settings.addSlotTitle") }}</button>
     {% endif %}
   </div>

@@ -2,7 +2,6 @@
 
 ## Real use feedback
 
-- pre-filling in slot creation is painful. Better: initally 9:00-10:00, when start change (+X:+Y) move end by the same amount, on new dialog : repeat previous value (by J.)
 - sharing of user planning for google agenda or similar (by T.)
 
 ### UX
