@@ -118,6 +118,10 @@
 - Deployment: one hosted site, served by Litestar. The served app
   applies the pending migrations at startup, before it serves, and does
   not start if one fails; the app the tests build does not migrate.
+- The served app runs the core operation Purge itself, with no scheduled
+  task on the server; the app the tests build does not run it unasked.
+  A purge that fails is logged and stops neither the application nor
+  the next purges.
 - Responses are gzip-compressed when the browser accepts it.
 - Local development: `compose.yaml` runs Mailpit and two PostgreSQL
   servers: the development one, whose data lives in a named volume, and

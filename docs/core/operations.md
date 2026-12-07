@@ -197,6 +197,22 @@ Cases:
 Cases:
 - [signed-out] The session the request came with, if any, is deleted.
 
+## Purge
+
+Deletes what no longer counts.
+
+Trigger: when the served software starts, then every 24 hours while it
+runs.
+
+Cases:
+- [purged] Deleted, and nothing else:
+  - [codes] each SignInCode that is expired;
+  - [code-sends] each SignInCodeSend sent an hour ago or more;
+  - [password-failures] each PasswordFailure 15 minutes old or more;
+  - [!sessions] each session expired as
+    /technical/identifiers-and-security/cookie says, a shared one past
+    its 6 hours included only then.
+
 ## Create association
 
 Inputs:
