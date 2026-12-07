@@ -125,7 +125,8 @@
   the next purges.
 - Responses are gzip-compressed when the browser accepts it.
 - The application logs the traceback of each 500 it answers. A refusal
-  or a Not found logs none, but a sign-in code that cannot be sent.
+  or a Not found that its own code raises logs none, but a sign-in code
+  that cannot be sent.
 - [!query-values] A logged database error leaves out the list of its
   query's parameters.
 - Local development: `compose.yaml` runs Mailpit and two PostgreSQL

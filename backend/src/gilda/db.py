@@ -20,7 +20,9 @@ CONNECT_TIMEOUT_SECONDS = 2
 def create_database_config() -> SQLAlchemyAsyncConfig:
     return SQLAlchemyAsyncConfig(
         connection_string=os.environ["DATABASE_URL"],
-        engine_config=EngineConfig(connect_args={"timeout": CONNECT_TIMEOUT_SECONDS}),
+        engine_config=EngineConfig(
+            connect_args={"timeout": CONNECT_TIMEOUT_SECONDS}, hide_parameters=True
+        ),
         alembic_config=AlembicAsyncConfig(script_location="migrations"),
         before_send_handler="autocommit",
     )

@@ -1,3 +1,4 @@
+import sys
 from functools import partial
 from pathlib import Path
 from types import ModuleType
@@ -7,13 +8,15 @@ from litestar import Litestar, Request
 from litestar.config.compression import CompressionConfig
 from litestar.datastructures import State
 from litestar.di import Provide
-from litestar.exceptions import MethodNotAllowedException, NotFoundException
+from litestar.exceptions import HTTPException, MethodNotAllowedException, NotFoundException
+from litestar.logging import LoggingConfig
 from litestar.middleware import DefineMiddleware
 from litestar.middleware.session import SessionMiddleware
 from litestar.middleware.session.server_side import ServerSideSessionConfig
 from litestar.plugins.jinja import JinjaTemplateEngine
 from litestar.static_files import create_static_files_router
 from litestar.template import TemplateConfig
+from litestar.types import Logger, Scope
 
 from gilda import core, home, planning, web
 from gilda.clock import Clock, clock_of
@@ -100,6 +103,14 @@ def _directory_of(package: ModuleType) -> Path:
     return Path(package.__file__ or "").parent
 
 
+def _log_server_error(logger: Logger, scope: Scope, traceback: list[str]) -> None:
+    """Logs the traceback of an exception answered with a 500, not of a refusal."""
+    raised = sys.exception()
+    if isinstance(raised, HTTPException) and raised.status_code < 500:
+        return
+    logger.exception("Uncaught exception (path=%r)", scope["path"])
+
+
 def create_app(clock: Clock | None = None) -> Litestar:
     """The application, reading the current time from `clock`, the system's by default."""
     database = create_database_config()
@@ -178,6 +189,9 @@ def create_app(clock: Clock | None = None) -> Litestar:
         state=State({"clock": clock or Clock()}),
         exception_handlers={NotFoundException: not_found, MethodNotAllowedException: not_found},
         plugins=[create_database_plugin(database)],
+        logging_config=LoggingConfig(
+            log_exceptions="always", exception_logging_handler=_log_server_error
+        ),
         middleware=[
             DefineMiddleware(SessionMiddleware, backend=sessions),
             release_on_cut_response(database),
