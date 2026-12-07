@@ -47,9 +47,9 @@
 - A form's own markup keeps the browser from sending it natively; a
   script alone does not.
 - Each URL answers a full page. Each action answers a short-lived SSE
-  response that patches the page or leads to another URL; no
-  connection stays open. The URLs of the actions are left to the
-  implementation.
+  response that patches the page or leads to another URL, sent whole,
+  not streamed; no connection stays open. The URLs of the actions are
+  left to the implementation.
 - A page leaves for another URL once the response that leads it there
   has ended, or after 3 s.
 - A read-only URL may answer a bare HTML fragment with plain status
