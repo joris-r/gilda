@@ -155,8 +155,10 @@
   holding up the run.
 - Each worker builds the application once; every test client of the
   worker, one per browser, runs on it. The application's logged
-  tracebacks show under the test that ran; at the end of the run
-  the application cancels any request a failed test left pending.
+  tracebacks show under the test that ran, logged by its own exception
+  logging, of which the tests change only where it writes; at the end
+  of the run the application cancels any request a failed test left
+  pending.
 - The whole suite runs in at most 3 min on 8 cores, and a run
   reports no warning.
 - The page readers of the tests read a page as the browser shows it:
