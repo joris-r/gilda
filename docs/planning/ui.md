@@ -347,6 +347,9 @@ Actions:
   slot in the meantime."
   - [taken-menu] The menu loads again, as [load] says, and keeps the
     message: in the menu, or in the confirmation, which stays open.
+    - [taken-gone] When the menu loaded again no longer offers that
+      confirmation, the confirmation closes and the message shows in
+      the menu.
 - [fresh] The message of a refused or failed try shows in the menu
   until the next try or the menu closes: opened again, the menu shows
   no message of an earlier try.
