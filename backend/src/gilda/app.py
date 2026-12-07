@@ -40,6 +40,7 @@ from gilda.core.pages import (
     sign_in_by_code,
     sign_out,
 )
+from gilda.core.purging import start_purging, stop_purging
 from gilda.core.services import MembershipEndHook
 from gilda.core.sessions import SESSION_COOKIE, SessionBackend
 from gilda.db import (
@@ -197,7 +198,10 @@ def create_app(clock: Clock | None = None) -> Litestar:
 
 
 def create_served_app() -> Litestar:
-    """The application as served: it applies the pending migrations before serving."""
+    """The application as served: it applies the pending migrations before serving, then purges
+    while it runs."""
     app = create_app()
     app.on_startup.insert(0, apply_migrations)
+    app.on_startup.append(start_purging)
+    app.on_shutdown.append(stop_purging)
     return app

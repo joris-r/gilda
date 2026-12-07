@@ -7,7 +7,7 @@
 ### Later (Real use feedback)
 
 - sharing of user planning for google agenda or similar (by T.)
-- send a recal email the day before, activated in preferences (by F.)
+- send a recal email the day before, activated in preferences (by F.) (needs an external scheduler: the idle app is stopped)
 - Planning period: email every member when a new period opens, with a link to the schedule. (by J.)
 - Audit the screens with a screen reader and the axe tool, and fix what it finds (e.g. a heading on every screen, occurrence labels that say a registration is cancelled).
 - Drop AccessLink (model, Look up access link, the email filled on Access link) once no old sign-in link is in use; Access link then shows only its notice.
@@ -40,7 +40,6 @@ What the software gets wrong today, against the specification or the user.
 
 ## Code and tooling
 
-- Cleanup: purge regularly the expired sessions (Advanced Alchemy's `delete_expired`), the expired sign-in codes, and the code sends and password failures older than their window.
 - Remove `_one_line()` from `planning/pages.py`, now that `patched()` rebuilds patches (`code-only`).
 - Defensive guards no specified path reaches (core/planning/home re-checks, 'Give a name or a slug.', 'Give both from and to, or neither.', preference refusals, registration back to proposed, take-over error without the flag): keep or remove as dead code.
 - Register: settle a `replacing` registration of another association (today ignored, not refused).

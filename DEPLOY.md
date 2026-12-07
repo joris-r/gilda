@@ -38,6 +38,8 @@ provider's proxy, e.g. `::1`.
 - `--factory`: `create_served_app` builds the app, which applies the
   pending database migrations at startup, before it serves; if one
   fails, the site does not start and the error is in its logs.
+  While it runs, it also deletes expired data from the database, at
+  startup and every 24 hours, with nothing to schedule.
 - `--no-dev`: otherwise `uv run` installs the development tools again.
 - `--proxy-headers`: the site sees the visitors' scheme and address
   through the provider's proxy.

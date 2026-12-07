@@ -18,7 +18,7 @@ from litestar.exceptions import (
     ServiceUnavailableException,
 )
 from litestar.status_codes import HTTP_409_CONFLICT
-from sqlalchemy import select, text
+from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gilda.clock import Clock
@@ -30,6 +30,7 @@ from gilda.core.models import (
     SignInCode,
     SignInCodeSend,
     User,
+    UserSession,
 )
 from gilda.core.names import is_variant, same_name, settle_member_name
 from gilda.core.repositories import (
@@ -180,6 +181,12 @@ class AccountService:
 
     async def purge(self) -> None:
         """Deletes the rows past their use; the caller commits."""
+        now = self.clock.now()
+        await self.codes.delete_where(SignInCode.expires_at <= now)
+        await self.code_sends.delete_where(SignInCodeSend.sent_at <= now - timedelta(hours=1))
+        await self.password_failures.delete_where(PasswordFailure.at <= now - PASSWORD_PAUSE)
+        # Stored sessions expire on the system's time, not on the application's clock.
+        await self.db_session.execute(delete(UserSession).where(UserSession.is_expired))
 
     async def request_code(self, email: str, language: Language) -> None:
         """Sends a new sign-in code to `email`; raises SignInRefusedError when refused, having
