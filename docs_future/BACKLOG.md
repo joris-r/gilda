@@ -43,7 +43,6 @@ What the software gets wrong today, against the specification or the user.
 
 ## Code and tooling
 
-- `technical.md`: the header logo line says only its dot changes in dark mode; its ring does too.
 - Backend: log the traceback of each 500 in production (Litestar's `log_exceptions` is `"debug"` by default), so a production error can be traced.
 - Backend: send emails off the event loop (e.g. `anyio.to_thread`), so a slow mail server does not block every other request.
 - Backend: a Datastar action whose client leaves before its answer is rolled back with gzip but committed without; settle which.

@@ -61,7 +61,8 @@
 - Translations live in one file per language; English is the
   reference, every key has a French translation.
 - The header logo is `web/static/logo.svg`, shown as an image; in
-  dark mode, its dot takes the dark accent colour.
+  dark mode, its ring takes the dark text colour and its dot the dark
+  accent colour.
 - The browser tab's icon is `web/static/favicon.svg`, as
   `_design/favicon.svg` draws it, in both modes.
 
