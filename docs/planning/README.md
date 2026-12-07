@@ -10,5 +10,5 @@ Depends on: /core.
   links.
 - [operations.md](operations.md): the actions on them, and what
   planning adds to core's operations.
-- [ui.md](ui.md): Schedule settings, My availability, Schedule and
+- [ui.md](ui.md): Slots, My availability, Schedule and
   Shared schedule.

@@ -1,17 +1,17 @@
 # UI
 
-## Schedule settings
+## Slots
 
-At `/association/<slug>/settings`; mockup in
-`_design/schedule-settings.html`.
+At `/association/<slug>/slots`; mockup in
+`_design/slots.html`.
 
 Shows, top to bottom:
 - [period] PLANNING PERIOD: its dates, or "None".
 - [closures] CLOSURES: the closures ending today or later, each with
   its dates and label, by first date, or "None"; earlier ones do not
   show.
-- [slots] SLOTS: each slot's weekday and times, by weekday, then
-  start, or "None".
+- [weekly-slots] WEEKLY SLOTS: each slot's weekday and times, by
+  weekday, then start, or "None". In French: "Créneaux hebdomadaires".
 - [share-link] To managers only, SHARE LINK: the link, or "None". In
   French: "Lien de partage".
 - [preferences] To managers only, "Members' preferences": one row per
@@ -19,8 +19,8 @@ Shows, top to bottom:
   preference on the slot. In French: "Préférences des membres".
   - [preferences-none] Without a slot: "None".
   - [preferences-order] Its rows follow the order of
-    /core/ui/members/list, its columns that of
-    /planning/ui/schedule-settings/slots.
+    /core/ui/association/list, its columns that
+    of /planning/ui/slots/weekly-slots.
 - [volunteer] A volunteer sees the lists and the period, without the
   add buttons and the edit and delete icons.
 

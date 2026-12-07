@@ -20,10 +20,10 @@ Shows:
 - [location] signed in, to the right of the logo, the path to where
   the user is: "My associations", leading to `/`, then:
   - My associations, Unknown association: nothing more;
-  - Schedule, My availability, Schedule settings, Members: the
+  - Schedule, My availability, Slots, Association: the
     association's name, leading to its Schedule;
   - New association: "New association".
-- [tabs] On Schedule, My availability, Schedule settings and Members,
+- [tabs] On Schedule, My availability, Slots and Association,
   under the path: "Schedule", "My availability", "Slots" and
   "Association", in French "Planning", "Mes disponibilités",
   "Créneaux" and "Association", leading to those screens; the current
@@ -222,9 +222,10 @@ Actions:
     association identifier is already taken."
 - [cancel] "Cancel" leads to My associations.
 
-## Members
+## Association
 
-At `/association/<slug>/members`; mockups in `_design/members.html`.
+At `/association/<slug>/association`; mockups in
+`_design/association.html`.
 
 Shows:
 - [list] the members, managers first, then by member name; each with
@@ -310,7 +311,7 @@ Actions:
   Confirming runs /core/operations/delete-association, leads to My
   associations and shows "<name> is deleted."
   - [delete-focus] It opens with the focus on that field.
-  - [delete-refused] Refused: Members shows again, as it now is.
+  - [delete-refused] Refused: Association shows again, as it now is.
   - [deleted-name] The <name> of "<name> is deleted." is the
     association's name when it was deleted.
 - [local-name] "Change my name here" opens the dialog "My name in

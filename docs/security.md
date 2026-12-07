@@ -185,7 +185,7 @@ The managers of an association trust each other.
     in Add a member, suffixed when it is another member's; the past
     registrations of a former member, which show their display name,
     whatever they change it to; the
-    Members list shows each member's email. A refusal tells whether a
+    Association screen shows each member's email. A refusal tells whether a
     name is a variant of another member's display name, even one the
     association does not show.
 

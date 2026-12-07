@@ -8,13 +8,13 @@ Alice, Bruno, Chloé and David have no account.
   types her display name and the code from her email: the dialog "Set
   a password" opens, and she chooses "Not now". She creates the
   association "Jardin partagé".
-- On its Members page, she adds Bruno as manager, and Chloé and David
+- On its Association screen, she adds Bruno as manager, and Chloé and David
   as volunteers. She signs out.
 - Chloé, on Sign in, continues with her email and types the code from
   her email. In the dialog "Set a password", she chooses "Not now".
   My associations shows Jardin partagé, VOLUNTEER. She signs out.
 - Bruno signs in with a code the same way, chooses "Not now", opens
-  the Members of Jardin partagé and promotes Chloé: "Chloé is now
+  the Association screen of Jardin partagé and promotes Chloé: "Chloé is now
   manager." He signs out.
 - Chloé signs in with a code. My associations shows Jardin partagé,
   MANAGER. She signs out.
@@ -50,14 +50,14 @@ Alice has an account with a password, which she has forgotten.
 
 Alice is a manager of Jardin partagé.
 
-- Alice adds Chloé as a volunteer: on Members, Chloé shows "not joined
+- Alice adds Chloé as a volunteer: on Association, Chloé shows "not joined
   yet". She sends Chloé an invitation: "Chloé's invitation is sent."
   She signs out.
 - Chloé opens the link of the invitation from her email: Sign in shows,
   with her email filled. She continues and types the code from her
   email. In the dialog "Set a password", she chooses "Not now": the
   Schedule of Jardin partagé shows, signed in. She signs out.
-- Alice signs in and opens Members: Chloé no longer shows "not joined
+- Alice signs in and opens Association: Chloé no longer shows "not joined
   yet".
 
 ## A password is chosen
@@ -93,11 +93,11 @@ Alice is a manager of Jardin partagé.
 
 - Alice adds the slot Thursday 10–13 and signs up for next week's
   Thursday.
-- In Schedule settings, she creates a share link and copies it. She
+- In Slots, she creates a share link and copies it. She
   signs out.
 - Signed out, she opens the link: the Schedule of Jardin partagé shows
   her name on next week's Thursday.
-- She signs in and revokes the share link in Schedule settings. She
+- She signs in and revokes the share link in Slots. She
   signs out.
 - She opens the link: "This link is no longer valid."
 
