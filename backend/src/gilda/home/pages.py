@@ -1,4 +1,3 @@
-import re
 from typing import Any
 from uuid import UUID
 
@@ -89,8 +88,7 @@ async def _status_changed(
         return DatastarResponse(ServerSentEventGenerator.patch_elements(error))
     shown = await HomeService(db_session, clock_of(request)).one_for(user, association.id)
     item = fragment(request, "my_associations_item.html", association=shown)
-    # On one line, so that each line of the summary stays whole in the event.
-    return DatastarResponse(ServerSentEventGenerator.patch_elements(re.sub(r"\s*\n\s*", " ", item)))
+    return DatastarResponse(ServerSentEventGenerator.patch_elements(item))
 
 
 @post("/association/{slug:str}/summary/{registration_id:str}/cancel", status_code=200)
