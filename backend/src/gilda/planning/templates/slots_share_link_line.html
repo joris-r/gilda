@@ -5,7 +5,7 @@
 {% set action = "/association/" ~ association.slug ~ "/slots/share-link" %}
 <div id="share-link">
   <div class="section-head">
-    <h2>{{ t("settings.shareLink") }}</h2>
+    <h2>{{ t("slots.shareLink") }}</h2>
     {# No retry: a request that failed must not go through later, once the dialog is cancelled. #}
     {% if link %}
     <button
@@ -13,13 +13,13 @@
       class="add"
       commandfor="replace-share-link"
       command="show-modal"
-    >+ {{ t("settings.createShareLink") }}</button>
+    >+ {{ t("slots.createShareLink") }}</button>
     {% else %}
     <button
       type="button"
       class="add"
       data-on:click="$_copy = ''; @post({{ action|js }}, {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})"
-    >+ {{ t("settings.createShareLink") }}</button>
+    >+ {{ t("slots.createShareLink") }}</button>
     {% endif %}
   </div>
   <ul class="list">
@@ -30,14 +30,14 @@
         <button
           type="button"
           data-link="{{ link }}"
-          data-copied="{{ t('settings.linkCopied') }}"
-          data-not-copied="{{ t('settings.linkNotCopied') }}"
+          data-copied="{{ t('slots.linkCopied') }}"
+          data-not-copied="{{ t('slots.linkNotCopied') }}"
           data-on:click="$_copy = ''; (navigator.clipboard ? navigator.clipboard.writeText(el.dataset.link) : Promise.reject()).then(function () { $_copy = el.dataset.copied }, function () { $_copy = el.dataset.notCopied })"
-        >{{ t("settings.copy") }}</button>
+        >{{ t("slots.copy") }}</button>
         <button
           type="button"
           class="icon-button"
-          aria-label="{{ t('settings.revokeShareLink') }}"
+          aria-label="{{ t('slots.revokeShareLink') }}"
           commandfor="revoke-share-link"
           command="show-modal"
         >
@@ -45,7 +45,7 @@
         </button>
       </div>
       {% else %}
-      <div class="hint">{{ t("settings.noShareLink") }}</div>
+      <div class="hint">{{ t("slots.noShareLink") }}</div>
       {% endif %}
     </li>
   </ul>

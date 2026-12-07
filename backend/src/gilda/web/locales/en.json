@@ -174,8 +174,8 @@
       "12": "December"
     }
   },
-  "settings": {
-    "slots": "Weekly slots",
+  "slots": {
+    "weeklySlots": "Weekly slots",
     "noSlots": "None",
     "day": "Day",
     "from": "From",

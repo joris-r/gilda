@@ -78,8 +78,8 @@ _NOTE_MESSAGES = {
 }
 _NOTE_REFUSALS = tuple(_NOTE_MESSAGES)
 _DATE_MESSAGES = {
-    DateOrderException: "settings.dateOrder",
-    DatePastException: "settings.datePast",
+    DateOrderException: "slots.dateOrder",
+    DatePastException: "slots.datePast",
 }
 _DATE_REFUSALS = tuple(_DATE_MESSAGES)
 
@@ -100,7 +100,7 @@ async def settings_page(
     service = PlanningService(db_session, clock_of(request))
     return page(
         request,
-        "settings.html",
+        "slots.html",
         user=user,
         association=association,
         period=await service.get_planning_period(user, association.id),
@@ -145,10 +145,10 @@ async def _slots_patched(
     now are."""
     service = PlanningService(db_session, clock_of(request))
     slots = await service.list_slots(user, association.id)
-    shown = fragment(request, "settings_slots.html", association=association, slots=slots)
+    shown = fragment(request, "slots_list.html", association=association, slots=slots)
     grid = fragment(
         request,
-        "settings_preferences.html",
+        "slots_preferences.html",
         association=association,
         slots=slots,
         members=members_in_order(association.members),
@@ -191,9 +191,9 @@ async def add_slot(
             user, association.id, asked.weekday, asked.start, asked.end
         )
     except TimeOrderException:
-        return _error(request, "add-slot-error", "settings.timeOrder")
+        return _error(request, "add-slot-error", "slots.timeOrder")
     except ConflictException:
-        return _error(request, "add-slot-error", "settings.slotExists")
+        return _error(request, "add-slot-error", "slots.slotExists")
     except _REFUSALS:
         return _error(request, "add-slot-error", "error")
     # The next Add a slot opens with the slot just added.
@@ -233,9 +233,9 @@ async def edit_slot(
             user, association.id, _slot_id(slot_id), asked.weekday, asked.start, asked.end
         )
     except TimeOrderException:
-        return _error(request, error_id, "settings.timeOrder")
+        return _error(request, error_id, "slots.timeOrder")
     except ConflictException:
-        return _error(request, error_id, "settings.slotExists")
+        return _error(request, error_id, "slots.slotExists")
     except _REFUSALS:
         return _error(request, error_id, "error")
     return await _slots_patched(request, db_session, user, association, "edit-slot")
@@ -286,7 +286,7 @@ async def members_preferences(
     service = PlanningService(db_session, clock_of(request))
     shown = fragment(
         request,
-        "settings_preferences.html",
+        "slots_preferences.html",
         association=association,
         slots=await service.list_slots(user, association.id),
         members=members_in_order(association.members),
@@ -357,7 +357,7 @@ async def _period_patched(
     period = await PlanningService(db_session, clock_of(request)).get_planning_period(
         user, association.id
     )
-    shown = fragment(request, "settings_period.html", association=association, period=period)
+    shown = fragment(request, "slots_period.html", association=association, period=period)
     return _patched(dialog, shown)
 
 
@@ -382,7 +382,7 @@ async def set_period(
             user, association.id, asked.first, asked.last
         )
     except DateOrderException:
-        return _error(request, error_id, "settings.dateOrder")
+        return _error(request, error_id, "slots.dateOrder")
     except _REFUSALS:
         return _error(request, error_id, "error")
     return await _period_patched(request, db_session, user, association, "edit-period")
@@ -421,7 +421,7 @@ async def _closures_patched(
     closures = await PlanningService(db_session, clock_of(request)).list_closures(
         user, association.id
     )
-    shown = fragment(request, "settings_closures.html", association=association, closures=closures)
+    shown = fragment(request, "slots_closures.html", association=association, closures=closures)
     return _patched(dialog, shown)
 
 
@@ -552,7 +552,7 @@ async def _share_link_patched(
 ) -> DatastarResponse:
     """Closes the confirmations, then shows the Share link section as it now is."""
     link = await _share_link(service, user, association)
-    shown = fragment(request, "settings_share_link_line.html", association=association, link=link)
+    shown = fragment(request, "slots_share_link_line.html", association=association, link=link)
     return _patched_by(_CLOSE_SHARE_LINK_DIALOGS, shown)
 
 

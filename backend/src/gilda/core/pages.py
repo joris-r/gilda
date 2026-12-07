@@ -105,7 +105,7 @@ async def _members_list(
     """The list of Members as it now is, with each member's dialogs."""
     return fragment(
         request,
-        "members_list.html",
+        "association_members.html",
         association=association,
         members=members_in_order(association.members),
     )
@@ -125,7 +125,7 @@ async def members_page(
         return page(request, "association_unknown.html", user=user)
     return page(
         request,
-        "members.html",
+        "association.html",
         user=user,
         association=association,
         members=members_in_order(association.members),

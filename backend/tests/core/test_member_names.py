@@ -13,7 +13,7 @@ from tests.core.conftest import (
     unique_email,
     unique_slug,
 )
-from tests.core.test_members_screen import (
+from tests.core.test_association_screen import (
     add_on_screen,
     line_of,
     lines,

@@ -23,7 +23,7 @@ file: its non-text bytes can make a plain `grep` find nothing.
 To pass options to pytest, set `PYTEST_ADDOPTS` on the Makefile
 target: `PYTEST_ADDOPTS="-n0 tests/core" make test-backend`.
 To pass options to Playwright, set `E2E_ARGS`:
-`make test-e2e E2E_ARGS="tests/members.spec.ts"`.
+`make test-e2e E2E_ARGS="tests/association.spec.ts"`.
 
 While working, run only the tests relevant to the change: the new and
 changed tests, and the tests of the code touched, found as "Changing

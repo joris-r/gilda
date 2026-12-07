@@ -8,7 +8,7 @@
   aria-label="{{ t('weekdays.' ~ slot.weekday) }} {{ slot.start }}–{{ slot.end }}"
   data-on:change="$value = el.value; @post('/association/' + {{ association.slug|js }} + '/availability/preferences/' + {{ slot.id|js }}, {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^value$/}, retryMaxCount: 0, requestCancellation: 'disabled'})"
 >
-  <option value=""{% if not value %} selected{% endif %}>{{ t("settings.noPreference") }}</option>
+  <option value=""{% if not value %} selected{% endif %}>{{ t("slots.noPreference") }}</option>
   {% for choice in ["preferred", "possible", "unavailable"] %}
   <option value="{{ choice }}"{% if value == choice %} selected{% endif %}>{{ t("preferences." ~ choice) }}</option>
   {% endfor %}

@@ -174,8 +174,8 @@
       "12": "décembre"
     }
   },
-  "settings": {
-    "slots": "Créneaux hebdomadaires",
+  "slots": {
+    "weeklySlots": "Créneaux hebdomadaires",
     "noSlots": "Aucun",
     "day": "Jour",
     "from": "De",

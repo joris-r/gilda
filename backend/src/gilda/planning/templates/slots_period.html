@@ -6,14 +6,14 @@
       {% if period %}
       <div>{{ days(period.first, period.last) }}</div>
       {% else %}
-      <div class="hint">{{ t("settings.noPlanningPeriod") }}</div>
+      <div class="hint">{{ t("slots.noPlanningPeriod") }}</div>
       {% endif %}
       {% if manages %}
       <div class="line-actions">
         <button
           type="button"
           class="icon-button"
-          aria-label="{{ t('settings.editPeriod') }}"
+          aria-label="{{ t('slots.editPeriod') }}"
           commandfor="edit-period"
           command="show-modal"
           data-on:click="$first = {{ (period.first if period else '')|js }}; $last = {{ (period.last if period else '')|js }}; document.getElementById('edit-period-error').hidden = true"
@@ -24,7 +24,7 @@
         <button
           type="button"
           class="icon-button"
-          aria-label="{{ t('settings.clearPeriod') }}"
+          aria-label="{{ t('slots.clearPeriod') }}"
           commandfor="clear-period"
           command="show-modal"
           data-on:click="document.getElementById('clear-period-error').hidden = true"

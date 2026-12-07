@@ -56,7 +56,7 @@
     {% with error_id = "edit-absence-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
     <div class="dialog-actions">
-      <button type="submit">{{ t("settings.save") }}</button>
+      <button type="submit">{{ t("slots.save") }}</button>
       <button type="button" class="link" commandfor="edit-absence" command="close">{{ t("dialog.cancel") }}</button>
     </div>
   </form>
@@ -65,7 +65,7 @@
   <dialog id="delete-absence" class="dialog" aria-labelledby="delete-absence-question">
     <p id="delete-absence-question" data-text="$_question"></p>
     <div class="dialog-actions">
-      <button type="button" data-on:click="@post({{ availability|js }} + '/absences/' + $_absence + '/delete', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("settings.deleteAction") }}</button>
+      <button type="button" data-on:click="@post({{ availability|js }} + '/absences/' + $_absence + '/delete', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("slots.deleteAction") }}</button>
       <button type="button" class="link" commandfor="delete-absence" command="close" autofocus>{{ t("dialog.cancel") }}</button>
     </div>
     {% with error_id = "delete-absence-error", message = "" %}{% include "form_error.html" %}{% endwith %}
@@ -85,7 +85,7 @@
     {% with error_id = "edit-note-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
     <div class="dialog-actions">
-      <button type="submit">{{ t("settings.save") }}</button>
+      <button type="submit">{{ t("slots.save") }}</button>
       <button type="button" class="link" commandfor="edit-note" command="close">{{ t("dialog.cancel") }}</button>
     </div>
   </form>
@@ -94,7 +94,7 @@
   <dialog id="delete-note" class="dialog" aria-labelledby="delete-note-question">
     <p id="delete-note-question" data-text="$_question"></p>
     <div class="dialog-actions">
-      <button type="button" data-on:click="@post({{ availability|js }} + '/note/delete', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("settings.deleteAction") }}</button>
+      <button type="button" data-on:click="@post({{ availability|js }} + '/note/delete', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("slots.deleteAction") }}</button>
       <button type="button" class="link" commandfor="delete-note" command="close" autofocus>{{ t("dialog.cancel") }}</button>
     </div>
     {% with error_id = "delete-note-error", message = "" %}{% include "form_error.html" %}{% endwith %}

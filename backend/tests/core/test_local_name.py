@@ -10,6 +10,7 @@ from tests.core.conftest import (
     unique_email,
     unique_slug,
 )
+from tests.core.test_association_screen import add_on_screen, members_page
 from tests.core.test_member_names import (
     assert_distinct_names,
     joined,
@@ -17,7 +18,6 @@ from tests.core.test_member_names import (
     managed,
     names_shown,
 )
-from tests.core.test_members_screen import add_on_screen, members_page
 from tests.page import dialog_named, field_limits, parse
 
 GENERIC = "Something went wrong. Try again."

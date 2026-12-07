@@ -15,7 +15,7 @@
         <button
           type="button"
           class="icon-button"
-          aria-label="{{ t('settings.editClosure') }}"
+          aria-label="{{ t('slots.editClosure') }}"
           commandfor="edit-closure"
           command="show-modal"
           data-label="{{ closure.label or '' }}"
@@ -26,10 +26,10 @@
         <button
           type="button"
           class="icon-button"
-          aria-label="{{ t('settings.deleteClosure') }}"
+          aria-label="{{ t('slots.deleteClosure') }}"
           commandfor="delete-closure"
           command="show-modal"
-          data-question="{{ t('settings.confirmDeleteClosure', label=closure.label) if closure.label else t('settings.confirmDeleteUnlabelledClosure', date=dates) }} {{ t('settings.deleteClosureWarning') }}"
+          data-question="{{ t('slots.confirmDeleteClosure', label=closure.label) if closure.label else t('slots.confirmDeleteUnlabelledClosure', date=dates) }} {{ t('slots.deleteClosureWarning') }}"
           data-on:click="$_closure = {{ closure.id|js }}; $_question = el.dataset.question; document.getElementById('delete-closure-error').hidden = true"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
@@ -40,6 +40,6 @@
     {% endfor %}
   </ul>
   {% else %}
-  <p class="hint">{{ t("settings.noClosures") }}</p>
+  <p class="hint">{{ t("slots.noClosures") }}</p>
   {% endif %}
 </div>
