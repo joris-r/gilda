@@ -1979,7 +1979,15 @@ def take_over(
     """`member`, signed in on `as_client`, confirms "Yes, take it" in the menu of the occurrence
     of `day` from 10:00 to 13:00, replacing its registration."""
     response = propose(
-        as_client, planning.slug, member["id"], day, "10:00", "13:00", weeks, registration["id"]
+        as_client,
+        planning.slug,
+        member["id"],
+        day,
+        "10:00",
+        "13:00",
+        weeks,
+        registration["id"],
+        take_over=True,
     )
     assert response.status_code == 200, response.text
     return response
@@ -2214,6 +2222,26 @@ class TestTakeOver:
         assert_in_element(response, TAKE_OVER_ERROR, PAST)
         assert_stays_open_with_weeks(response, thursday)
         assert day_shown(client, planning.slug, thursday) == "[Chloé]"
+
+    # /planning/operations/register/taken
+    # /planning/ui/occurrence-menu/move-messages
+    def test_a_manager_made_volunteer_giving_themself_a_slot_is_answered_in_that_confirmation(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        """Bruno, now a volunteer, confirms a "Yes, give it" to themself, opened while they
+        were a manager."""
+        planning, thursday = thursday_planning(client, new_client)
+        registration = planning.registered(
+            planning.chloe_client, planning.chloe, thursday, "10:00", "13:00"
+        )
+        planning.cancel(planning.chloe_client, registration)
+        planning.registered(client, planning.alice, thursday, "10:00", "13:00")
+
+        response = give(planning.bruno_client, planning, registration, planning.bruno, thursday)
+
+        assert_in_element(response, f"move-error-{planning.bruno['id']}", TAKEN)
+        assert_stays_open_with_weeks(response, thursday)
+        assert day_shown(client, planning.slug, thursday) == "[Alice]"
 
 
 class TestMove:

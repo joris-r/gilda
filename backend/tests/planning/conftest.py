@@ -526,11 +526,15 @@ def propose(
     end: str,
     weeks: dict[str, str] | None = None,
     replacing: str | None = None,
+    take_over: bool = False,
 ) -> Any:
     """Clicks the display name of the member `user_id` in the menu of an occurrence, on a
     Schedule that shows `weeks`; with `replacing`, the id of the registration of the
-    occurrence, confirms "Yes, give it" to the member instead."""
-    extra = {} if replacing is None else {"replacing": replacing}
+    occurrence, confirms "Yes, give it" to the member instead, or "Yes, take it" with
+    `take_over`."""
+    extra: dict[str, Any] = {} if replacing is None else {"replacing": replacing}
+    if take_over:
+        extra["take_over"] = True
     return as_client.post(
         f"/association/{slug}/propose",
         json={
