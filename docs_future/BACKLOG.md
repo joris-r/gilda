@@ -28,6 +28,7 @@ What the software gets wrong today, against the specification or the user.
 
 ## Dependencies
 
+- Backend: refused actions answer a real error status instead of 200 (needs a patched Datastar).
 - Backend: replace Advanced Alchemy's deprecated repository `list()` (removed in 2.0.0) by `get_many`, then narrow the warning filter of `pyproject.toml` to the library's import-time warnings.
 - Tooling: pin the Mailpit image in `compose.yaml` (`latest` today), so a Mailpit change stops breaking the email helpers unannounced (see deps_feedback/mailpit-01-test-quirks/).
 
@@ -39,7 +40,6 @@ What the software gets wrong today, against the specification or the user.
 
 ## Code and tooling
 
-- Backend: a refused Datastar action answers 200, which Advanced Alchemy's autocommit commits, so each handler rolls back by hand; roll back in one place, or check it.
 - Frontend: reset `$_failed` once when a dialog opens (a shared macro or a `toggle` listener) instead of in each opener (six had forgotten it); remove the layout's now unused `after_error` block.
 - Cleanup: purge regularly the expired sessions (Advanced Alchemy's `delete_expired`), the expired sign-in codes, and the code sends and password failures older than their window.
 - Remove `_one_line()` from `planning/pages.py`, now that `patched()` rebuilds patches (`code-only`).
