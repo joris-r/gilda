@@ -14,7 +14,7 @@ from gilda.core.models import User
 from gilda.core.services import AccountService, AssociationService
 from gilda.core.sessions import find_current_user
 from gilda.home.services import HomeService
-from gilda.planning.schemas import Status
+from gilda.planning.schemas import StatusChange
 from gilda.planning.services import PlanningService
 from gilda.web.leaving import redirect
 from gilda.web.ordering import name_key
@@ -62,7 +62,7 @@ async def _status_changed(
     db_session: AsyncSession,
     slug: str,
     registration_id: str,
-    status: Status,
+    status: StatusChange,
 ) -> DatastarResponse:
     """Changes the status of one of the user's registrations (R7), then shows the association as
     My associations now lists it."""

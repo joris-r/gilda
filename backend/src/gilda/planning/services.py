@@ -48,6 +48,7 @@ from gilda.planning.schemas import (
     ScheduleRead,
     SlotRead,
     Status,
+    StatusChange,
     Weekday,
 )
 
@@ -552,19 +553,16 @@ class PlanningService:
     # Schedule
 
     async def schedule(
-        self, user: User, association_id: UUID, first: date | None, last: date | None
+        self, user: User, association_id: UUID, weeks: tuple[date, date] | None
     ) -> ScheduleRead:
         own = await self._membership_of(user, association_id)
-        return await self._schedule(own.association, first, last)
+        return await self._schedule(own.association, weeks)
 
     async def _schedule(
-        self, association: Association, first: date | None, last: date | None
+        self, association: Association, weeks: tuple[date, date] | None
     ) -> ScheduleRead:
         association_id = association.id
-        if first is None and last is None:
-            first, last = await self._default_range(association)
-        elif first is None or last is None:
-            raise ClientException("Give both from and to, or neither.")
+        first, last = weeks or await self._default_range(association)
         slots = await self._slots(association_id)
         closures = await self._closures_between(association_id, first, last)
         registrations = await self.registrations.list(
@@ -655,12 +653,12 @@ class PlanningService:
         await self.share_links.delete_where(association_id=association_id)
 
     async def shared(
-        self, token: str, first: date | None, last: date | None
+        self, token: str, weeks: tuple[date, date] | None
     ) -> tuple[Association, ScheduleRead, PlanningPeriodData | None]:
-        """The association of a share link, its schedule from `first` to `last` (R32 when
-        neither is given) and its planning period."""
+        """The association of a share link, its schedule over `weeks` (R32 when none are
+        given) and its planning period."""
         association = await self._shared_association(token)
-        schedule = await self._schedule(association, first, last)
+        schedule = await self._schedule(association, weeks)
         period = await self.planning_periods.get_one_or_none(association_id=association.id)
         data = None if period is None else PlanningPeriodData(first=period.first, last=period.last)
         return association, schedule, data
@@ -774,7 +772,7 @@ class PlanningService:
         return registration_read(registration)
 
     async def change_status(
-        self, user: User, association_id: UUID, registration_id: UUID, status: Status
+        self, user: User, association_id: UUID, registration_id: UUID, status: StatusChange
     ) -> RegistrationRead:
         own = await self._membership_of(user, association_id)
         registration = await self.registrations.get_one_or_none(
@@ -792,11 +790,8 @@ class PlanningService:
                 association_id, registration.date, registration.start, registration.end
             ):
                 raise ConflictException("Only a proposed registration can be confirmed.")
-        elif status == "cancelled":
-            if registration.status == "cancelled":
-                raise ConflictException("This registration is already cancelled.")
-        else:
-            raise ConflictException("A registration cannot go back to proposed.")
+        elif registration.status == "cancelled":
+            raise ConflictException("This registration is already cancelled.")
         registration.status = status
         return registration_read(await self.registrations.update(registration))
 

@@ -463,18 +463,18 @@ class AssociationService:
             display_name=own.user.display_name,
         )
 
-    async def update(
-        self, manager: User, association_id: UUID, name: str | None, slug: str | None
+    async def rename(self, manager: User, association_id: UUID, name: str) -> AssociationRead:
+        own = await self._manager_of(manager, association_id)
+        own.association.name = name
+        return association_read(await self.associations.update(own.association))
+
+    async def change_identifier(
+        self, manager: User, association_id: UUID, slug: str
     ) -> AssociationRead:
         own = await self._manager_of(manager, association_id)
-        if name is None and slug is None:
-            raise ClientException("Give a name or a slug.")
-        if slug is not None and slug != own.association.slug:
+        if slug != own.association.slug:
             await self._check_slug_is_free(slug)
-        if name is not None:
-            own.association.name = name
-        if slug is not None:
-            own.association.slug = slug
+        own.association.slug = slug
         return association_read(await self.associations.update(own.association))
 
     async def _check_slug_is_free(self, slug: str) -> None:

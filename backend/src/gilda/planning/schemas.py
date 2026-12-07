@@ -6,6 +6,8 @@ import msgspec
 
 Weekday = Literal["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 Status = Literal["proposed", "confirmed", "cancelled"]
+# The statuses a registration can be changed to.
+StatusChange = Literal["confirmed", "cancelled"]
 PreferenceValue = Literal["preferred", "possible", "unavailable"]
 # A time of day to the minute, as "HH:MM".
 Clock = Annotated[str, msgspec.Meta(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]

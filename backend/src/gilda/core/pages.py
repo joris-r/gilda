@@ -400,7 +400,7 @@ async def rename_association(
         association = await associations.detail_by_ref(user, association_ref(request, slug))
         if name == association.name:
             return _closed("rename")
-        await associations.update(user, association.id, name, None)
+        await associations.rename(user, association.id, name)
     except (NotFoundException, PermissionDeniedException):
         return _dialog_error(request, "rename", "error")
     now = await associations.detail(user, association.id)
@@ -440,7 +440,7 @@ async def change_identifier(
         association = await associations.detail_by_ref(user, association_ref(request, slug))
         if new_slug == association.slug:
             return _closed("identifier")
-        await associations.update(user, association.id, None, new_slug)
+        await associations.change_identifier(user, association.id, new_slug)
     except ConflictException:
         return _dialog_error(request, "identifier", "association.identifierTaken")
     except (NotFoundException, PermissionDeniedException):

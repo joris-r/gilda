@@ -34,7 +34,7 @@ from gilda.planning.schemas import (
     RegistrationRead,
     ScheduleRead,
     SlotCreate,
-    Status,
+    StatusChange,
 )
 from gilda.planning.services import (
     AbsenceOrderException,
@@ -1173,7 +1173,7 @@ async def schedule_page(
     except NotFoundException:
         return page(request, "association_unknown.html", user=user)
     service = PlanningService(db_session, clock_of(request))
-    schedule = await service.schedule(user, association.id, None, None)
+    schedule = await service.schedule(user, association.id, None)
     period = await service.get_planning_period(user, association.id)
     return page(
         request,
@@ -1220,7 +1220,7 @@ async def more_weeks(
         service = PlanningService(db_session, clock_of(request))
         first -= timedelta(days=first.weekday())
         last += timedelta(days=6 - last.weekday(), weeks=_MORE_WEEKS)
-        schedule = await service.schedule(user, association.id, first, last)
+        schedule = await service.schedule(user, association.id, (first, last))
         period = await service.get_planning_period(user, association.id)
     except _REFUSALS:
         return _error(request, error_id, "error")
@@ -1258,7 +1258,7 @@ async def weeks_again(
             user, association_ref(request, slug)
         )
         service = PlanningService(db_session, clock_of(request))
-        schedule = await service.schedule(user, association.id, first, last)
+        schedule = await service.schedule(user, association.id, (first, last))
         period = await service.get_planning_period(user, association.id)
     except NotFoundException:
         return Response("", status_code=404)
@@ -1290,7 +1290,7 @@ async def shared_schedule_page(
 ) -> Template:
     try:
         association, schedule, period = await PlanningService(db_session, clock_of(request)).shared(
-            token, None, None
+            token, None
         )
     except NotFoundException:
         return page(request, "shared_invalid.html")
@@ -1323,7 +1323,7 @@ async def shared_weeks_again(
     try:
         first, last = _shown_range(_query_range(request))
         association, schedule, period = await PlanningService(db_session, clock_of(request)).shared(
-            token, first, last
+            token, (first, last)
         )
     except NotFoundException:
         return Response("", status_code=404)
@@ -1348,7 +1348,7 @@ async def shared_more_weeks(
         first -= timedelta(days=first.weekday())
         last += timedelta(days=6 - last.weekday(), weeks=_MORE_WEEKS)
         association, schedule, period = await PlanningService(db_session, clock_of(request)).shared(
-            token, first, last
+            token, (first, last)
         )
     except NotFoundException:
         return _gone(request)
@@ -1508,7 +1508,7 @@ async def _weeks_event(
     last: date,
 ) -> DatastarEvent:
     """The weeks from `first` to `last` as they now are."""
-    schedule = await service.schedule(user, association.id, first, last)
+    schedule = await service.schedule(user, association.id, (first, last))
     period = await service.get_planning_period(user, association.id)
     shown = fragment(
         request,
@@ -1623,7 +1623,7 @@ async def _load_menu(
                 _menu_message(request, asked, "schedule.past"),
                 await _weeks_event(request, service, user, association, first, last),
             ]
-        schedule = await service.schedule(user, association.id, asked.date, asked.date)
+        schedule = await service.schedule(user, association.id, (asked.date, asked.date))
         manages = association.role == "manager"
         menu = _menu_of(schedule, user, manages, asked)
         if manages and (menu.sign_up or menu.taken_by is not None):
@@ -1677,7 +1677,7 @@ async def occurrence_menu(
         if "from" in signals or "to" in signals:
             first, last = _shown_range(signals)
         else:
-            opened = await service.schedule(user, association.id, None, None)
+            opened = await service.schedule(user, association.id, None)
             first, last = opened.from_, opened.to
     except _REFUSALS:
         return DatastarResponse(_menu_message(request, asked, "error"))
@@ -1785,7 +1785,7 @@ async def _status_changed(
     db_session: AsyncSession,
     slug: str,
     registration_id: str,
-    status: Status,
+    status: StatusChange,
 ) -> DatastarResponse:
     """Confirms or cancels a registration (R7), then shows the weeks shown as they now are."""
     user = await find_current_user(request, db_session)
