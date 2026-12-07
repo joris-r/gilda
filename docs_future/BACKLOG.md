@@ -1,13 +1,10 @@
 # Backlog
 
 ## Real use feedback
-
-### TODO
-
 - on large screen, information density too low on schedule (by F.)
 - a page for user preference, move some menu action into. List local name and let's edit them.
 
-### Later
+### Later (Real use feedback)
 
 - sharing of user planning for google agenda or similar (by T.)
 - send a recal email the day before, activated in preferences (by F.)
@@ -27,14 +24,15 @@ What the software gets wrong today, against the specification or the user.
 - Request body size: cap it (the app sets no limit today; check the reverse proxy too), so a huge request is refused before it is read.
 - Rate limit the actions that build up to 520 weeks per request (More weeks, Sign up, Confirm and Cancel registration, public `POST /shared/{token}/weeks`); a lower maximum of weeks would also help.
 - Association deletion: archive first and erase after a delay, so a manager's mistake or a stolen session can be undone.
-- Abuse scenarios: one per accepted threat whose fix waits in this backlog, showing the risk now and turning into a regression test with the fix.
-- security.md: add password spraying (one common password tried against many emails, which the per-email limit misses) as a threat, and rule it.
-- security.md: add, as accepted, the compression side channel (BREACH) on Settings, where a volunteer's stored name and the share link share a gzipped page.
+
 
 ## Dependencies
 
 - Backend: replace Advanced Alchemy's deprecated repository `list()` (removed in 2.0.0) by `get_many`, then narrow the warning filter of `pyproject.toml` to the library's import-time warnings.
 - Tooling: pin the Mailpit image in `compose.yaml` (`latest` today), so a Mailpit change stops breaking the email helpers unannounced (see deps_feedback/mailpit-01-test-quirks/).
+
+### Later (Dependencies)
+
 - Sessions: drop the `SessionBackend` subclass once Litestar saves only changed sessions and can renew the session ID (see deps_feedback/litestar-01-session-stale-save/).
 - End-to-end: return to TypeScript 7 once typescript-eslint supports it (see deps_feedback/typescript-eslint-01-ts7/).
 - Frontend: write `retry: 'never'` instead of `retryMaxCount: 0` on the Datastar actions and in the lint script, once Datastar signals a network failure with it (see deps_feedback/datastar-04-never-no-failure-event/).
