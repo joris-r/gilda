@@ -545,7 +545,7 @@ ACTIONS: dict[str, Action] = {
         A + "/availability/absences/{absence_id:str}/cancel-registrations",
         lambda w: {"registrations": [w.proposed["id"]]},
         lambda w: {"absence_id": w.away["id"]},
-        wrong={"registrations": ["not a list", [12], ["not an id"]]},
+        wrong={"registrations": ["not a list"]},
         ids=("absence_id",),
     ),
     "set note": Action(
@@ -915,17 +915,41 @@ def _id_rows() -> list[Any]:
     ]
 
 
-# /core/operations/general/malformed
+# /planning/operations/edit-slot/unknown
+# /planning/operations/delete-slot/unknown
+# /planning/operations/edit-closure/unknown
+# /planning/operations/delete-closure/unknown
+# /planning/operations/set-preference/unknown
+# /planning/operations/edit-absence/unknown
+# /planning/operations/delete-absence/unknown
+# /planning/operations/cancel-absence-registrations/unknown
+# /planning/operations/change-registration/unknown
 # /core/operations/general/refused
 @pytest.mark.parametrize(("action", "name"), _id_rows())
-def test_an_identifier_not_of_its_type_is_refused_and_changes_nothing(
+def test_an_id_that_is_no_id_is_refused_and_changes_nothing(
     action: Action, name: str, refusing: World
 ) -> None:
     response = action.run(_signed_in(action, refusing), refusing, **{name: "not-an-id"})
 
     assert response.status_code < 500, response.text
+    assert GENERIC in shown_text(response)
     assert refusing.unchanged()
-    assert_read_refused(action, response)
+
+
+# /planning/operations/delete-preference/unknown
+# /core/operations/general/refused
+@pytest.mark.parametrize("key", ["set member preference", "set my preference"])
+def test_deleting_the_preference_of_a_slot_id_that_is_no_id_is_refused(
+    key: str, refusing: World
+) -> None:
+    action = ACTIONS[key]
+    as_client = _signed_in(action, refusing)
+
+    response = action.run(as_client, refusing, {"value": ""}, slot_id="not-an-id")
+
+    assert response.status_code < 500, response.text
+    assert GENERIC in shown_text(response)
+    assert refusing.unchanged()
 
 
 def _no_user(action: Action) -> list[Any]:
@@ -961,6 +985,22 @@ def test_a_member_given_that_is_no_user_is_refused_and_changes_nothing(
     assert response.status_code < 500, response.text
     assert refusing.unchanged()
     assert_read_refused(action, response)
+
+
+# /planning/operations/cancel-absence-registrations/not-own
+# /core/operations/general/refused
+@pytest.mark.parametrize("value", ["not an id", 12])
+def test_a_registration_given_that_is_no_id_is_refused_and_changes_nothing(
+    value: Any, refusing: World
+) -> None:
+    action = ACTIONS["cancel absence registrations"]
+    signals = {"registrations": [refusing.proposed["id"], value]}
+
+    response = action.run(_signed_in(action, refusing), refusing, signals)
+
+    assert response.status_code < 500, response.text
+    assert GENERIC in shown_text(response)
+    assert refusing.unchanged()
 
 
 # /core/operations/general/unknown-association
