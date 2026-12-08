@@ -8,11 +8,12 @@ association of the screen.
 
 - [refused] A refused operation changes nothing, but what its case
   says.
-- [malformed] An input other than `user` and `association` missing, an
-  input other than these and `member` not of its type, a display name,
-  a local name or a name whose trimmed form is not a /core/model/name,
-  or an email that is not valid or is longer than
-  /core/model/user/email-long allows: refused.
+- [malformed] An input other than `user` and `association` missing or
+  not of its type, a display name, a local name or a name whose trimmed
+  form is not a /core/model/name, or an email that is not valid or is
+  longer than /core/model/user/email-long allows: refused. An id naming
+  nothing, whatever its form, is not malformed when a case refuses it
+  for that.
 - [trimmed] A display name, a local name or a name given is stored as
   its trimmed form.
 - [signed-out] Signed out, an operation with an input `user`:
