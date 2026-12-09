@@ -44,7 +44,6 @@ What the software gets wrong today, against the specification or the user.
 
 ## Code and tooling
 
-- Settle what a `replacing` that names no registration does in Register (today a non-id is refused, an unknown id is ignored).
 - Supported browsers: state the minimum versions in technical.md, or add a fallback for `commandfor`, as older browsers open no dialog.
 - Settle whether a member name or a closure label may hold a line break, as a note may not (a hand-made request can send one).
 - Tests: `test_general_rules.py` run alone with `-n0` hits the code send limit and fails one test.
