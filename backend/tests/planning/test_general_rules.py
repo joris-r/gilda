@@ -227,8 +227,10 @@ class Action:
         return as_client.post(path, json=sent)
 
 
+_BROKEN = ["Fête\nNoël", "Fête\n", "\nFête", "\r\n"]
+LINE_BREAKS = ["\n", "\r", "\r\n", "\x0b", "\x0c", "\x85", "\u2028", "\u2029"]
 DATE = ["not a date"]
-LABEL = [12, "x" * 201, "\U0001f600" * 201]
+LABEL = [12, "x" * 201, "\U0001f600" * 201, *_BROKEN]
 TIME = ["25:00"]
 TEXT = [12]
 EMAIL = ["not an email", 12, email_of_length(321)]
@@ -242,6 +244,8 @@ NAME = [
     "a" * 101,
     "\U0001f600" * 101,
     f" \t{'a' * 100}b\n ",
+    "Jane\nDoe",
+    f" \t{'a' * 90}\n{'b' * 5}\n ",
 ]
 ROLE = ["owner"]
 VALUE = ["sometimes"]
@@ -789,14 +793,42 @@ def _malformed_rows() -> list[Any]:
 # /core/operations/general/malformed
 # /core/operations/general/refused
 # /core/model/name/long
+# /core/model/name/line
 # /core/model/user/email-long
 # /planning/operations/add-closure/label-long
 # /planning/operations/edit-closure/label-long
+# /planning/operations/add-closure/label-line
+# /planning/operations/edit-closure/label-line
 # /planning/model/closure/label-long
+# /planning/model/closure/label-line
 @pytest.mark.parametrize(("action", "changes"), _malformed_rows())
 def test_an_input_missing_or_not_of_its_type_is_refused_and_changes_nothing(
     action: Action, changes: dict[str, Any], refusing: World
 ) -> None:
+    _assert_refused(action, changes, refusing)
+
+
+# /core/operations/general/malformed
+# /core/model/name/line
+# /planning/operations/add-closure/label-line
+# /planning/operations/edit-closure/label-line
+# /planning/model/closure/label-line
+@pytest.mark.parametrize("line_break", LINE_BREAKS)
+@pytest.mark.parametrize(
+    ("key", "signal", "value"),
+    [
+        ("create association", "name", "Les{}Lilas"),
+        ("add closure", "label", "Fête{}Noël"),
+        ("edit closure", "label", "Fête{}Noël"),
+    ],
+)
+def test_every_kind_of_line_break_inside_is_refused_and_changes_nothing(
+    key: str, signal: str, value: str, line_break: str, refusing: World
+) -> None:
+    _assert_refused(ACTIONS[key], {signal: value.format(line_break)}, refusing)
+
+
+def _assert_refused(action: Action, changes: dict[str, Any], refusing: World) -> None:
     as_client = _signed_in(action, refusing)
     signals = action.signals(refusing)
     for name, value in changes.items():
