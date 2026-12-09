@@ -174,6 +174,11 @@ The managers of an association trust each other.
   - Accepted: one email per request, without limit, to the members of
     their associations, who are any address the manager adds, each
     email holding the association's name the manager chose.
+- [header-injection] A manager puts a line break in an association's
+  name to alter the subject of the invitation emails.
+  - Mitigated: a name holds no line break.
+    - /core/model/name/line
+    - /core/operations/general/malformed
 - [impersonation] A member takes a name that passes for another
   member's.
   - Mitigated: a member's local name, or their display name where it
@@ -181,6 +186,7 @@ The managers of an association trust each other.
     a variant of another member's display name.
     - /core/operations/set-local-name/taken
     - /core/operations/change-display-name/taken
+    - /core/model/name/line
   - Accepted: a name that looks like another, in other characters, or
     a variant of another member's local name; a name a manager gives
     in Add a member, suffixed when it is another member's; the past

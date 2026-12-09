@@ -84,6 +84,7 @@ Cases:
 3. [past] Last before today: refused.
 4. [label-long] Label of more than 200 characters (Unicode code
    points): refused.
+5. [label-line] Label that holds a line break: refused.
 
 Then:
 - [added] After no refusal: a closure is stored with the dates and
@@ -106,6 +107,7 @@ Cases:
 4. [past] Last before today: refused.
 5. [label-long] Label of more than 200 characters (Unicode code
    points): refused.
+6. [label-line] Label that holds a line break: refused.
 
 Then:
 - [edited] After no refusal: the closure takes the dates and label.
@@ -470,3 +472,11 @@ Trigger: once, when closure labels got a maximum length.
 Cases:
 - [cut] Each closure's label longer than 200 characters becomes its
   first 200 characters.
+
+## Migrate closure label lines
+
+Trigger: once, when closure labels became one line.
+
+Cases:
+- [existing] Each closure's label has each run of blank characters that
+  holds a line break replaced by one space.

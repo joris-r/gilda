@@ -448,6 +448,20 @@ Cases:
   than 100 characters becomes its first 100 characters, trimmed
   again.
 
+## Migrate name lines
+
+Trigger: once, when names became one line.
+
+Cases:
+- [existing] Each association's name, each user's display name and
+  each local name has each run of blank characters that holds a line
+  break replaced by one space; then each local name equal to its
+  user's display name, letter for letter, is cleared; then in each
+  association, for each
+  group of several members whose member names are the same,
+  /core/operations/general/suffixes applies to one of them, left
+  free.
+
 ## Migrate member names
 
 Trigger: once, when members got a member name in each association.

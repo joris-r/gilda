@@ -28,6 +28,7 @@ A period of whole days when an association is closed.
   - [order] Last on or after first.
 - `label: string`, empty when it has none.
   - [label-long] At most 200 characters (Unicode code points).
+  - [label-line] No line break (/core/model/name).
 
 ## Planning period
 
@@ -85,11 +86,8 @@ A member's standing instructions for the managers.
   - [member] A member of the association.
 - `text: string`
   - [text] Neither blank nor starting or ending with a blank character
-    (/core/model/name), on one line, at most 200 characters (Unicode code points).
+    (/core/model/name), on one line (/core/model/name/line), at most 200 characters (Unicode code points).
 - [single] At most one per member and association.
-
-A line break is U+000A, U+000B, U+000C, U+000D, U+0085, U+2028 or
-U+2029.
 
 ## Registration
 

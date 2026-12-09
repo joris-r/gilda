@@ -17,6 +17,10 @@ A string naming an association or a user.
 - [trimmed] Neither empty nor starting or ending with a blank
   character.
 - [long] At most 100 characters (Unicode code points).
+- [line] No line break.
+
+A line break is U+000A, U+000B, U+000C, U+000D, U+0085, U+2028 or
+U+2029.
 
 A blank character is a character with the Unicode property
 White_Space (a space, a tab, a line break, a non-breaking space…), or
