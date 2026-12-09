@@ -2469,7 +2469,7 @@ class TestMove:
         assert day_shown(client, planning.slug, thursday) == "[Chloé]"
         assert day_shown(client, planning.slug, later) == "[Bruno]"
 
-    # /planning/operations/register/replaced
+    # /planning/operations/register/replacing-none
     def test_a_free_occurrence_with_a_replacing_of_another_keeps_that_one(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2485,3 +2485,30 @@ class TestMove:
         assert GENERIC not in text
         assert day_in(schedule_entries(patched(response)), thursday) == "[Chloé ?]"
         assert day_shown(client, planning.slug, later) == "[Bruno]"
+
+    # /planning/operations/register/replacing-none
+    def test_a_free_occurrence_with_an_unknown_replacing_is_registered(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday = thursday_planning(client, new_client)
+
+        unknown = {"id": "6f1c2a3e-9b84-4d57-8a0e-3c5d7e9f1a2b"}
+        response = give(client, planning, unknown, planning.chloe, thursday)
+        text = shown_text(response)
+
+        assert GENERIC not in text
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Chloé ?]"
+
+    # /planning/operations/register/replacing-none
+    def test_a_free_occurrence_with_a_cancelled_replacing_is_registered(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday, registration = proposed_to_bruno(client, new_client)
+        planning.cancel(client, registration)
+
+        response = give(client, planning, registration, planning.chloe, thursday)
+        text = shown_text(response)
+
+        assert GENERIC not in text
+        assert day_in(schedule_entries(patched(response)), thursday) == "[Chloé ?]"
+        assert day_shown(client, planning.slug, thursday) == "[Chloé ?]"
