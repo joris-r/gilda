@@ -63,7 +63,7 @@ class World:
         alice = sign_up(client, "Alice")
         self.alice_email, self.alice_id = alice["email"], alice["id"]
         self.alice_codes = 1
-        """How many codes Alice was sent: the one she signed up with, then the checks'."""
+        """How many codes Alice was sent: the one she signed up with."""
         association = create_association(client)
         self.slug = association["slug"]
         self.bruno = new_client()
@@ -263,10 +263,7 @@ def _password_kept(w: World) -> None:
 
 
 def _no_password_code(w: World) -> None:
-    """Alice was sent no code but the ones known: once a code is asked for on Sign in and
-    received, it is the only email more."""
-    new_code(w.new_client(), w.alice_email)
-    w.alice_codes += 1
+    """Alice was sent no email but the ones known."""
     assert email_count(w.alice_email) == w.alice_codes
 
 

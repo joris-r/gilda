@@ -41,7 +41,3 @@ What the software gets wrong today, against the specification or the user.
 - Sessions: drop the `SessionBackend` subclass once Litestar saves only changed sessions and can renew the session ID (see deps_feedback/litestar-01-session-stale-save/).
 - End-to-end: return to TypeScript 7 once typescript-eslint supports it (see deps_feedback/typescript-eslint-01-ts7/).
 - Frontend: write `retry: 'never'` instead of `retryMaxCount: 0` on the Datastar actions and in the lint script, once Datastar signals a network failure with it (see deps_feedback/datastar-04-never-no-failure-event/).
-
-## Code and tooling
-
-- Tests: `test_general_rules.py` run alone with `-n0` hits the code send limit and fails one test.
