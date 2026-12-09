@@ -44,6 +44,11 @@
   through `datastar-py`. The Datastar script is a static file of the
   repository; no npm and no build step.
 - The interface needs JavaScript: without it, no action runs.
+- The interface needs a browser of at least Chrome or Edge 135,
+  Firefox 147 or Safari 26.2 (the invoker commands `command` and
+  `commandfor` open and close the dialogs; CSS anchor positioning
+  places the user menu). An older browser opens no dialog; the
+  interface offers no fallback.
 - A form's own markup keeps the browser from sending it natively; a
   script alone does not.
 - Each URL answers a full page. Each action answers a short-lived SSE
