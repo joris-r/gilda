@@ -44,5 +44,4 @@ What the software gets wrong today, against the specification or the user.
 
 ## Code and tooling
 
-- Settle whether a member name or a closure label may hold a line break, as a note may not (a hand-made request can send one).
 - Tests: `test_general_rules.py` run alone with `-n0` hits the code send limit and fails one test.

@@ -11,6 +11,7 @@ Password = Annotated[str, msgspec.Meta(min_length=8)]
 PASSWORD_MAX = 128
 EMAIL_MAX = 320
 NAME_MAX = 100
+LINE_BREAKS = "\n\x0b\x0c\r\x85\u2028\u2029"
 Slug = Annotated[str, msgspec.Meta(pattern=r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?\Z", max_length=50)]
 
 NAME_ENDS = (
@@ -25,11 +26,13 @@ same set."""
 
 def given_name(value: object) -> str | None:
     """The name or display name `value` as it is stored, or None when it is not a string or is
-    blank or longer than NAME_MAX."""
+    blank, longer than NAME_MAX or holds a line break."""
     if not isinstance(value, str):
         return None
     trimmed = value.strip(NAME_ENDS)
-    return trimmed if 0 < len(trimmed) <= NAME_MAX else None
+    if not 0 < len(trimmed) <= NAME_MAX or any(c in LINE_BREAKS for c in trimmed):
+        return None
+    return trimmed
 
 
 class AssociationRead(msgspec.Struct):

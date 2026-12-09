@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gilda.clock import Clock
 from gilda.core.models import Association, Membership, User
 from gilda.core.repositories import MembershipRepository
-from gilda.core.schemas import NAME_ENDS
+from gilda.core.schemas import LINE_BREAKS, NAME_ENDS
 from gilda.core.services import ConflictException
 from gilda.planning.models import (
     Absence,
@@ -81,7 +81,6 @@ class NoteLongException(ConflictException):
     pass
 
 
-NOTE_LINE_BREAKS = "\n\x0b\x0c\r\x85\u2028\u2029"
 NOTE_MAX = 200
 
 
@@ -510,7 +509,7 @@ class PlanningService:
         text = text.strip(NAME_ENDS)
         if not text:
             raise NoteBlankException("The note must not be empty.")
-        if any(c in NOTE_LINE_BREAKS for c in text):
+        if any(c in LINE_BREAKS for c in text):
             raise NoteLineException("The note must be on one line.")
         if len(text) > NOTE_MAX:
             raise NoteLongException("The note is too long.")

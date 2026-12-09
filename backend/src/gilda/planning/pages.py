@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from gilda.clock import clock_of
 from gilda.core.models import Association, User
 from gilda.core.pages import members_in_order
-from gilda.core.schemas import AssociationDetail
+from gilda.core.schemas import LINE_BREAKS, AssociationDetail
 from gilda.core.services import AssociationService, ConflictException
 from gilda.core.sessions import find_current_user
 from gilda.mailer import Language, site_url
@@ -436,6 +436,8 @@ def _asked_closure(signals: dict[str, Any]) -> ClosureCreate:
         raise msgspec.ValidationError("The label must be text.")
     if label is not None and len(label) > LABEL_MAX:
         raise msgspec.ValidationError("The label is too long.")
+    if label is not None and any(c in LINE_BREAKS for c in label):
+        raise msgspec.ValidationError("The label must be on one line.")
     asked.label = (label or "").strip() or None
     return asked
 
