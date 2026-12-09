@@ -135,6 +135,7 @@ The managers of an association trust each other.
     - /core/operations/general/manager
     - /core/operations/general/not-member
     - /planning/operations/general/unknown
+    - /planning/operations/register/replacing-none
     - /planning/operations/edit-absence/unknown
     - /planning/operations/delete-absence/unknown
     - /planning/operations/cancel-absence-registrations/unknown

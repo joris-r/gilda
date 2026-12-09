@@ -357,6 +357,9 @@ Then:
 - [replaced] After /planning/operations/register/self or
   /planning/operations/register/proposed: the occurrence's registration
   that was not cancelled before, if any, becomes `cancelled`.
+- [replacing-none] After no refusal: a registration that `replacing`
+  names and that is not the occurrence's registration that was not
+  cancelled before, or that names none, is left as it is.
 
 ## Change registration
 
