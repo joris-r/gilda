@@ -40,6 +40,11 @@ association of the screen.
   followed by `-<n>`, fits /core/model/name/long, and trimmed; each
   `<n>` is the smallest number from 1 such that no member there has a
   member name the same as the result. The order among those members is left free.
+- [one-at-a-time] In an operation that applies it, requests that concern
+  a same association or a same user are served one at a time: each
+  reads the state the previous one left. A request waits for everything
+  it concerns at once.
+
 
 ## Initial state
 
@@ -269,6 +274,9 @@ Cases:
 
 ## Add member
 
+/core/operations/general/one-at-a-time applies; it concerns the association and
+the user who has the email, if any.
+
 Inputs:
 - `user: /core/model/user`
 - `association: /core/model/association`
@@ -348,6 +356,9 @@ Then:
 
 Sets or clears the user's local name in the association.
 
+/core/operations/general/one-at-a-time applies; it concerns the association and
+the user.
+
 Inputs:
 - `user: /core/model/user`
 - `association: /core/model/association`
@@ -367,6 +378,9 @@ Cases:
    letter for letter.
 
 ## Change display name
+
+/core/operations/general/one-at-a-time applies; it concerns the user and
+each association they are a member of.
 
 Inputs:
 - `user: /core/model/user`
