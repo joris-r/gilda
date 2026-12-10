@@ -20,7 +20,6 @@
 
 What the software gets wrong today, against the specification or the user.
 
-- Names: three near-impossible races of the member-name locks end in a 500 instead of a refusal: two Change display name requests on overlapping associations when a membership appears between their reads, Add member of a user created at that moment (no user lock), and Set local name whose membership is erased during the wait.
 - Schedule menu: a message in the menu stays after the next try from a confirmation (seen in the code, not tried).
 - Schedule menu: settle what an open confirmation shows when a third member has taken the slot since.
 - Database lacks indexes for its frequent lookups (membership by association, registration by association and date, account by lower(email), absence, closure, session by user): add them with a migration.
