@@ -419,6 +419,30 @@ class AssociationService:
         self.associations = AssociationRepository(session=db_session)
         self.memberships = MembershipRepository(session=db_session)
 
+    async def _serialize(
+        self, *, associations: Sequence[UUID], users: Sequence[UUID], emails: Sequence[str] = ()
+    ) -> None:
+        """/core/operations/general/one-at-a-time: waits for the transactions that concern the
+        same associations, users or emails, then reads the state they left. Locks are taken
+        emails first, then users, then associations, each sorted, so that two requests never
+        wait for each other."""
+        keys = [
+            *sorted(f"1:{e}" for e in emails),
+            *sorted(f"2:{i}" for i in users),
+            *sorted(f"3:{i}" for i in associations),
+        ]
+        for key in keys:
+            await self.db_session.execute(
+                text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": key}
+            )
+
+    async def _members_of(self, association_id: UUID) -> Sequence[Membership]:
+        """The memberships of the association as the database holds them now, not as this
+        session loaded them before it waited."""
+        return await self.memberships.list(
+            association_id=association_id, execution_options={"populate_existing": True}
+        )
+
     async def create(self, user: User, name: str, slug: str) -> AssociationRead:
         await self._check_slug_is_free(slug)
         association = await self.associations.add(Association(name=name, slug=slug))
@@ -491,10 +515,19 @@ class AssociationService:
         self, manager: User, association_id: UUID, display_name: str, email: str, role: Role
     ) -> MemberRead:
         await self._manager_of(manager, association_id)
-        user = await self.users.get_one_or_none(email=email.lower())
+        address = email.lower()
+        user = await self.users.get_one_or_none(email=address)
+        await self._serialize(
+            associations=[association_id],
+            users=[user.id] if user is not None else [],
+            emails=[address],
+        )
+        user = await self.users.get_one_or_none(
+            email=address, execution_options={"populate_existing": True}
+        )
         if user is None:
             user = await self.users.add(
-                User(display_name=display_name, email=email.lower(), password_hash=None)
+                User(display_name=display_name, email=address, password_hash=None)
             )
         else:
             existing = await self.memberships.get_one_or_none(
@@ -511,7 +544,7 @@ class AssociationService:
             ),
             auto_refresh=True,
         )
-        members = await self.memberships.list(association_id=association_id)
+        members = await self._members_of(association_id)
         settle_member_name(members, next(m for m in members if m.id == membership.id))
         await self.db_session.flush()
         return member_read(membership)
@@ -521,10 +554,13 @@ class AssociationService:
     ) -> None:
         """/core/operations/set-local-name: `local_name` is already trimmed."""
         own = await self._membership_of(user, association_id)
+        await self._serialize(associations=[association_id], users=[user.id])
+        await self.db_session.refresh(user)
+        await self.db_session.refresh(own)
         new_name = local_name or user.display_name
         if new_name == own.member_name:
             return
-        members = await self.memberships.list(association_id=association_id)
+        members = await self._members_of(association_id)
         others = [m for m in members if m.id != own.id]
         if not same_name(new_name, own.member_name) and any(
             same_name(m.member_name, new_name) or is_variant(new_name, m.user.display_name)
@@ -534,16 +570,33 @@ class AssociationService:
         own.local_name = None if new_name == user.display_name else new_name
         await self.db_session.flush()
 
+    async def _memberships_serialized(self, user: User) -> Sequence[Membership]:
+        """The user's memberships, once the transactions concerning the user and these
+        associations are done; one that joined meanwhile is waited for too."""
+        locked: set[UUID] = set()
+        first = True
+        while True:
+            own = await self.memberships.list(
+                user_id=user.id, execution_options={"populate_existing": True}
+            )
+            wanted = {m.association_id for m in own} - locked
+            if not wanted and not first:
+                await self.db_session.refresh(user)
+                return own
+            await self._serialize(associations=sorted(wanted), users=[user.id] if first else [])
+            locked |= wanted
+            first = False
+
     async def change_display_name(self, user: User, display_name: str) -> None:
         """/core/operations/change-display-name: `display_name` is already trimmed."""
+        own = await self._memberships_serialized(user)
         if display_name == user.display_name:
             return
-        own = await self.memberships.list(user_id=user.id)
         refusing: list[str] = []
         for membership in own:
             if membership.local_name is not None:
                 continue
-            members = await self.memberships.list(association_id=membership.association_id)
+            members = await self._members_of(membership.association_id)
             if any(
                 m.id != membership.id
                 and (
