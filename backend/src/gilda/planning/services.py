@@ -103,6 +103,9 @@ class PastException(ConflictException):
 class TakenException(ConflictException):
     """The occurrence already holds a registration that is not cancelled (R4)."""
 
+    # The member of the registration the try was to replace, when found.
+    replaced_member: UUID | None = None
+
 
 def clock(value: time) -> str:
     return value.strftime("%H:%M")
@@ -737,6 +740,7 @@ class PlanningService:
         start_time, end_time = parse_clock(start), parse_clock(end)
         if not await self._is_occurrence(association_id, day, start_time, end_time):
             raise ConflictException("There is no opening at this time.")
+        replaced_member = None
         try:
             # A savepoint, so that the request's transaction survives a refusal.
             async with self.registrations.session.begin_nested():
@@ -748,6 +752,7 @@ class PlanningService:
                         start=start_time,
                         end=end_time,
                     )
+                    replaced_member = None if given is None else given.user_id
                     if (
                         given is not None
                         and given.status != "cancelled"
@@ -767,7 +772,9 @@ class PlanningService:
                     auto_refresh=True,
                 )
         except IntegrityError as error:
-            raise TakenException("Someone is already registered at this time.") from error
+            taken = TakenException("Someone is already registered at this time.")
+            taken.replaced_member = replaced_member
+            raise taken from error
         return registration_read(registration)
 
     async def change_status(

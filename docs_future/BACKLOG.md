@@ -20,7 +20,6 @@
 
 What the software gets wrong today, against the specification or the user.
 
-- Schedule menu: settle what an open confirmation shows when a third member has taken the slot since.
 - Database lacks indexes for its frequent lookups (membership by association, registration by association and date, account by lower(email), absence, closure, session by user): add them with a migration.
   
 ## Security

@@ -1414,8 +1414,10 @@ class _Menu:
     def times(self) -> str:
         return f"{_short_clock(self.start)}–{_short_clock(self.end)}"  # noqa: RUF001
 
-    def offers(self, confirmation: str) -> bool:
-        """Whether the menu holds the confirmation with this id."""
+    def offers(self, confirmation: str, member: UUID | None) -> bool:
+        """Whether the menu holds the confirmation with this id, on a registration of `member`."""
+        if self.taken_by != member:
+            return False
         if confirmation == "take-over":
             return self.take_over
         # A free occurrence lists the names without a confirmation.
@@ -1564,10 +1566,11 @@ async def _refused_weeks(
     error_id: str,
     key: str,
     asked: _Menu | None = None,
+    replaced_member: UUID | None = None,
 ) -> DatastarResponse:
     """The message of a refused try, whose menu or confirmation stays open, and the weeks as
     they now are; with `asked`, the menu too, as it now is, the message in it when it no longer
-    offers that confirmation."""
+    offers that confirmation on a registration of `replaced_member`, the member it named."""
     message = translate(interface_language(request), key)
     error = ServerSentEventGenerator.patch_elements(
         fragment(request, "form_error.html", message=message, error_id=error_id)
@@ -1577,9 +1580,9 @@ async def _refused_weeks(
         return DatastarResponse([error, weeks])
     dialog = None if error_id == "menu-error" else error_id.replace("-error", "", 1)
     menu = await _load_menu(
-        request, service, user, association, asked, first, last, message, dialog
+        request, service, user, association, asked, first, last, message, dialog, replaced_member
     )
-    if dialog is None or not asked.offers(dialog):
+    if dialog is None or not asked.offers(dialog, replaced_member):
         return DatastarResponse([*menu, weeks])
     # Patching the menu closes its confirmations: the one of the try opens again.
     reopen = ServerSentEventGenerator.execute_script(
@@ -1628,9 +1631,10 @@ async def _load_menu(
     last: date,
     message: str = "",
     confirmation: str | None = None,
+    named: UUID | None = None,
 ) -> list[DatastarEvent]:
     """Fills `asked` and gives the events that show its menu as it now is, `message` in it unless
-    it offers `confirmation`; or its title and
+    it offers `confirmation` on a registration of `named`; or its title and
     "This day is past.", with the weeks as they now are; or its title and the generic error."""
     try:
         if asked.date < _today(request, association):
@@ -1658,7 +1662,7 @@ async def _load_menu(
         "association": association,
         "menu": menu,
         "weeks": weeks,
-        "message": "" if confirmation and menu.offers(confirmation) else message,
+        "message": "" if confirmation and menu.offers(confirmation, named) else message,
         "user_id": user.id,
     }
     events = [
@@ -1768,7 +1772,7 @@ async def schedule_propose(
         )
         service = PlanningService(db_session, clock_of(request))
         await service.register(user, association.id, user_id, day, start, end, replaced)
-    except TakenException:
+    except TakenException as taken:
         return await _refused_weeks(
             request,
             service,
@@ -1779,6 +1783,7 @@ async def schedule_propose(
             error_id,
             "schedule.taken",
             _Menu(date=day, start=start, end=end),
+            taken.replaced_member,
         )
     except PastException:
         if error_id == "menu-error":
