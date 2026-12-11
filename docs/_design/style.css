@@ -920,20 +920,34 @@ button.link.danger {
   );
 }
 
-/* The user's own occurrence: a wider edge and their name in bold, no colour of its own. */
-.occ.mine {
-  border-left-width: 7px;
+/* The user's own occurrence: filled with its colour, their name in bold after a person icon; no colour of its own.
+   An obsolete registration, or one on a past day, keeps its pale look. */
+.day:not(.past) .occ.mine.confirmed:not(.obsolete) {
+  background-color: var(--ok);
+}
+
+.day:not(.past) .occ.mine.proposed:not(.obsolete) {
+  background-color: var(--warn);
+}
+
+.day:not(.past) .occ.mine:not(.obsolete) .who,
+.day:not(.past) .occ.mine:not(.obsolete) .absent-icon {
+  color: var(--bg);
 }
 
 .occ.mine .who {
   font-weight: 700;
 }
 
-/* The occurrence the Schedule was opened at, from My associations. */
-.occ.arrived {
-  overflow: visible;
-  outline: 3px solid var(--fg);
-  outline-offset: 2px;
+.occ.mine .who::before {
+  content: "";
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.25em;
+  vertical-align: -0.1em;
+  background: currentColor;
+  mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg>') no-repeat center / contain;
 }
 
 .absent-icon {
