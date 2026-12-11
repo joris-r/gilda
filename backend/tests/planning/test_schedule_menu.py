@@ -5,7 +5,9 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
+from litestar.exceptions import NotFoundException
 
+from gilda.planning.services import PlanningService, TakenException
 from tests.conftest import clock
 from tests.page import dialog_named, dialogs_named
 from tests.planning.conftest import (
@@ -2572,3 +2574,138 @@ class TestMove:
         assert GENERIC not in text
         assert day_in(schedule_entries(patched(response)), thursday) == "[Chloé ?]"
         assert day_shown(client, planning.slug, thursday) == "[Chloé ?]"
+
+
+def then_on_taken(monkeypatch: pytest.MonkeyPatch, happens: Callable[[], None]) -> None:
+    """Once Register is refused as taken, `happens` runs, before the menu loads again."""
+    original = PlanningService.register
+
+    async def register(self: Any, *args: Any, **kwargs: Any) -> Any:
+        try:
+            return await original(self, *args, **kwargs)
+        except TakenException:
+            happens()
+            raise
+
+    monkeypatch.setattr(PlanningService, "register", register)
+
+
+def day_passes(day: str) -> Callable[[], None]:
+    """The clock moves to 00:30 in Paris on the day after `day`."""
+    return lambda: clock.move_to(after(day, 0, 30))
+
+
+def load_fails(monkeypatch: pytest.MonkeyPatch) -> Callable[[], None]:
+    """From then on, reading the schedule of a single day is refused, as the load of the menu
+    does."""
+
+    def happens() -> None:
+        original = PlanningService.schedule
+
+        async def schedule(self: Any, user: Any, association_id: Any, dates: Any) -> Any:
+            if dates is not None and dates[0] == dates[1]:
+                raise NotFoundException()
+            return await original(self, user, association_id, dates)
+
+        monkeypatch.setattr(PlanningService, "schedule", schedule)
+
+    return happens
+
+
+def assert_only_the_load_message(response: Any, day: str, message: str, gone: str) -> None:
+    """The menu shows its title and `message`, not "Someone took this slot in the meantime.";
+    the element `gone` is not patched again, no confirmation opens again, and the menu stays
+    open."""
+    text = shown_text(response)
+    assert f"{day_label(day)} · 10–13" in text
+    assert message in text
+    assert (GENERIC if message == PAST else PAST) not in text
+    assert TAKEN not in response.text, response.text
+    assert "Propose to:" not in text
+    assert "Take over this slot…" not in text
+    ids = [e.get("id") for patch in patches(response) for e in patch.root.elements(hidden=True)]
+    assert "occurrence-menu-body" in ids, response.text
+    assert gone not in ids, response.text
+    assert not any("showModal" in script for script in scripts_of(response))
+    assert not any("hidePopover" in script for script in scripts_of(response))
+
+
+class TestTakenThenPastOrFailed:
+    @staticmethod
+    def happening(monkeypatch: pytest.MonkeyPatch, day: str, outcome: str) -> Callable[[], None]:
+        return day_passes(day) if outcome == "past" else load_fails(monkeypatch)
+
+    @staticmethod
+    def message(outcome: str) -> str:
+        return PAST if outcome == "past" else GENERIC
+
+    # /planning/ui/occurrence-menu/taken-past
+    # /planning/ui/occurrence-menu/fresh
+    @pytest.mark.parametrize("outcome", ["past", "failed"])
+    def test_a_sign_up_shows_only_the_message_of_the_load(
+        self,
+        client: Any,
+        new_client: Callable[[], Any],
+        monkeypatch: pytest.MonkeyPatch,
+        outcome: str,
+    ) -> None:
+        planning, thursday = thursday_planning(client, new_client)
+        planning.registered(planning.chloe_client, planning.chloe, thursday, "10:00", "13:00")
+        then_on_taken(monkeypatch, self.happening(monkeypatch, thursday, outcome))
+
+        response = sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00")
+
+        assert response.status_code == 200, response.text
+        assert_only_the_load_message(response, thursday, self.message(outcome), "take-over")
+
+    # /planning/ui/occurrence-menu/taken-past
+    # /planning/ui/occurrence-menu/fresh
+    @pytest.mark.parametrize("outcome", ["past", "failed"])
+    def test_yes_give_it_closes_its_confirmation_on_the_message_of_the_load(
+        self,
+        client: Any,
+        new_client: Callable[[], Any],
+        monkeypatch: pytest.MonkeyPatch,
+        outcome: str,
+    ) -> None:
+        """Alice asked "Give this slot to Bruno instead of Chloé?"; Chloé cancelled and signed
+        up again since, so the slot is still Chloé's."""
+        planning, thursday = thursday_planning(client, new_client)
+        registration = planning.registered(
+            planning.chloe_client, planning.chloe, thursday, "10:00", "13:00"
+        )
+        planning.cancel(planning.chloe_client, registration)
+        planning.registered(planning.chloe_client, planning.chloe, thursday, "10:00", "13:00")
+        then_on_taken(monkeypatch, self.happening(monkeypatch, thursday, outcome))
+
+        response = give(client, planning, registration, planning.bruno, thursday)
+
+        assert_only_the_load_message(
+            response, thursday, self.message(outcome), f"move-{planning.bruno['id']}"
+        )
+
+    # /planning/ui/occurrence-menu/taken-past
+    # /planning/ui/occurrence-menu/fresh
+    @pytest.mark.parametrize("outcome", ["past", "failed"])
+    def test_yes_take_it_closes_its_confirmation_on_the_message_of_the_load(
+        self,
+        client: Any,
+        new_client: Callable[[], Any],
+        monkeypatch: pytest.MonkeyPatch,
+        outcome: str,
+    ) -> None:
+        """Bruno asked "Take this slot from Chloé?"; Chloé cancelled and signed up again
+        since, so the slot is still Chloé's."""
+        planning, thursday = thursday_planning(client, new_client)
+        registration = planning.registered(
+            planning.chloe_client, planning.chloe, thursday, "10:00", "13:00"
+        )
+        planning.cancel(planning.chloe_client, registration)
+        planning.registered(planning.chloe_client, planning.chloe, thursday, "10:00", "13:00")
+        then_on_taken(monkeypatch, self.happening(monkeypatch, thursday, outcome))
+
+        response = take_over(
+            planning.bruno_client, planning, registration, planning.bruno, thursday
+        )
+
+        assert_only_the_load_message(response, thursday, self.message(outcome), "take-over")
