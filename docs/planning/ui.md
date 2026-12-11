@@ -347,13 +347,20 @@ Actions:
   slot in the meantime."
   - [taken-menu] The menu loads again, as [load] says, and keeps the
     message: in the menu, or in the confirmation, which stays open.
-    - [taken-gone] When the menu loaded again no longer offers that
-      confirmation, or offers it on the registration of a member other
-      than the one it named, the confirmation closes and the message
-      shows in the menu.
+    - [taken-past] When that load ends as
+      /planning/ui/schedule/menu-past or
+      /planning/ui/schedule/load-failed, the confirmation, if any,
+      closes and the menu shows only what that case says, without the
+      message.
+    - [taken-gone] Otherwise, when the menu loaded again no longer
+      offers that confirmation, or offers it on the registration of a
+      member other than the one it named, the confirmation closes and
+      the message shows in the menu.
 - [fresh] The message of a refused or failed try shows in the menu
-  until the next try or the menu closes: opened again, the menu shows
-  no message of an earlier try.
+  until the next try, a load of the menu that ends as
+  /planning/ui/schedule/menu-past or /planning/ui/schedule/load-failed,
+  or the menu closes: opened again, the menu shows no message of an
+  earlier try.
 - [closes] On success, the menu closes and the occurrence shows the
   result.
 - [icon] Hovering an icon shows its text; clicking it shows its text
