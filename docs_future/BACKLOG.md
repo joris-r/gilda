@@ -5,7 +5,6 @@ When lists are empty, write "Nothing To Report".
 ## Real use feedback
 
 - no centering on home page empty planning link
-- improve highlighting of centered slot and own slot
 - on large screen, information density too low on schedule (by F.)
 - a page for user preference, move some menu action into. List local name and let's edit them.
 

@@ -25,6 +25,8 @@ target: `PYTEST_ADDOPTS="-n0 tests/core" make test-backend`.
 To pass options to Playwright, set `E2E_ARGS`:
 `make test-e2e E2E_ARGS="tests/association.spec.ts"`.
 
+The Tests phase runs `make lint` before its exit commit.
+
 While working, run only the tests relevant to the change: the new and
 changed tests, and the tests of the code touched, found as "Changing
 what a screen shows" says. Rerun failures alone (`--lf` in pytest,

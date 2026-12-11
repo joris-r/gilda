@@ -990,6 +990,25 @@ button.link.danger {
 
 .day:not(.past) .occ.mine:not(.obsolete) .who,
 .day:not(.past) .occ.mine:not(.obsolete) .absent-icon {
+  color: var(--bg);
+}
+
+.occ.mine .who {
+  font-weight: 700;
+}
+
+.occ.mine .who::before {
+  content: "";
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.25em;
+  vertical-align: -0.1em;
+  background: currentColor;
+  mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg>') no-repeat center / contain;
+}
+
+.absent-icon {
   display: inline-flex;
   vertical-align: middle;
   color: var(--bad);
