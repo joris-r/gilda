@@ -978,23 +978,18 @@ button.link.danger {
   );
 }
 
-/* The user's own occurrence: a wider edge and their name in bold, no colour of its own. */
-.occ.mine {
-  border-left-width: 7px;
+/* The user's own occurrence: filled with its colour, their name in bold after a person icon; no colour of its own.
+   An obsolete registration, or one on a past day, keeps its pale look. */
+.day:not(.past) .occ.mine.confirmed:not(.obsolete) {
+  background-color: var(--ok);
 }
 
-.occ.mine .who {
-  font-weight: 700;
+.day:not(.past) .occ.mine.proposed:not(.obsolete) {
+  background-color: var(--warn);
 }
 
-/* The occurrence the Schedule was opened at, from My associations. */
-.occ.arrived {
-  overflow: visible;
-  outline: 3px solid var(--fg);
-  outline-offset: 2px;
-}
-
-.absent-icon {
+.day:not(.past) .occ.mine:not(.obsolete) .who,
+.day:not(.past) .occ.mine:not(.obsolete) .absent-icon {
   display: inline-flex;
   vertical-align: middle;
   color: var(--bad);
