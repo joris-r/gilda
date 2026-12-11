@@ -200,7 +200,7 @@ test.describe('Registrations summary: to the Schedule', () => {
 
   // /home/ui/my-associations/schedule-link
   // /planning/ui/schedule/arrive
-  test('a registration leads to the Schedule, scrolled to its occurrence, which has a ring', async ({
+  test('a registration leads to the Schedule, scrolled to its occurrence', async ({
     page,
     request,
   }) => {
@@ -217,44 +217,12 @@ test.describe('Registrations summary: to the Schedule', () => {
 
     await expect(page).toHaveURL(new RegExp(`/association/${slug}(?:[?#/].*)?$`))
     await datastarReady(page)
-    await expect(occurrenceOn(page, far.day, '14–16')).toHaveClass(/\barrived\b/)
     await expect(occurrenceOn(page, far.day, '14–16')).toBeInViewport()
-    await expect(page.locator('main .arrived')).toHaveCount(1)
-    await expect(occurrenceOn(page, far.day)).not.toHaveClass(/\barrived\b/)
-    await expect(occurrenceOn(page, thursday(1).day)).not.toHaveClass(/\barrived\b/)
-  })
-
-  // /planning/ui/schedule/arrive
-  test('the ring stays once More weeks adds weeks and Sign up shows the weeks again', async ({
-    page,
-    request,
-  }) => {
-    const slug = await withAssociation(page, request)
-    const far = thursday(4)
-    await signUpFor(page.request, slug, far.iso, '10:00', '13:00')
-    await page.goto('/')
-    await datastarReady(page)
-    await registration(page, far.label).getByRole('link').click()
-    await datastarReady(page)
-    await expect(occurrenceOn(page, far.day)).toHaveClass(/\barrived\b/)
-
-    await page.getByRole('button', { name: 'More weeks' }).click()
-
-    await expect(page.locator('main').getByRole('heading', { name: /^Week \d+$/ })).toHaveCount(10)
-    await expect(occurrenceOn(page, far.day)).toHaveClass(/\barrived\b/)
-    await expect(page.locator('main .arrived')).toHaveCount(1)
-
-    await occurrenceOn(page, thursday(2).day).click()
-    await page.getByRole('button', { name: 'Sign up' }).click()
-
-    await expect(occurrenceOn(page, thursday(2).day)).toHaveText('Alice')
-    await expect(occurrenceOn(page, far.day)).toHaveClass(/\barrived\b/)
-    await expect(page.locator('main .arrived')).toHaveCount(1)
   })
 
   // /home/ui/my-associations/schedule-link
   // /planning/ui/schedule/arrive
-  test('an obsolete registration leads to the Schedule, scrolled to it, with a ring', async ({
+  test('an obsolete registration leads to the Schedule, scrolled to it', async ({
     page,
     request,
   }) => {
@@ -271,12 +239,11 @@ test.describe('Registrations summary: to the Schedule', () => {
     await expect(page).toHaveURL(new RegExp(`/association/${slug}(?:[?#/].*)?$`))
     await datastarReady(page)
     await expect(occurrenceOn(page, far.day)).toContainText('obsolete')
-    await expect(occurrenceOn(page, far.day)).toHaveClass(/\barrived\b/)
     await expect(occurrenceOn(page, far.day)).toBeInViewport()
   })
 
   // /planning/ui/schedule/arrive
-  test('with nothing left at that slot, it opens at the Today line, without a ring', async ({
+  test('with nothing left at that slot, it opens at the Today line', async ({
     page,
     request,
   }) => {
@@ -297,7 +264,6 @@ test.describe('Registrations summary: to the Schedule', () => {
 
     await expect(occurrenceOn(page, thursday(1).day)).toBeVisible()
     await expect.poll(async () => Math.abs(await todayBelowHeader(page))).toBeLessThanOrEqual(1)
-    await expect(page.locator('main .arrived')).toHaveCount(0)
   })
 })
 
