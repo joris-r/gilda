@@ -7,10 +7,10 @@
   {% if menu.sign_up or menu.confirm or menu.cancel or menu.take_over %}
   <div class="actions">
     {% if menu.sign_up %}
-    <button type="button" data-on:click="@post({{ here|js }} + '/sign-up', {headers: {'X-Association': {{ association.id|js }}}, payload: {date: {{ menu.date|js }}, start: {{ menu.start|js }}, end: {{ menu.end|js }}, from: {{ weeks['from']|js }}, to: {{ weeks['to']|js }}}, retryMaxCount: 0})">{{ t("schedule.signUp") }}</button>
+    <button type="button" data-on:click="document.getElementById('menu-error').hidden = true; @post({{ here|js }} + '/sign-up', {headers: {'X-Association': {{ association.id|js }}}, payload: {date: {{ menu.date|js }}, start: {{ menu.start|js }}, end: {{ menu.end|js }}, from: {{ weeks['from']|js }}, to: {{ weeks['to']|js }}}, retryMaxCount: 0})">{{ t("schedule.signUp") }}</button>
     {% endif %}
     {% if menu.confirm %}
-    <button type="button" data-on:click="@post({{ here|js }} + '/registrations/' + {{ menu.registration_id|js }} + '/confirm', {headers: {'X-Association': {{ association.id|js }}}, payload: {from: {{ weeks['from']|js }}, to: {{ weeks['to']|js }}}, retryMaxCount: 0})">{{ t("schedule.confirm") }}</button>
+    <button type="button" data-on:click="document.getElementById('menu-error').hidden = true; @post({{ here|js }} + '/registrations/' + {{ menu.registration_id|js }} + '/confirm', {headers: {'X-Association': {{ association.id|js }}}, payload: {from: {{ weeks['from']|js }}, to: {{ weeks['to']|js }}}, retryMaxCount: 0})">{{ t("schedule.confirm") }}</button>
     {% endif %}
     {% if menu.cancel %}
     <button type="button" class="link danger" commandfor="cancel-registration" command="show-modal" data-on:click="document.getElementById('cancel-registration-error').hidden = true">{{ t("schedule.cancel") }}</button>
@@ -24,7 +24,7 @@
   <dialog id="take-over" class="dialog" aria-labelledby="take-over-question">
     <p id="take-over-question">{{ t("schedule.askTakeOver", registered=menu.taken_by_name) }}</p>
     <div class="dialog-actions">
-      <button type="button" data-on:click="@post({{ here|js }} + '/propose', {headers: {'X-Association': {{ association.id|js }}}, payload: {user_id: {{ user_id|js }}, replacing: {{ menu.registration_id|js }}, take_over: true, date: {{ menu.date|js }}, start: {{ menu.start|js }}, end: {{ menu.end|js }}, from: {{ weeks['from']|js }}, to: {{ weeks['to']|js }}}, retryMaxCount: 0})">{{ t("schedule.yesTakeOver") }}</button>
+      <button type="button" data-on:click="document.getElementById('menu-error').hidden = true; document.getElementById('take-over-error').hidden = true; @post({{ here|js }} + '/propose', {headers: {'X-Association': {{ association.id|js }}}, payload: {user_id: {{ user_id|js }}, replacing: {{ menu.registration_id|js }}, take_over: true, date: {{ menu.date|js }}, start: {{ menu.start|js }}, end: {{ menu.end|js }}, from: {{ weeks['from']|js }}, to: {{ weeks['to']|js }}}, retryMaxCount: 0})">{{ t("schedule.yesTakeOver") }}</button>
       <button type="button" class="link" commandfor="take-over" command="close" autofocus>{{ t("schedule.keep") }}</button>
     </div>
     {% with error_id = "take-over-error", message = "" %}{% include "form_error.html" %}{% endwith %}
@@ -37,7 +37,7 @@
     {% for name in menu.names %}
     <li class="menu-name {{ name.look }}">
       {% if menu.sign_up %}
-      <button type="button" class="name" data-on:click="@post({{ here|js }} + '/propose', {headers: {'X-Association': {{ association.id|js }}}, payload: {user_id: {{ name.user_id|js }}, date: {{ menu.date|js }}, start: {{ menu.start|js }}, end: {{ menu.end|js }}, from: {{ weeks['from']|js }}, to: {{ weeks['to']|js }}}, retryMaxCount: 0})">{{ name.name }}{% if name.count is not none %} ({{ name.count }}){% endif %}</button>
+      <button type="button" class="name" data-on:click="document.getElementById('menu-error').hidden = true; @post({{ here|js }} + '/propose', {headers: {'X-Association': {{ association.id|js }}}, payload: {user_id: {{ name.user_id|js }}, date: {{ menu.date|js }}, start: {{ menu.start|js }}, end: {{ menu.end|js }}, from: {{ weeks['from']|js }}, to: {{ weeks['to']|js }}}, retryMaxCount: 0})">{{ name.name }}{% if name.count is not none %} ({{ name.count }}){% endif %}</button>
       {% else %}
       <button type="button" class="name" commandfor="move-{{ name.user_id }}" command="show-modal" data-on:click="document.getElementById('move-error-' + {{ name.user_id|js }}).hidden = true">{{ name.name }}{% if name.count is not none %} ({{ name.count }}){% endif %}</button>
       {% endif %}
@@ -60,7 +60,7 @@
   <dialog id="move-{{ name.user_id }}" class="dialog" aria-labelledby="move-question-{{ name.user_id }}">
     <p id="move-question-{{ name.user_id }}">{{ t("schedule.askMove", name=name.name, registered=menu.taken_by_name) }}</p>
     <div class="dialog-actions">
-      <button type="button" data-on:click="@post({{ here|js }} + '/propose', {headers: {'X-Association': {{ association.id|js }}}, payload: {user_id: {{ name.user_id|js }}, replacing: {{ menu.registration_id|js }}, date: {{ menu.date|js }}, start: {{ menu.start|js }}, end: {{ menu.end|js }}, from: {{ weeks['from']|js }}, to: {{ weeks['to']|js }}}, retryMaxCount: 0})">{{ t("schedule.yesMove") }}</button>
+      <button type="button" data-on:click="document.getElementById('menu-error').hidden = true; document.getElementById('move-error-' + {{ name.user_id|js }}).hidden = true; @post({{ here|js }} + '/propose', {headers: {'X-Association': {{ association.id|js }}}, payload: {user_id: {{ name.user_id|js }}, replacing: {{ menu.registration_id|js }}, date: {{ menu.date|js }}, start: {{ menu.start|js }}, end: {{ menu.end|js }}, from: {{ weeks['from']|js }}, to: {{ weeks['to']|js }}}, retryMaxCount: 0})">{{ t("schedule.yesMove") }}</button>
       <button type="button" class="link" commandfor="move-{{ name.user_id }}" command="close" autofocus>{{ t("schedule.keep") }}</button>
     </div>
     {% with error_id = "move-error-" ~ name.user_id, message = "" %}{% include "form_error.html" %}{% endwith %}

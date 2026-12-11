@@ -65,6 +65,9 @@ copies of the generic error.
 
 A test asserting only an absence also asserts something present.
 
+A message outside an open modal dialog is hidden: a test checks it
+once the dialog is closed.
+
 A test of a message patched into an element also checks that the page
 then holds that element.
 
