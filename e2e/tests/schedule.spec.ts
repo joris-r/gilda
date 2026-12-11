@@ -16,6 +16,8 @@ import {
   uniqueEmail,
   userIdOf,
   datastarReady,
+  CLOCK_SHIFT,
+  secondsToNoonInParis,
 } from './helpers'
 
 const GENERIC = 'Something went wrong. Try again.'
@@ -339,6 +341,24 @@ async function openVolunteersSchedule(page: Page, request: APIRequestContext) {
   await datastarReady(page)
   await expect(weekHeadings(page).first()).toBeVisible()
   return slug
+}
+
+/** On the Schedule of `openManagersSchedule`, opens the menu of the Thursday two weeks ahead,
+ * which Bruno is meanwhile proposed, and clicks Alice: "Someone took this slot in the meantime."
+ * shows in the menu, which now offers to give Bruno's slot to Alice. */
+async function takenInMenu(page: Page, slug: string) {
+  await dayGroup(page, 2).getByRole('listitem').click()
+  await expect(menuTitle(page, 2)).toBeVisible()
+  await propose(
+    page.request,
+    slug,
+    await userIdOf(page.request, slug, 'Bruno'),
+    dayOfWeek(4, 2).iso,
+    '10:00',
+    '13:00',
+  )
+  await nameInMenu(page, 'Alice').click()
+  await expect(menu(page).getByText(TAKEN).filter({ visible: true })).toBeVisible()
 }
 
 test.describe('Schedule menu: taking over a slot', () => {
@@ -670,18 +690,7 @@ test.describe('Schedule menu: the Occurrence menu of a manager', () => {
   // /planning/ui/occurrence-menu/fresh
   test('opened again, the menu shows no message of an earlier try', async ({ page, request }) => {
     const slug = await openManagersSchedule(page, request)
-    await dayGroup(page, 2).getByRole('listitem').click()
-    await expect(menuTitle(page, 2)).toBeVisible()
-    await propose(
-      page.request,
-      slug,
-      await userIdOf(page.request, slug, 'Bruno'),
-      dayOfWeek(4, 2).iso,
-      '10:00',
-      '13:00',
-    )
-    await nameInMenu(page, 'Alice').click()
-    await expect(menu(page).getByText(TAKEN).filter({ visible: true })).toBeVisible()
+    await takenInMenu(page, slug)
     await page.keyboard.press('Escape')
 
     await dayGroup(page, 2).getByRole('listitem').click()
@@ -856,6 +865,112 @@ test.describe('Schedule menu: taken', () => {
     await expect(
       menu(page).getByRole('button', { name: 'Sign up' }).filter({ visible: true }),
     ).toHaveCount(0)
+  })
+})
+
+const PAST = 'This day is past.'
+
+test.describe('Schedule menu: a try from a confirmation after a message in the menu', () => {
+  // /planning/ui/occurrence-menu/fresh
+  test('a confirmation closed without a try leaves the message of the menu', async ({
+    page,
+    request,
+  }) => {
+    const slug = await openManagersSchedule(page, request)
+    await takenInMenu(page, slug)
+    await nameInMenu(page, 'Alice').click()
+    const dialog = page
+      .getByRole('dialog')
+      .filter({ hasText: 'Give this slot to Alice instead of Bruno?' })
+    await expect(dialog).toBeVisible()
+
+    await dialog.getByRole('button', { name: 'Keep it' }).click()
+
+    await expect(dialog).toBeHidden()
+    await expect(menu(page).getByText(TAKEN).filter({ visible: true })).toBeVisible()
+  })
+
+  // /planning/ui/occurrence-menu/fresh
+  test('a give-the-slot refused as past clears the earlier message of the menu', async ({
+    page,
+    request,
+  }) => {
+    const slug = await openManagersSchedule(page, request)
+    await takenInMenu(page, slug)
+    await nameInMenu(page, 'Alice').click()
+    const dialog = page
+      .getByRole('dialog')
+      .filter({ hasText: 'Give this slot to Alice instead of Bruno?' })
+    // Noon in Paris three weeks on: the Thursday two weeks ahead is past.
+    await page.setExtraHTTPHeaders({
+      [CLOCK_SHIFT]: String(secondsToNoonInParis() + 21 * 24 * 3600),
+    })
+
+    await dialog.getByRole('button', { name: 'Yes, give it' }).click()
+
+    await expect(dialog.getByText(PAST).filter({ visible: true })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Keep it' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(menuTitle(page, 2)).toBeVisible()
+    await expect(page.getByText(TAKEN).filter({ visible: true })).toHaveCount(0)
+  })
+
+  // /planning/ui/occurrence-menu/fresh
+  test('a failed give-the-slot clears the earlier message of the menu', async ({
+    page,
+    request,
+  }) => {
+    const slug = await openManagersSchedule(page, request)
+    await takenInMenu(page, slug)
+    await nameInMenu(page, 'Alice').click()
+    const dialog = page
+      .getByRole('dialog')
+      .filter({ hasText: 'Give this slot to Alice instead of Bruno?' })
+    await page.route('**/propose', (route) => route.fulfill({ status: 500, body: 'failure' }))
+
+    await dialog.getByRole('button', { name: 'Yes, give it' }).click()
+
+    await expect(dialog.getByText(GENERIC).filter({ visible: true })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Keep it' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(menuTitle(page, 2)).toBeVisible()
+    await expect(page.getByText(TAKEN).filter({ visible: true })).toHaveCount(0)
+  })
+
+  // /planning/ui/occurrence-menu/fresh
+  test('a failed take-over clears the earlier message of the menu', async ({
+    page,
+    request,
+    browser,
+  }) => {
+    await signedIn(page, request)
+    const slug = await createAssociation(page.request)
+    await addSlot(page.request, slug, 'thursday', '10:00', '13:00')
+    const email = uniqueEmail('Bruno')
+    await addMember(page.request, slug, 'Bruno', email)
+    await createAccount(request, 'Bruno', email)
+    const context = await browser.newContext()
+    const bruno = await context.newPage()
+    await signIn(bruno, email)
+    await bruno.goto(`/association/${slug}`)
+    await datastarReady(bruno)
+    await dayGroup(bruno, 2).getByRole('listitem').click()
+    await expect(menuTitle(bruno, 2)).toBeVisible()
+    await signUpFor(page.request, slug, dayOfWeek(4, 2).iso, '10:00', '13:00')
+    await bruno.getByRole('button', { name: 'Sign up' }).click()
+    await expect(menu(bruno).getByText(TAKEN).filter({ visible: true })).toBeVisible()
+    await menu(bruno).getByRole('button', { name: 'Take over this slot…' }).click()
+    const dialog = bruno.getByRole('dialog').filter({ hasText: 'Take this slot from Alice?' })
+    await bruno.route('**/propose', (route) => route.fulfill({ status: 500, body: 'failure' }))
+
+    await dialog.getByRole('button', { name: 'Yes, take it' }).click()
+
+    await expect(dialog.getByText(GENERIC).filter({ visible: true })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Keep it' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(menuTitle(bruno, 2)).toBeVisible()
+    await expect(bruno.getByText(TAKEN).filter({ visible: true })).toHaveCount(0)
+    await context.close()
   })
 })
 

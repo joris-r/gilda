@@ -17,6 +17,8 @@ import {
   signIn,
   uniqueEmail,
   DATASTAR,
+  CLOCK_SHIFT,
+  secondsToNoonInParis,
 } from './helpers'
 
 /** On Sign in, continues with `email` and types the code from the email; with a display name,
@@ -141,23 +143,7 @@ function occurrence(page: Page, dayLabel: string, times: string) {
     .locator(`li${labelled}, li:has(${labelled})`)
 }
 
-/** The header by which the server of the end-to-end tests shifts its clock, in seconds, for the
- * requests of the browser that sends it. */
-const CLOCK_SHIFT = 'X-Test-Clock-Shift'
 const HOUR = 3600
-
-/** The seconds from now to noon today in Paris. */
-function secondsToNoonInParis() {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Paris',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(new Date())
-  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value)
-  return 12 * HOUR - (part('hour') * HOUR + part('minute') * 60 + part('second'))
-}
 
 /** Creates the account of `displayName` with a code, without a password, on `request`'s own
  * session: the user has signed in before. */

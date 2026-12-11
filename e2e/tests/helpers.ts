@@ -351,3 +351,20 @@ export async function copied(page: Page): Promise<string> {
   }
   return page.evaluate(() => navigator.clipboard.readText())
 }
+
+/** The header by which the server of the end-to-end tests shifts its clock, in seconds, for the
+ * requests of the browser that sends it. */
+export const CLOCK_SHIFT = 'X-Test-Clock-Shift'
+
+/** The seconds from now to noon today in Paris. */
+export function secondsToNoonInParis() {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Paris',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date())
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value)
+  return 12 * 3600 - (part('hour') * 3600 + part('minute') * 60 + part('second'))
+}
