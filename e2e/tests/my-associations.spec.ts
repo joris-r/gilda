@@ -243,10 +243,7 @@ test.describe('Registrations summary: to the Schedule', () => {
   })
 
   // /planning/ui/schedule/arrive
-  test('with nothing left at that slot, it opens at the Today line', async ({
-    page,
-    request,
-  }) => {
+  test('with nothing left at that slot, it opens at the Today line', async ({ page, request }) => {
     const slug = await withAssociation(page, request)
     const far = thursday(4)
     await signUpFor(page.request, slug, thursday(1).iso, '10:00', '13:00')
