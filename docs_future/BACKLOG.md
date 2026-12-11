@@ -1,5 +1,7 @@
 # Backlog
 
+When lists are empty, write "Nothing To Report".
+
 ## Real use feedback
 
 - no centering on home page empty planning link
