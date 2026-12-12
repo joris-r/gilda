@@ -5,11 +5,12 @@ When lists are empty, write "Nothing To Report".
 ## Real use feedback
 
 - no centering on home page empty planning link
-- on large screen, information density too low on schedule (by F.)
-- a page for user preference, move some menu action into. List local name and let's edit them.
+- let current day and both planning indicator bar be inside the week, but only for narrow screen (?)
 
 ### Later (Real use feedback)
 
+- on large screen, information density too low on schedule (by F.)
+- a page for user preference, move some menu action into. List local name and let's edit them.
 - sharing of user planning for google agenda or similar (by T.)
 - Backend: send emails off the event loop (e.g. `anyio.to_thread`), so a slow mail server does not block every other request.
 - send a recal email the day before, activated in preferences (by F.) (needs an external scheduler: the idle app is stopped)
