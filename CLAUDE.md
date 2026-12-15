@@ -118,7 +118,7 @@ on it.
 `CHANGELOG.md` holds one section per version, newest first, headed
 `## 1.2.3 (YYYY-MM-DD)`, listing the changes of that version alone, in
 plain lines a user understands. A minor release starts its section with
-a line `Migration.`
+a line `Migration: run the database migrations before starting this version.`
 
 A release is a dedicated commit, `[release] <version>`, that changes only
 `CHANGELOG.md`, with the state trailers and Next `Pause`. Tag it
