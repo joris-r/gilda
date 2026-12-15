@@ -21,7 +21,8 @@ When lists are empty, write "Nothing To Report".
 
 What the software gets wrong today, against the specification or the user.
 
-- Database lacks indexes for its frequent lookups (membership by association, registration by association and date, account by lower(email), absence, closure, session by user): add them with a migration.
+- Schedule: build the occurrences from registrations grouped by (date, start, end), instead of scanning every registration for each slot of each day (quadratic over 520 weeks).
+- Tooling: align the names of the unique constraints of `note` and `preference` with the models, and add a test that the migrations give the schema the models declare.
   
 ## Security
 
@@ -45,4 +46,4 @@ What the software gets wrong today, against the specification or the user.
 
 ## Code and tooling
 
-- Nothing to report
+- local name refactoring: make it non-optional, then use index to fix concurency instead of lock

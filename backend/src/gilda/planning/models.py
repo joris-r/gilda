@@ -22,7 +22,9 @@ class Slot(UUIDv7Base):
 class Closure(UUIDv7Base):
     __tablename__ = "closure"
 
-    association_id: Mapped[UUID] = mapped_column(ForeignKey("association.id", ondelete="CASCADE"))
+    association_id: Mapped[UUID] = mapped_column(
+        ForeignKey("association.id", ondelete="CASCADE"), index=True
+    )
     first: Mapped[date]
     last: Mapped[date]
     label: Mapped[str | None]
@@ -51,10 +53,13 @@ class Registration(UUIDv7Base):
             unique=True,
             postgresql_where=text("status <> 'cancelled'"),
         ),
+        Index("ix_registration_association_id_date", "association_id", "date"),
     )
 
     association_id: Mapped[UUID] = mapped_column(ForeignKey("association.id", ondelete="CASCADE"))
-    user_id: Mapped[UUID] = mapped_column(ForeignKey("user_account.id", ondelete="CASCADE"))
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("user_account.id", ondelete="CASCADE"), index=True
+    )
     date: Mapped[date]
     start: Mapped[time]
     end: Mapped[time]
@@ -77,12 +82,13 @@ class Preference(UUIDv7Base):
     __table_args__ = (UniqueConstraint("user_id", "slot_id"),)
 
     user_id: Mapped[UUID] = mapped_column(ForeignKey("user_account.id", ondelete="CASCADE"))
-    slot_id: Mapped[UUID] = mapped_column(ForeignKey("slot.id", ondelete="CASCADE"))
+    slot_id: Mapped[UUID] = mapped_column(ForeignKey("slot.id", ondelete="CASCADE"), index=True)
     value: Mapped[str] = mapped_column(String(16))
 
 
 class Absence(UUIDv7Base):
     __tablename__ = "absence"
+    __table_args__ = (Index("ix_absence_association_id_user_id", "association_id", "user_id"),)
 
     association_id: Mapped[UUID] = mapped_column(ForeignKey("association.id", ondelete="CASCADE"))
     user_id: Mapped[UUID] = mapped_column(ForeignKey("user_account.id", ondelete="CASCADE"))
@@ -95,7 +101,9 @@ class Note(UUIDv7Base):
     __table_args__ = (UniqueConstraint("association_id", "user_id"),)
 
     association_id: Mapped[UUID] = mapped_column(ForeignKey("association.id", ondelete="CASCADE"))
-    user_id: Mapped[UUID] = mapped_column(ForeignKey("user_account.id", ondelete="CASCADE"))
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("user_account.id", ondelete="CASCADE"), index=True
+    )
     text: Mapped[str]
 
 
