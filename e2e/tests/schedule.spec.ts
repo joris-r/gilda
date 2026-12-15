@@ -18,6 +18,7 @@ import {
   datastarReady,
   CLOCK_SHIFT,
   secondsToNoonInParis,
+  setPeriod,
 } from './helpers'
 
 const GENERIC = 'Something went wrong. Try again.'
@@ -1093,5 +1094,216 @@ test.describe('Schedule: once today changes', () => {
     await expect(dayGroup(page, 3).getByRole('listitem')).toHaveText('')
     await expect(weekHeadings(page)).toHaveCount(6)
     await expect(page.locator('main').getByText(GENERIC).filter({ visible: true })).toHaveCount(0)
+  })
+})
+
+/** The Schedule on a narrow screen, opened at noon in Paris on a day shifted to fall on `weekday`
+ * (1 = Monday … 7 = Sunday). `day(weeksAhead, weekday)` gives a date relative to that day's
+ * week. */
+async function openNarrowOn(
+  page: Page,
+  request: APIRequestContext,
+  weekday: number,
+  slots: string[],
+  period?: (day: NarrowDay) => [string, string],
+) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Paris',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value)
+  const parisToday = new Date(Date.UTC(part('year'), part('month') - 1, part('day'), 12))
+  const isoWeekday = (date: Date) => ((date.getUTCDay() + 6) % 7) + 1
+  const shiftDays = (weekday - isoWeekday(parisToday) + 7) % 7
+  const today = new Date(parisToday.getTime() + shiftDays * 24 * 3600 * 1000)
+  const day: NarrowDay = (weeksAhead, wd) => {
+    const date = new Date(
+      today.getTime() + (7 * weeksAhead + wd - isoWeekday(today)) * 24 * 3600 * 1000,
+    )
+    return {
+      iso: date.toISOString().slice(0, 10),
+      label: `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`,
+    }
+  }
+
+  await page.setViewportSize({ width: 400, height: 900 })
+  await signedIn(page, request)
+  const slug = await createAssociation(page.request)
+  for (const slot of slots) await addSlot(page.request, slug, slot, '10:00', '13:00')
+  if (period) await setPeriod(page.request, slug, ...period(day))
+  await page.setExtraHTTPHeaders({
+    [CLOCK_SHIFT]: String(secondsToNoonInParis() + shiftDays * 24 * 3600),
+  })
+  await page.goto(`/association/${slug}`)
+  await datastarReady(page)
+  await expect(weekHeadings(page).first()).toBeVisible()
+  return day
+}
+
+type NarrowDay = (weeksAhead: number, weekday: number) => { iso: string; label: string }
+
+/** The one line shown whose text starts with `start`, and its box. */
+async function lineBox(page: Page, start: string) {
+  const line = page
+    .locator('main')
+    .getByText(new RegExp(`^${start} · `))
+    .filter({ visible: true })
+  await expect(line).toHaveCount(1)
+  return (await line.boundingBox())!
+}
+
+async function rowBox(page: Page, label: string) {
+  const row = page.getByRole('group', { name: label, exact: true })
+  await expect(row).toBeVisible()
+  return (await row.boundingBox())!
+}
+
+/** The title of the week that holds the row of `label`. */
+async function weekTitleBox(page: Page, label: string) {
+  const row = await rowBox(page, label)
+  const boxes = await Promise.all(
+    (await weekHeadings(page).all()).map(async (heading) => (await heading.boundingBox())!),
+  )
+  return boxes.filter((box) => box.y < row.y).at(-1)!
+}
+
+type Box = { y: number; height: number }
+
+/** `upper` ends above where `lower` starts. */
+function above(upper: Box, lower: Box) {
+  expect(upper.y + upper.height).toBeLessThanOrEqual(lower.y)
+}
+
+test.describe('Schedule on a narrow screen', () => {
+  // /planning/ui/schedule/narrow-lines
+  test('the Today line sits before the first day of the current week dated today or later', async ({
+    page,
+    request,
+  }) => {
+    const day = await openNarrowOn(page, request, 3, ['monday', 'wednesday', 'friday'])
+
+    const line = await lineBox(page, 'Today')
+
+    above(await rowBox(page, day(0, 1).label), line)
+    above(line, await rowBox(page, day(0, 3).label))
+  })
+
+  // /planning/ui/schedule/narrow-lines
+  test('the Today line sits before the next day when today has none', async ({ page, request }) => {
+    const day = await openNarrowOn(page, request, 4, ['monday', 'friday'])
+
+    const line = await lineBox(page, 'Today')
+
+    above(await rowBox(page, day(0, 1).label), line)
+    above(line, await rowBox(page, day(0, 5).label))
+  })
+
+  // /planning/ui/schedule/narrow-lines
+  test('with no day left in the current week, the Today line sits after its last day', async ({
+    page,
+    request,
+  }) => {
+    const day = await openNarrowOn(page, request, 6, ['monday', 'wednesday'])
+
+    const line = await lineBox(page, 'Today')
+
+    above(await rowBox(page, day(0, 3).label), line)
+    above(line, await weekTitleBox(page, day(1, 1).label))
+  })
+
+  // /planning/ui/schedule/narrow-lines
+  test('the Planning start line sits before the first day of its week from the first date on', async ({
+    page,
+    request,
+  }) => {
+    const day = await openNarrowOn(page, request, 3, ['monday', 'friday'], (d) => [
+      d(1, 3).iso,
+      d(3, 7).iso,
+    ])
+
+    const line = await lineBox(page, 'Planning start')
+
+    above(await rowBox(page, day(1, 1).label), line)
+    above(line, await rowBox(page, day(1, 5).label))
+  })
+
+  // /planning/ui/schedule/narrow-lines
+  test('with no day of its week from the first date on, the Planning start line sits after its last day', async ({
+    page,
+    request,
+  }) => {
+    const day = await openNarrowOn(page, request, 3, ['monday', 'friday'], (d) => [
+      d(1, 6).iso,
+      d(3, 7).iso,
+    ])
+
+    const line = await lineBox(page, 'Planning start')
+
+    above(await rowBox(page, day(1, 5).label), line)
+    above(line, await weekTitleBox(page, day(2, 1).label))
+  })
+
+  // /planning/ui/schedule/narrow-lines
+  test('the Planning end line sits after the last day of its week up to the last date', async ({
+    page,
+    request,
+  }) => {
+    const day = await openNarrowOn(page, request, 3, ['monday', 'friday'], (d) => [
+      d(1, 1).iso,
+      d(2, 3).iso,
+    ])
+
+    const line = await lineBox(page, 'Planning end')
+
+    above(await rowBox(page, day(2, 1).label), line)
+    above(line, await rowBox(page, day(2, 5).label))
+  })
+
+  // /planning/ui/schedule/narrow-lines
+  test('with no day of its week up to the last date, the Planning end line sits before its first day, below its title', async ({
+    page,
+    request,
+  }) => {
+    const day = await openNarrowOn(page, request, 3, ['wednesday', 'friday'], (d) => [
+      d(1, 1).iso,
+      d(2, 2).iso,
+    ])
+
+    const line = await lineBox(page, 'Planning end')
+
+    above(await weekTitleBox(page, day(2, 3).label), line)
+    above(line, await rowBox(page, day(2, 3).label))
+  })
+
+  // /planning/ui/schedule/narrow-lines
+  test('lines at the same place come in the order of their dates', async ({ page, request }) => {
+    const day = await openNarrowOn(page, request, 3, ['thursday', 'friday'], (d) => [
+      d(1, 1).iso,
+      d(1, 2).iso,
+    ])
+
+    const start = await lineBox(page, 'Planning start')
+    const end = await lineBox(page, 'Planning end')
+
+    above(await weekTitleBox(page, day(1, 4).label), start)
+    above(start, end)
+    above(end, await rowBox(page, day(1, 4).label))
+  })
+
+  // /planning/ui/schedule/narrow-lines
+  test('the Today line comes first among lines of the same date', async ({ page, request }) => {
+    const day = await openNarrowOn(page, request, 3, ['monday', 'friday'], (d) => [
+      d(-1, 1).iso,
+      d(0, 3).iso,
+    ])
+
+    const today = await lineBox(page, 'Today')
+    const end = await lineBox(page, 'Planning end')
+
+    above(await rowBox(page, day(0, 1).label), today)
+    above(today, end)
+    above(end, await rowBox(page, day(0, 5).label))
   })
 })
