@@ -230,6 +230,16 @@ Shows:
   line "Planning end · <date>" just after the week that holds its last
   date. A line whose week is not shown is not shown. Lines at the same
   place come in this order: Planning end, Today, Planning start.
+- [narrow-lines] On a narrow screen, these lines sit instead within
+  their week, below its title, among its days:
+  - Today: just before the first day of the current week dated today or
+    later, else after its last day;
+  - Planning start: just before the first day of its week dated from
+    the period's first date on, else after its last day;
+  - Planning end: just after the last day of its week dated up to the
+    period's last date, else before its first day.
+  Lines at the same place within a week come in the order of their
+  dates, Today first among equal dates.
 - [occurrence] An occurrence shows the name of its
   registration, as /planning/operations/get-schedule/registration, and
   no times:

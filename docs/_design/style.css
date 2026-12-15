@@ -792,6 +792,21 @@ button.link.danger {
   color: var(--period);
 }
 
+/* A line within a week shows only on a narrow screen, in place of its copy between the weeks. */
+.days > .line {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .weeks > .line {
+    display: none;
+  }
+
+  .days > .line {
+    display: flex;
+  }
+}
+
 .line.period::before,
 .line.period::after {
   background: var(--period);
