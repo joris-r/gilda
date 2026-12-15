@@ -121,7 +121,9 @@ plain lines a user understands. A minor release starts its section with
 a line `Migration: run the database migrations before starting this version.`
 
 A release is a dedicated commit, `[release] <version>`, that changes only
-`CHANGELOG.md`, with the state trailers and Next `Pause`. Tag it
+`CHANGELOG.md` and the version of `backend/pyproject.toml` (with
+`backend/uv.lock`, through `uv lock`), with the state trailers and Next
+`Pause`. Tag it
 `v<version>`, annotated (`git tag -a`). Never push: the human does.
 
 ## Dependencies
