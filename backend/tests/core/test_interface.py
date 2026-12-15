@@ -184,6 +184,11 @@ class TestNotFound:
             "/forgot-password",
             "/reset-password?token=anything",
             "/sign-in-link",
+            "/schema",
+            "/schema/openapi.json",
+            "/schema/openapi.yaml",
+            "/schema/swagger",
+            "/schema/redoc",
         ],
     )
     def test_answers_an_html_page(self, client: Any, path: str) -> None:

@@ -27,7 +27,6 @@ What the software gets wrong today, against the specification or the user.
 
 - Request body size: cap it (the app sets no limit today; check the reverse proxy too), so a huge request is refused before it is read.
 - Association deletion: archive first and erase after a delay, so a manager's mistake or a stolen session can be undone.
-- Check whether `/schema` is served in production, and turn it off if so.
 
 
 ## Dependencies

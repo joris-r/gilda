@@ -196,6 +196,7 @@ def create_app(clock: Clock | None = None) -> Litestar:
         ],
         guards=[sent_by_a_page],
         compression_config=CompressionConfig(backend="gzip"),
+        openapi_config=None,
         template_config=TemplateConfig(
             directory=[
                 _directory_of(web) / "templates",

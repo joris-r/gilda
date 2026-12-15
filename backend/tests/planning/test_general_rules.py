@@ -684,7 +684,7 @@ def refusing(server: Any) -> World:
 def test_every_route_is_an_action_of_the_table_or_a_page() -> None:
     declared = set()
     for route in create_app().routes:
-        if route.path in NOT_SCREENS or route.path.startswith("/schema"):
+        if route.path in NOT_SCREENS:
             continue
         for method in getattr(route, "methods", set()) - {"OPTIONS", "HEAD"}:
             declared.add((method, route.path))
