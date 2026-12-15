@@ -201,7 +201,8 @@ At `/association/<slug>`; mockups in `_design/schedule.html`.
 
 Shows:
 - [weeks] The weeks of /planning/operations/get-schedule/default, each
-  titled "Week <number>", then "More weeks".
+  titled "Week <number>", then "More weeks" while the Schedule holds
+  fewer than 24 weeks, shown or not.
 - [empty] With no occurrence and no obsolete registration in the shown
   weeks: "No openings in these weeks.", above the weeks that hold a
   closed day; the other weeks do not show, and the Today line shows
@@ -257,8 +258,9 @@ Shows:
   when no occurrence falls on its weekday in the shown weeks.
 
 Actions:
-- [more] "More weeks" adds the four weeks that follow, from
-  /planning/operations/get-schedule with their dates.
+- [more] "More weeks" adds the four weeks that follow, or fewer to
+  reach 24 weeks, from /planning/operations/get-schedule with their
+  dates.
 - [menu] Clicking an occurrence or an obsolete registration, from
   today on, opens the Occurrence menu on it; after the period's last
   date as well.

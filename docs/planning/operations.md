@@ -310,11 +310,12 @@ Inputs:
 Cases:
 1. [member] /core/operations/general/member applies.
 2. [reversed] Both dates, last before first: refused.
-3. [range] Both dates: that range.
-4. [default] Otherwise: the range starts on the Monday of the week
+3. [long] Both dates, the range holding more than 168 dates: refused.
+4. [range] Both dates: that range.
+5. [default] Otherwise: the range starts on the Monday of the week
    before today's and spans six weeks, and more if needed to reach the
    end of the week after the one that holds the planning period's last
-   date.
+   date, up to 24 weeks.
 
 Then:
 - [result] After /planning/operations/get-schedule/range or

@@ -111,10 +111,10 @@ The managers of an association trust each other.
     the link is revoked or replaced.
 - [flood-shared] The holder of a share link floods the requests of the
   shared schedule that build many weeks.
-  - Accepted: as many requests as sent, without limit, each building
-    the weeks up to the one after the planning period's end, which a
-    manager sets without limit, or a little over 520 weeks for More
-    weeks and the refresh on a new day.
+  - Mitigated: each request builds 168 days at most.
+    - /planning/operations/get-schedule/long
+    - /planning/operations/get-schedule/default
+  - Accepted: as many requests as sent, without limit.
 
 ### Signed-in
 
@@ -166,10 +166,10 @@ The managers of an association trust each other.
     - /technical/identifiers-and-security/escape
     - /technical/identifiers-and-security/js-literal
 - [flood-weeks] A member floods the requests that build many weeks.
-  - Accepted: as many requests as sent, without limit, each building
-    the weeks up to the one after the planning period's end, which a
-    manager sets without limit, or a little over 520 weeks for More
-    weeks and the refresh on a new day.
+  - Mitigated: each request builds 168 days at most.
+    - /planning/operations/get-schedule/long
+    - /planning/operations/get-schedule/default
+  - Accepted: as many requests as sent, without limit.
 - [flood-invitations] A manager floods the invitation emails.
   - Accepted: one email per request, without limit, to the members of
     their associations, who are any address the manager adds, each
