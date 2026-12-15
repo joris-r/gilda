@@ -221,6 +221,10 @@ Shows:
   left free, it is scrolled instead so that the occurrence, or the
   obsolete registration, with that date, start and end is in view. With
   none in the shown weeks: as /planning/ui/schedule/scroll-today.
+- [period] Opened at an address naming the planning period, its form
+  left free, it is scrolled instead so that the Planning start line is
+  at its top, below the header. Without a Planning start line: as
+  /planning/ui/schedule/scroll-today.
 - [period-lines] When a planning period is set, a line "Planning start
   · <date>" sits just before the week that holds its first date, and a
   line "Planning end · <date>" just after the week that holds its last

@@ -16,7 +16,11 @@ Shows:
   `/association/new`.
 
 The summary of an association shows:
-- [soon] first, its obsolete and upcoming registrations dated up to 6
+- [no-registration] first, when the association has a planning period
+  that ends today or later and the user's registration count in it is
+  0: "No registration yet for the planning period, <dates>." and
+  "Choose your slots";
+- [soon] then, its obsolete and upcoming registrations dated up to 6
   days after today, by date, then start;
 - [later] then, when there are, under "Later", in French "Plus tard",
   the later ones, by date, then start;
@@ -33,11 +37,8 @@ The summary of an association shows:
   any, then "›";
 - [until] then, with an upcoming registration, "Until <horizon>", in
   French "Jusqu'au <horizon>";
-- [no-registration] when the association has a planning period that
-  ends today or later and the user's registration count in it is 0:
-  "No registration yet for the planning period, <dates>." and "Choose
-  your slots";
-- [no-upcoming] otherwise, with no upcoming registration: "No upcoming
+- [no-upcoming] last, when /home/ui/my-associations/no-registration
+  does not show and no registration is upcoming: "No upcoming
   registration until <horizon>.", in French "Aucune inscription à
   venir jusqu'au <horizon>."
 - [dates] Every date shows its year, e.g. "Thu 5 Nov 2026" for a
@@ -52,4 +53,5 @@ Actions:
   /planning/ui/schedule/arrive.
 - [acknowledge] "OK" runs /planning/operations/change-registration on
   the registration, in its association, cancelling; it then no longer shows.
-- [choose] "Choose your slots" leads to the association's Schedule.
+- [choose] "Choose your slots" leads to the association's Schedule at
+  its planning period, as /planning/ui/schedule/period.
