@@ -44,9 +44,10 @@
   }
 
   // Opened at a slot, from My associations, its address naming its date, start and end: the
-  // occurrence, or the obsolete registration, of that slot is in view. Otherwise, on opening, the
-  // Today line sits at the top of the window, below the header; without it, the Schedule stays at
-  // its top.
+  // occurrence, or the obsolete registration, of that slot is in view. Opened at the planning
+  // period, its address naming it: the Planning start line sits at the top of the window, below
+  // the header. Otherwise, or without that line, on opening, the Today line sits there; without
+  // it, the Schedule stays at its top.
   history.scrollRestoration = 'manual'
   const params = new URLSearchParams(window.location.search)
   const slot = ['date', 'start', 'end'].map((name) => params.get(name) || '').join(' ')
@@ -67,10 +68,12 @@
     const top = rect.top + window.scrollY - below - Math.max(0, (room - rect.height) / 2)
     window.scrollTo(0, Math.max(0, top))
   } else {
-    const todayLine = document.querySelector('#weeks > .line.today')
-    if (todayLine) {
+    const periodStart =
+      params.get('at') === 'period' ? document.querySelector('#weeks > .line.period.start') : null
+    const line = periodStart ?? document.querySelector('#weeks > .line.today')
+    if (line) {
       const below = header ? header.getBoundingClientRect().height : 0
-      window.scrollTo(0, todayLine.getBoundingClientRect().top + window.scrollY - below)
+      window.scrollTo(0, line.getBoundingClientRect().top + window.scrollY - below)
     }
   }
 

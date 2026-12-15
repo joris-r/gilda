@@ -31,6 +31,12 @@
       </li>
     {% endif %}
     {%- endmacro %}
+    {% if association.reminds %}
+    <p class="reminder">
+      <span>{{ t("myAssociations.noRegistrationInPeriod", dates=period_days(association.planning_period.first, association.planning_period.last)) }}</span>
+      <a class="choose" href="{{ here }}?at=period">{{ t("myAssociations.chooseSlots") }}</a>
+    </p>
+    {% endif %}
     {% if association.soon or association.later %}
     <ul class="registrations">
       {% for shown in association.soon %}{{ row(here, association, shown, false) }}{% endfor %}
@@ -43,12 +49,7 @@
     {% if association.upcoming %}
     <p class="until">{{ t("myAssociations.until", date=full_day(association.horizon)) }}</p>
     {% endif %}
-    {% if association.reminds %}
-    <p class="reminder">
-      <span>{{ t("myAssociations.noRegistrationInPeriod", dates=period_days(association.planning_period.first, association.planning_period.last)) }}</span>
-      <a class="choose" href="{{ here }}">{{ t("myAssociations.chooseSlots") }}</a>
-    </p>
-    {% elif not association.upcoming %}
+    {% if not association.reminds and not association.upcoming %}
     <p class="hint">{{ t("myAssociations.noUpcoming", date=full_day(association.horizon)) }}</p>
     {% endif %}
     {% with error_id = "summary-error-" ~ association.slug, message = "" %}{% include "form_error.html" %}{% endwith %}

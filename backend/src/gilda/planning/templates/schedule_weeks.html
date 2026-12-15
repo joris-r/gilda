@@ -7,7 +7,7 @@
   {% if view.empty %}<p class="hint">{{ t("schedule.empty") }}</p>{% endif %}
   {% for week in view.weeks %}
   {% if week.today %}<p class="line today">{{ t("schedule.today", date=long_day(view.today)) }}</p>{% endif %}
-  {% if week.starts %}<p class="line period">{{ t("schedule.periodStart", date=long_day(view.period.first)) }}</p>{% endif %}
+  {% if week.starts %}<p class="line period start">{{ t("schedule.periodStart", date=long_day(view.period.first)) }}</p>{% endif %}
   <section class="week">
     <h2>{{ t("schedule.week", n=week.number) }}</h2>
     {% if view.columns %}

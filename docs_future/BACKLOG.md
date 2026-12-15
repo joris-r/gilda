@@ -4,7 +4,6 @@ When lists are empty, write "Nothing To Report".
 
 ## Real use feedback
 
-- no centering on home page empty planning link
 - let current day and both planning indicator bar be inside the week, but only for narrow screen (?)
 
 ### Later (Real use feedback)
