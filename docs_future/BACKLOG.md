@@ -21,7 +21,7 @@ When lists are empty, write "Nothing To Report".
 
 What the software gets wrong today, against the specification or the user.
 
-- Nothing To Report
+- After a deploy, browsers keep the old CSS and JS: give static file URLs a content fingerprint.
   
 ## Security
 
