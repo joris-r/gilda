@@ -6,20 +6,20 @@
 <div id="weeks" class="weeks" data-from="{{ view.first }}" data-to="{{ view.last }}">
   {% if view.empty %}<p class="hint">{{ t("schedule.empty") }}</p>{% endif %}
   {% for week in view.weeks %}
-  {% if week.today %}<p class="line today">{{ t("schedule.today", date=long_day(view.today)) }}</p>{% endif %}
-  {% if week.starts %}<p class="line period start">{{ t("schedule.periodStart", date=long_day(view.period.first)) }}</p>{% endif %}
+  {% if week.today %}<p class="line today" style="--o: {{ week.line_order('today') }}">{{ t("schedule.today", date=long_day(view.today)) }}</p>{% endif %}
+  {% if week.starts %}<p class="line period start" style="--o: {{ week.line_order('start') }}">{{ t("schedule.periodStart", date=long_day(view.period.first)) }}</p>{% endif %}
   <section class="week">
-    <h2>{{ t("schedule.week", n=week.number) }}</h2>
+    <h2 style="--o: {{ week.title_order }}">{{ t("schedule.week", n=week.number) }}</h2>
     {% if view.columns %}
     <div class="days" style="--hours: {{ view.hours }}; --columns: {{ view.columns }}">
-      <div class="day axis" aria-hidden="true">
+      <div class="day axis" aria-hidden="true" style="--o: {{ week.title_order + 1 }}">
         <div class="day-head"></div>
         <div class="track">
           {% for tick in view.ticks %}<span class="tick{% if tick.minor %} minor{% endif %}" style="--p: {{ tick.p }}">{{ t("schedule.hour", h=tick.hour) }}</span>{% endfor %}
         </div>
       </div>
       {% for day in week.days %}
-      <div class="day{% if day.past %} past{% endif %}{% if day.within %} within{% endif %}{% if day.after %} after{% endif %}" role="group" aria-label="{{ short_day(day.date) }}">
+      <div style="--o: {{ week.day_order(loop.index0) }}" class="day{% if day.past %} past{% endif %}{% if day.within %} within{% endif %}{% if day.after %} after{% endif %}" role="group" aria-label="{{ short_day(day.date) }}">
         <div class="day-head">{{ short_day(day.date) }}</div>
         <div class="track" style="--day-lanes: {{ day.lanes }}">
           {% if day.closed %}<div class="closure"><strong>{{ t("schedule.closed") }}</strong>{% if day.closure_labels %} <span>{{ day.closure_labels | join(" · ") }}</span>{% endif %}</div>{% endif %}
@@ -41,7 +41,7 @@
     </div>
     {% endif %}
   </section>
-  {% if week.ends %}<p class="line period">{{ t("schedule.periodEnd", date=long_day(view.period.last)) }}</p>{% endif %}
+  {% if week.ends %}<p class="line period" style="--o: {{ week.line_order('end') }}">{{ t("schedule.periodEnd", date=long_day(view.period.last)) }}</p>{% endif %}
   {% endfor %}
   <button type="button" class="more" data-on:click="@post({{ weeks_action|js }}, {headers: {'X-Association': {{ association.id|js }}}, payload: {from: {{ view.first|js }}, to: {{ view.last|js }}}, retryMaxCount: 0})">{{ t("schedule.more") }}</button>
   {% with error_id = "weeks-error", message = "" %}{% include "form_error.html" %}{% endwith %}

@@ -972,13 +972,50 @@ class _Day:
 class _Week:
     monday: date
     days: list[_Day]
+    index: int = 0
     today: bool = False
     starts: bool = False
     ends: bool = False
+    lines: dict[str, int] = field(default_factory=dict)
 
     @property
     def number(self) -> int:
         return self.monday.isocalendar().week
+
+    # On a narrow screen the weeks lay out their titles, days and lines as one column, in the
+    # order these give: a week's title, its days, and in the gap before each day, or after the
+    # last, the lines that sit there.
+    @property
+    def _base(self) -> int:
+        return 100 * (self.index + 1)
+
+    @property
+    def title_order(self) -> int:
+        return self._base
+
+    def day_order(self, n: int) -> int:
+        return self._base + 15 + 10 * n
+
+    def line_order(self, kind: str) -> int:
+        return self._base + 10 + self.lines[kind]
+
+    def place_lines(self, today: date, period: PlanningPeriodData | None) -> None:
+        """The narrow order of the week's lines: each in the gap before a day, or after the last,
+        lines in the same gap by date, Today first among equal dates."""
+        dates = [day.date for day in self.days]
+        placed: list[tuple[int, date, int, str]] = []
+        if self.today:
+            gap = next((n for n, d in enumerate(dates) if d >= today), len(dates))
+            placed.append((gap, today, 0, "today"))
+        if self.starts and period is not None:
+            gap = next((n for n, d in enumerate(dates) if d >= period.first), len(dates))
+            placed.append((gap, period.first, 1, "start"))
+        if self.ends and period is not None:
+            gap = next((n + 1 for n in reversed(range(len(dates))) if dates[n] <= period.last), 0)
+            placed.append((gap, period.last, 1, "end"))
+        placed.sort()
+        for rank, (gap, _, _, kind) in enumerate(placed):
+            self.lines[kind] = 10 * gap + rank
 
 
 @dataclass
@@ -1145,15 +1182,16 @@ def _weeks_view(
                 )
             )
         sunday = monday + timedelta(days=6)
-        view.weeks.append(
-            _Week(
-                monday=monday,
-                days=days,
-                today=monday <= today <= sunday,
-                starts=period is not None and monday <= period.first <= sunday,
-                ends=period is not None and monday <= period.last <= sunday,
-            )
+        week = _Week(
+            monday=monday,
+            days=days,
+            index=len(view.weeks),
+            today=monday <= today <= sunday,
+            starts=period is not None and monday <= period.first <= sunday,
+            ends=period is not None and monday <= period.last <= sunday,
         )
+        week.place_lines(today, period)
+        view.weeks.append(week)
         monday += timedelta(weeks=1)
     return view
 

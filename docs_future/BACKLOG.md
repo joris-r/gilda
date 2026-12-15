@@ -4,7 +4,7 @@ When lists are empty, write "Nothing To Report".
 
 ## Real use feedback
 
-- let current day and both planning indicator bar be inside the week, but only for narrow screen (?)
+- Nothing To Report
 
 ### Later (Real use feedback)
 

@@ -1158,9 +1158,41 @@ main:has(.occurrence-menu:popover-open) > p.error {
 }
 
 @media (max-width: 560px) {
-  .days {
-    grid-template-columns: 1fr;
+  /* The titles, days and lines of all the weeks form one column, each line within its week. */
+  .weeks {
     gap: 6px;
+  }
+
+  .week,
+  .days {
+    display: contents;
+  }
+
+  .weeks > *,
+  .week h2,
+  .days > .day {
+    order: var(--o, 2147483647);
+  }
+
+  .weeks > .hint {
+    order: 0;
+  }
+
+  .week h2 {
+    margin: 14px 0 0;
+  }
+
+  .weeks > .week:first-of-type h2 {
+    margin-top: 0;
+  }
+
+  .weeks > .hint {
+    margin-bottom: 14px;
+  }
+
+  .weeks .more,
+  .weeks > .more + p {
+    margin-top: 14px;
   }
 
   .day {
