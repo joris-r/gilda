@@ -1,6 +1,6 @@
 {#
-  The weeks of the Schedule, from view.first to view.last, then "More weeks". On Shared schedule,
-  shared is the share link's token, and occurrences open no menu.
+  The weeks of the Schedule, from view.first to view.last, then "More weeks" while they may grow.
+  On Shared schedule, shared is the share link's token, and occurrences open no menu.
 #}
 {% set weeks_action = "/shared/" ~ shared ~ "/weeks" if shared else "/association/" ~ association.slug ~ "/weeks" %}
 <div id="weeks" class="weeks" data-from="{{ view.first }}" data-to="{{ view.last }}">
@@ -43,6 +43,6 @@
   </section>
   {% if week.ends %}<p class="line period" style="--o: {{ week.line_order('end') }}">{{ t("schedule.periodEnd", date=long_day(view.period.last)) }}</p>{% endif %}
   {% endfor %}
-  <button type="button" class="more" data-on:click="@post({{ weeks_action|js }}, {headers: {'X-Association': {{ association.id|js }}}, payload: {from: {{ view.first|js }}, to: {{ view.last|js }}}, retryMaxCount: 0})">{{ t("schedule.more") }}</button>
+  {% if view.more %}<button type="button" class="more" data-on:click="@post({{ weeks_action|js }}, {headers: {'X-Association': {{ association.id|js }}}, payload: {from: {{ view.first|js }}, to: {{ view.last|js }}}, retryMaxCount: 0})">{{ t("schedule.more") }}</button>{% endif %}
   {% with error_id = "weeks-error", message = "" %}{% include "form_error.html" %}{% endwith %}
 </div>

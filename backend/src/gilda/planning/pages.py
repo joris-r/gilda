@@ -37,6 +37,7 @@ from gilda.planning.schemas import (
     StatusChange,
 )
 from gilda.planning.services import (
+    SCHEDULE_MAX_WEEKS,
     AbsenceOrderException,
     AbsenceOverlapException,
     AbsencePastException,
@@ -915,10 +916,8 @@ async def delete_note(
 
 # Schedule
 
-# "More weeks" adds this many weeks.
+# "More weeks" adds this many weeks, fewer to reach SCHEDULE_MAX_WEEKS.
 _MORE_WEEKS = 4
-# "More weeks" refuses a range longer than this, which would take long to build.
-_MAX_WEEKS = 520
 
 
 @dataclass
@@ -1031,6 +1030,11 @@ class _Weeks:
     first_hour: int = 0
     hours: int = 1
     empty: bool = True
+
+    @property
+    def more(self) -> bool:
+        """Whether "More weeks" shows: while the weeks are fewer than the most it may hold."""
+        return (self.last - self.first).days + 1 < SCHEDULE_MAX_WEEKS * 7
 
     @property
     def ticks(self) -> list[dict[str, Any]]:
@@ -1240,9 +1244,17 @@ def _shown_range(signals: dict[str, Any]) -> tuple[date, date]:
         first_day, last_day = date.fromisoformat(first), date.fromisoformat(last)
     except ValueError as error:
         raise ClientException("Give the weeks shown as dates.") from error
-    if last_day < first_day or (last_day - first_day).days > _MAX_WEEKS * 7:
+    if last_day < first_day or (last_day - first_day).days >= SCHEDULE_MAX_WEEKS * 7:
         raise ClientException("Give a range of weeks.")
     return first_day, last_day
+
+
+def _more_weeks_end(monday: date, last: date) -> date:
+    """The last day once "More weeks" adds its weeks after `last`, to the weeks from `monday`."""
+    return min(
+        last + timedelta(days=6 - last.weekday(), weeks=_MORE_WEEKS),
+        monday + timedelta(weeks=SCHEDULE_MAX_WEEKS, days=-1),
+    )
 
 
 @post("/association/{slug:str}/weeks", status_code=200)
@@ -1260,7 +1272,7 @@ async def more_weeks(
         )
         service = PlanningService(db_session, clock_of(request))
         first -= timedelta(days=first.weekday())
-        last += timedelta(days=6 - last.weekday(), weeks=_MORE_WEEKS)
+        last = _more_weeks_end(first, last)
         schedule = await service.schedule(user, association.id, (first, last))
         period = await service.get_planning_period(user, association.id)
     except _REFUSALS:
@@ -1387,7 +1399,7 @@ async def shared_more_weeks(
     try:
         first, last = _shown_range(await read_signals_dict(request))
         first -= timedelta(days=first.weekday())
-        last += timedelta(days=6 - last.weekday(), weeks=_MORE_WEEKS)
+        last = _more_weeks_end(first, last)
         association, schedule, period = await PlanningService(db_session, clock_of(request)).shared(
             token, (first, last)
         )

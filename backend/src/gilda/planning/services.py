@@ -56,6 +56,8 @@ from gilda.planning.schemas import (
 WEEKDAYS: tuple[Weekday, ...] = get_args(Weekday)
 # The Schedule opens on at least this many weeks, further to the planning period's end.
 SCHEDULE_WEEKS = 6
+# The Schedule holds at most this many weeks.
+SCHEDULE_MAX_WEEKS = 24
 
 
 class DateOrderException(ConflictException):
@@ -631,7 +633,7 @@ class PlanningService:
         if period is not None:
             week_after_end = period.last + timedelta(days=13 - period.last.weekday())
             last = max(last, week_after_end)
-        return first, last
+        return first, min(last, first + timedelta(weeks=SCHEDULE_MAX_WEEKS, days=-1))
 
     # Share link
 
