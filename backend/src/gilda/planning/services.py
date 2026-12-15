@@ -1,4 +1,5 @@
 import secrets
+from collections import defaultdict
 from datetime import date, time, timedelta
 from typing import cast, get_args
 from uuid import UUID
@@ -574,6 +575,9 @@ class PlanningService:
         )
         # UUIDv7 ids grow with time, so the last of a list is the latest.
         registrations.sort(key=lambda r: r.id)
+        by_occurrence: defaultdict[tuple[date, time, time], list[Registration]] = defaultdict(list)
+        for r in registrations:
+            by_occurrence[(r.date, r.start, r.end)].append(r)
 
         occurrences: list[OccurrenceRead] = []
         for day in _dates(first, last):
@@ -582,11 +586,7 @@ class PlanningService:
             for slot in slots:
                 if slot.weekday != day.weekday():
                     continue
-                same = [
-                    r
-                    for r in registrations
-                    if (r.date, r.start, r.end) == (day, slot.start, slot.end)
-                ]
+                same = by_occurrence.get((day, slot.start, slot.end), [])
                 live = [r for r in same if r.status != "cancelled"]
                 shown = live[0] if live else (same[-1] if same else None)
                 occurrences.append(

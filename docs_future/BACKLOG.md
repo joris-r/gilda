@@ -21,7 +21,7 @@ When lists are empty, write "Nothing To Report".
 
 What the software gets wrong today, against the specification or the user.
 
-- Schedule: build the occurrences from registrations grouped by (date, start, end), instead of scanning every registration for each slot of each day (quadratic over 520 weeks).
+- Nothing To Report
   
 ## Security
 
