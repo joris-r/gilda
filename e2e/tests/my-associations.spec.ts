@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import {
   addClosure,
   addSlot,
+  clearPeriod,
   createAssociation,
   setPeriod,
   signUpFor,
@@ -128,19 +129,6 @@ test.describe('Registrations summary', () => {
     await expect(page).toHaveURL(/\/$/)
   })
 
-  // /home/ui/my-associations/no-registration
-  // /home/ui/my-associations/choose
-  test("Choose your slots leads to the association's Schedule", async ({ page, request }) => {
-    const slug = await withAssociation(page, request)
-    await setPeriod(page.request, slug, nextThursday().iso, nextThursday().iso)
-    await page.goto('/')
-    await datastarReady(page)
-
-    await jardin(page).getByRole('link', { name: 'Choose your slots' }).click()
-
-    await expect(page).toHaveURL(new RegExp(`/association/${slug}$`))
-  })
-
   // /ui/errors/generic
   test('when the server fails, OK shows the generic error message', async ({ page, request }) => {
     const slug = await withAssociation(page, request)
@@ -240,6 +228,83 @@ test.describe('Registrations summary: to the Schedule', () => {
     await datastarReady(page)
     await expect(occurrenceOn(page, far.day)).toContainText('obsolete')
     await expect(occurrenceOn(page, far.day)).toBeInViewport()
+  })
+
+  /** How far the top of the Planning start line is below the bottom of the header, in pixels. */
+  async function planningStartBelowHeader(page: Page) {
+    const line = await page
+      .locator('main')
+      .getByText(/^Planning start · /)
+      .filter({ visible: true })
+      .boundingBox()
+    const header = await page.locator('header').boundingBox()
+    expect(line).not.toBeNull()
+    expect(header).not.toBeNull()
+    return line!.y - (header!.y + header!.height)
+  }
+
+  // /home/ui/my-associations/no-registration
+  // /home/ui/my-associations/choose
+  // /planning/ui/schedule/period
+  test('Choose your slots leads to the Schedule, scrolled to the Planning start line', async ({
+    page,
+    request,
+  }) => {
+    const slug = await withAssociation(page, request)
+    await setPeriod(page.request, slug, thursday(2).iso, thursday(6).iso)
+    await page.goto('/')
+    await datastarReady(page)
+
+    await jardin(page).getByRole('link', { name: 'Choose your slots' }).click()
+
+    await expect(page).toHaveURL(new RegExp(`/association/${slug}(?:[?#/].*)?$`))
+    await datastarReady(page)
+    await expect
+      .poll(async () => Math.abs(await planningStartBelowHeader(page)))
+      .toBeLessThanOrEqual(1)
+  })
+
+  // /planning/ui/schedule/period
+  test('with the Planning start line out of the shown weeks, it opens at the Today line', async ({
+    page,
+    request,
+  }) => {
+    const slug = await withAssociation(page, request)
+    await setPeriod(page.request, slug, thursday(-3).iso, thursday(1).iso)
+    await page.goto('/')
+    await datastarReady(page)
+
+    await jardin(page).getByRole('link', { name: 'Choose your slots' }).click()
+
+    await expect(page).toHaveURL(new RegExp(`/association/${slug}(?:[?#/].*)?$`))
+    await datastarReady(page)
+    await expect(occurrenceOn(page, thursday(1).day)).toBeVisible()
+    await expect(page.locator('main').getByText(/^Planning end · /)).toBeAttached()
+    await expect(page.locator('main').getByText(/^Planning start · /)).toHaveCount(0)
+    await expect.poll(async () => Math.abs(await todayBelowHeader(page))).toBeLessThanOrEqual(1)
+  })
+
+  // /planning/ui/schedule/period
+  test('with the planning period cleared since, it opens at the Today line', async ({
+    page,
+    request,
+  }) => {
+    const slug = await withAssociation(page, request)
+    await setPeriod(page.request, slug, thursday(2).iso, thursday(6).iso)
+    await page.goto('/')
+    await datastarReady(page)
+    const href = await jardin(page)
+      .getByRole('link', { name: 'Choose your slots' })
+      .getAttribute('href')
+    expect(href).not.toBeNull()
+    await clearPeriod(page.request, slug)
+
+    await page.goto(href!)
+    await datastarReady(page)
+
+    await expect(occurrenceOn(page, thursday(1).day)).toBeVisible()
+    await expect(page.locator('main').getByText(/^Planning start · /)).toHaveCount(0)
+    await expect.poll(async () => Math.abs(await todayBelowHeader(page))).toBeLessThanOrEqual(1)
   })
 
   // /planning/ui/schedule/arrive

@@ -622,6 +622,8 @@ class TestHorizon:
         assert listed_entry.lines == [obsolete_line(2)]
         assert "Until" not in listed_entry.text
         assert "No upcoming registration until Sun 6 Dec 2026." in listed_entry.text
+        whole = collapsed(association_item(planning.bruno_client.get("/").text).text)
+        assert whole.index(obsolete_line(2)) < whole.index(NO_UPCOMING), whole
 
     # /home/ui/my-associations/no-upcoming
     # /home/operations/list-my-associations/horizon
@@ -692,6 +694,20 @@ class TestNoRegistrationYet:
 
         assert reminds(planning)
         assert upcoming(planning) == [confirmed_line(1), proposed_line(26)]
+
+    # /home/ui/my-associations/no-registration
+    # /home/ui/my-associations/soon
+    # /home/ui/my-associations/later
+    # /home/ui/my-associations/until
+    def test_the_reminder_comes_first_above_the_registrations(self, planning: Planning) -> None:
+        set_period(planning, 2, 10)
+        confirmed(planning, 1)
+        confirmed(planning, 26)
+
+        shown = association_item(planning.bruno_client.get("/").text).text
+        reminder = shown.index("No registration yet for the planning period")
+        assert reminder < shown.index(label(1)) < shown.index("Later") < shown.index(label(26))
+        assert shown.index(label(26)) < shown.index("Until ")
 
     # /home/ui/my-associations/no-registration
     # /home/operations/list-my-associations/period
@@ -791,7 +807,13 @@ class TestNoRegistrationYet:
         page = planning.bruno_client.get("/").text
 
         links = links_named(page, "Choose your slots")
-        assert f"/association/{planning.slug}" in [link.get("href") for link in links]
+        assert len(links) == 1
+        href = links[0].get("href")
+        assert href
+        schedule = planning.bruno_client.get(href)
+        assert schedule.status_code == 200
+        assert current_tabs(schedule.text) == ["Schedule"]
+        assert header_path(schedule.text) == ["My associations", NAME]
 
     # /home/ui/my-associations/dates
     # /core/ui/header/language

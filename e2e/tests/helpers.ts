@@ -279,6 +279,11 @@ export async function setPeriod(api: APIRequestContext, slug: string, first: str
   await act(api, `/association/${slug}/slots/period`, { first, last })
 }
 
+/** Confirms "Clear the planning period?" on Slots. */
+export async function clearPeriod(api: APIRequestContext, slug: string) {
+  await act(api, `/association/${slug}/slots/period/clear`, {})
+}
+
 /** Adds an absence of the user's own with "Add an absence" on My availability. */
 export async function addAbsence(
   api: APIRequestContext,
