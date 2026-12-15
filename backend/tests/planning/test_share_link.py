@@ -636,6 +636,38 @@ class TestSharedMoreWeeks:
         assert len(buttons_named(patched(response), "More weeks")) == 1
 
     # /planning/ui/shared-schedule/shown
+    # /planning/ui/schedule/more
+    # /planning/ui/schedule/weeks
+    def test_adds_fewer_to_reach_24_weeks(self, client: Any, new_client: Callable[[], Any]) -> None:
+        planning = Planning(client, new_client)
+        planning.add_slot("thursday", "10:00", "13:00")
+        token = shared_token(planning)
+
+        response = shared_weeks(
+            new_client(), token, day_of_week("monday", -1), day_of_week("sunday", 19)
+        )
+
+        assert len(headings_of(schedule_entries(patched(response)))) == 24
+        assert not buttons_named(patched(response), "More weeks", hidden=True)
+
+    # /planning/operations/get-shared-schedule/schedule
+    # /planning/operations/get-schedule/long
+    # /ui/errors/generic
+    def test_shown_weeks_holding_more_than_168_dates_are_refused(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        planning.add_slot("thursday", "10:00", "13:00")
+        token = shared_token(planning)
+
+        text = shown_text(
+            shared_weeks(new_client(), token, day_of_week("monday", -1), day_of_week("sunday", 23))
+        )
+
+        assert GENERIC in text
+        assert "Week" not in text
+
+    # /planning/ui/shared-schedule/shown
     def test_the_weeks_added_open_no_menu(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
@@ -825,6 +857,22 @@ class TestSharedWeeksAgain:
         token = shared_token(planning)
 
         response = shared_weeks_again(new_client(), token, self.LAST, self.FIRST)
+
+        assert response.status_code >= 400
+        assert response.status_code != 404
+        # Raw: no part of the schedule leaks, in an attribute either.
+        assert "Week" not in response.text
+
+    # /planning/ui/shared-schedule/new-day
+    # /planning/operations/get-shared-schedule/schedule
+    # /planning/operations/get-schedule/long
+    def test_more_than_168_dates_fail_without_saying_it_is_gone(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning = Planning(client, new_client)
+        token = shared_token(planning)
+
+        response = shared_weeks_again(new_client(), token, self.FIRST, "2027-04-19")
 
         assert response.status_code >= 400
         assert response.status_code != 404

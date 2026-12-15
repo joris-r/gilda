@@ -321,6 +321,27 @@ class TestDefaultWeeks:
         assert headings_of(entries) == weeks
 
     # /planning/operations/get-schedule/default
+    # /planning/ui/schedule/weeks
+    @pytest.mark.parametrize(
+        ("last", "count"),
+        [("2027-04-04", 23), ("2027-04-11", 24), ("2027-04-12", 24), ("2027-12-31", 24)],
+    )
+    def test_stops_at_24_weeks(
+        self, client: Any, new_client: Callable[[], Any], last: str, count: int
+    ) -> None:
+        planning = Planning(client, new_client)
+        planning.add_slot("thursday", "10:00", "13:00")
+        period_set(planning, "2026-11-10", last)
+
+        clock.move_to(NOW)
+        headings = headings_of(schedule_shown(planning.bruno_client, planning.slug))
+
+        assert len(headings) == count
+        assert headings[0] == "Week 45"
+        # Weeks 45 to 53 of 2026, then those of 2027.
+        assert headings[-1] == f"Week {count - 9}"
+
+    # /planning/operations/get-schedule/default
     def test_a_past_period_leaves_six_weeks(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1146,6 +1167,7 @@ class TestWeeksAgain:
 
         assert response.status_code == 200
         assert len(headings_of(schedule_entries(response.text))) == 10
+        assert buttons_named(response.text, "More weeks", hidden=True)
 
     # /planning/ui/schedule/new-day
     # /planning/model/time-zone
@@ -1200,6 +1222,33 @@ class TestWeeksAgain:
     def test_reversed_dates_are_refused_otherwise(self, thursdays_on_now: Planning) -> None:
         response = weeks_again(
             thursdays_on_now.bruno_client, thursdays_on_now.slug, self.LAST, self.FIRST
+        )
+
+        assert response.status_code >= 400
+        assert response.status_code != 401
+        # Raw: no part of the schedule leaks, in an attribute either.
+        assert "Week" not in response.text
+
+    # /planning/ui/schedule/new-day
+    # /planning/operations/get-schedule/long
+    # /planning/operations/get-schedule/range
+    # /planning/ui/schedule/weeks
+    def test_shows_168_dates_without_more_weeks(self, thursdays_on_now: Planning) -> None:
+        response = weeks_again(
+            thursdays_on_now.bruno_client, thursdays_on_now.slug, self.FIRST, "2027-04-18"
+        )
+
+        assert response.status_code == 200
+        headings = headings_of(schedule_entries(response.text))
+        assert len(headings) == 24
+        assert headings[-1] == "Week 15"
+        assert not buttons_named(response.text, "More weeks", hidden=True)
+
+    # /planning/ui/schedule/new-day-failed
+    # /planning/operations/get-schedule/long
+    def test_more_than_168_dates_are_refused_otherwise(self, thursdays_on_now: Planning) -> None:
+        response = weeks_again(
+            thursdays_on_now.bruno_client, thursdays_on_now.slug, self.FIRST, "2027-04-19"
         )
 
         assert response.status_code >= 400
@@ -1322,6 +1371,71 @@ class TestMoreWeeks:
 
         assert parse(main).first("section")
         assert button_after_every(main, "More weeks", "section")
+
+    # /planning/ui/schedule/weeks
+    # /planning/operations/get-schedule/default
+    @pytest.mark.parametrize(
+        ("last", "more"), [("2027-04-04", True), ("2027-04-11", False), ("2027-12-31", False)]
+    )
+    def test_shows_while_the_schedule_holds_fewer_than_24_weeks(
+        self, client: Any, new_client: Callable[[], Any], last: str, more: bool
+    ) -> None:
+        planning = Planning(client, new_client)
+        planning.add_slot("thursday", "10:00", "13:00")
+        period_set(planning, "2026-11-10", last)
+
+        clock.move_to(NOW)
+        main = part(schedule_page(planning.bruno_client, planning.slug), "main")
+
+        assert parse(main).first("section")
+        assert bool(buttons_named(main, "More weeks")) == more
+
+    # /planning/ui/schedule/weeks
+    # /planning/ui/schedule/empty
+    def test_counts_the_weeks_not_shown(self, client: Any, new_client: Callable[[], Any]) -> None:
+        planning = Planning(client, new_client)
+        period_set(planning, "2026-11-10", "2027-12-31")
+
+        clock.move_to(NOW)
+        main = part(schedule_page(planning.bruno_client, planning.slug), "main")
+
+        assert EMPTY in text_of(main)
+        assert not buttons_named(main, "More weeks")
+
+    # /planning/ui/schedule/more
+    # /planning/ui/schedule/weeks
+    # /planning/operations/get-schedule/range
+    @pytest.mark.parametrize(
+        ("last", "count", "more"),
+        [("2027-03-14", 23, True), ("2027-03-21", 24, False), ("2027-03-28", 24, False)],
+    )
+    def test_adds_fewer_to_reach_24_weeks(
+        self, thursdays_on_now: Planning, last: str, count: int, more: bool
+    ) -> None:
+        planning = thursdays_on_now
+
+        response = more_weeks(planning.bruno_client, planning.slug, "2026-11-02", last)
+
+        headings = headings_of(schedule_entries(patched(response)))
+        assert len(headings) == count
+        assert headings[0] == "Week 45"
+        # Weeks 45 to 53 of 2026, then those of 2027.
+        assert headings[-1] == f"Week {count - 9}"
+        assert bool(buttons_named(patched(response), "More weeks")) == more
+
+    # /planning/operations/get-schedule/long
+    # /ui/errors/generic
+    def test_shown_weeks_holding_more_than_168_dates_are_refused(
+        self, thursdays_on_now: Planning
+    ) -> None:
+        planning = thursdays_on_now
+
+        text = shown_text(
+            more_weeks(planning.bruno_client, planning.slug, "2026-11-02", "2027-04-25")
+        )
+
+        assert GENERIC in text
+        assert "Week" not in text
 
     # /planning/ui/schedule/more
     # /planning/operations/get-schedule/range
