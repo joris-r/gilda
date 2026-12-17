@@ -107,7 +107,7 @@ def other_user(new_client: Callable[[], Any]) -> Any:
 
 
 class TestInitialState:
-    # /planning/operations/empty
+    # /planning/operations/general/empty
     def test_a_new_association_has_no_planning_data(self, client: Any) -> None:
         sign_up(client, "Alice")
         association = create_association(client)
@@ -2248,7 +2248,7 @@ class TestChoosingAMembersPreference:
         assert stored(planning) == {("Alice", THU, "possible")}
 
     # /ui/errors/generic
-    # /core/operations/refused
+    # /core/operations/general/refused
     @pytest.mark.parametrize("body", [{"value": "maybe"}, {"value": None}, {}])
     def test_a_missing_or_invalid_value_shows_the_generic_error_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any], body: dict[str, Any]

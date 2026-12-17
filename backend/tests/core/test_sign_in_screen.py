@@ -77,7 +77,7 @@ class TestSignIn:
     # /core/ui/sign-in/signed-in
     # /core/operations/sign-in/signed-in
     # /core/ui/sign-in/sign-in
-    # /core/operations/empty
+    # /core/operations/general/empty
     def test_success_signs_in_and_leads_to_slash(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:

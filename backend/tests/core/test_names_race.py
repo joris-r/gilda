@@ -53,7 +53,7 @@ def at_the_same_time(*requests: Callable[[], Any]) -> list[Any]:
 
 
 class TestOneAtATime:
-    # /core/operations/one-at-a-time
+    # /core/operations/general/one-at-a-time
     # /core/operations/add-member/suffixes
     def test_two_members_added_at_the_same_time_with_one_name_are_told_apart(
         self, client: Any, slow_reads: None
@@ -69,7 +69,7 @@ class TestOneAtATime:
         assert set(names_shown(client, association)) == {"Alice", "Dana-1", "Dana-2"}
         assert_distinct_names(association)
 
-    # /core/operations/one-at-a-time
+    # /core/operations/general/one-at-a-time
     # /core/operations/set-local-name/taken
     def test_one_free_local_name_chosen_at_the_same_time_goes_to_one_member_only(
         self, client: Any, new_client: Callable[[], Any], slow_reads: None
@@ -90,7 +90,7 @@ class TestOneAtATime:
         texts = [shown_text(answer) for answer in answers]
         assert sum("You are Dana here." in text for text in texts) == 1
 
-    # /core/operations/one-at-a-time
+    # /core/operations/general/one-at-a-time
     # /core/operations/change-display-name/taken
     def test_a_display_name_changed_while_the_user_is_added_elsewhere_keeps_names_distinct(
         self, client: Any, new_client: Callable[[], Any], slow_reads: None

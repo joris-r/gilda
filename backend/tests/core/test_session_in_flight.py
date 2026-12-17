@@ -138,7 +138,7 @@ def claim(client: Any, tab: str) -> str:
 
 
 class TestStaysDeleted:
-    # /core/operations/stays-deleted
+    # /core/operations/general/stays-deleted
     # /core/operations/sign-out/signed-out
     @HOLDERS
     def test_sign_out_holds_while_a_request_of_the_session_is_in_flight(
@@ -154,7 +154,7 @@ class TestStaysDeleted:
         assert not stored(session_id)
         assert signed_in_as(client) is None
 
-    # /core/operations/stays-deleted
+    # /core/operations/general/stays-deleted
     # /core/operations/sign-in/new-session
     @HOLDERS
     def test_signing_in_holds_while_a_request_of_the_former_session_is_in_flight(
@@ -175,7 +175,7 @@ class TestStaysDeleted:
         assert not stored(former)
         assert signed_in_as(client) == "Bob"
 
-    # /core/operations/stays-deleted
+    # /core/operations/general/stays-deleted
     # /core/operations/delete-account/deleted
     def test_deleting_the_account_holds_while_a_request_of_its_session_is_in_flight(
         self, server: Any, client: Any

@@ -160,7 +160,7 @@ async function signedUpBefore(request: APIRequestContext, displayName: string, e
 }
 
 test.describe('Scenarios', () => {
-  // /scenarios/functional/a-volunteer-becomes-manager
+  // /scenarios/a-volunteer-becomes-manager
   test('a volunteer becomes manager', async ({ page }) => {
     const association = `Jardin partagé ${Date.now()}`
     const bruno = uniqueEmail('Bruno')
@@ -209,7 +209,7 @@ test.describe('Scenarios', () => {
     })
   })
 
-  // /scenarios/functional/the-schedule-is-filled
+  // /scenarios/the-schedule-is-filled
   test('the schedule is filled', async ({ page }) => {
     const association = `Jardin partagé ${Date.now()}`
     const chloe = uniqueEmail('Chloe')
@@ -301,7 +301,7 @@ test.describe('Scenarios', () => {
     })
   })
 
-  // /scenarios/functional/a-forgotten-password
+  // /scenarios/a-forgotten-password
   test('a forgotten password', async ({ page, request }) => {
     const alice = await createAccount(request, 'Alice')
     const newPassword = 'battery staple'
@@ -326,7 +326,7 @@ test.describe('Scenarios', () => {
     })
   })
 
-  // /scenarios/functional/a-volunteer-is-invited
+  // /scenarios/a-volunteer-is-invited
   test('a volunteer is invited', async ({ page }) => {
     const association = `Jardin partagé ${Date.now()}`
     const alice = uniqueEmail('Alice')
@@ -379,7 +379,7 @@ test.describe('Scenarios', () => {
     })
   })
 
-  // /scenarios/functional/a-password-is-chosen
+  // /scenarios/a-password-is-chosen
   // /core/ui/header/save
   test('a password is chosen', async ({ page, request }) => {
     const chloe = uniqueEmail('Chloe')
@@ -430,7 +430,7 @@ test.describe('Scenarios', () => {
     })
   })
 
-  // /scenarios/functional/a-password-set-later
+  // /scenarios/a-password-set-later
   // /core/ui/header/save
   test('a password set later', async ({ page, request }) => {
     const alice = uniqueEmail('Alice')
@@ -468,7 +468,7 @@ test.describe('Scenarios', () => {
     })
   })
 
-  // /scenarios/functional/the-schedule-is-shared
+  // /scenarios/the-schedule-is-shared
   test('the schedule is shared', async ({ page }) => {
     const association = `Jardin partagé ${Date.now()}`
     const alice = uniqueEmail('Alice')
@@ -529,7 +529,7 @@ test.describe('Scenarios', () => {
     })
   })
 
-  // /scenarios/functional/a-shared-computer
+  // /scenarios/a-shared-computer
   test('a shared computer', async ({ page, request }) => {
     const alice = uniqueEmail('Alice')
     await signedUpBefore(request, 'Alice', alice)
@@ -567,7 +567,7 @@ test.describe('Scenarios', () => {
 })
 
 test.describe('Abuse scenarios', () => {
-  // /scenarios/abuses/a-password-is-guessed
+  // /scenarios/a-password-is-guessed
   test('a password is guessed', async ({ page, browser, request }) => {
     const alice = await createAccount(request, 'Alice')
 
@@ -622,7 +622,7 @@ test.describe('Abuse scenarios', () => {
     })
   })
 
-  // /scenarios/abuses/a-session-left-open
+  // /scenarios/a-session-left-open
   test('a session left open', async ({ page, request }) => {
     const alice = await createAccount(request, 'Alice')
     await signIn(page, alice)
@@ -660,7 +660,7 @@ test.describe('Abuse scenarios', () => {
     })
   })
 
-  // /scenarios/abuses/a-members-account-is-claimed
+  // /scenarios/a-members-account-is-claimed
   test("a member's account is claimed", async ({ page }) => {
     const chloe = uniqueEmail('Chloe')
 

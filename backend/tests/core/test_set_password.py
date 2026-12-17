@@ -628,7 +628,7 @@ class TestGrant:
 
 class TestCurrentPassword:
     # /core/operations/set-password/no-proof
-    # /core/operations/refused
+    # /core/operations/general/refused
     def test_without_the_current_password_it_is_refused_and_counts_no_failure(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -675,7 +675,7 @@ class TestCurrentPassword:
     # /core/operations/set-password/paused
     # /core/operations/set-password/wrong-password
     # /core/ui/header/paused
-    # /core/operations/refused
+    # /core/operations/general/refused
     def test_ten_wrong_current_passwords_pause_the_change_for_15_minutes(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:

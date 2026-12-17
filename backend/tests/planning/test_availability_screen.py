@@ -430,7 +430,7 @@ class TestChoosingAPreference:
         assert stored(planning) == {("Alice", THU, "possible")}
 
     # /ui/errors/generic
-    # /core/operations/refused
+    # /core/operations/general/refused
     @pytest.mark.parametrize("body", [{"value": "maybe"}, {"value": None}, {}])
     def test_a_missing_or_invalid_value_shows_the_generic_error_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any], body: dict[str, Any]
@@ -1801,7 +1801,7 @@ class TestSavingTheNote:
         assert notes_stored(planning)[planning.bruno["id"]] == emojis
 
     # /ui/errors/generic
-    # /core/operations/refused
+    # /core/operations/general/refused
     @pytest.mark.parametrize("body", [{}, {"text": None}, {"text": 3}])
     def test_a_missing_or_invalid_text_shows_the_generic_error_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any], body: dict[str, Any]

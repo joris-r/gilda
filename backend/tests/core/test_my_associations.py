@@ -418,7 +418,7 @@ class TestCreating:
 
     # /core/model/name/trimmed
     # /core/model/association/slug-format
-    # /core/operations/refused
+    # /core/operations/general/refused
     @pytest.mark.parametrize(
         "body",
         [

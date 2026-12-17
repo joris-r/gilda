@@ -56,7 +56,7 @@ class TestPasswordPause:
     # /core/operations/sign-in/paused
     # /core/operations/sign-in/wrong
     # /core/ui/sign-in/paused
-    # /core/operations/refused
+    # /core/operations/general/refused
     def test_ten_wrong_passwords_pause_sign_in_for_15_minutes(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:

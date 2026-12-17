@@ -166,7 +166,7 @@ class TestEmailStep:
 
 
 class TestInitialState:
-    # /core/operations/empty
+    # /core/operations/general/empty
     def test_an_email_never_used_has_no_account_and_no_code(self, client: Any) -> None:
         email = unique_email("Alice")
 
@@ -425,7 +425,7 @@ class TestRequestSignInCode:
 
     # /core/operations/request-sign-in-code/too-many
     # /core/ui/sign-in/too-many
-    # /core/operations/refused
+    # /core/operations/general/refused
     def test_a_sixth_code_within_the_hour_is_refused(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -463,7 +463,7 @@ class TestRequestSignInCode:
 
     # /core/operations/request-sign-in-code/not-sent
     # /core/ui/sign-in/not-sent
-    # /core/operations/refused
+    # /core/operations/general/refused
     def test_a_code_that_cannot_be_sent_is_refused_and_the_previous_one_kept(
         self, client: Any, new_client: Callable[[], Any], monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -479,7 +479,7 @@ class TestRequestSignInCode:
         assert leaves(sign_in_by_code(new_client(), email, code, "Bruno"))
 
     # /core/operations/request-sign-in-code/not-sent
-    # /core/operations/refused
+    # /core/operations/general/refused
     def test_a_code_that_cannot_be_sent_does_not_count(
         self, client: Any, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -613,7 +613,7 @@ class TestSignInByCode:
 
     # /core/operations/sign-in-by-code/wrong
     # /core/ui/sign-in/wrong-code
-    # /core/operations/refused
+    # /core/operations/general/refused
     def test_a_wrong_code_is_refused(self, client: Any) -> None:
         email = unique_email("Bruno")
         code = new_code(client, email)
@@ -687,7 +687,7 @@ class TestSignInByCode:
 
     # /core/operations/sign-in-by-code/no-name
     # /core/ui/sign-in/no-name
-    # /core/operations/refused
+    # /core/operations/general/refused
     # /core/model/name/trimmed
     @pytest.mark.parametrize("display_name", [None, "", " \t\n "])
     def test_an_unknown_email_without_a_display_name_is_refused(

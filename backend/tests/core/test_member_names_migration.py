@@ -65,7 +65,7 @@ def names_after_migrating(url: str, associations: list[list[str]]) -> list[list[
 
 
 # /core/operations/migrate-member-names/existing
-# /core/operations/suffixes
+# /core/operations/general/suffixes
 def test_members_who_share_a_name_get_one_two_and_the_others_keep_theirs(
     scratch_database: str,  # noqa: F811
 ) -> None:
@@ -84,7 +84,7 @@ def test_names_are_the_same_ignoring_case_and_keep_their_own(
 
 
 # /core/operations/migrate-member-names/existing
-# /core/operations/suffixes
+# /core/operations/general/suffixes
 def test_a_number_taken_by_a_display_name_is_skipped(
     scratch_database: str,  # noqa: F811
 ) -> None:
@@ -105,7 +105,7 @@ def test_each_association_is_settled_alone(
 
 
 # /core/operations/migrate-member-names/existing
-# /core/operations/suffixes
+# /core/operations/general/suffixes
 def test_a_long_name_is_cut_to_fit_its_suffix(
     scratch_database: str,  # noqa: F811
 ) -> None:
@@ -115,7 +115,7 @@ def test_a_long_name_is_cut_to_fit_its_suffix(
 
 
 # /core/operations/migrate-member-names/existing
-# /core/operations/suffixes
+# /core/operations/general/suffixes
 def test_a_cut_name_is_trimmed_before_its_suffix(
     scratch_database: str,  # noqa: F811
 ) -> None:
