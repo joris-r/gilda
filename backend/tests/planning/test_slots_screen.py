@@ -107,7 +107,7 @@ def other_user(new_client: Callable[[], Any]) -> Any:
 
 
 class TestInitialState:
-    # /planning/operations/initial-state/empty
+    # /planning/operations/empty
     def test_a_new_association_has_no_planning_data(self, client: Any) -> None:
         sign_up(client, "Alice")
         association = create_association(client)
@@ -2020,7 +2020,7 @@ def stored(planning: Planning) -> set[tuple[str, str, str]]:
 
 
 class TestMembersPreferences:
-    # /planning/ui/slots/preferences
+    # /planning/ui/members-preferences/grid
     def test_one_row_per_member_and_one_column_per_slot(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2033,7 +2033,7 @@ class TestMembersPreferences:
             [("Alice", ["—", "—"]), ("Bruno", ["—", "—"]), ("Chloé", ["—", "—"])],
         )
 
-    # /planning/ui/slots/preferences
+    # /planning/ui/members-preferences/grid
     def test_each_selector_shows_the_members_preference_on_the_slot(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2051,7 +2051,7 @@ class TestMembersPreferences:
             ("Chloé", ["—", "Preferred"]),
         ]
 
-    # /planning/ui/slots/preferences
+    # /planning/ui/members-preferences/grid
     # /planning/ui/my-availability/preferences
     def test_the_selector_offers_none_preferred_possible_and_unavailable(
         self, client: Any, new_client: Callable[[], Any]
@@ -2068,7 +2068,7 @@ class TestMembersPreferences:
             "Unavailable",
         ]
 
-    # /planning/ui/slots/preferences-order
+    # /planning/ui/members-preferences/preferences-order
     def test_its_rows_follow_the_order_of_members(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2081,7 +2081,7 @@ class TestMembersPreferences:
 
         assert [name for name, _ in rows] == ["Alice", "Zoé", "anna", "Bruno", "Chloé"]
 
-    # /planning/ui/slots/preferences-order
+    # /planning/ui/members-preferences/preferences-order
     def test_its_columns_follow_the_order_of_slots(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2099,7 +2099,7 @@ class TestMembersPreferences:
         ]
 
     # /planning/ui/slots/preferences
-    # /planning/ui/slots/preferences-none
+    # /planning/ui/members-preferences/preferences-none
     def test_without_a_slot_shows_none(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
@@ -2107,7 +2107,7 @@ class TestMembersPreferences:
 
         assert section == "Members' preferences None"
 
-    # /planning/ui/slots/preferences
+    # /planning/ui/members-preferences/grid
     def test_shows_only_the_members_and_slots_of_its_association(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2124,6 +2124,7 @@ class TestMembersPreferences:
 
     # /core/ui/header/language
     # /planning/ui/slots/preferences
+    # /planning/ui/members-preferences/grid
     # /planning/ui/my-availability/french
     def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
@@ -2140,7 +2141,7 @@ class TestMembersPreferences:
 
     # /core/ui/header/language
     # /planning/ui/slots/preferences
-    # /planning/ui/slots/preferences-none
+    # /planning/ui/members-preferences/preferences-none
     def test_without_a_slot_shows_none_in_french(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2171,7 +2172,7 @@ def chosen_mine(planning: Planning, as_client: Any, slot: dict[str, Any], value:
 
 
 class TestChoosingAMembersPreference:
-    # /planning/ui/slots/set-preference
+    # /planning/ui/members-preferences/set-preference
     # /planning/operations/set-preference/set
     @pytest.mark.parametrize(
         ("value", "label"),
@@ -2199,7 +2200,7 @@ class TestChoosingAMembersPreference:
 
         assert stored(planning) == {("Bruno", THU, "unavailable")}
 
-    # /planning/ui/slots/set-preference
+    # /planning/ui/members-preferences/set-preference
     # /planning/ui/my-availability/set
     # /planning/operations/delete-preference/deleted
     def test_none_deletes_it(self, client: Any, new_client: Callable[[], Any]) -> None:
@@ -2236,7 +2237,7 @@ class TestChoosingAMembersPreference:
 
         assert stored(planning) == {("Bruno", THU, "preferred"), ("Chloé", THU, "possible")}
 
-    # /planning/ui/slots/set-preference
+    # /planning/ui/members-preferences/set-preference
     # /planning/operations/set-preference/set
     def test_a_manager_sets_their_own(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
@@ -2247,7 +2248,7 @@ class TestChoosingAMembersPreference:
         assert stored(planning) == {("Alice", THU, "possible")}
 
     # /ui/errors/generic
-    # /core/operations/general/refused
+    # /core/operations/refused
     @pytest.mark.parametrize("body", [{"value": "maybe"}, {"value": None}, {}])
     def test_a_missing_or_invalid_value_shows_the_generic_error_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any], body: dict[str, Any]

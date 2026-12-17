@@ -698,7 +698,7 @@ class TestAddingAMember:
         assert "Chloé est déjà membre." in shown_text(add_on_screen(client, slug, "Chloé", email))
 
     # /ui/errors/generic
-    # /core/operations/general/refused
+    # /core/operations/refused
     @pytest.mark.parametrize(
         "body",
         [
@@ -855,7 +855,7 @@ class TestChangingTheRole:
         )
 
     # /ui/errors/generic
-    # /core/operations/general/refused
+    # /core/operations/refused
     @pytest.mark.parametrize("body", [{}, {"role": ""}, {"role": "president"}])
     def test_a_missing_or_invalid_role_shows_the_generic_error_and_changes_nothing(
         self, client: Any, body: dict[str, str]
@@ -1661,7 +1661,7 @@ class TestChangingTheIdentifier:
         )
 
     # /ui/errors/generic
-    # /core/operations/general/refused
+    # /core/operations/refused
     def test_a_missing_slug_shows_the_generic_error(self, client: Any) -> None:
         association = managed(client)
 
@@ -1815,7 +1815,7 @@ class TestDeletingTheAssociation:
         assert "Delete the association" not in text_of(page, hidden=True)
 
     # /core/ui/association/delete-refused
-    # /core/operations/general/unknown-association
+    # /core/operations/unknown-association
     def test_refused_once_deleted_shows_the_unknown_association(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:

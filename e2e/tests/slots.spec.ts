@@ -1051,7 +1051,7 @@ async function expectSaved(
 }
 
 test.describe("Slots: Members' preferences", () => {
-  // /planning/ui/slots/set-preference
+  // /planning/ui/members-preferences/set-preference
   // /planning/operations/set-preference/set
   test('choosing a value saves it at once', async ({ page, request }) => {
     const slug = await openSlots(
@@ -1074,7 +1074,7 @@ test.describe("Slots: Members' preferences", () => {
     await expect(cell(page, 'Alice', 1)).toHaveValue('')
   })
 
-  // /planning/ui/slots/set-preference
+  // /planning/ui/members-preferences/set-preference
   // /planning/operations/delete-preference/deleted
   test('"—" deletes it', async ({ page, request }) => {
     const slug = await openSlots(page, request, [['thursday', '10:00', '13:00']], {
@@ -1091,7 +1091,7 @@ test.describe("Slots: Members' preferences", () => {
     await expect(cell(page, 'Bruno', 0)).toHaveValue('')
   })
 
-  // /planning/ui/slots/preferences
+  // /planning/ui/members-preferences/grid
   test('a slot added shows its column at once', async ({ page, request }) => {
     await openSlots(page, request, [['thursday', '10:00', '13:00']], { members: ['Bruno'] })
 
@@ -1103,7 +1103,7 @@ test.describe("Slots: Members' preferences", () => {
     ).toHaveCount(2)
   })
 
-  // /planning/ui/slots/preferences
+  // /planning/ui/members-preferences/grid
   // /planning/operations/delete-slot/deleted
   test('a slot deleted leaves its column at once', async ({ page, request }) => {
     await openSlots(
@@ -1607,7 +1607,7 @@ test.describe('Slots: Copy', () => {
 test.describe("Slots: Members' preferences show the value saved", () => {
   const SLOTS: [string, string, string][] = [['thursday', '10:00', '13:00']]
 
-  // /planning/ui/slots/set-preference
+  // /planning/ui/members-preferences/set-preference
   // /planning/ui/my-availability/saved-value
   test('a failed save puts the selector back on the value it opened with', async ({
     page,
@@ -1624,7 +1624,7 @@ test.describe("Slots: Members' preferences show the value saved", () => {
     await expect(cell(page, 'Bruno', 0)).toHaveValue('')
   })
 
-  // /planning/ui/slots/set-preference
+  // /planning/ui/members-preferences/set-preference
   // /planning/ui/my-availability/saved-value
   test('a failed save puts the selector back on the value saved last', async ({
     page,
@@ -1643,7 +1643,7 @@ test.describe("Slots: Members' preferences show the value saved", () => {
     await expect(cell(page, 'Bruno', 0)).toHaveValue('preferred')
   })
 
-  // /planning/ui/slots/set-preference
+  // /planning/ui/members-preferences/set-preference
   // /planning/ui/my-availability/saved-value
   test('while a save runs, the selector shows the value chosen', async ({ page, request }) => {
     const slug = await openSlots(page, request, SLOTS, { members: ['Bruno'] })
@@ -1662,7 +1662,7 @@ test.describe("Slots: Members' preferences show the value saved", () => {
     await expect(cell(page, 'Bruno', 0)).toHaveValue('preferred')
   })
 
-  // /planning/ui/slots/set-preference
+  // /planning/ui/members-preferences/set-preference
   // /planning/ui/my-availability/saved-value
   test('two saves answered in the other order show the value of the answer that came last', async ({
     page,
@@ -1691,7 +1691,7 @@ test.describe("Slots: Members' preferences show the value saved", () => {
     await expect(cell(page, 'Bruno', 0)).toHaveValue('preferred')
   })
 
-  // /planning/ui/slots/set-preference
+  // /planning/ui/members-preferences/set-preference
   // /planning/ui/my-availability/saved-value
   test('a failed "—" puts the selector back on the value saved last', async ({ page, request }) => {
     const slug = await openSlots(page, request, SLOTS, { members: ['Bruno'] })
@@ -1743,8 +1743,8 @@ async function changeMembersElsewhere(page: Page, slug: string, value: string) {
 test.describe("Slots: Members' preferences shown again", () => {
   const SLOTS: [string, string, string][] = [['thursday', '10:00', '13:00']]
 
-  // /planning/ui/slots/preferences-again
-  // /planning/ui/slots/preferences-again-shown
+  // /planning/ui/members-preferences/preferences-again
+  // /planning/ui/members-preferences/preferences-again-shown
   test('a member added and a choice made elsewhere show without a reload', async ({
     page,
     request,
@@ -1766,7 +1766,7 @@ test.describe("Slots: Members' preferences shown again", () => {
     ).toBe(true)
   })
 
-  // /planning/ui/slots/preferences-again-shown
+  // /planning/ui/members-preferences/preferences-again-shown
   test('after it, a failed save puts the selector back on the value it showed again with', async ({
     page,
     request,
@@ -1785,7 +1785,7 @@ test.describe("Slots: Members' preferences shown again", () => {
     await expect(cell(page, 'Bruno', 0)).toHaveValue('possible')
   })
 
-  // /planning/ui/slots/preferences-again-shown
+  // /planning/ui/members-preferences/preferences-again-shown
   test('a slot added elsewhere shows its column', async ({ page, request }) => {
     const slug = await openSlots(page, request, SLOTS, { members: ['Bruno'] })
     await createSlot(page.request, slug, 'saturday', '10:00', '13:00')
@@ -1798,7 +1798,7 @@ test.describe("Slots: Members' preferences shown again", () => {
     ).toHaveCount(2)
   })
 
-  // /planning/ui/slots/preferences-again
+  // /planning/ui/members-preferences/preferences-again
   test('while a save runs, it waits for the save to end', async ({ page, request }) => {
     const slug = await openSlots(page, request, SLOTS, { members: ['Bruno'] })
     let release: () => void = () => {}
@@ -1820,7 +1820,7 @@ test.describe("Slots: Members' preferences shown again", () => {
     await expect(cell(page, 'Bruno', 0)).toHaveValue('preferred')
   })
 
-  // /planning/ui/slots/preferences-again-signed-out
+  // /planning/ui/members-preferences/preferences-again-signed-out
   test('signed out meanwhile, it leads to Sign in', async ({ page, request }) => {
     await openSlots(page, request, SLOTS, { members: ['Bruno'] })
     const other = await page.context().newPage()
@@ -1836,7 +1836,7 @@ test.describe("Slots: Members' preferences shown again", () => {
     await expect(page.getByRole('heading', { name: 'Sign in or create an account' })).toBeVisible()
   })
 
-  // /planning/ui/slots/preferences-again-failed
+  // /planning/ui/members-preferences/preferences-again-failed
   test('no longer a manager meanwhile, the screen stays as it was, with no message', async ({
     page,
     request,

@@ -22,6 +22,7 @@ When lists are empty, write "Nothing To Report".
 What the software gets wrong today, against the specification or the user.
 
 - After a deploy, browsers keep the old CSS and JS: give static file URLs a content fingerprint.
+- Specification: remove the shared rule `[one-at-a-time]` of core's operations and its uses in Add member, Set local name and Change display name; it comes from a test need, not from the functional specification.
   
 ## Security
 

@@ -351,7 +351,7 @@ class TestTaken:
 
 class TestRefused:
     # /core/operations/set-local-name/member
-    # /core/operations/general/member
+    # /core/operations/member
     def test_a_user_who_is_not_a_member_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:

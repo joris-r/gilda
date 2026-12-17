@@ -164,8 +164,8 @@ def test_the_move_question_names_the_members_by_member_name(
     assert dialogs_named(menu, "Give this slot to Bruno-1 instead of Bruno-2?")
 
 
-# /planning/ui/slots/preferences
-# /planning/ui/slots/preferences-order
+# /planning/ui/members-preferences/grid
+# /planning/ui/members-preferences/preferences-order
 def test_preference_rows_are_labelled_with_the_member_name_in_the_members_order(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -182,7 +182,7 @@ def test_preference_rows_are_labelled_with_the_member_name_in_the_members_order(
     assert len(columns) == 1
 
 
-# /home/ui/my-associations/registration
+# /home/ui/association-summary/registration
 # /planning/model/registration
 def test_my_associations_shows_the_member_name_of_each_registration(
     client: Any, new_client: Callable[[], Any]

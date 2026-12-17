@@ -108,9 +108,9 @@ test.describe('My associations', () => {
 })
 
 test.describe('Registrations summary', () => {
-  // /home/ui/my-associations/acknowledge
-  // /home/ui/my-associations/obsolete
-  // /home/ui/my-associations/schedule-link
+  // /home/ui/association-summary/acknowledge
+  // /home/ui/association-summary/obsolete
+  // /home/ui/association-summary/schedule-link
   // /home/operations/list-my-associations/obsolete
   test('OK cancels the obsolete registration, which no longer shows', async ({ page, request }) => {
     const slug = await withAssociation(page, request)
@@ -186,7 +186,7 @@ test.describe('Registrations summary: to the Schedule', () => {
     return line!.y - (header!.y + header!.height)
   }
 
-  // /home/ui/my-associations/schedule-link
+  // /home/ui/association-summary/schedule-link
   // /planning/ui/schedule/arrive
   test('a registration leads to the Schedule, scrolled to its occurrence', async ({
     page,
@@ -208,7 +208,7 @@ test.describe('Registrations summary: to the Schedule', () => {
     await expect(occurrenceOn(page, far.day, '14–16')).toBeInViewport()
   })
 
-  // /home/ui/my-associations/schedule-link
+  // /home/ui/association-summary/schedule-link
   // /planning/ui/schedule/arrive
   test('an obsolete registration leads to the Schedule, scrolled to it', async ({
     page,
@@ -243,8 +243,8 @@ test.describe('Registrations summary: to the Schedule', () => {
     return line!.y - (header!.y + header!.height)
   }
 
-  // /home/ui/my-associations/no-registration
-  // /home/ui/my-associations/choose
+  // /home/ui/association-summary/no-registration
+  // /home/ui/association-summary/choose
   // /planning/ui/schedule/period
   test('Choose your slots leads to the Schedule, scrolled to the Planning start line', async ({
     page,

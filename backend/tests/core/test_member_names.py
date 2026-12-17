@@ -63,7 +63,7 @@ def joined(new_client: Callable[[], Any], display_name: str) -> str:
 
 
 class TestSuffixes:
-    # /core/operations/general/suffixes
+    # /core/operations/suffixes
     # /core/operations/add-member/suffixes
     # /core/operations/add-member/new-user
     # /core/model/membership/distinct-names
@@ -98,7 +98,7 @@ class TestSuffixes:
         assert names_shown(client, association) == ["Alice", "Chloé", "Chloé B.", "Chloé D."]
         assert local_names(association) == [None, None, None, None]
 
-    # /core/operations/general/suffixes
+    # /core/operations/suffixes
     # /core/operations/add-member/suffixes
     def test_a_third_member_gets_the_next_number(self, client: Any) -> None:
         association = managed(client)
@@ -111,7 +111,7 @@ class TestSuffixes:
         assert names_shown(client, association) == ["Alice", "Chloé-1", "Chloé-2", "Chloé-3"]
         assert_distinct_names(association)
 
-    # /core/operations/general/suffixes
+    # /core/operations/suffixes
     # /core/operations/add-member/suffixes
     # /core/model/membership/distinct-names
     def test_the_smallest_number_not_taken_is_used(self, client: Any) -> None:
@@ -127,7 +127,7 @@ class TestSuffixes:
         assert names_shown(client, association) == ["Alice", "Chloé-1", "Chloé-2"]
         assert_distinct_names(association)
 
-    # /core/operations/general/suffixes
+    # /core/operations/suffixes
     def test_a_long_name_is_cut_to_fit_the_suffix(self, client: Any) -> None:
         association = managed(client)
         name = "x" * 100
@@ -137,7 +137,7 @@ class TestSuffixes:
 
         assert names_shown(client, association) == ["Alice", "x" * 98 + "-1", "x" * 98 + "-2"]
 
-    # /core/operations/general/suffixes
+    # /core/operations/suffixes
     def test_a_cut_name_is_trimmed_before_its_suffix(self, client: Any) -> None:
         association = managed(client)
         name = "x" * 97 + " yz"
@@ -238,7 +238,7 @@ class TestAddingAnExistingUser:
         assert names_shown(client, association) == ["Alice", "Bruno-1", "Bruno-2"]
         assert_distinct_names(association)
 
-    # /core/operations/general/suffixes
+    # /core/operations/suffixes
     # /core/operations/add-member/suffixes
     def test_a_variant_of_the_display_name_as_member_name_makes_the_name_taken(
         self, client: Any, new_client: Callable[[], Any]
@@ -252,7 +252,7 @@ class TestAddingAnExistingUser:
         assert names_shown(client, association) == ["Alice", "Bruno-1", "Bruno-2"]
         assert_distinct_names(association)
 
-    # /core/operations/general/suffixes
+    # /core/operations/suffixes
     def test_a_variant_is_ignored_when_the_new_member_name_is_another(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:

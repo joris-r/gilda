@@ -737,8 +737,8 @@ def test_each_action_succeeds_with_what_its_screen_sends(action: Action, world: 
     assert world.unchanged() == (name in UNSEEN)
 
 
-# /core/operations/general/signed-out
-# /core/operations/general/refused
+# /core/operations/signed-out
+# /core/operations/refused
 # /core/ui/access/action
 # /core/ui/access/leads
 @pytest.mark.parametrize("action", _rows(lambda a: a.user))
@@ -787,8 +787,8 @@ def _malformed_rows() -> list[Any]:
     ]
 
 
-# /core/operations/general/malformed
-# /core/operations/general/refused
+# /core/operations/malformed
+# /core/operations/refused
 # /core/model/name/long
 # /core/model/name/line
 # /core/model/user/email-long
@@ -805,7 +805,7 @@ def test_an_input_missing_or_not_of_its_type_is_refused_and_changes_nothing(
     _assert_refused(action, changes, refusing)
 
 
-# /core/operations/general/malformed
+# /core/operations/malformed
 # /core/model/name/line
 # /planning/operations/add-closure/label-line
 # /planning/operations/edit-closure/label-line
@@ -867,7 +867,7 @@ def test_every_name_signal_says_how_a_screen_shows_it() -> None:
     assert _name_rows()
 
 
-# /core/operations/general/trimmed
+# /core/operations/trimmed
 # /core/model/name/trimmed
 @pytest.mark.parametrize(("action", "signal"), _name_rows())
 def test_a_name_given_is_stored_as_its_trimmed_form(
@@ -884,7 +884,7 @@ def test_a_name_given_is_stored_as_its_trimmed_form(
     assert action.names[signal](bare_world, signals) == name
 
 
-# /core/operations/general/trimmed
+# /core/operations/trimmed
 # /core/model/name/trimmed
 @pytest.mark.parametrize(("action", "signal"), _name_rows())
 def test_a_name_given_is_stored_without_the_invisible_characters_at_its_ends(
@@ -901,7 +901,7 @@ def test_a_name_given_is_stored_without_the_invisible_characters_at_its_ends(
     assert action.names[signal](bare_world, signals) == name
 
 
-# /core/operations/general/trimmed
+# /core/operations/trimmed
 # /core/model/name/trimmed
 @pytest.mark.parametrize(("action", "signal"), _name_rows())
 def test_a_character_that_is_not_blank_is_kept_at_the_ends_of_a_name(
@@ -918,7 +918,7 @@ def test_a_character_that_is_not_blank_is_kept_at_the_ends_of_a_name(
     assert action.names[signal](bare_world, signals) == name
 
 
-# /core/operations/general/trimmed
+# /core/operations/trimmed
 # /core/model/name/long
 @pytest.mark.parametrize("character", ["a", "\U0001f600"])
 @pytest.mark.parametrize(("action", "signal"), _name_rows())
@@ -953,7 +953,7 @@ def _id_rows() -> list[Any]:
 # /planning/operations/delete-absence/unknown
 # /planning/operations/cancel-absence-registrations/unknown
 # /planning/operations/change-registration/unknown
-# /core/operations/general/refused
+# /core/operations/refused
 @pytest.mark.parametrize(("action", "name"), _id_rows())
 def test_an_id_that_is_no_id_is_refused_and_changes_nothing(
     action: Action, name: str, refusing: World
@@ -966,7 +966,7 @@ def test_an_id_that_is_no_id_is_refused_and_changes_nothing(
 
 
 # /planning/operations/delete-preference/unknown
-# /core/operations/general/refused
+# /core/operations/refused
 @pytest.mark.parametrize("key", ["set member preference", "set my preference"])
 def test_deleting_the_preference_of_a_slot_id_that_is_no_id_is_refused(
     key: str, refusing: World
@@ -997,8 +997,8 @@ def _member_rows() -> list[Any]:
     ]
 
 
-# /core/operations/general/not-member
-# /core/operations/general/refused
+# /core/operations/not-member
+# /core/operations/refused
 @pytest.mark.parametrize(("action", "value"), _member_rows())
 def test_a_member_given_that_is_no_user_is_refused_and_changes_nothing(
     action: Action, value: Any, refusing: World
@@ -1017,7 +1017,7 @@ def test_a_member_given_that_is_no_user_is_refused_and_changes_nothing(
 
 
 # /planning/operations/cancel-absence-registrations/not-own
-# /core/operations/general/refused
+# /core/operations/refused
 @pytest.mark.parametrize("value", ["not an id", 12])
 def test_a_registration_given_that_is_no_id_is_refused_and_changes_nothing(
     value: Any, refusing: World
@@ -1032,8 +1032,8 @@ def test_a_registration_given_that_is_no_id_is_refused_and_changes_nothing(
     assert refusing.unchanged()
 
 
-# /core/operations/general/unknown-association
-# /core/operations/general/refused
+# /core/operations/unknown-association
+# /core/operations/refused
 @pytest.mark.parametrize("action", _rows(lambda a: a.association))
 def test_an_association_that_does_not_exist_is_refused_and_changes_nothing(
     action: Action, refusing: World
@@ -1045,7 +1045,7 @@ def test_an_association_that_does_not_exist_is_refused_and_changes_nothing(
     assert_read_refused(action, response)
 
 
-# /core/operations/general/stays-deleted
+# /core/operations/stays-deleted
 @pytest.mark.parametrize("action", _rows(lambda a: a.user and a.method == "POST"))
 def test_a_session_signed_out_while_an_action_of_it_runs_stays_deleted(
     action: Action, bare_world: World, server: Any
@@ -1069,9 +1069,9 @@ def noon_world(client: Any, new_client: Callable[[], Any]) -> World:
     return World(client, new_client)
 
 
-# /core/operations/general/shared-expiry
-# /core/operations/general/signed-out
-# /core/operations/general/refused
+# /core/operations/shared-expiry
+# /core/operations/signed-out
+# /core/operations/refused
 @pytest.mark.parametrize("action", _rows(lambda a: a.user))
 def test_a_shared_session_6_hours_old_is_signed_out_and_its_action_changes_nothing(
     action: Action, noon_world: World

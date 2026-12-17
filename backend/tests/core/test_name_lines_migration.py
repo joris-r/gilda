@@ -110,7 +110,7 @@ def test_a_local_name_that_becomes_the_display_name_is_cleared(
 
 
 # /core/operations/migrate-name-lines/existing
-# /core/operations/general/suffixes
+# /core/operations/suffixes
 def test_members_who_come_to_share_a_member_name_get_suffixes(
     scratch_database: str,  # noqa: F811
 ) -> None:

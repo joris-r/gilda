@@ -41,7 +41,7 @@ def account(new_client: Callable[[], Any], name: str = "Alice") -> str:
 
 class TestSharedSignIn:
     # /core/operations/sign-in/new-session
-    # /core/operations/general/shared-expiry
+    # /core/operations/shared-expiry
     # /core/ui/sign-in/sign-in
     def test_a_shared_sign_in_ends_6_hours_after_it(
         self, client: Any, new_client: Callable[[], Any]
@@ -71,7 +71,7 @@ class TestSharedSignIn:
 
     # /core/operations/sign-in-by-code/signed-in
     # /core/operations/sign-in/new-session
-    # /core/operations/general/shared-expiry
+    # /core/operations/shared-expiry
     # /core/ui/sign-in/code-sign-in
     def test_a_shared_sign_in_by_code_ends_6_hours_after_it(
         self, client: Any, new_client: Callable[[], Any]
@@ -101,7 +101,7 @@ class TestSharedSignIn:
         assert signed_in_as(client) == "Alice"
 
     # /core/operations/sign-in/new-session
-    # /core/operations/general/shared-expiry
+    # /core/operations/shared-expiry
     def test_a_new_shared_sign_in_counts_its_6_hours_from_itself(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -117,7 +117,7 @@ class TestSharedSignIn:
         assert signed_in_as(client) is None
 
     # /core/operations/sign-in/new-session
-    # /core/operations/general/shared-expiry
+    # /core/operations/shared-expiry
     def test_a_sign_in_not_shared_replaces_a_shared_session(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -132,7 +132,7 @@ class TestSharedSignIn:
 
 
 class TestSharedExpiry:
-    # /core/operations/general/shared-expiry
+    # /core/operations/shared-expiry
     def test_a_change_of_the_session_keeps_its_end(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -152,7 +152,7 @@ class TestSharedExpiry:
 
         assert signed_in_as(client) is None
 
-    # /core/operations/general/shared-expiry
+    # /core/operations/shared-expiry
     def test_ends_only_the_shared_session(self, client: Any, new_client: Callable[[], Any]) -> None:
         email = unique_email("Alice")
         kept = new_client()

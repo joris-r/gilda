@@ -31,6 +31,13 @@ def assert_is_event_stream(response: Any) -> None:
 
 
 class TestSignIn:
+    # /core/ui/sign-in/title
+    def test_is_titled_sign_in_or_create_an_account(self, client: Any) -> None:
+        response = client.get("/")
+
+        assert response.status_code == 200, response.text
+        assert heading(response) == "Sign in or create an account"
+
     # /core/ui/sign-in/wrong
     def test_shows_no_wrong_password_message_until_submitted(self, client: Any) -> None:
         response = client.get("/")
@@ -70,7 +77,7 @@ class TestSignIn:
     # /core/ui/sign-in/signed-in
     # /core/operations/sign-in/signed-in
     # /core/ui/sign-in/sign-in
-    # /core/operations/initial-state/empty
+    # /core/operations/empty
     def test_success_signs_in_and_leads_to_slash(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
