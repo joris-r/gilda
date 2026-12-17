@@ -38,7 +38,7 @@ Test levels:
   database, the sent emails as the application builds them. It cannot
   observe what happens in the browser.
 - End-to-end: Playwright against the running backend and database,
-  one test per scenario of `_scenarios/`, plus the behaviors only a
+  one test per scenario of `scenarios.md`, plus the behaviors only a
   browser shows (e.g. Escape closing a dialog, focus, navigation, a
   Datastar patch applied to the page). It checks text and behavior,
   never screenshots or appearance, and does not repeat what a backend

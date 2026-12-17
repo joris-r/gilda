@@ -52,7 +52,7 @@ Threats:
     a member who signs in by code and sets a password replaces one set
     by another, and signs out the other's sessions.
     - /core/operations/sign-in-by-code
-    - /core/operations/signed-out
+    - /core/operations/general/signed-out
     - /core/operations/set-password/set
     - /core/model/user/verified-password
     - /core/operations/migrate-accounts/unverified
@@ -68,7 +68,7 @@ Threats:
     more than 320 are refused before any hashing or storage.
     - /core/operations/sign-in/long-password
     - /core/operations/set-password/long-password
-    - /core/operations/malformed
+    - /core/operations/general/malformed
   - Accepted: the size of the request itself, which no limit bounds.
 - [access-link-email] The holder of an old sign-in link learns its
   user's email.
@@ -135,10 +135,10 @@ Threats:
     shared schedule, refuses non-members, and the ids given lead only
     to that association's data.
     - /core/ui/unknown-association/shown
-    - /core/operations/member
-    - /core/operations/manager
-    - /core/operations/not-member
-    - /planning/operations/unknown
+    - /core/operations/general/member
+    - /core/operations/general/manager
+    - /core/operations/general/not-member
+    - /planning/operations/general/unknown
     - /planning/operations/register/replacing-none
     - /planning/operations/edit-absence/unknown
     - /planning/operations/delete-absence/unknown
@@ -155,8 +155,8 @@ Threats:
 - [volunteer] A volunteer runs an operation of the managers.
   - Mitigated: the managers' operations refuse volunteers, who act
     only for themselves.
-    - /core/operations/manager
-    - /planning/operations/other
+    - /core/operations/general/manager
+    - /planning/operations/general/other
     - /planning/operations/change-registration/forbidden
 - [former-member] A removed member keeps reaching the association with
   their session.
@@ -182,7 +182,7 @@ Threats:
   name to alter the subject of the invitation emails.
   - Mitigated: a name holds no line break.
     - /core/model/name/line
-    - /core/operations/malformed
+    - /core/operations/general/malformed
 - [impersonation] A member takes a name that passes for another
   member's.
   - Mitigated: a member's local name, or their display name where it
@@ -268,7 +268,7 @@ Threats:
   - Mitigated: a session opened with "Shared computer (temporary
     sign-in)" ends 6 hours after the sign-in, and its cookie when the
     browser closes.
-    - /core/operations/shared-expiry
+    - /core/operations/general/shared-expiry
     - /technical/identifiers-and-security/cookie
   - Accepted: the user's account, as
     /security/own-browser/stolen-session says, the session lasting at most

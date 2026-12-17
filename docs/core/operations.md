@@ -249,7 +249,7 @@ Inputs:
 - `slug: optional string`
 
 Cases:
-1. [manager] /core/operations/manager applies.
+1. [manager] /core/operations/general/manager applies.
 2. [malformed-slug] Slug given, without the format of
    /core/model/association/slug-format: refused.
 3. [taken] Slug given, of another association or `new`: refused.
@@ -269,7 +269,7 @@ Inputs:
 - `association: /core/model/association`
 
 Cases:
-1. [manager] /core/operations/manager applies.
+1. [manager] /core/operations/general/manager applies.
 2. [deleted] Otherwise: the association and its memberships are
    erased.
    - [silent] Its members stay users, in their other associations if
@@ -278,7 +278,7 @@ Cases:
 ## Add member
 
 Statements:
-- /core/operations/one-at-a-time applies; it concerns the association
+- /core/operations/general/one-at-a-time applies; it concerns the association
   and the user who has the email, if any.
 
 Inputs:
@@ -289,7 +289,7 @@ Inputs:
 - `role: one of manager, volunteer`
 
 Cases:
-1. [manager] /core/operations/manager applies.
+1. [manager] /core/operations/general/manager applies.
 2. [already] A member of the association has this email: refused.
 3. [existing-user] A user has this email: that user becomes a member
    with the role, their display name unchanged; their local name is
@@ -302,7 +302,7 @@ Cases:
 Then:
 - [suffixes] After /core/operations/add-member/existing-user or
   /core/operations/add-member/new-user:
-  /core/operations/suffixes applies.
+  /core/operations/general/suffixes applies.
 
 ## Change role
 
@@ -313,8 +313,8 @@ Inputs:
 - `role: one of manager, volunteer`
 
 Cases:
-1. [manager] /core/operations/manager applies.
-2. [not-member] /core/operations/not-member applies.
+1. [manager] /core/operations/general/manager applies.
+2. [not-member] /core/operations/general/not-member applies.
 3. [last-manager] The member is the only manager and the role is
    `volunteer`: refused.
 
@@ -329,8 +329,8 @@ Inputs:
 - `member: /core/model/user`
 
 Cases:
-1. [manager] /core/operations/manager applies.
-2. [not-member] /core/operations/not-member applies.
+1. [manager] /core/operations/general/manager applies.
+2. [not-member] /core/operations/general/not-member applies.
 3. [last-manager] The member is the only manager: refused.
 
 Then:
@@ -345,8 +345,8 @@ Inputs:
 - `member: /core/model/user`
 
 Cases:
-1. [manager] /core/operations/manager applies.
-2. [not-member] /core/operations/not-member applies.
+1. [manager] /core/operations/general/manager applies.
+2. [not-member] /core/operations/general/not-member applies.
 3. [not-sent] The email cannot be sent: refused.
 
 Then:
@@ -362,7 +362,7 @@ Purpose:
 - Sets or clears the user's local name in the association.
 
 Statements:
-- /core/operations/one-at-a-time applies; it concerns the association
+- /core/operations/general/one-at-a-time applies; it concerns the association
   and the user.
 - The new name is the local name given, else the user's display name.
 
@@ -372,7 +372,7 @@ Inputs:
 - `local_name: optional string`
 
 Cases:
-1. [member] /core/operations/member applies.
+1. [member] /core/operations/general/member applies.
 2. [same] The new name is the user's member name there, letter
    for letter: nothing changes.
 3. [taken] The new name, other than the user's own member name there
@@ -385,7 +385,7 @@ Cases:
 ## Change display name
 
 Statements:
-- /core/operations/one-at-a-time applies; it concerns the user and
+- /core/operations/general/one-at-a-time applies; it concerns the user and
   each association they are a member of.
 
 Inputs:
@@ -487,7 +487,7 @@ Cases:
   user's display name, letter for letter, is cleared; then in each
   association, for each
   group of several members whose member names are the same,
-  /core/operations/suffixes applies to one of them, left
+  /core/operations/general/suffixes applies to one of them, left
   free.
 
 ## Migrate member names
@@ -498,5 +498,5 @@ Trigger:
 Cases:
 - [existing] Each membership has no local name; then, in each
   association, for each group of several members whose member names
-  are the same, /core/operations/suffixes applies to one of
+  are the same, /core/operations/general/suffixes applies to one of
   them, left free.

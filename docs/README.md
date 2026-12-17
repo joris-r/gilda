@@ -20,7 +20,5 @@ Documents:
   forms, errors, no JavaScript, name order, changed identifier, notices,
   actions.
 - [contents.md](contents.md): the authored text, the emails.
-- [_scenarios/](_scenarios/): end to end, in
-  [functional.md](_scenarios/functional.md) typical use, in
-  [abuses.md](_scenarios/abuses.md) an attacker playing a threat of
-  `security.md`.
+- [scenarios.md](scenarios.md): end to end, typical use, and an
+  attacker playing a threat of `security.md`.

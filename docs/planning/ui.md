@@ -293,7 +293,7 @@ Actions:
   - [load] Once the load of the last click ends, the menu still open,
     the first that holds:
     1. [load-signed-out] Refused as
-       /core/operations/signed-out: as /core/ui/access/action.
+       /core/operations/general/signed-out: as /core/ui/access/action.
     2. [menu-past] Its date before today when the load ends: the menu
        shows only its title and "This day is past.", and the Schedule
        shows its weeks again at once, as /planning/ui/schedule/new-day.
@@ -319,7 +319,7 @@ Actions:
   then. An open menu or confirmation stays open. When More weeks runs
   at the same time, which weeks it then shows is left free.
   - [new-day-signed-out] Refused as
-    /core/operations/signed-out: as /core/ui/access/action.
+    /core/operations/general/signed-out: as /core/ui/access/action.
   - [new-day-failed] Otherwise refused, or failing: the Schedule stays
     as it was, with no message.
 

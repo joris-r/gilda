@@ -6,7 +6,7 @@ Statements:
 - [signed-out] Signed out, every page but `/access`, `/shared/<token>`
   and Not found shows Sign in, at its own URL.
 - [action] Signed out, an action of a screen, refused as
-  /core/operations/signed-out, leads to Sign in.
+  /core/operations/general/signed-out, leads to Sign in.
 - [return] Signing in on Sign in shows the page of its URL, signed in.
 - [leads] Leading to Sign in leads to `/`, signed out.
 
