@@ -1,10 +1,14 @@
-# UI
+# Gilda: UI
 
 ## Not found
 
-At any path that leads nowhere, signed in or not; mockup in
-`_design/not-found.html`.
+Route:
+- Any path that leads nowhere, signed in or not.
 
+Mockup:
+- `_design/not-found.html`
+
+Shows:
 - [status] It answers 404. An association screen whose slug is unknown
   is not Not found: core's Unknown association.
 - [shown] "Page not found", then "Back to the home page", leading to
@@ -13,6 +17,7 @@ At any path that leads nowhere, signed in or not; mockup in
 
 ## Language
 
+Statements:
 - [default] The interface opens in French when the browser prefers
   French, in English otherwise.
 - [emails] An email the user triggers, e.g. the sign-in code email, is
@@ -20,8 +25,10 @@ At any path that leads nowhere, signed in or not; mockup in
 
 ## Forms
 
-Mockup in `_design/forms.html`.
+Mockup:
+- `_design/forms.html`
 
+Statements:
 - [create] "+" then its name opens a form to create: a button for a
   dialog, a link for a form on its own page; with nothing to enter, a
   button creates at once.
@@ -62,6 +69,7 @@ Mockup in `_design/forms.html`.
 
 ## Errors
 
+Statements:
 - [generic] An operation refused or failing, on the server or on the
   way to it, where the screen names no message for it: "Something went
   wrong. Try again." on its screen.
@@ -74,8 +82,10 @@ Mockup in `_design/forms.html`.
 
 ## No JavaScript
 
-Mockup in `_design/no-javascript.html`.
+Mockup:
+- `_design/no-javascript.html`
 
+Shows:
 - [notice] On every page, when the browser runs no scripts, a notice
   shows above the header, as /contents/no-javascript-notice.
 - [not-started] On every page, while the browser runs scripts, the
@@ -86,6 +96,7 @@ Mockup in `_design/no-javascript.html`.
 
 ## Name order
 
+Statements:
 - [names] Wherever a screen sorts by name, names are sorted
   alphabetically, ignoring case and accents, e.g. "émile" and "Émile"
   before "Zoé"; between names that are equal once case and accents are
@@ -93,6 +104,7 @@ Mockup in `_design/no-javascript.html`.
 
 ## Changed identifier
 
+Statements:
 - [actions] An action on an association or its data, from a screen
   opened before the association's identifier changed, My associations
   included, acts as it would from that screen opened after the change;
@@ -101,6 +113,7 @@ Mockup in `_design/no-javascript.html`.
 
 ## Notices
 
+Statements:
 - [led] A message that an action shows on the screen it leads to,
   e.g. "<name> is deleted." on My associations, shows on that screen
   once it opens in the tab where the action ran; no other screen
@@ -109,5 +122,6 @@ Mockup in `_design/no-javascript.html`.
 
 ## Actions
 
+Statements:
 - [cross-site] An action requested from another site, e.g. by a form
   it submits or a script it runs, is refused and changes nothing.

@@ -1,16 +1,16 @@
-# Operations
+# Planning: operations
 
-## General
+Statements:
+- The statements, the rules of `All operations:` and the shared rules
+  of /core/operations hold here too.
 
-/core/operations/general applies.
-
+Shared rules:
 - [unknown] In an operation that applies it, a slot, closure or
   registration given that is not of the association: refused.
 - [other] In an operation that applies it, a user who is a volunteer
   and a `member` who is not the user: refused.
 
-## Initial state
-
+Initial state:
 - [empty] No slot, closure, planning period, preference, absence,
   note, registration or share link.
 
@@ -25,7 +25,7 @@ Inputs:
 - `end: time`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
+1. [manager] /core/operations/manager applies.
 2. [order] Start not before end: refused.
 3. [exists] The association already has that slot: refused.
 
@@ -45,8 +45,8 @@ Inputs:
 - `end: time`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [unknown] /planning/operations/general/unknown applies.
+1. [manager] /core/operations/manager applies.
+2. [unknown] /planning/operations/unknown applies.
 3. [order] Start not before end: refused.
 4. [exists] Another slot of the association has them: refused.
 
@@ -62,8 +62,8 @@ Inputs:
 - `slot: /planning/model/slot`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [unknown] /planning/operations/general/unknown applies.
+1. [manager] /core/operations/manager applies.
+2. [unknown] /planning/operations/unknown applies.
 
 Then:
 - [deleted] After no refusal: the slot and its preferences are
@@ -79,7 +79,7 @@ Inputs:
 - `label: string`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
+1. [manager] /core/operations/manager applies.
 2. [order] Last before first: refused.
 3. [past] Last before today: refused.
 4. [label-long] Label of more than 200 characters (Unicode code
@@ -101,8 +101,8 @@ Inputs:
 - `label: string`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [unknown] /planning/operations/general/unknown applies.
+1. [manager] /core/operations/manager applies.
+2. [unknown] /planning/operations/unknown applies.
 3. [order] Last before first: refused.
 4. [past] Last before today: refused.
 5. [label-long] Label of more than 200 characters (Unicode code
@@ -120,8 +120,8 @@ Inputs:
 - `closure: /planning/model/closure`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [unknown] /planning/operations/general/unknown applies.
+1. [manager] /core/operations/manager applies.
+2. [unknown] /planning/operations/unknown applies.
 
 Then:
 - [deleted] After no refusal: the closure is deleted.
@@ -135,7 +135,7 @@ Inputs:
 - `last: date`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
+1. [manager] /core/operations/manager applies.
 2. [order] Last before first: refused.
 
 Then:
@@ -149,7 +149,7 @@ Inputs:
 - `association: /core/model/association`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
+1. [manager] /core/operations/manager applies.
 2. [cleared] Otherwise: the association has no period anymore.
 
 ## Set preference
@@ -162,10 +162,10 @@ Inputs:
 - `value: one of preferred, possible, unavailable`
 
 Cases:
-1. [member] /core/operations/general/member applies.
-2. [other] /planning/operations/general/other applies.
-3. [unknown] /planning/operations/general/unknown applies.
-4. [not-member] /core/operations/general/not-member applies.
+1. [member] /core/operations/member applies.
+2. [other] /planning/operations/other applies.
+3. [unknown] /planning/operations/unknown applies.
+4. [not-member] /core/operations/not-member applies.
 
 Then:
 - [set] After no refusal: the member's preference on the slot is the
@@ -181,10 +181,10 @@ Inputs:
 - `slot: /planning/model/slot`
 
 Cases:
-1. [member] /core/operations/general/member applies.
-2. [other] /planning/operations/general/other applies.
-3. [unknown] /planning/operations/general/unknown applies.
-4. [not-member] /core/operations/general/not-member applies.
+1. [member] /core/operations/member applies.
+2. [other] /planning/operations/other applies.
+3. [unknown] /planning/operations/unknown applies.
+4. [not-member] /core/operations/not-member applies.
 
 Then:
 - [deleted] After no refusal: the member has no preference on the slot
@@ -199,7 +199,7 @@ Inputs:
 - `last: date`
 
 Cases:
-1. [member] /core/operations/general/member applies.
+1. [member] /core/operations/member applies.
 2. [order] Last before first: refused.
 3. [past] Last before today: refused.
 4. [overlap] One of the user's absences in this association covers a
@@ -221,7 +221,7 @@ Inputs:
 - `last: date`
 
 Cases:
-1. [member] /core/operations/general/member applies.
+1. [member] /core/operations/member applies.
 2. [unknown] The absence is not the user's in this association:
    refused.
 3. [order] Last before first: refused.
@@ -242,7 +242,7 @@ Inputs:
 - `absence: /planning/model/absence`
 
 Cases:
-1. [member] /core/operations/general/member applies.
+1. [member] /core/operations/member applies.
 2. [unknown] The absence is not the user's in this association:
    refused.
 
@@ -259,7 +259,7 @@ Inputs:
   confirmation listed.
 
 Cases:
-1. [member] /core/operations/general/member applies.
+1. [member] /core/operations/member applies.
 2. [unknown] The absence is not the user's in this association:
    refused.
 3. [not-own] A registration given is not the user's in this
@@ -277,7 +277,7 @@ Inputs:
 - `text: string`
 
 Cases:
-1. [member] /core/operations/general/member applies.
+1. [member] /core/operations/member applies.
 2. [blank] The text is blank: refused.
 3. [line] The trimmed text holds a line break: refused.
 4. [long] The trimmed text, with no line break, is longer than 200
@@ -292,14 +292,15 @@ Inputs:
 - `association: /core/model/association`
 
 Cases:
-1. [member] /core/operations/general/member applies.
+1. [member] /core/operations/member applies.
 2. [deleted] Otherwise: the user's note in the association is deleted,
    if there is one.
 
 ## Get schedule
 
-The occurrences, obsolete registrations, closures and closed days
-between two dates, both included.
+Purpose:
+- The occurrences, obsolete registrations, closures and closed days
+  between two dates, both included.
 
 Inputs:
 - `user: /core/model/user`
@@ -308,7 +309,7 @@ Inputs:
 - `last: optional date`
 
 Cases:
-1. [member] /core/operations/general/member applies.
+1. [member] /core/operations/member applies.
 2. [reversed] Both dates, last before first: refused.
 3. [long] Both dates, the range holding more than 168 dates: refused.
 4. [range] Both dates: that range.
@@ -342,9 +343,9 @@ Inputs:
   it replaces.
 
 Cases:
-1. [member] /core/operations/general/member applies.
-2. [other] /planning/operations/general/other applies.
-3. [not-member] /core/operations/general/not-member applies.
+1. [member] /core/operations/member applies.
+2. [other] /planning/operations/other applies.
+3. [not-member] /core/operations/not-member applies.
 4. [past] The date is before today: refused.
 5. [no-occurrence] No occurrence has this date, start and end: refused.
 6. [taken] The occurrence already holds a registration that is not
@@ -366,7 +367,8 @@ Then:
 
 ## Change registration
 
-Confirms or cancels a registration.
+Purpose:
+- Confirms or cancels a registration.
 
 Inputs:
 - `user: /core/model/user`
@@ -375,8 +377,8 @@ Inputs:
 - `status: one of confirmed, cancelled`
 
 Cases:
-1. [member] /core/operations/general/member applies.
-2. [unknown] /planning/operations/general/unknown applies.
+1. [member] /core/operations/member applies.
+2. [unknown] /planning/operations/unknown applies.
 3. [forbidden] The user is neither the registered user nor a manager:
    refused.
 4. [past] The registration is dated before today: refused.
@@ -393,7 +395,7 @@ Inputs:
 - `association: /core/model/association`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
+1. [manager] /core/operations/manager applies.
 2. [created] Otherwise: a ShareLink is stored for the association,
    replacing the previous one.
 
@@ -404,7 +406,7 @@ Inputs:
 - `association: /core/model/association`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
+1. [manager] /core/operations/manager applies.
 2. [revoked] Otherwise: the association's ShareLink, if any, is
    deleted.
 
@@ -425,9 +427,8 @@ Then:
 
 ## Remove member
 
-Extends /core/operations/remove-member.
-
-Trigger: with /core/operations/remove-member.
+Extends:
+- /core/operations/remove-member
 
 Cases:
 - [planning] When the membership ends:
@@ -438,9 +439,8 @@ Cases:
 
 ## Delete account
 
-Extends /core/operations/delete-account.
-
-Trigger: with /core/operations/delete-account.
+Extends:
+- /core/operations/delete-account
 
 Cases:
 - [planning] Each membership that ends does so as
@@ -448,9 +448,8 @@ Cases:
 
 ## Delete association
 
-Extends /core/operations/delete-association.
-
-Trigger: with /core/operations/delete-association.
+Extends:
+- /core/operations/delete-association
 
 Cases:
 - [planning] Its slots, closures, planning period, preferences,
@@ -458,7 +457,8 @@ Cases:
 
 ## Migrate notes
 
-Trigger: once, when notes became one line of at most 200 characters.
+Trigger:
+- Once, when notes became one line of at most 200 characters.
 
 Cases:
 - [existing] Each stored note's text becomes its trimmed form with each
@@ -468,7 +468,8 @@ Cases:
 
 ## Migrate closure labels
 
-Trigger: once, when closure labels got a maximum length.
+Trigger:
+- Once, when closure labels got a maximum length.
 
 Cases:
 - [cut] Each closure's label longer than 200 characters becomes its
@@ -476,7 +477,8 @@ Cases:
 
 ## Migrate closure label lines
 
-Trigger: once, when closure labels became one line.
+Trigger:
+- Once, when closure labels became one line.
 
 Cases:
 - [existing] Each closure's label has each run of blank characters that

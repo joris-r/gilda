@@ -1,29 +1,31 @@
-# Operations
+# Core: operations
 
-## General
+Statements:
+- The screens run every operation on the server: an input `user` is
+  the signed-in user of the request, and an input `association` the
+  association of the screen.
 
-The screens run every operation on the server: an input `user` is
-the signed-in user of the request, and an input `association` the
-association of the screen.
-
+All operations:
 - [refused] A refused operation changes nothing, but what its case
   says.
+- [trimmed] A display name, a local name or a name given is stored as
+  its trimmed form.
+- [stays-deleted] A deleted session is never stored again, not even
+  by a request made with it before its deletion.
+- [shared-expiry] A shared session is deleted 6 hours after its
+  `created_at`; a request made with it then is signed out.
 - [malformed] An input other than `user` and `association` missing or
   not of its type, a display name, a local name or a name whose trimmed
   form is not a /core/model/name, or an email that is not valid or is
   longer than /core/model/user/email-long allows: refused. An id naming
   nothing, whatever its form, is not malformed when a case refuses it
   for that.
-- [trimmed] A display name, a local name or a name given is stored as
-  its trimmed form.
 - [signed-out] Signed out, an operation with an input `user`:
   refused.
 - [unknown-association] An input `association` that does not exist:
   refused.
-- [stays-deleted] A deleted session is never stored again, not even
-  by a request made with it before its deletion.
-- [shared-expiry] A shared session is deleted 6 hours after its
-  `created_at`; a request made with it then is signed out.
+
+Shared rules:
 - [manager] In an operation that applies it, a user who is not a
   manager of the association: refused.
 - [member] In an operation that applies it, a user who is not a
@@ -45,9 +47,7 @@ association of the screen.
   reads the state the previous one left. A request waits for everything
   it concerns at once.
 
-
-## Initial state
-
+Initial state:
 - [empty] No user, code, code send, password failure, link, session,
   association or membership; the configuration as the environment
   gives it.
@@ -205,10 +205,12 @@ Cases:
 
 ## Purge
 
-Deletes what no longer counts.
+Purpose:
+- Deletes what no longer counts.
 
-Trigger: when the served software starts, then every 24 hours while it
-runs.
+Trigger:
+- When the served software starts, then every 24 hours while it
+  runs.
 
 Cases:
 - [purged] Deleted, and nothing else:
@@ -237,7 +239,8 @@ Then:
 
 ## Update association
 
-Changes the name or the slug.
+Purpose:
+- Changes the name or the slug.
 
 Inputs:
 - `user: /core/model/user`
@@ -246,7 +249,7 @@ Inputs:
 - `slug: optional string`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
+1. [manager] /core/operations/manager applies.
 2. [malformed-slug] Slug given, without the format of
    /core/model/association/slug-format: refused.
 3. [taken] Slug given, of another association or `new`: refused.
@@ -266,7 +269,7 @@ Inputs:
 - `association: /core/model/association`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
+1. [manager] /core/operations/manager applies.
 2. [deleted] Otherwise: the association and its memberships are
    erased.
    - [silent] Its members stay users, in their other associations if
@@ -274,8 +277,9 @@ Cases:
 
 ## Add member
 
-/core/operations/general/one-at-a-time applies; it concerns the association and
-the user who has the email, if any.
+Statements:
+- /core/operations/one-at-a-time applies; it concerns the association
+  and the user who has the email, if any.
 
 Inputs:
 - `user: /core/model/user`
@@ -285,7 +289,7 @@ Inputs:
 - `role: one of manager, volunteer`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
+1. [manager] /core/operations/manager applies.
 2. [already] A member of the association has this email: refused.
 3. [existing-user] A user has this email: that user becomes a member
    with the role, their display name unchanged; their local name is
@@ -298,7 +302,7 @@ Cases:
 Then:
 - [suffixes] After /core/operations/add-member/existing-user or
   /core/operations/add-member/new-user:
-  /core/operations/general/suffixes applies.
+  /core/operations/suffixes applies.
 
 ## Change role
 
@@ -309,8 +313,8 @@ Inputs:
 - `role: one of manager, volunteer`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [not-member] /core/operations/general/not-member applies.
+1. [manager] /core/operations/manager applies.
+2. [not-member] /core/operations/not-member applies.
 3. [last-manager] The member is the only manager and the role is
    `volunteer`: refused.
 
@@ -325,8 +329,8 @@ Inputs:
 - `member: /core/model/user`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [not-member] /core/operations/general/not-member applies.
+1. [manager] /core/operations/manager applies.
+2. [not-member] /core/operations/not-member applies.
 3. [last-manager] The member is the only manager: refused.
 
 Then:
@@ -341,8 +345,8 @@ Inputs:
 - `member: /core/model/user`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [not-member] /core/operations/general/not-member applies.
+1. [manager] /core/operations/manager applies.
+2. [not-member] /core/operations/not-member applies.
 3. [not-sent] The email cannot be sent: refused.
 
 Then:
@@ -354,20 +358,21 @@ Then:
 
 ## Set local name
 
-Sets or clears the user's local name in the association.
+Purpose:
+- Sets or clears the user's local name in the association.
 
-/core/operations/general/one-at-a-time applies; it concerns the association and
-the user.
+Statements:
+- /core/operations/one-at-a-time applies; it concerns the association
+  and the user.
+- The new name is the local name given, else the user's display name.
 
 Inputs:
 - `user: /core/model/user`
 - `association: /core/model/association`
 - `local_name: optional string`
 
-The new name is the local name given, else the user's display name.
-
 Cases:
-1. [member] /core/operations/general/member applies.
+1. [member] /core/operations/member applies.
 2. [same] The new name is the user's member name there, letter
    for letter: nothing changes.
 3. [taken] The new name, other than the user's own member name there
@@ -379,8 +384,9 @@ Cases:
 
 ## Change display name
 
-/core/operations/general/one-at-a-time applies; it concerns the user and
-each association they are a member of.
+Statements:
+- /core/operations/one-at-a-time applies; it concerns the user and
+  each association they are a member of.
 
 Inputs:
 - `user: /core/model/user`
@@ -400,7 +406,8 @@ Cases:
 
 ## Migrate slugs
 
-Trigger: once, when slugs were introduced.
+Trigger:
+- Once, when slugs were introduced.
 
 Cases:
 - [legacy] Each association gets the slug derived from its name,
@@ -409,8 +416,9 @@ Cases:
 
 ## Migrate accounts
 
-Trigger: once, when sign-in codes replace the email confirmation and
-the password reset.
+Trigger:
+- Once, when sign-in codes replace the email confirmation and
+  the password reset.
 
 Cases:
 - [unverified] Each user whose `email_verified_at` is none loses their
@@ -422,21 +430,24 @@ Cases:
 
 ## Migrate sessions
 
-Trigger: once, when sessions gain `shared` and `created_at`.
+Trigger:
+- Once, when sessions gain `shared` and `created_at`.
 
 Cases:
 - [existing] Each stored session is not shared, and created now.
 
 ## Migrate session grants
 
-Trigger: once, when sessions gain `code_grant_until`.
+Trigger:
+- Once, when sessions gain `code_grant_until`.
 
 Cases:
 - [existing] Each stored session has no `code_grant_until`.
 
 ## Migrate names
 
-Trigger: once, when names became trimmed.
+Trigger:
+- Once, when names became trimmed.
 
 Cases:
 - [trimmed] Each association's name and each user's display name
@@ -447,15 +458,17 @@ Cases:
 
 ## Migrate invisible names
 
-Trigger: once, when the blank characters grew to those of
-/core/model/name.
+Trigger:
+- Once, when the blank characters grew to those of
+  /core/model/name.
 
 Cases:
 - [again] /core/operations/migrate-names applies.
 
 ## Migrate name lengths
 
-Trigger: once, when names got a maximum length.
+Trigger:
+- Once, when names got a maximum length.
 
 Cases:
 - [cut] Each association's name and each user's display name longer
@@ -464,7 +477,8 @@ Cases:
 
 ## Migrate name lines
 
-Trigger: once, when names became one line.
+Trigger:
+- Once, when names became one line.
 
 Cases:
 - [existing] Each association's name, each user's display name and
@@ -473,15 +487,16 @@ Cases:
   user's display name, letter for letter, is cleared; then in each
   association, for each
   group of several members whose member names are the same,
-  /core/operations/general/suffixes applies to one of them, left
+  /core/operations/suffixes applies to one of them, left
   free.
 
 ## Migrate member names
 
-Trigger: once, when members got a member name in each association.
+Trigger:
+- Once, when members got a member name in each association.
 
 Cases:
 - [existing] Each membership has no local name; then, in each
   association, for each group of several members whose member names
-  are the same, /core/operations/general/suffixes applies to one of
+  are the same, /core/operations/suffixes applies to one of
   them, left free.

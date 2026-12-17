@@ -1,26 +1,27 @@
-# UI
+# Planning: UI
 
 ## Slots
 
-At `/association/<slug>/slots`; mockup in
-`_design/slots.html`.
+Route:
+- `/association/<slug>/slots`
 
-Shows, top to bottom:
-- [period] PLANNING PERIOD: its dates, or "None".
-- [closures] CLOSURES: the closures ending today or later, each with
-  its dates and label, by first date, or "None"; earlier ones do not
-  show.
-- [weekly-slots] WEEKLY SLOTS: each slot's weekday and times, by
-  weekday, then start, or "None". In French: "Créneaux hebdomadaires".
-- [share-link] To managers only, SHARE LINK: the link, or "None". In
-  French: "Lien de partage".
-- [preferences] To managers only, "Members' preferences": one row per
-  member, labelled with the member name, one column per slot, each cell a selector of the member's
-  preference on the slot. In French: "Préférences des membres".
-  - [preferences-none] Without a slot: "None".
-  - [preferences-order] Its rows follow the order of
-    /core/ui/association/list, its columns that
-    of /planning/ui/slots/weekly-slots.
+Mockup:
+- `../_design/slots.html`
+
+Shows:
+1. [period] PLANNING PERIOD: its dates, or "None".
+2. [closures] CLOSURES: the closures ending today or later, each with
+   its dates and label, by first date, or "None"; earlier ones do not
+   show.
+3. [weekly-slots] WEEKLY SLOTS: each slot's weekday and times, by
+   weekday, then start, or "None". In French: "Créneaux hebdomadaires".
+4. [share-link] To managers only, SHARE LINK: the link, or "None". In
+   French: "Lien de partage".
+5. [preferences] To managers only, "Members' preferences", as
+   /planning/ui/members-preferences. In French: "Préférences des
+   membres".
+
+Statements:
 - [volunteer] A volunteer sees the lists and the period, without the
   add buttons and the edit and delete icons.
 
@@ -100,11 +101,24 @@ Actions:
 - [revoke-link] The link's delete icon asks "Revoke the share link? It
   no longer shows the Schedule." with "Revoke", which runs
   /planning/operations/revoke-share-link.
+
+## Members' preferences
+
+Shows:
+- [grid] One row per member, labelled with the member name, one column
+  per slot, each cell a selector of the member's preference on the
+  slot.
+- [preferences-none] Without a slot: "None".
+- [preferences-order] Its rows follow the order of
+  /core/ui/association/list, its columns that of
+  /planning/ui/slots/weekly-slots.
+
+Actions:
 - [set-preference] A cell of "Members' preferences" saves at once, as
   /planning/ui/my-availability/set, for the row's member and the
   column's slot, and shows its value as
   /planning/ui/my-availability/saved-value.
-- [preferences-again] When the screen, opened by a manager, shows
+- [preferences-again] When Slots, opened by a manager, shows
   again after being hidden, once no save of "Members' preferences"
   runs, the first that holds:
   1. [preferences-again-signed-out] Signed out by then: it leads to
@@ -120,20 +134,23 @@ Actions:
 
 ## My availability
 
-At `/association/<slug>/availability`; mockup in
-`_design/my-availability.html`.
+Route:
+- `/association/<slug>/availability`
 
+Mockup:
+- `../_design/my-availability.html`
+
+Shows:
+1. [preferences] MY PREFERENCES: each slot's weekday and times, by
+   weekday, then start, with a selector of the member's preference on
+   it: Preferred, Possible, Unavailable, or "—" for none.
+2. [absences] ABSENCES: the absences ending today or later, by first
+   date; earlier ones do not show.
+3. [note] NOTE FOR THE MANAGERS: the note.
+
+Statements:
 - [own] Every member, manager or volunteer, sees and changes only
   their own preferences, absences and note here.
-
-Shows, top to bottom:
-- [preferences] MY PREFERENCES: each slot's weekday and times, by
-  weekday, then start, with a
-  selector of the member's preference on it: Preferred, Possible,
-  Unavailable, or "—" for none.
-- [absences] ABSENCES: the absences ending today or later, by first
-  date; earlier ones do not show.
-- [note] NOTE FOR THE MANAGERS: the note.
 - [none] With no slot, no absence shown or no note, the section
   shows "None".
 - [french] In French: "Mes préférences", "Préféré", "Possible",
@@ -197,7 +214,11 @@ Actions:
 
 ## Schedule
 
-At `/association/<slug>`; mockups in `_design/schedule.html`.
+Route:
+- `/association/<slug>`
+
+Mockup:
+- `../_design/schedule.html`
 
 Shows:
 - [weeks] The weeks of /planning/operations/get-schedule/default, each
@@ -272,7 +293,7 @@ Actions:
   - [load] Once the load of the last click ends, the menu still open,
     the first that holds:
     1. [load-signed-out] Refused as
-       /core/operations/general/signed-out: as /core/ui/access/action.
+       /core/operations/signed-out: as /core/ui/access/action.
     2. [menu-past] Its date before today when the load ends: the menu
        shows only its title and "This day is past.", and the Schedule
        shows its weeks again at once, as /planning/ui/schedule/new-day.
@@ -298,14 +319,17 @@ Actions:
   then. An open menu or confirmation stays open. When More weeks runs
   at the same time, which weeks it then shows is left free.
   - [new-day-signed-out] Refused as
-    /core/operations/general/signed-out: as /core/ui/access/action.
+    /core/operations/signed-out: as /core/ui/access/action.
   - [new-day-failed] Otherwise refused, or failing: the Schedule stays
     as it was, with no message.
 
 ## Occurrence menu
 
-Opened on an occurrence or an obsolete registration of Schedule;
-mockup in `_design/occurrence-menu.html`.
+Mockup:
+- `../_design/occurrence-menu.html`
+
+Statements:
+- Opened as /planning/ui/schedule/menu says.
 
 Shows:
 - [title] Its day and times, e.g. "Thu 29 Oct · 10–13".
@@ -394,9 +418,13 @@ Actions:
 
 ## Shared schedule
 
-At `/shared/<token>`, signed in or not; mockup in
-`_design/shared-schedule.html`.
+Route:
+- `/shared/<token>`, signed in or not.
 
+Mockup:
+- `../_design/shared-schedule.html`
+
+Shows:
 - [shown] It shows the association's Schedule as a member sees it,
   from /planning/operations/get-shared-schedule with the token,
   without the links to the other screens; clicking an occurrence opens

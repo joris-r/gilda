@@ -1,5 +1,14 @@
-# Gilda documentation
+# Gilda: index
 
+Depends on:
+- [/core](core/README.md): accounts, sessions, associations and their
+  members.
+- [/planning](planning/README.md): the schedule of an association and
+  its members' registrations.
+- [/home](home/README.md): My associations, the summary of each
+  association.
+
+Documents:
 - [overview.md](overview.md): what the software is for.
 - [technical.md](technical.md): stack, conventions, test and quality
   policy.
@@ -15,9 +24,3 @@
   [functional.md](_scenarios/functional.md) typical use, in
   [abuses.md](_scenarios/abuses.md) an attacker playing a threat of
   `security.md`.
-- [core/](core/README.md): accounts, sessions, associations and their
-  members.
-- [planning/](planning/README.md): the schedule of an association and
-  its members' registrations.
-- [home/](home/README.md): My associations, the summary of each
-  association.

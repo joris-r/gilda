@@ -1,7 +1,9 @@
-# Core
+# Core: index
 
-Accounts, sessions, associations and their members.
+Statements:
+- Accounts, sessions, associations and their members.
 
+Documents:
 - [model.md](model.md): users, their sign-in codes, links and sessions,
   associations and memberships, and the state.
 - [operations.md](operations.md): accounts, sessions, associations and

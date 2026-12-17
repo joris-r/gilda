@@ -1,22 +1,34 @@
-# UI
+# Home: UI
 
 ## My associations
 
-At `/`, signed in; mockups in `_design/my-associations.html`. It shows
-/home/operations/list-my-associations.
+Route:
+- `/`, signed in.
+
+Mockup:
+- `../_design/my-associations.html`
+
+Reads:
+- /home/operations/list-my-associations
 
 Shows:
 - [list] Each association, by name as /ui/name-order: its name,
   leading to its Schedule, the user's role there, "MANAGER" or
   "VOLUNTEER", and "Schedule ›", in French "Planning ›", leading to its
-  Schedule; then its summary.
+  Schedule; then its Association summary.
 - [none] With no association: "You are not a member of any association
   yet."
 - [new] Below the list, "+ New association", leading to
   `/association/new`.
 
-The summary of an association shows:
-- [no-registration] first, when the association has a planning period
+## Association summary
+
+Statements:
+- The summary of one association, as
+  /home/operations/list-my-associations gives it.
+
+Shows:
+- [no-registration] First, when the association has a planning period
   that ends today or later and the user's registration count in it is
   0: "No registration yet for the planning period, <dates>." and
   "Choose your slots";
@@ -37,7 +49,7 @@ The summary of an association shows:
   any, then "›";
 - [until] then, with an upcoming registration, "Until <horizon>", in
   French "Jusqu'au <horizon>";
-- [no-upcoming] last, when /home/ui/my-associations/no-registration
+- [no-upcoming] last, when /home/ui/association-summary/no-registration
   does not show and no registration is upcoming: "No upcoming
   registration until <horizon>.", in French "Aucune inscription à
   venir jusqu'au <horizon>."

@@ -1,10 +1,14 @@
-# Planning
+# Planning: index
 
-The schedule of an association, its members' availability and their
-registrations.
+Statements:
+- The schedule of an association, its members' availability and their
+  registrations.
 
-Depends on: /core.
+Depends on:
+- [/core](../core/README.md): accounts, sessions, associations and
+  their members.
 
+Documents:
 - [model.md](model.md): slots, closures, the planning period,
   occurrences, preferences, absences, notes, registrations and share
   links.

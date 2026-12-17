@@ -1,7 +1,16 @@
-# Technical
+# Gilda: technical
 
-## Repository layout
+Stack:
+- Backend: Python 3.13, managed with uv; Litestar, with Advanced
+  Alchemy repositories for data access.
+- Database: PostgreSQL, through SQLAlchemy async with asyncpg; schema
+  changes through Advanced Alchemy's Alembic migrations.
+- Web interface: rendered by Litestar with Jinja, made interactive with
+  Datastar through `datastar-py`. The Datastar script is a static file
+  of the repository; no npm and no build step.
+- Tests: pytest for the backend, Playwright for the end-to-end tests.
 
+Conventions:
 - `backend/`: the web interface.
 - `e2e/`: the end-to-end tests.
 - Backend layout, under `backend/src/gilda/`:
@@ -22,12 +31,26 @@
     configuration.
   - Tests in `backend/tests/`, one folder per domain.
 
+Test levels:
+- Backend: pytest, through Litestar's test client, against a real
+  PostgreSQL. It observes what the server decides: the status, the
+  HTML and SSE responses (content, what each role sees, messages), the
+  database, the sent emails as the application builds them. It cannot
+  observe what happens in the browser.
+- End-to-end: Playwright against the running backend and database,
+  one test per scenario of `_scenarios/`, plus the behaviors only a
+  browser shows (e.g. Escape closing a dialog, focus, navigation, a
+  Datastar patch applied to the page). It checks text and behavior,
+  never screenshots or appearance, and does not repeat what a backend
+  test establishes.
+
+Messages:
+- Not specified: the operations state no message of their refusals;
+  the screens show them as `ui.md` says.
+
 ## Backend
 
-- Python 3.13, managed with uv.
-- Litestar, with Advanced Alchemy repositories for data access.
-- PostgreSQL, through SQLAlchemy async with asyncpg; schema changes
-  through Advanced Alchemy's Alembic migrations.
+Statements:
 - Configuration from environment variables; the database from
   `DATABASE_URL`, the superuser from `SUPERUSER_EMAIL`; sign-up is
   open unless `INVITATION_ONLY` is `true`.
@@ -40,9 +63,7 @@
 
 ## Web interface
 
-- Rendered by Litestar with Jinja, made interactive with Datastar
-  through `datastar-py`. The Datastar script is a static file of the
-  repository; no npm and no build step.
+Statements:
 - The interface needs JavaScript: without it, no action runs.
 - The interface needs a browser of at least Chrome or Edge 135,
   Firefox 147 or Safari 26.2 (the invoker commands `command` and
@@ -73,6 +94,7 @@
 
 ## Identifiers and security
 
+Statements:
 - Every entity is identified by a UUIDv7.
 - [!token] Every token and session id is at least 128 bits drawn from a
   cryptographically secure generator.
@@ -106,6 +128,7 @@
 
 ## Email
 
+Statements:
 - Production: handed to the server's local `sendmail` binary.
 - Development and tests: Mailpit, run alongside PostgreSQL in
   `compose.yaml`, on non-default ports; end-to-end tests query it over
@@ -121,6 +144,7 @@
 
 ## Deployment and local development
 
+Statements:
 - Deployment: one hosted site, served by Litestar. The served app
   applies the pending migrations at startup, before it serves, and does
   not start if one fails; the app the tests build does not migrate.
@@ -140,6 +164,7 @@
 
 ## Test and quality policy
 
+Statements:
 - Backend and end-to-end tests never touch the development database.
 - Tests wait on a condition, never for a fixed time, except to check
   that nothing happens where nothing shows that it will not.
@@ -149,10 +174,11 @@
   minimal cost parameters.
 - All tests and quality checks pass before every hand-over.
 
-### Backend tests
+## Backend tests
 
-- pytest, through Litestar's test client, against a real PostgreSQL
-  given by `DATABASE_URL`; never SQLite or a mocked database.
+Statements:
+- Through Litestar's test client, against a real PostgreSQL given by
+  `DATABASE_URL`; never SQLite or a mocked database.
 - Tests run in parallel with pytest-xdist, one worker per CPU; each
   test sees only the data it creates.
 - Each run starts from an empty test database.
@@ -171,17 +197,17 @@
   unescaped; an SSE patch as the HTML its `data: elements` lines
   rebuild. They find a dialog by its name, never by its position on
   the page.
-- Each statement of a `## General` section of the operations is
-  checked by one test over a table of the actions of the screens; a
-  route of the application that is neither in the table nor a page
-  fails it.
+- Each statement of `All operations:` of an `operations.md` is checked
+  by one test over a table of the actions of the screens; a route of
+  the application that is neither in the table nor a page fails it.
 - A test moves time only through the application's clock, never
   through the system's time or by rewriting a stored time or date.
 - Mailpit keeps every email it catches; each backend run empties it
   before its tests start.
 
-### End-to-end tests
+## End-to-end tests
 
+Statements:
 - An action waits at most 5 s for its element. After each load of a
   page (goto, reload, a link followed, an action leading to another
   URL), a test waits for the page's `data-ready` before acting on it.
@@ -202,22 +228,9 @@
   own profile, pinned to the tests' Playwright version; the target
   fails, saying so, when the two versions differ.
 
-### Test levels
+## Quality
 
-- Backend: pytest, through Litestar's test client, against a real
-  PostgreSQL. It observes what the server decides: the status, the
-  HTML and SSE responses (content, what each role sees, messages), the
-  database, the sent emails as the application builds them. It cannot
-  observe what happens in the browser.
-- End-to-end: Playwright against the running backend and database,
-  one test per scenario of `_scenarios/`, plus the behaviors only a
-  browser shows (e.g. Escape closing a dialog, focus, navigation, a
-  Datastar patch applied to the page). It checks text and behavior,
-  never screenshots or appearance, and does not repeat what a backend
-  test establishes.
-
-### Quality
-
+Statements:
 - ruff (lint and format) and mypy in strict mode for the backend; a
   check that every Datastar action in the templates sets
   `retryMaxCount: 0`; a check that every template value inside the

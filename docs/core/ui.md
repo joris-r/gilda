@@ -1,17 +1,22 @@
-# UI
+# Core: UI
 
 ## Access
 
+Statements:
 - [signed-out] Signed out, every page but `/access`, `/shared/<token>`
   and Not found shows Sign in, at its own URL.
 - [action] Signed out, an action of a screen, refused as
-  /core/operations/general/signed-out, leads to Sign in.
+  /core/operations/signed-out, leads to Sign in.
 - [return] Signing in on Sign in shows the page of its URL, signed in.
 - [leads] Leading to Sign in leads to `/`, signed out.
 
 ## Header
 
-On every page; mockup in `_design/header.html`.
+Route:
+- Every page.
+
+Mockup:
+- `../_design/header.html`
 
 Shows:
 - [!logo] the logo, leading to `/`;
@@ -107,9 +112,15 @@ Actions:
 
 ## Sign in
 
-On every page signed out, as /core/ui/access/signed-out; mockup in
-`_design/sign-in.html`. Titled "Sign in or create an account", it has
-an email step, then a password step or a code step.
+Route:
+- Every page, signed out, as /core/ui/access/signed-out.
+
+Mockup:
+- `../_design/sign-in.html`
+
+Statements:
+- [title] Titled "Sign in or create an account".
+- It has an email step, then a password step or a code step.
 
 Shows:
 - [email-step] First the email step: Email, filled with the URL's
@@ -189,9 +200,14 @@ Actions:
 
 ## Access link
 
-At `/access?token=<token>`, opened from a sign-in link sent before
-sign-in codes; mockup in `_design/sign-in.html`.
+Route:
+- `/access?token=<token>`, opened from a sign-in link sent before
+  sign-in codes.
 
+Mockup:
+- `../_design/sign-in.html`
+
+Shows:
 - [retired] Signed out: Sign in, with "Sign-in links are replaced by
   codes sent by email." above it; with a token, its Email is filled
   with the email /core/operations/look-up-access-link returns for it,
@@ -201,7 +217,11 @@ sign-in codes; mockup in `_design/sign-in.html`.
 
 ## New association
 
-At `/association/new`; mockup in `_design/new-association.html`.
+Route:
+- `/association/new`
+
+Mockup:
+- `../_design/new-association.html`
 
 Shows:
 - [form] Name, Association identifier (the slug, after
@@ -224,8 +244,16 @@ Actions:
 
 ## Association
 
-At `/association/<slug>/association`; mockups in
-`_design/association.html`.
+Route:
+- `/association/<slug>/association`
+
+Mockup:
+- `../_design/association.html`
+
+Statements:
+- [names] A member's <name> in this screen's labels, messages and
+  questions is their member name, as it is after the operation; for an
+  operation that ends their membership, as it was before.
 
 Shows:
 - [list] the members, managers first, then by member name; each with
@@ -245,9 +273,6 @@ Shows:
   here".
 
 Actions:
-- [names] A member's <name> in this screen's labels, messages and
-  questions is their member name, as it is after the operation; for an
-  operation that ends their membership, as it was before.
 - [add] "Add a member" opens the dialog "Add a member": Display name,
   Email, Role (Volunteer by default), "Add member". It runs
   /core/operations/add-member with the fields:
@@ -332,8 +357,10 @@ Actions:
 
 ## Unknown association
 
-Mockup in `_design/unknown-association.html`.
+Mockup:
+- `../_design/unknown-association.html`
 
+Shows:
 - [shown] A screen of an association whose slug is unknown, or of
   which the user is not a member, shows "This association does not
   exist or you are not a member.", then "Back to My associations",

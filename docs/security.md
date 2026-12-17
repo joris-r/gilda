@@ -1,45 +1,20 @@
-# Security
+# Gilda: security
 
-## Assets
-
+Assets:
 - The schedule of each association: who may read it, and who may
   change it.
 - The users' emails.
 - The availability of the service.
 
-## Actors
+## Public
 
+Statements:
+- The public pages and actions, for anyone, signed in or not.
+
+Actors:
 - An anonymous attacker on the internet.
-- A signed-in user of another association.
-- A volunteer acting beyond their role.
-- A former member of an association.
-- The holder of a share link it was not meant for.
-- Someone with access to a user's inbox or own browser.
-- Someone using a shared computer after a user.
-- Someone with access to the server or its backups.
 
-The managers of an association trust each other.
-
-## Boundaries
-
-- Public: the public pages and actions, for anyone, signed in or not.
-- Share link: the shared schedule, for whoever holds the link.
-- Signed-in: the pages and actions of a signed-in user, for any user.
-- Association: the pages and actions of an association, for its
-  members, as volunteer or manager.
-- Inbox: the email inbox, which receives the sign-in codes and the
-  invitations, for whoever can read it.
-- Own browser: the browser of a signed-in user, for whoever can use
-  it.
-- Shared computer: a browser a user signed in on, for whoever uses it
-  after them.
-- Database: the stored data and the server's logs, for whoever can
-  copy them.
-
-## Threats
-
-### Public
-
+Threats:
 - [guess] An attacker guesses a token or a session id.
   - Mitigated: tokens and session ids too long to guess.
     - /technical/identifiers-and-security/token
@@ -77,7 +52,7 @@ The managers of an association trust each other.
     a member who signs in by code and sets a password replaces one set
     by another, and signs out the other's sessions.
     - /core/operations/sign-in-by-code
-    - /core/operations/general/signed-out
+    - /core/operations/signed-out
     - /core/operations/set-password/set
     - /core/model/user/verified-password
     - /core/operations/migrate-accounts/unverified
@@ -93,15 +68,22 @@ The managers of an association trust each other.
     more than 320 are refused before any hashing or storage.
     - /core/operations/sign-in/long-password
     - /core/operations/set-password/long-password
-    - /core/operations/general/malformed
+    - /core/operations/malformed
   - Accepted: the size of the request itself, which no limit bounds.
 - [access-link-email] The holder of an old sign-in link learns its
   user's email.
   - Accepted: the email, on Access link, as long as the user's account
     exists.
 
-### Share link
+## Share link
 
+Statements:
+- The shared schedule, for whoever holds the link.
+
+Actors:
+- The holder of a share link it was not meant for.
+
+Threats:
 - [share-forwarded] A share link reaches someone it was not meant for.
   - Mitigated: a manager revokes the link, or replaces it with a new
     one.
@@ -116,14 +98,36 @@ The managers of an association trust each other.
     - /planning/operations/get-schedule/default
   - Accepted: as many requests as sent, without limit.
 
-### Signed-in
+## Signed-in
 
+Statements:
+- The pages and actions of a signed-in user, for any user.
+
+Actors:
+- An anonymous attacker on the internet, through another site the user
+  opens.
+
+Threats:
 - [csrf] Another site makes a signed-in user's browser run an action.
   - Mitigated: the actions refuse requests from other sites.
     - /ui/actions/cross-site
 
-### Association
+## Association
 
+Statements:
+- The pages and actions of an association, for its members, as volunteer
+  or manager.
+- The managers of an association trust each other.
+
+Actors:
+- A signed-in user of another association.
+- A volunteer acting beyond their role.
+- A former member of an association.
+- A member of an association, acting within their role, against the
+  other members.
+- A manager of an association, against the people they add as members.
+
+Threats:
 - [other-association] A user who is not a member reads or changes an
   association, or a member reaches the data of another association
   through its ids.
@@ -131,10 +135,10 @@ The managers of an association trust each other.
     shared schedule, refuses non-members, and the ids given lead only
     to that association's data.
     - /core/ui/unknown-association/shown
-    - /core/operations/general/member
-    - /core/operations/general/manager
-    - /core/operations/general/not-member
-    - /planning/operations/general/unknown
+    - /core/operations/member
+    - /core/operations/manager
+    - /core/operations/not-member
+    - /planning/operations/unknown
     - /planning/operations/register/replacing-none
     - /planning/operations/edit-absence/unknown
     - /planning/operations/delete-absence/unknown
@@ -151,13 +155,13 @@ The managers of an association trust each other.
 - [volunteer] A volunteer runs an operation of the managers.
   - Mitigated: the managers' operations refuse volunteers, who act
     only for themselves.
-    - /core/operations/general/manager
-    - /planning/operations/general/other
+    - /core/operations/manager
+    - /planning/operations/other
     - /planning/operations/change-registration/forbidden
 - [former-member] A removed member keeps reaching the association with
   their session.
   - Mitigated: removal ends the membership, which the mitigations of
-    /security/threats/other-association then refuse.
+    /security/association/other-association then refuse.
     - /core/operations/remove-member
 - [injection] A user's text runs as HTML or script in another user's
   browser.
@@ -178,7 +182,7 @@ The managers of an association trust each other.
   name to alter the subject of the invitation emails.
   - Mitigated: a name holds no line break.
     - /core/model/name/line
-    - /core/operations/general/malformed
+    - /core/operations/malformed
 - [impersonation] A member takes a name that passes for another
   member's.
   - Mitigated: a member's local name, or their display name where it
@@ -196,8 +200,16 @@ The managers of an association trust each other.
     name is a variant of another member's display name, even one the
     association does not show.
 
-### Inbox
+## Inbox
 
+Statements:
+- The email inbox, which receives the sign-in codes and the invitations,
+  for whoever can read it.
+
+Actors:
+- Someone with access to a user's inbox.
+
+Threats:
 - [inbox-code] Someone with access to the inbox signs in with a code
   from it.
   - Mitigated: a code lasts 30 minutes and one sign-in, and an
@@ -207,10 +219,17 @@ The managers of an association trust each other.
     - /core/ui/access/signed-out
   - Accepted: the user's account, by asking for a code while reading
     the inbox, until the session ends as
-    /security/threats/stolen-session says.
+    /security/own-browser/stolen-session says.
 
-### Own browser
+## Own browser
 
+Statements:
+- The browser of a signed-in user, for whoever can use it.
+
+Actors:
+- Someone with access to a user's own browser.
+
+Threats:
 - [stolen-session] Someone with access to the browser takes over its
   session.
   - Mitigated: setting a password asks for the current one, or for a
@@ -235,22 +254,29 @@ The managers of an association trust each other.
   for good.
   - Accepted: every association the user manages.
 
-### Shared computer
+## Shared computer
 
+Statements:
+- A browser a user signed in on, for whoever uses it after them.
+
+Actors:
+- Someone using a shared computer after a user.
+
+Threats:
 - [left-open] The next user of the computer takes over a session left
   open.
   - Mitigated: a session opened with "Shared computer (temporary
     sign-in)" ends 6 hours after the sign-in, and its cookie when the
     browser closes.
-    - /core/operations/general/shared-expiry
+    - /core/operations/shared-expiry
     - /technical/identifiers-and-security/cookie
   - Accepted: the user's account, as
-    /security/threats/stolen-session says, the session lasting at most
+    /security/own-browser/stolen-session says, the session lasting at most
     those 6 hours.
 - [unchecked] A user signs in without checking "Shared computer
   (temporary sign-in)", and leaves the session open.
   - Accepted: the user's account, as
-    /security/threats/stolen-session says.
+    /security/own-browser/stolen-session says.
 - [saved-password] The browser saves the password, and the next user
   signs in with it.
   - Mitigated: with "Shared computer (temporary sign-in)" checked, the
@@ -270,8 +296,15 @@ The managers of an association trust each other.
   - Mitigated: a form is never sent by the browser itself.
     - /ui/forms/native
 
-### Database
+## Database
 
+Statements:
+- The stored data and the server's logs, for whoever can copy them.
+
+Actors:
+- Someone with access to the server or its backups.
+
+Threats:
 - [database-theft] An attacker copies the database.
   - Mitigated: passwords are stored hashed; a common password is
     refused.

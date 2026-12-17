@@ -1,8 +1,8 @@
-# Operations
+# Home: operations
 
-## General
-
-/core/operations/general applies.
+Statements:
+- The statements, the rules of `All operations:` and the shared rules
+  of /core/operations hold here too.
 
 ## List my associations
 
