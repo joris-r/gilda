@@ -58,27 +58,58 @@ code stay as they are until the landing.
   them" is refused when the absence was deleted meanwhile, and skips the
   registrations it no longer covers; it will cancel all those the question
   listed that are dated today or later.
+- /ui/changed-identifier/actions: today, an action from a screen opened
+  before the association's identifier changed still works; the association
+  will be the one named by the URL's slug, so such an action is refused
+  with the generic error, and the screen reloaded shows Unknown
+  association.
+- /ui/notices/led: today, "<name> is deleted." shows on My associations
+  after a delete, and "The association identifier is now <slug>." on
+  Association after a change of identifier; neither message will show.
 
 ## Lessons
 
-- 4: the server runs /core/operations/purge when it starts, then every 24
-  hours; a purge that fails is logged and stops neither the application
-  nor the next purges.
-- 4: every request with a `session` cookie runs
-  /core/operations/use-session first; `unknown` and `ended` make it signed
-  out. The configuration is an input, of type /core/model/configuration.
-- 4: signed out, an action that needs the signed-in user is refused; an
-  input missing or not of its type is refused. `paths.txt` then gives
-  core's general `signed-out` and `malformed` their new paths, in place
-  of `none`. An id naming nothing, whatever its form, is of its type when
-  a case refuses it: that case answers, e.g. `not-member`.
-- 4, 5: `signed-out` of Set password, Delete account, Create association
+- 5, 6, 7: each domain's `ui.md` gives its own `No answer: [failed]`, and
+  each case without a message of its own, the generic error, "Something
+  went wrong. Try again.", in ./error, as /home/ui/general/failed does.
+  `paths.txt` then adds the domain's path to that of `/ui/errors/generic`.
+- 5, 6, 7: names are sorted by /core/model/name/sort-key.
+- 5, 6, 7: an event says itself that its success closes the dialog, shows
+  the result and its message. A `View:` names each button that creates,
+  "+" then its name, or opens an edit or a delete by its action, e.g.
+  "Edit the period", and shows it to managers only, but a member's own
+  data on My availability. A form on its own page is opened by a link;
+  with nothing to enter, a button creates at once.
+  `paths.txt` then gives `success`, `create`, `edit`, `delete`,
+  `icon-names` and `managers` of `/ui/forms` their new paths, in place of
+  `none`.
+- 5, 6, 7: the sections are named Component Header, Page New association
+  and Page Schedule, which patch 4 cites; the header is given that it is
+  signed out by Not found. Page Schedule opens at a date, start and end,
+  or at the planning period.
+- 6, 7: a refresh that must fail silently has its own `No answer:`, in
+  place of the generic error of its domain.
+- 5: a confirmation asked from the dialog of a member, once confirmed,
+  also closes that dialog: it raises an event. `paths.txt` then gives
+  `/ui/forms/nested` its new path, in place of `none`.
+- 5: the emails, in the interface's language, take the citations of
+  `/ui/language/emails`, `none` in `paths.txt` until then.
+- 5: signed out, an action goes to `/`, as /api/general/signed-out; the
+  pages, but Access link, Shared schedule and Not found, show Sign in at
+  their own URL.
+- 5: an identifier changed closes its dialog and goes to the new URL, with
+  no message; an association deleted goes to My associations, with none.
+- 5: the header's language selector writes the `language` cookie, for a
+  year; no operation runs.
+- 8: `/ui/actions/cross-site` is now /api/general/cross-site, and
+  `/ui/forms/native`, /ui/general/native. The texts of the two notices of
+  `contents.md` are now in /ui/general/no-javascript and
+  /ui/general/not-started: their sections go. The threat on the session
+  cookie cites /api/general/cookie.
+- 5: `signed-out` of Set password, Delete account, Create association
   and Change display name is met only when the session or the account is
   deleted while the request runs: the same answer as an action signed
   out.
-- 4, 5: an email given, `SUPERUSER_EMAIL` included, goes through
-  `normal-email` before its type is checked: an upper case is never
-  refused. A name given goes through `trim` before its type is checked.
 - 5: a slug not of /core/model/slug is answered under `Invalid:`, with
   today's message of a malformed slug.
 - 5: the header reads what /core/operations/use-session returns: the
@@ -101,24 +132,6 @@ code stay as they are until the landing.
   traceback and shown to nobody. "<name>'s invitation is sent." and "We
   sent a 6-digit code to <email>." claim a little more than the software
   knows: review their wording.
-- 4: `api.md` says of every call: the browser keeps only a session
-  identifier, in an `HttpOnly`, `Secure` and `SameSite=Lax` cookie, set
-  only when the request changed the session. The cookie of a session that
-  is not shared lasts a year, that of a shared one until the browser
-  closes. The cookie is named `session`; the signed-in user is the
-  `user` of the session whose `id` it holds; without one, the request is
-  signed out.
-- 4: `api.md` says of every call: an action without Datastar's
-  `Datastar-Request` header, or whose body is not `application/json`, is
-  refused; the responses are gzip-compressed when the browser accepts it.
-- 4: `api.md` says of every call: the traceback of each 500 is logged; a
-  refusal or a Not found logs none, but a sign-in code that cannot be
-  sent.
-- 4: `ui.md`: the language comes from the `language` cookie, set by the
-  language selector, then from the `Accept-Language` header.
-- 4: `ui.md`: a read-only URL may answer a bare HTML fragment with plain
-  status codes, where a refresh must fail silently.
-- 4: `ui.md`: the browser tab's icon is `_design/favicon.svg`.
 - 5: Access link keeps its notice, with an empty Email.
 - 8: `access-link-email` goes, and the old sign-in links of
   `after-sign-out`. The tags cited under
@@ -141,8 +154,8 @@ code stay as they are until the landing.
   My availability runs /planning/operations/show-availability.
 - 6: the messages of dates or hours in the wrong order go under
   `Invalid:`, before `past`. A label too long or of several lines too.
-- 6: a note goes through `trim` before its type is checked; its messages,
-  under `Invalid:`, come in this order: empty, several lines, too long.
+- 6: the messages of a note, under `Invalid:`, come in this order: empty,
+  several lines, too long.
 - 6: "—" runs /planning/operations/set-preference with the value none.
 - 6: the question after an absence lists the registrations returned, by
   date, then start, and shows only when there are some; "Yes, cancel

@@ -19,8 +19,8 @@
 /core/operations/general/trimmed -> /core/model/name/trimmed
 /core/operations/general/stays-deleted -> /core/operations/sign-in/signed-in, /core/operations/sign-in-by-code/existing, /core/operations/sign-out/signed-out
 /core/operations/general/shared-expiry -> /core/operations/use-session/ended
-/core/operations/general/malformed -> none
-/core/operations/general/signed-out -> none
+/core/operations/general/malformed -> /api/general/malformed
+/core/operations/general/signed-out -> /api/general/signed-out
 /core/operations/general/unknown-association -> /core/operations/delete-association/manager, /core/operations/set-local-name/member, /core/operations/update-association/manager, /planning/operations/show-slots/member, /planning/operations/show-availability/member, /planning/operations/set-preference/member, /planning/operations/add-absence/member, /planning/operations/edit-absence/member, /planning/operations/delete-absence/member, /planning/operations/cancel-registrations/member, /planning/operations/set-note/member, /planning/operations/delete-note/member, /planning/operations/get-schedule/member, /planning/operations/show-occurrence/member, /planning/operations/register/member, /planning/operations/change-registration/member, /planning/operations/add-slot/manager, /planning/operations/edit-slot/manager, /planning/operations/delete-slot/manager, /planning/operations/add-closure/manager, /planning/operations/edit-closure/manager, /planning/operations/delete-closure/manager, /planning/operations/set-planning-period/manager, /planning/operations/clear-planning-period/manager, /planning/operations/show-members-preferences/manager, /planning/operations/create-share-link/manager, /planning/operations/revoke-share-link/manager
 /core/operations/general/manager -> /core/operations/add-member/manager, /core/operations/change-role/manager, /core/operations/delete-association/manager, /core/operations/remove-member/manager, /core/operations/send-invitation/manager, /core/operations/update-association/manager, /planning/operations/add-slot/manager, /planning/operations/edit-slot/manager, /planning/operations/delete-slot/manager, /planning/operations/add-closure/manager, /planning/operations/edit-closure/manager, /planning/operations/delete-closure/manager, /planning/operations/set-planning-period/manager, /planning/operations/clear-planning-period/manager, /planning/operations/show-members-preferences/manager, /planning/operations/show-occurrence/volunteer, /planning/operations/show-slots/link, /planning/operations/create-share-link/manager, /planning/operations/revoke-share-link/manager
 /core/operations/general/member -> /core/operations/set-local-name/member, /planning/operations/show-slots/member, /planning/operations/show-availability/member, /planning/operations/set-preference/member, /planning/operations/add-absence/member, /planning/operations/edit-absence/member, /planning/operations/delete-absence/member, /planning/operations/cancel-registrations/member, /planning/operations/set-note/member, /planning/operations/delete-note/member, /planning/operations/get-schedule/member, /planning/operations/show-occurrence/member, /planning/operations/register/member, /planning/operations/change-registration/member
@@ -107,3 +107,53 @@
 /planning/model/slot/order -> /planning/model/hours/order
 /planning/model/slot/single -> /planning/model/planning/slot-single
 /planning/model/time-zone -> /core/model/association/today
+# ui.md
+/ui/not-found/status -> /ui/page-not-found/status
+/ui/not-found/shown -> /ui/page-not-found/title, /ui/page-not-found/back, /ui/page-not-found/back-click
+/ui/not-found/header -> /ui/page-not-found/header
+/ui/language/default -> /ui/general/language
+/ui/language/emails -> none
+/ui/forms/create -> none
+/ui/forms/edit -> none
+/ui/forms/delete -> none
+/ui/forms/icon-names -> none
+/ui/forms/managers -> none
+/ui/forms/success -> none
+/ui/forms/nested -> none
+/ui/forms/limits -> /ui/general/limits, /api/general/malformed
+/ui/forms/dialog -> /ui/general/form
+/ui/forms/form-focus -> /ui/general/form
+/ui/forms/close -> /ui/general/close
+/ui/forms/cancel -> /ui/general/close
+/ui/forms/confirmation -> /ui/general/confirmation
+/ui/forms/focus -> /ui/general/confirmation
+/ui/forms/failure -> /ui/general/failure
+/ui/forms/fresh -> /ui/general/fresh, /ui/general/failure
+/ui/forms/native -> /ui/general/native
+/ui/errors/generic -> /home/ui/general/failed
+/ui/errors/kept -> /ui/general/kept
+/ui/errors/once -> /ui/general/once
+/ui/no-javascript/notice -> /ui/general/no-javascript
+/ui/no-javascript/not-started -> /ui/general/not-started
+/ui/no-javascript/absent -> /ui/general/no-javascript, /ui/general/not-started
+/ui/name-order/names -> /core/model/name/sort-key
+/ui/changed-identifier/actions -> none
+/ui/notices/led -> none
+/ui/actions/cross-site -> /api/general/cross-site
+# home/ui.md
+/home/ui/my-associations/list -> /home/ui/page-my-associations/associations, /home/ui/page-my-associations/name, /home/ui/page-my-associations/role, /home/ui/page-my-associations/open-schedule, /home/ui/page-my-associations/schedule-click
+/home/ui/my-associations/none -> /home/ui/page-my-associations/none
+/home/ui/my-associations/new -> /home/ui/page-my-associations/new, /home/ui/page-my-associations/new-click
+/home/ui/association-summary/no-registration -> /home/ui/page-my-associations/no-registration, /home/ui/page-my-associations/choose
+/home/ui/association-summary/soon -> /home/ui/page-my-associations/soon
+/home/ui/association-summary/later -> /home/ui/page-my-associations/later
+/home/ui/association-summary/obsolete -> /home/ui/page-my-associations/obsolete, /home/ui/page-my-associations/acknowledge
+/home/ui/association-summary/proposed -> /home/ui/page-my-associations/proposed
+/home/ui/association-summary/away -> /home/ui/page-my-associations/away
+/home/ui/association-summary/registration -> /home/ui/page-my-associations/registration
+/home/ui/association-summary/until -> /home/ui/page-my-associations/until
+/home/ui/association-summary/no-upcoming -> /home/ui/page-my-associations/no-upcoming
+/home/ui/association-summary/dates -> /home/ui/page-my-associations/dates
+/home/ui/association-summary/schedule-link -> /home/ui/page-my-associations/registration-click
+/home/ui/association-summary/acknowledge -> /home/ui/page-my-associations/acknowledge-click, /home/ui/page-my-associations/show
+/home/ui/association-summary/choose -> /home/ui/page-my-associations/choose-click
