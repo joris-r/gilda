@@ -113,12 +113,12 @@
 /ui/not-found/header -> /ui/page-not-found/header
 /ui/language/default -> /common/ui/general/language
 /ui/language/emails -> /core/outbound/general/language
-/ui/forms/create -> /home/ui/page-my-associations/new, /core/ui/page-association/add
-/ui/forms/edit -> /core/ui/page-association/edit
-/ui/forms/delete -> none
-/ui/forms/icon-names -> /core/ui/page-association/edit
-/ui/forms/managers -> /core/ui/page-association/add, /core/ui/page-association/edit
-/ui/forms/success -> /core/ui/page-association/done
+/ui/forms/create -> /home/ui/page-my-associations/new, /core/ui/page-association/add, /planning/ui/page-slots/add-slot, /planning/ui/page-slots/add-closure, /planning/ui/page-slots/create, /planning/ui/page-my-availability/add-absence
+/ui/forms/edit -> /core/ui/page-association/edit, /planning/ui/page-slots/edit-slot, /planning/ui/page-slots/edit-closure, /planning/ui/page-slots/edit-period, /planning/ui/page-my-availability/edit-absence, /planning/ui/page-my-availability/edit-note
+/ui/forms/delete -> /planning/ui/page-slots/delete-slot-click, /planning/ui/page-slots/delete-closure-click, /planning/ui/page-slots/clear-period-click, /planning/ui/page-slots/revoke-click, /planning/ui/page-my-availability/delete-absence-click, /planning/ui/page-my-availability/delete-note-click
+/ui/forms/icon-names -> /core/ui/page-association/edit, /planning/ui/page-slots/edit-slot, /planning/ui/page-slots/edit-closure, /planning/ui/page-slots/edit-period, /planning/ui/page-slots/delete-slot, /planning/ui/page-slots/delete-closure, /planning/ui/page-slots/clear-period, /planning/ui/page-slots/revoke, /planning/ui/page-my-availability/edit-absence, /planning/ui/page-my-availability/delete-absence, /planning/ui/page-my-availability/edit-note, /planning/ui/page-my-availability/delete-note
+/ui/forms/managers -> /core/ui/page-association/add, /core/ui/page-association/edit, /planning/ui/page-slots/add-slot, /planning/ui/page-slots/edit-slot, /planning/ui/page-my-availability/add-absence, /planning/ui/page-my-availability/edit-absence
+/ui/forms/success -> /core/ui/page-association/done, /planning/ui/page-slots/show, /planning/ui/page-my-availability/refresh
 /ui/forms/nested -> /core/ui/dialog-member/confirmed
 /ui/forms/limits -> /common/ui/general/limits, /api/general/malformed
 /ui/forms/dialog -> /common/ui/general/form
@@ -273,3 +273,71 @@
 /core/ui/association/local-taken -> /core/ui/dialog-my-name-here/submit/taken
 /core/ui/unknown-association/shown -> /core/ui/page-unknown-association/message, /core/ui/page-unknown-association/back, /core/ui/page-unknown-association/back-click
 /core/ui/unknown-association/status -> /core/ui/page-unknown-association/status
+# planning/ui.md
+/planning/ui/slots/period -> /planning/ui/page-slots/period
+/planning/ui/slots/closures -> /planning/ui/page-slots/closures, /planning/operations/show-slots/shown
+/planning/ui/slots/weekly-slots -> /planning/ui/page-slots/slots
+/planning/ui/slots/share-link -> /planning/ui/page-slots/share, /planning/ui/page-slots/link
+/planning/ui/slots/preferences -> /planning/ui/page-slots/preferences, /planning/ui/component-members-preferences/title
+/planning/ui/slots/volunteer -> /planning/ui/page-slots/edit-period, /planning/ui/page-slots/clear-period, /planning/ui/page-slots/add-closure, /planning/ui/page-slots/edit-closure, /planning/ui/page-slots/delete-closure, /planning/ui/page-slots/add-slot, /planning/ui/page-slots/edit-slot, /planning/ui/page-slots/delete-slot
+/planning/ui/slots/edit-period -> /planning/ui/page-slots/edit-period-click, /planning/ui/dialog-planning-period/submit
+/planning/ui/slots/period-order -> /planning/ui/dialog-planning-period/submit/dates
+/planning/ui/slots/clear-period -> /planning/ui/page-slots/clear-period, /planning/ui/dialog-clear-the-period/question, /planning/ui/dialog-clear-the-period/confirm-click
+/planning/ui/slots/add-closure -> /planning/ui/page-slots/add-closure-click, /planning/ui/dialog-add-a-closure/submit
+/planning/ui/slots/closure-order -> /planning/ui/dialog-add-a-closure/submit/dates
+/planning/ui/slots/closure-past -> /planning/ui/dialog-add-a-closure/submit/past
+/planning/ui/slots/closure-warning -> /planning/ui/dialog-add-a-closure/warning
+/planning/ui/slots/edit-closure -> /planning/ui/page-slots/edit-closure-click, /planning/ui/dialog-edit-the-closure/submit
+/planning/ui/slots/edit-closure-order -> /planning/ui/dialog-edit-the-closure/submit/dates
+/planning/ui/slots/edit-closure-past -> /planning/ui/dialog-edit-the-closure/submit/past
+/planning/ui/slots/edit-closure-warning -> /planning/ui/dialog-edit-the-closure/warning
+/planning/ui/slots/delete-closure -> /planning/ui/dialog-delete-the-closure/question, /planning/ui/dialog-delete-the-closure/confirm-click
+/planning/ui/slots/delete-closure-warning -> /planning/ui/dialog-delete-the-closure/warning
+/planning/ui/slots/add-slot -> /planning/ui/page-slots/add-slot-click, /planning/ui/dialog-add-a-slot/submit
+/planning/ui/slots/defaults -> /planning/ui/page-slots/add-slot-click
+/planning/ui/slots/follow -> /planning/ui/dialog-add-a-slot/start-change
+/planning/ui/slots/next-slot -> /planning/ui/page-slots/add-slot-click
+/planning/ui/slots/exists -> /planning/ui/dialog-add-a-slot/submit/exists
+/planning/ui/slots/order -> /planning/ui/dialog-add-a-slot/submit/hours
+/planning/ui/slots/edit-slot -> /planning/ui/page-slots/edit-slot-click, /planning/ui/dialog-edit-the-slot/submit
+/planning/ui/slots/edit-exists -> /planning/ui/dialog-edit-the-slot/submit/exists
+/planning/ui/slots/edit-order -> /planning/ui/dialog-edit-the-slot/submit/hours
+/planning/ui/slots/edit-warning -> /planning/ui/dialog-edit-the-slot/warning
+/planning/ui/slots/delete-slot -> /planning/ui/dialog-delete-the-slot/question, /planning/ui/dialog-delete-the-slot/confirm-click
+/planning/ui/slots/delete-slot-warning -> /planning/ui/dialog-delete-the-slot/warning
+/planning/ui/slots/create-link -> /planning/ui/page-slots/create-click, /planning/ui/dialog-replace-the-share-link/question, /planning/ui/dialog-replace-the-share-link/confirm-click
+/planning/ui/slots/copy -> /planning/ui/page-slots/copy-click
+/planning/ui/slots/copy-failed -> /planning/ui/page-slots/copy-click
+/planning/ui/slots/revoke-link -> /planning/ui/dialog-revoke-the-share-link/question, /planning/ui/dialog-revoke-the-share-link/confirm-click
+/planning/ui/members-preferences/grid -> /planning/ui/component-members-preferences/grid
+/planning/ui/members-preferences/preferences-none -> /planning/ui/component-members-preferences/none
+/planning/ui/members-preferences/preferences-order -> /planning/ui/component-members-preferences/grid
+/planning/ui/members-preferences/set-preference -> /planning/ui/component-preference/choice-change
+/planning/ui/members-preferences/preferences-again -> none
+/planning/ui/members-preferences/preferences-again-signed-out -> none
+/planning/ui/members-preferences/preferences-again-failed -> none
+/planning/ui/members-preferences/preferences-again-shown -> none
+/planning/ui/my-availability/preferences -> /planning/ui/page-my-availability/preferences
+/planning/ui/my-availability/absences -> /planning/ui/page-my-availability/absences, /planning/operations/show-availability/shown
+/planning/ui/my-availability/note -> /planning/ui/page-my-availability/note
+/planning/ui/my-availability/own -> /planning/operations/show-availability/shown
+/planning/ui/my-availability/none -> /planning/ui/page-my-availability/preferences, /planning/ui/page-my-availability/absences, /planning/ui/page-my-availability/note
+/planning/ui/my-availability/french -> /planning/ui/page-my-availability/preferences, /planning/ui/page-my-availability/add-absence, /planning/ui/page-my-availability/note, /planning/ui/component-preference/choice
+/planning/ui/my-availability/set -> /planning/ui/component-preference/choice-change
+/planning/ui/my-availability/saved-value -> /planning/ui/component-preference/choice-change/set, /planning/ui/component-preference/choice-change/deleted, /planning/ui/component-preference/choice-change/unknown, /planning/ui/component-preference/choice-change/failed
+/planning/ui/my-availability/add-absence -> /planning/ui/page-my-availability/add-absence-click, /planning/ui/dialog-add-an-absence/submit
+/planning/ui/my-availability/absence-order -> /planning/ui/dialog-add-an-absence/submit/dates
+/planning/ui/my-availability/absence-past -> /planning/ui/dialog-add-an-absence/submit/past
+/planning/ui/my-availability/absence-overlap -> /planning/ui/dialog-add-an-absence/submit/overlap
+/planning/ui/my-availability/absence-registrations -> /planning/ui/page-my-availability/ask, /planning/ui/dialog-cancel-the-registrations/question, /planning/ui/dialog-cancel-the-registrations/confirm-click
+/planning/ui/my-availability/edit-absence -> /planning/ui/page-my-availability/edit-absence-click, /planning/ui/dialog-edit-the-absence/submit
+/planning/ui/my-availability/edit-absence-order -> /planning/ui/dialog-edit-the-absence/submit/dates
+/planning/ui/my-availability/edit-absence-past -> /planning/ui/dialog-edit-the-absence/submit/past
+/planning/ui/my-availability/edit-absence-overlap -> /planning/ui/dialog-edit-the-absence/submit/overlap
+/planning/ui/my-availability/edit-absence-registrations -> /planning/ui/page-my-availability/ask
+/planning/ui/my-availability/delete-absence -> /planning/ui/dialog-delete-the-absence/question, /planning/ui/dialog-delete-the-absence/confirm-click
+/planning/ui/my-availability/edit-note -> /planning/ui/page-my-availability/edit-note-click, /planning/ui/dialog-note-for-the-managers/submit
+/planning/ui/my-availability/note-blank -> /planning/ui/dialog-note-for-the-managers/submit/text
+/planning/ui/my-availability/note-line -> /planning/ui/dialog-note-for-the-managers/submit/text
+/planning/ui/my-availability/note-long -> /planning/ui/dialog-note-for-the-managers/submit/text
+/planning/ui/my-availability/delete-note -> /planning/ui/dialog-delete-the-note/question, /planning/ui/dialog-delete-the-note/confirm-click

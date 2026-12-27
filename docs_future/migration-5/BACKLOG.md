@@ -81,15 +81,23 @@ code stay as they are until the landing.
   messages lose "or one too close to it".
 - /core/ui/sign-in/no-name: today, only the message shows; Display name
   will show too, when it was hidden.
+- /planning/ui/members-preferences/preferences-again: today, the grid of
+  Slots loads again when the tab shows again after being hidden; it will
+  only load on opening Slots and after a slot is added, edited or
+  deleted there.
+- /planning/ui/my-availability/saved-value: today, while saves of a
+  selector overlap, it keeps the last value chosen until the last answer;
+  each answer will act at once, a success showing the value it saved, a
+  failure the one saved last.
 
 ## Lessons
 
-- 6, 7: /common/ui/general/failed answers every run that gets no answer:
+- 7: /common/ui/general/failed answers every run that gets no answer:
   no `ui.md` repeats it, and each section with such a run has ./error. A
   case without a message of its own shows the same text there, by its own
   line in its run: `common` answers no case.
-- 6, 7: names are sorted by /core/model/name/sort-key.
-- 6, 7: an event says itself that its success closes the dialog, shows
+- 7: names are sorted by /core/model/name/sort-key.
+- 7: an event says itself that its success closes the dialog, shows
   the result and its message. A `View:` names each button that creates,
   "+" then its name, or opens an edit or a delete by its action, e.g.
   "Edit the period", and shows it to managers only, but a member's own
@@ -99,25 +107,25 @@ code stay as they are until the landing.
   `create`, `edit`, `icon-names` and `managers` of `/ui/forms`, and gives
   `delete` its own, in place of `none`: with one path alone, `recite` would
   give the tests of planning that of core.
-- 6, 7: the section is named Page Schedule, which patch 4 cites. It opens
+- 7: the section is named Page Schedule, which patch 4 cites. It opens
   at a date, start and end, or at the planning period.
-- 6, 7: a page of an association gives it to /core/ui/component-header,
+- 7: a page of an association gives it to /core/ui/component-header,
   from the answer of its run on arrival; Shared schedule gives also
   `signed_out` `true`, with a valid link. An unknown association goes to
   /core/ui/page-unknown-association, at the same URL.
-- 6, 7: a dialog raises `done` with its message, and one event of the page
+- 7: a dialog raises `done` with its message, and one event of the page
   shows it; the page runs its operation again on the outcomes of its
   dialogs. A dialog opened from another closes both that way, as
   /core/ui/dialog-member/confirmed.
-- 6, 7: `signed-out` and the refusals `manager`, `member` and `not-member`
+- 7: `signed-out` and the refusals `manager`, `member` and `not-member`
   are answered once in /core/ui, for core alone: planning gives its own.
-- 6, 7: "Save" with nothing changed runs its operation and answers its
+- 7: "Save" with nothing changed runs its operation and answers its
   success, as in core.
 - 8: the emails left `contents.md` for `core/contents.md`; only the notices
   are left there. The threats cite /core/ui/page-unknown-association,
   /core/ui/page-sign-in and /core/ui/page-sign-in/shared-password in place
   of their earlier paths.
-- 6, 7: a refresh that must fail silently has its own `No answer:`, in
+- 7: a refresh that must fail silently has its own `No answer:`, in
   place of /common/ui/general/failed.
 - 8: `/ui/actions/cross-site` is now /api/general/cross-site, and
   `/ui/forms/native`, /common/ui/general/native. The texts of the two
@@ -140,23 +148,8 @@ code stay as they are until the landing.
   stored sessions keep their end, without a migration.
 - 9: three entries of the project backlog are done: the shared rule
   `one-at-a-time`, "Drop AccessLink", "local name refactoring".
-- 6, 7: `association` is given from the slug of the URL; a slug of no
+- 7: `association` is given from the slug of the URL; a slug of no
   association is answered as `member`, or `manager`, by the first case.
-- 6: Slots runs /planning/operations/show-slots on arrival: `manages`
-  shows the add buttons, the icons, the share link and "Members'
-  preferences", which runs /planning/operations/show-members-preferences.
-  My availability runs /planning/operations/show-availability.
-- 6: the messages of dates or hours in the wrong order go under
-  `Invalid:`, before `past`. A label too long or of several lines
-  too, with the generic error: its field stays limited to its type.
-- 6: the messages of a note, under `Invalid:`, come in this order: empty,
-  several lines, too long. The last one lets its field take more than its
-  type allows, as /common/ui/general/limits says.
-- 6: "—" runs /planning/operations/set-preference with the value none.
-- 6: the question after an absence lists the registrations returned, by
-  date, then start, and shows only when there are some; "Yes, cancel
-  them" runs /planning/operations/cancel-registrations with them.
-- 6: the operations return sets: the screens give the order, as today.
 - 7: the Schedule shows the occurrences and the obsolete registrations by
   date, then start. `absences` of /planning/operations/get-schedule gives
   the absence icon. Shown weeks with a date missing, or whose last date is before
@@ -168,6 +161,11 @@ code stay as they are until the landing.
   A `replacing` whose id names nothing is of its type:
   /planning/operations/register takes it; one that is not an id is
   refused, as today.
+- 7: the anonymous section of /planning/ui answers `manager`, `member`,
+  `other`, `unknown`, `not-member` and `not-own` with the generic error:
+  the script no longer reports one forgotten. The case `manager` of
+  /planning/operations/show-occurrence, a success, and `member` on the
+  arrival of a page need their own line.
 - 8: the threats cite what replaces the paths of planning in `paths.txt`:
   the longest Schedule is bounded by `long` and by
   /planning/model/schedule/default-dates; a foreign `replacing` is left as it

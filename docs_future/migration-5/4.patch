@@ -23,7 +23,7 @@ index e8f4be68b6db19c06affc9805a3dc28a3dd932ab..b383e01e1aafb6eff7b82dbc11f77909
    threat.
 diff --git a/docs/api.md b/docs/api.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..3d82ae1f89fd63a9cc89356af11cccf7270b8cb7
+index 0000000000000000000000000000000000000000..72e77fbe1d2c4102720b67dda3e1f586a4776637
 --- /dev/null
 +++ b/docs/api.md
 @@ -0,0 +1,70 @@
@@ -50,8 +50,8 @@ index 0000000000000000000000000000000000000000..3d82ae1f89fd63a9cc89356af11cccf7
 +- [cookie-set] An answer sets the `session` cookie only when its
 +  operation changed the session; /core/operations/use-session alone sets
 +  none.
-+- [trimmed] A name or a note goes through `trim` before its type is
-+  checked.
++- [trimmed] A name, a note or a label goes through `trim` before its type
++  is checked.
 +- [lower-case] An email, `SUPERUSER_EMAIL` included, goes through
 +  `normal-email` before its type is checked.
 +- [ids] An entity is given by its id, an association by the slug in the
