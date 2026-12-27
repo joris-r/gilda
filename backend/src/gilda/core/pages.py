@@ -351,22 +351,8 @@ async def rename_association(
         await associations.rename(user, association.id, name)
     except (NotFoundException, PermissionDeniedException):
         return _dialog_error(request, "rename", "error")
-    now = await associations.detail(user, association.id)
     message = translate(interface_language(request), "association.renamed", name=name)
-    return DatastarResponse(
-        [
-            ServerSentEventGenerator.execute_script("document.getElementById('rename').close()"),
-            ServerSentEventGenerator.patch_elements(
-                fragment(request, "association_location.html", association=now)
-            ),
-            ServerSentEventGenerator.patch_elements(
-                fragment(request, "association_actions.html", association=now)
-            ),
-            ServerSentEventGenerator.patch_elements(
-                fragment(request, "notice.html", message=message)
-            ),
-        ]
-    )
+    return await _done(request, associations, user, slug, message, "rename")
 
 
 @post("/association/{slug:str}/identifier", status_code=200)

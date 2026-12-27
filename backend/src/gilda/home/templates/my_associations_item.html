@@ -14,7 +14,8 @@
       <li class="obsolete{{ ' later' if later }}">
         {{ when(here, registration) }}
         <span class="slot-note"><span class="who">{{ registration.name }}</span><span class="note">{{ t("myAssociations.obsolete") }}</span></span>
-        <button type="button" data-on:click="@post({{ here|js }} + '/summary/' + {{ registration.id|js }} + '/cancel', {retryMaxCount: 0})">{{ t("myAssociations.acknowledge") }}</button>
+        {# Its id keeps the button of a run that waits when another answer lists all again. #}
+        <button type="button" id="ok-{{ registration.id }}" data-on:click="@post({{ here|js }} + '/summary/' + {{ registration.id|js }} + '/cancel', {retryMaxCount: 0})">{{ t("myAssociations.acknowledge") }}</button>
         <span class="go" aria-hidden="true">›</span>
       </li>
     {% else %}

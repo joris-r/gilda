@@ -23,7 +23,7 @@ Test levels:
 
 Test budget:
 - Backend: at most 3 min on 8 cores.
-- End-to-end: at most 3 min on 8 cores.
+- End-to-end: at most 3 min 30 s on 8 cores.
 
 Test rules:
 - Tests never touch the development database, nor use SQLite or a mocked

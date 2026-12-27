@@ -128,17 +128,19 @@
       return new Date().toISOString().slice(0, 10)
     }
   }
+  const moreWeeksWaits = () => document.querySelector('#weeks button.more:disabled') !== null
   let known = today()
   let running = false
 
   const refresh = async () => {
     const weeks = document.getElementById('weeks')
-    if (!weeks || running) return
+    if (!weeks || running || moreWeeksWaits()) return
     const previous = known
     known = today()
     running = true
     try {
-      const query = new URLSearchParams({ from: weeks.dataset.from, to: weeks.dataset.to })
+      const { from, to } = weeks.dataset
+      const query = new URLSearchParams({ from, to })
       const response = await fetch(`${url}?${query}`, {
         headers: { 'Datastar-Request': 'true' },
       })
@@ -157,7 +159,13 @@
       const parsed = new DOMParser().parseFromString(await response.text(), 'text/html')
       const fresh = parsed.getElementById('weeks')
       const current = document.getElementById('weeks')
-      if (fresh && current) current.replaceWith(document.importNode(fresh, true))
+      if (!fresh || !current) return
+      // "More weeks" was clicked meanwhile, answered or not: `check` loads all its weeks later.
+      if (moreWeeksWaits() || current.dataset.from !== from || current.dataset.to !== to) {
+        known = previous
+        return
+      }
+      current.replaceWith(document.importNode(fresh, true))
     } catch {
       known = previous
     } finally {

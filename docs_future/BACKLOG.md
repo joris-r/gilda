@@ -11,12 +11,10 @@ When lists are empty, write "Nothing To Report".
 - on large screen, information density too low on schedule (by F.)
 - a page for user preference, move some menu action into. List local name and let's edit them.
 - sharing of user planning for google agenda or similar (by T.)
-- Backend: send emails off the event loop (e.g. `anyio.to_thread`), so a slow mail server does not block every other request.
 - send a recal email the day before, activated in preferences (by F.) (needs an external scheduler: the idle app is stopped)
 - Planning period: email every member when a new period opens, with a link to the schedule. (by J.)
 - A member can leave an association by themselves: today only a manager can remove them, or they delete their account.
 - Audit the screens with a screen reader and the axe tool, and fix what it finds (e.g. a heading on every screen, occurrence labels that say a registration is cancelled).
-- Drop AccessLink (model, Look up access link, the email filled on Access link) once no old sign-in link is in use; Access link then shows only its notice.
   
 ## Fixes
 
@@ -24,8 +22,20 @@ What the software gets wrong today, against the specification or the user.
 
 - After a deploy, browsers keep the old CSS and JS: give static file URLs a content fingerprint.
 - Slots and closures: their dialogs say registrations become obsolete from today on, but past ones do too, and the Schedule then shows last week's as obsolete.
-- Specification: remove the shared rule `[one-at-a-time]` of core's operations and its uses in Add member, Set local name and Change display name; it comes from a test need, not from the functional specification.
-- Specification: make three statements of `docs/api.md` exact, `[cookie-set]`, `[compressed]` and `[request]` of Use session: the first page after a sign-in by code sets the cookie again, short answers and Not found are not compressed, and Not found does not check the session.
+- To do soon, as one group:
+  - "Change my name", opened again without reloading, shows the old name, and "Save" puts it back.
+  - A closure's label made only of invisible characters is accepted, and the spaces around it count in its length.
+  - A time followed by a line break, in a forged request, gives an error 500; an email followed by one is accepted.
+  - Two managers demoting or removing each other at the same moment could leave none: suspected, confirm it by a test first.
+- Slots: "Link copied." and another message of success can show together.
+- Delete my account: the user's other sessions stay stored until they expire, though they no longer sign anyone in.
+- Slots: a manager demoted while the page is open cannot save their own preference there.
+- Display: without an answer, the error shows below the panel on Sign in and New association, and touches "+ New association"; the dialogs of the user menu have smaller text than their mockups, and the password one a gap when it opens after a sign-in by code; on a narrow screen, the Schedule's menu must touch the edges, as its look rule says.
+- Specification, corrections:
+  - `docs/api.md`, `[cookie-set]`, `[compressed]` and `[request]` of Use session: the first page after a sign-in by code sets the cookie again, short answers and Not found are not compressed, and Not found does not check the session.
+  - `docs/home/ui.md`, `[away]`: after the note of a proposed registration, "You're away that day." has a capital, in French too.
+  - `docs/core/outbound.md`: add `Delivery:`, what becomes of an email in progress when the server stops, e.g. it is lost.
+- A button that waits, two rare cases: on Sign in, the late answer of "Sign in" with a password enables "Sign in" with a code, sent since (`web/static/page.js`: act only for the request that ended); and no test clicks "More weeks" while the Schedule loads again at a change of day.
   
 ## Security
 
@@ -49,4 +59,7 @@ What the software gets wrong today, against the specification or the user.
 
 ## Code and tooling
 
-- local name refactoring: make it non-optional, then use index to fix concurency instead of lock
+- Names of members: keep them unique in an association by an index, in place of the locks.
+- Tests: put the 14 days of a session on the application's clock, to test them (`docs/technical.md` names them as an exception, to change too).
+- Tests: the password dialog, opened again after a code was sent from the same page, shows the code step (/core/ui/dialog-password/proof).
+- Tests: a request from another site is refused with 403, each condition alone; today only a status below 500 is checked, both conditions together.

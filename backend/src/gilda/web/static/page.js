@@ -36,6 +36,11 @@ document.addEventListener('datastar-fetch', ({ detail: { type, el } }) => {
   }
 })
 
+// The answer to another request may patch a button that waits, and so enable it.
+new MutationObserver(() => {
+  for (const { button } of waiting.values()) if (!button.disabled) button.disabled = true
+}).observe(document, { subtree: true, attributes: true, attributeFilter: ['disabled'] })
+
 // A dialog opens without the messages of its last tries.
 document.addEventListener(
   'toggle',

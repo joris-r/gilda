@@ -64,7 +64,6 @@
     "openSchedule": "Planning ›"
   },
   "association": {
-    "confirm": "Confirmer",
     "roleChanged": "{name} est maintenant {role}.",
     "lastManager": "Une association garde au moins un responsable.",
     "addMember": "Ajouter un membre",
@@ -284,7 +283,6 @@
     "past": "Ce jour est passé.",
     "loading": "Chargement…"
   },
-  "tryAgain": "Réessayer",
   "error": "Une erreur est survenue. Réessayez.",
   "noscript": "Gilda a besoin de JavaScript pour fonctionner. Veuillez l'activer dans votre navigateur.",
   "notStarted": "Gilda n'a pas pu démarrer. Rechargez la page ; si cela se reproduit, vérifiez que rien dans votre navigateur ne bloque ses scripts.",

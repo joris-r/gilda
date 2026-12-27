@@ -448,8 +448,9 @@ class AssociationService:
         return await self.detail(user, association.id)
 
     async def detail(self, user: User, association_id: UUID) -> AssociationDetail:
+        """The association as it now is, and not as this session loaded it before a change."""
+        members = await self._members_of(association_id)
         own = await self._membership_of(user, association_id)
-        members = await self.memberships.list(association_id=association_id)
         return AssociationDetail(
             id=own.association.id,
             name=own.association.name,
