@@ -35,6 +35,7 @@ What the software gets wrong today, against the specification or the user.
 - Backend: refused actions answer a real error status instead of 200 (needs a patched Datastar).
 - Backend: replace Advanced Alchemy's deprecated repository `list()` (removed in 2.0.0) by `get_many`, then narrow the warning filter of `pyproject.toml` to the library's import-time warnings.
 - Tooling: pin the Mailpit image in `compose.yaml` (`latest` today), so a Mailpit change stops breaking the email helpers unannounced (see deps_feedback/mailpit-01-test-quirks/).
+- Tooling: audit the dependencies for known vulnerabilities in `make lint`.
 
 ### Later (Dependencies)
 
