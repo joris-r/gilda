@@ -304,11 +304,11 @@ async function holdSends(page: Page, path: RegExp) {
   return { sends, release: () => end(false), fail: () => end(true) }
 }
 
-/** A Thursday in the coming days, as the actions take it. */
-function nextThursday() {
+/** A Thursday in the coming days, or `weeksLater` weeks after it, as the actions take it. */
+function nextThursday(weeksLater = 0) {
   const day = new Date()
   day.setHours(12, 0, 0, 0)
-  day.setDate(day.getDate() + 10 - ((day.getDay() + 6) % 7))
+  day.setDate(day.getDate() + 10 + 7 * weeksLater - ((day.getDay() + 6) % 7))
   const month = String(day.getMonth() + 1).padStart(2, '0')
   return `${day.getFullYear()}-${month}-${String(day.getDate()).padStart(2, '0')}`
 }
@@ -403,6 +403,64 @@ test.describe('A button waits for the answer', () => {
     release()
     await expect(page.getByLabel('Code', { exact: true })).toBeVisible()
     expect(sends.count).toBe(1)
+  })
+})
+
+test.describe('A button waits for its own answer only', () => {
+  // /common/ui/general/waiting
+  // /home/ui/page-my-associations/acknowledge-click/cancel
+  test('an OK stays disabled when the answer to another OK loads the list again', async ({
+    page,
+    request,
+  }) => {
+    const slug = await associationWithSlot(page, request)
+    for (const day of [nextThursday(), nextThursday(1)]) {
+      await signUpFor(page.request, slug, day, '10:00', '13:00')
+      await addClosure(page.request, slug, day, day)
+    }
+    await page.goto('/')
+    await datastarReady(page)
+    const ok = page.locator('main').getByRole('button', { name: 'OK', exact: true })
+    await expect(ok).toHaveCount(2)
+    let sent = 0
+    let release: () => void = () => {}
+    const released = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/summary/**', async (route) => {
+      sent += 1
+      // Only the first send is held.
+      if (sent === 1) await released
+      return route.continue()
+    })
+
+    await ok.last().click()
+    await expect.poll(() => sent).toBe(1)
+    await ok.first().click()
+
+    await expect(ok).toHaveCount(1)
+    await expect(ok).toBeDisabled()
+    release()
+    await expect(ok).toHaveCount(0)
+    await expect(page.getByText('Something went wrong.').filter({ visible: true })).toHaveCount(0)
+    expect(sent).toBe(2)
+  })
+
+  // /common/ui/general/waiting
+  test('Sign in of the code step is enabled while that of the password step waits', async ({
+    page,
+    request,
+  }) => {
+    await passwordStep(page, request, 'not the password')
+    const { sends, release } = await holdSends(page, /^\/sign-in$/)
+    const signIn = page.getByRole('button', { name: 'Sign in' })
+    await signIn.click()
+    await expect.poll(() => sends.count).toBe(1)
+    await expect(signIn).toBeDisabled()
+
+    await page.getByRole('button', { name: 'Forgot your password?' }).click()
+
+    await expect(page.getByLabel('Code', { exact: true })).toBeVisible()
+    await expect(signIn).toBeEnabled()
+    release()
   })
 })
 

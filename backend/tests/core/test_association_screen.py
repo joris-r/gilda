@@ -1480,6 +1480,20 @@ class TestRenamingTheAssociation:
         links = links_named(patched(response), NEW_NAME)
         assert f"/association/{association['slug']}" in [link.get("href") for link in links]
 
+    # /core/ui/page-association/show
+    # /core/ui/page-association/show/shown
+    # /core/ui/dialog-invite-a-member/question
+    # /core/ui/dialog-my-name-here/title
+    def test_shows_the_members_and_the_new_name_in_their_dialogs_at_once(self, client: Any) -> None:
+        association = managed(client)
+        add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
+
+        response = rename_association(client, association["slug"], NEW_NAME)
+
+        assert any("Chloé" in line for line in lines_of(patched(response)))
+        assert dialogs_named(patched(response), f"Send Chloé an invitation to {NEW_NAME} by email?")
+        assert dialogs_named(patched(response), f"My name in {NEW_NAME}")
+
     # /core/operations/update-association/renamed
     def test_the_slug_stays_unchanged(self, client: Any) -> None:
         association = managed(client)

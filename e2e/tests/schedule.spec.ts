@@ -1182,6 +1182,68 @@ test.describe('Schedule: once today changes', () => {
     await expect(weekHeadings(page)).toHaveCount(10)
   })
 
+  // /common/ui/general/waiting
+  // /planning/ui/page-schedule/new-day
+  test('More weeks stays disabled until its answer, today changing before it', async ({
+    page,
+    request,
+  }) => {
+    const slug = await openScheduleWithClock(page, request)
+    let release: () => void = () => {}
+    const released = new Promise<void>((resolve) => (release = resolve))
+    await page.route(`**/association/${slug}/weeks`, async (route) => {
+      await released
+      return route.continue()
+    })
+    const more = page.getByRole('button', { name: 'More weeks' })
+    await more.click()
+    await expect(more).toBeDisabled()
+
+    await nextDay(page)
+    // Nothing shows that the weeks are not loaded again, so this waits a while.
+    await page.waitForTimeout(500)
+
+    await expect(more).toBeDisabled()
+    await expect(weekHeadings(page)).toHaveCount(6)
+    release()
+    await expect(weekHeadings(page)).toHaveCount(10)
+    await expect(more).toBeEnabled()
+  })
+
+  // /planning/ui/page-schedule/new-day
+  // /planning/ui/page-schedule/more-weeks/schedule
+  test('it keeps the weeks that More weeks added while it was loading', async ({
+    page,
+    request,
+  }) => {
+    const slug = await openScheduleWithClock(page, request)
+    let release: () => void = () => {}
+    const released = new Promise<void>((resolve) => (release = resolve))
+    let loads = 0
+    await page.route(/\/weeks-again\?/, async (route) => {
+      loads += 1
+      // Only the first load is held.
+      if (loads === 1) await released
+      return route.continue()
+    })
+    await nextDay(page)
+    await expect.poll(() => loads).toBe(1)
+    await page.getByRole('button', { name: 'More weeks' }).click()
+    await expect(weekHeadings(page)).toHaveCount(10)
+    await signUpFor(page.request, slug, dayOfWeek(4, 8).iso, '10:00', '13:00')
+
+    const answered = page.waitForResponse(/\/weeks-again\?/)
+    release()
+    await answered
+    // Nothing shows that the page is done with the late answer, so this waits a while.
+    await page.waitForTimeout(500)
+    await expect(weekHeadings(page)).toHaveCount(10)
+    await page.clock.runFor(60_000)
+
+    await expect(dayGroup(page, 8).getByRole('listitem')).toHaveText('Alice')
+    await expect(weekHeadings(page)).toHaveCount(10)
+  })
+
   // /planning/ui/page-schedule/new-day
   test('a screen hidden then shown again after the change shows it within a minute', async ({
     page,
