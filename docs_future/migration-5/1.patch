@@ -65,7 +65,7 @@ index 91311b56735b8948d74f0fc2f6fe43bd736a91b0..9542d14511f9c68b49af52c139b1d1b2
  - [ui.md](ui.md): the header, the account screens, New association and
    Association.
 diff --git a/docs/core/model.md b/docs/core/model.md
-index b81c7729ce3cfbab4dfdea1224d2756d52dd120c..a2fffcefa6ac19bef0ca61c4f89c6e7904464c1d 100644
+index b81c7729ce3cfbab4dfdea1224d2756d52dd120c..d2fd4f99b8711b20561b350c91295d6ea512c0ec 100644
 --- a/docs/core/model.md
 +++ b/docs/core/model.md
 @@ -1,22 +1,79 @@
@@ -154,7 +154,7 @@ index b81c7729ce3cfbab4dfdea1224d2756d52dd120c..a2fffcefa6ac19bef0ca61c4f89c6e79
  
  Invariants:
  - [trimmed] Neither empty nor starting or ending with a blank
-@@ -25,185 +82,161 @@ Invariants:
+@@ -25,185 +82,157 @@ Invariants:
  - [line] No line break.
  
  Definitions:
@@ -187,10 +187,6 @@ index b81c7729ce3cfbab4dfdea1224d2756d52dd120c..a2fffcefa6ac19bef0ca61c4f89c6e79
 +- [same-name]
 +  `same-name(a: /core/model/name, b: /core/model/name): boolean`: `a`
 +  and `b` are equal ignoring case.
-+- [variant]
-+  `variant(name: /core/model/name, of: /core/model/name): boolean`:
-+  ignoring case, `name` is `of`, alone or followed by `-` and digits,
-+  e.g. `alice` or `Alice-2` for `Alice`.
  
  ## User
  
@@ -388,8 +384,8 @@ index b81c7729ce3cfbab4dfdea1224d2756d52dd120c..a2fffcefa6ac19bef0ca61c4f89c6e79
 -  and digits, e.g. `Alice`, `alice` or `Alice-2`.
 +- [derived-slug] `derived-slug(name: /core/model/name): string`: `name`
 +  in lowercase, without accents, each run of other characters becoming
-+  one hyphen, cut to 50 characters, without a leading or trailing
-+  hyphen; empty when nothing is left.
++  one hyphen, without a leading or trailing hyphen, then cut to 50
++  characters, without a trailing hyphen; empty when nothing is left.
  
 -## PasswordFailure
 +## Membership

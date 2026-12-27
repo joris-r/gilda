@@ -14,6 +14,44 @@
 /core/model/signincode/single -> /core/model/core/code-single
 /core/model/user/email -> /core/model/core/email, /core/model/email/lowercase
 /core/model/user/email-long -> /core/model/email/long
+# core/operations.md
+/core/operations/general/refused -> none
+/core/operations/general/trimmed -> /core/model/name/trimmed
+/core/operations/general/stays-deleted -> /core/operations/sign-in/signed-in, /core/operations/sign-in-by-code/existing, /core/operations/sign-out/signed-out
+/core/operations/general/shared-expiry -> /core/operations/use-session/ended
+/core/operations/general/malformed -> none
+/core/operations/general/signed-out -> none
+/core/operations/general/unknown-association -> /core/operations/delete-association/manager, /core/operations/set-local-name/member, /core/operations/update-association/manager
+/core/operations/general/manager -> /core/operations/add-member/manager, /core/operations/change-role/manager, /core/operations/delete-association/manager, /core/operations/remove-member/manager, /core/operations/send-invitation/manager, /core/operations/update-association/manager
+/core/operations/general/member -> /core/operations/set-local-name/member
+/core/operations/general/not-member -> /core/operations/change-role/not-member, /core/operations/remove-member/not-member, /core/operations/send-invitation/not-member
+/core/operations/general/suffixes -> /core/operations/add-member/free-name, /core/migrations/member-names/existing, /core/migrations/name-lines/existing
+/core/operations/general/one-at-a-time -> /core/model/core/distinct-names
+/core/operations/request-sign-in-code/not-sent -> none
+/core/operations/send-invitation/not-sent -> none
+/core/operations/sign-in-by-code/signed-in -> /core/operations/sign-in-by-code/created, /core/operations/sign-in-by-code/existing
+/core/operations/sign-in-by-code/grant -> /core/operations/sign-in-by-code/created, /core/operations/sign-in-by-code/existing
+/core/operations/sign-in-by-code/first -> /core/operations/sign-in-by-code/created, /core/operations/sign-in-by-code/existing
+/core/operations/sign-in-by-code/has-password -> /core/operations/sign-in-by-code/created, /core/operations/sign-in-by-code/existing
+/core/operations/set-password/set -> /core/operations/set-password/granted, /core/operations/set-password/proved
+/core/operations/sign-in/new-session -> /core/operations/sign-in/signed-in, /core/operations/sign-in-by-code/created, /core/operations/sign-in-by-code/existing
+/core/operations/sign-in/wrong -> /core/operations/sign-in/no-account, /core/operations/sign-in/wrong
+/core/operations/look-up-access-link/known -> none
+/core/operations/look-up-access-link/unknown -> none
+/core/operations/create-association/malformed-slug -> /core/model/slug/format
+/core/operations/update-association/malformed-slug -> /core/model/slug/format
+/core/operations/update-association/silent -> /core/operations/update-association/changed
+/core/operations/delete-association/silent -> /core/operations/delete-association/deleted
+/core/operations/add-member/suffixes -> /core/operations/add-member/free-name
+/core/operations/migrate-slugs/* -> /core/migrations/slugs/*
+/core/operations/migrate-accounts/* -> /core/migrations/accounts/*
+/core/operations/migrate-sessions/* -> /core/migrations/sessions/*
+/core/operations/migrate-session-grants/* -> /core/migrations/session-grants/*
+/core/operations/migrate-names/* -> /core/migrations/names/*
+/core/operations/migrate-invisible-names/* -> /core/migrations/invisible-names/*
+/core/operations/migrate-name-lengths/* -> /core/migrations/name-lengths/*
+/core/operations/migrate-name-lines/* -> /core/migrations/name-lines/*
+/core/operations/migrate-member-names/* -> /core/migrations/member-names/*
 # planning/model.md
 /planning/model/absence/member -> /planning/model/planning/absence-member
 /planning/model/absence/order -> /planning/model/date-range/order

@@ -1,0 +1,1013 @@
+diff --git a/docs/core/README.md b/docs/core/README.md
+index 9542d14511f9c68b49af52c139b1d1b2d19c6d9d..6a5164b7685e4107206881fd20839b96993dd0eb 100644
+--- a/docs/core/README.md
++++ b/docs/core/README.md
+@@ -4,6 +4,7 @@ Documents:
+ - [technical.md](technical.md): where its operations run.
+ - [model.md](model.md): users, their sign-in codes and sessions,
+   associations and memberships.
+-- [operations.md](operations.md): the actions on them.
++- [operations.md](operations.md): how they are read and changed.
++- [migrations.md](migrations.md): the stored data of earlier versions.
+ - [ui.md](ui.md): the header, the account screens, New association and
+   Association.
+diff --git a/docs/core/migrations.md b/docs/core/migrations.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..9aba1ee64d7bbdac60ba1d889c1bd87e3d72063b
+--- /dev/null
++++ b/docs/core/migrations.md
+@@ -0,0 +1,180 @@
++# Core: migrations
++
++## Slugs
++
++Earlier:
++- Associations have no `slug`.
++
++Cases:
++- [legacy] Effect: each association gets as `slug` its name in lowercase,
++  without accents, each run of characters other than a to z and 0 to 9
++  becoming one hyphen, without a hyphen at its ends, then cut to 50
++  characters, without a hyphen at its end, or `association` when nothing
++  is left. When that slug is `new` or
++  that of another association, it is followed by `-<n>`, `<n>` being the
++  smallest integer from 2 that makes it free, and cut before `-<n>` to
++  keep 50 characters, without a hyphen before `-<n>`. The order in which
++  the associations get theirs is free.
++
++## Accounts
++
++After:
++- /core/migrations/slugs
++
++Earlier:
++- A user whose `email_verified_at` is none may have a password and
++  sessions.
++- Email confirmations and password resets are stored, each a token sent
++  to a user.
++
++Cases:
++- [replaced] Effect:
++  - [unverified] the `password` of each user whose `email_verified_at` is
++    none becomes none;
++  - [tokens] the email confirmations and the password resets are erased;
++  - [sessions] the sessions of each user whose `email_verified_at` is
++    none are deleted.
++
++## Sessions
++
++After:
++- /core/migrations/accounts
++
++Earlier:
++- Sessions have neither `shared` nor `created_at`.
++
++Cases:
++- [existing] Effect: each session has `shared` `false` and `created_at`
++  `now`.
++
++## Session grants
++
++After:
++- /core/migrations/sessions
++
++Earlier:
++- Sessions have no `code_grant_until`.
++
++Cases:
++- [existing] Effect: the `code_grant_until` of each session is none.
++
++## Names
++
++After:
++- /core/migrations/session-grants
++
++Earlier:
++- The name of an association and the display name of a user may be empty,
++  or start or end with spaces, tabs, U+000A or U+000D.
++
++Cases:
++- [trimmed] Effect: each association's name and each user's display name
++  loses the spaces, tabs, U+000A and U+000D at its ends, but:
++  - [blank-association] an association's name left empty becomes its
++    slug;
++  - [blank-user] a display name left empty becomes `Jane Doe`.
++
++## Invisible names
++
++After:
++- /core/migrations/names
++
++Earlier:
++- The name of an association and the display name of a user may start or
++  end with a character that has the Unicode property White_Space, or is
++  U+200B, U+200C, U+200D, U+2060 or U+FEFF, or hold only such characters.
++
++Cases:
++- [again] Effect: each association's name and each user's display name
++  loses these characters at its ends; an association's name left empty
++  becomes its slug, and a display name left empty becomes `Jane Doe`.
++
++## Name lengths
++
++After:
++- /core/migrations/invisible-names
++
++Earlier:
++- The name of an association and the display name of a user may be longer
++  than 100 characters (Unicode code points).
++
++Cases:
++- [cut] Effect: each association's name and each user's display name
++  longer than 100 characters becomes its first 100 characters, without
++  the characters at its end that have the Unicode property White_Space,
++  or are U+200B, U+200C, U+200D, U+2060 or U+FEFF.
++
++## Member names
++
++After:
++- /core/migrations/name-lengths
++
++Earlier:
++- Memberships have no `local_name`, an optional name that, unless it is
++  none, replaces the user's display name in the association.
++
++Cases:
++- [existing] Effect: in each association, each membership has as
++  `local_name`:
++  - none, when no other member's display name is equal to its user's,
++    ignoring case;
++  - else its user's display name followed by `-<n>`, cut before `-<n>` to
++    keep 100 characters, without the characters before `-<n>` that have
++    the Unicode property White_Space, or are U+200B, U+200C, U+200D,
++    U+2060 or U+FEFF. The members get theirs one after the other, in any
++    order, each `<n>` being the smallest integer from 1 that gives a name
++    equal, ignoring case, to no member's.
++
++## Name lines
++
++After:
++- /core/migrations/member-names
++
++Earlier:
++- Memberships have a `local_name`, an optional name that, unless it is
++  none, replaces the user's display name in the association.
++- The name of an association, the display name of a user and a
++  `local_name` may hold line breaks: U+000A, U+000B, U+000C, U+000D,
++  U+0085, U+2028 or U+2029.
++
++Cases:
++- [existing] Effect:
++  - in each association's name, each user's display name and each
++    `local_name`, each run of blank characters that holds a line break
++    becomes one space, a blank character having the Unicode property
++    White_Space, or being U+200B, U+200C, U+200D, U+2060 or U+FEFF;
++  - a `local_name` then equal to the display name, letter for letter, is
++    none;
++  - in each association, each member whose name, the `local_name` or else
++    the display name, is then equal to another member's, ignoring case,
++    has as `local_name` that name followed by `-<n>`, cut before `-<n>`
++    to keep 100 characters, without the blank characters before `-<n>`.
++    The members get theirs one after the other, in any order, each `<n>`
++    being the smallest integer from 1 that gives a name equal, ignoring
++    case, to no member's.
++
++## Access links
++
++After:
++- /core/migrations/name-lines
++
++Earlier:
++- Access links are stored, each a token and its user.
++
++Cases:
++- [erased] Effect: the access links are erased.
++
++## Membership names
++
++After:
++- /core/migrations/access-links
++
++Earlier:
++- Memberships have no `name`, but a `local_name`, an optional name that,
++  unless it is none, replaces the user's display name in the association.
++- No two members of an association have the same `local_name`, or else
++  display name, ignoring case.
++
++Cases:
++- [named] Effect: the `name` of each membership is its `local_name`, or
++  its user's display name when it is none.
+diff --git a/docs/core/operations.md b/docs/core/operations.md
+index af50e40bd143350f145f046e4d616a3bc9eccbff..079b20cd95344684b66b4d310e23daf2e26f577e 100644
+--- a/docs/core/operations.md
++++ b/docs/core/operations.md
+@@ -1,241 +1,283 @@
+ # Core: operations
+ 
+-Statements:
+-- The screens run every operation on the server: an input `user` is
+-  the signed-in user of the request, and an input `association` the
+-  association of the screen.
+-
+-All operations:
+-- [refused] A refused operation changes nothing, but what its case
+-  says.
+-- [trimmed] A display name, a local name or a name given is stored as
+-  its trimmed form.
+-- [stays-deleted] A deleted session is never stored again, not even
+-  by a request made with it before its deletion.
+-- [shared-expiry] A shared session is deleted 6 hours after its
+-  `created_at`; a request made with it then is signed out.
+-- [malformed] An input other than `user` and `association` missing or
+-  not of its type, a display name, a local name or a name whose trimmed
+-  form is not a /core/model/name, or an email that is not valid or is
+-  longer than /core/model/user/email-long allows: refused. An id naming
+-  nothing, whatever its form, is not malformed when a case refuses it
+-  for that.
+-- [signed-out] Signed out, an operation with an input `user`:
+-  refused.
+-- [unknown-association] An input `association` that does not exist:
+-  refused.
+-
+-Shared rules:
+-- [manager] In an operation that applies it, a user who is not a
+-  manager of the association: refused.
+-- [member] In an operation that applies it, a user who is not a
+-  member of the association: refused.
+-- [not-member] In an operation that applies it, a `member` given that
+-  is no user, or a user who is not a member of the association:
+-  refused.
+-- [suffixes] In an operation that applies it, a member gets a member
+-  name in an association where another member has the same member
+-  name, or another member whose display name is the same as the
+-  member's member name has a variant of it as member name: each other member who has the same member name
+-  gets as local name their member name followed by `-<n>`, then the
+-  member does. The member name is first cut to its longest start that,
+-  followed by `-<n>`, fits /core/model/name/long, and trimmed; each
+-  `<n>` is the smallest number from 1 such that no member there has a
+-  member name the same as the result. The order among those members is left free.
+-- [one-at-a-time] In an operation that applies it, requests that concern
+-  a same association or a same user are served one at a time: each
+-  reads the state the previous one left. A request waits for everything
+-  it concerns at once.
+-
+ Initial state:
+-- [empty] No user, code, code send, password failure, link, session,
+-  association or membership; the configuration as the environment
+-  gives it.
++- [empty] Core stores nothing.
++
++## Use session
++
++Purpose:
++- What every request made with a session does first.
++
++Inputs:
++- `id: string`
++- `now: time`
++
++Cases:
++1. [unknown] When no session has `id`.
++2. [ended] When `ended(<session>, now)`, `<session>` being the session
++   with `id`:
++   - Effect: `<session>` is deleted.
++3. [used] Otherwise:
++   - Effect: the `used_at` of the session with `id` is `now`.
++   - Result:
++     - `session: /core/model/session`, the session with `id`;
++     - `granted: boolean`, `granted(<session>, now)`, `<session>` being
++       that session.
+ 
+ ## Look up email
+ 
+ Inputs:
+-- `email: string`
++- `email: /core/model/email`
++- `config: /core/model/configuration`
+ 
+ Cases:
+-- [password] A user with this email has a password: answers that it
+-  has an account with a password.
+-- [no-password] A user with this email has no password: answers that
+-  it has an account without one.
+-- [open] No user has this email, and `invitation_only` is false or the
+-  email is the superuser's: answers that it can create an account.
+-- [not-invited] Otherwise: answers that it is not invited.
++1. [password] When a user has `email` and a password.
++2. [no-password] When a user has `email`.
++3. [open] When `open-to(config, email)`.
++4. [not-invited] Otherwise.
+ 
+ ## Request sign-in code
+ 
+ Inputs:
+-- `email: string`
++- `email: /core/model/email`
++- `config: /core/model/configuration`
++- `now: time`
+ 
+ Cases:
+-1. [not-invited] /core/operations/look-up-email/not-invited would
+-   answer: refused.
+-2. [too-many] 5 SignInCodeSends with this email, the same as for
+-   /core/model/user/email, were sent in the last hour: refused.
+-3. [not-sent] The email of /core/operations/request-sign-in-code/sent
+-   cannot be sent: refused.
+-4. [sent] Otherwise: a SignInCode for the email, with a random code,
+-   expiring 30 minutes later, without wrong tries, is stored, replacing
+-   the email's previous one; a SignInCodeSend with the email, sent now,
+-   is stored; /contents/sign-in-code-email is sent to the email with
+-   the code, in the language of /ui/language/emails.
++1. [not-invited]
++   - When all of:
++     - no user has `email`;
++     - not `open-to(config, email)`.
++2. [too-many] When at least 5 sign-in code sends have `email` and a
++   `sent_at` less than an hour before `now`.
++3. [sent] Otherwise:
++   - Effect:
++     - the sign-in code with `email`, if any, is deleted;
++     - a new sign-in code: `email`, any `code`, `expires_at` 30 minutes
++       after `now`, `wrong_tries` 0;
++     - a new sign-in code send: `email`, `sent_at` `now`.
+ 
+ ## Sign in by code
+ 
+ Inputs:
+-- `email: string`
++- `email: /core/model/email`
+ - `code: string`
+-- `display_name: optional string`
++- `display_name: optional /core/model/name`
+ - `shared: boolean`
++- `session: optional /core/model/session`, the one the request came with.
++- `config: /core/model/configuration`
++- `now: time`
+ 
+ Cases:
+-1. [invalid] No SignInCode has this email, or it is expired, or it has
+-   5 wrong tries: refused.
+-2. [wrong] The code is not the SignInCode's: refused; the SignInCode's
+-   wrong tries grow by one.
+-3. [not-invited] No user has this email, and
+-   /core/operations/look-up-email/not-invited would answer: refused.
+-4. [no-name] No user has this email, and no display name is given:
+-   refused.
+-5. [created] No user has this email: a user is stored with the display
+-   name and the email, email verified now, without a password, not
+-   deleted.
+-6. [existing] Otherwise: the user with this email gets
+-   `email_verified_at` set to now, if none.
+-
+-Then:
+-- [signed-in] After /core/operations/sign-in-by-code/created or
+-  /core/operations/sign-in-by-code/existing:
+-  - the SignInCode is deleted;
+-  - the user is signed in, as /core/operations/sign-in/new-session;
+-  - [grant] the new session's `code_grant_until` is, unlike
+-    /core/operations/sign-in/new-session, 15 minutes later than now;
+-  - [first] it returns whether this is the user's first sign-in: the
+-    user was created, or their `email_verified_at` was none;
+-  - [has-password] it returns whether the user has a password.
++1. [invalid]
++   - When any of:
++     - no sign-in code has `email`;
++     - not `usable(<sent>, now)`, `<sent>` being the sign-in code with
++       `email`.
++2. [wrong] When the sign-in code with `email` has another `code`:
++   - Effect: its `wrong_tries` grows by 1.
++3. [not-invited]
++   - When all of:
++     - no user has `email`;
++     - not `open-to(config, email)`.
++4. [no-name]
++   - When all of:
++     - no user has `email`;
++     - `display_name` is none.
++5. [created] When no user has `email`:
++   - Effect:
++     - a new user `<user>`: `display_name`, `email`, no `password`,
++       `email_verified_at` `now`, no `deleted_at`;
++     - the sign-in code with `email` is deleted;
++     - `session`, if any, is deleted;
++     - a new session `<session>`: any `id` that no session has,
++       `<user>`, `shared`, `created_at` and `used_at` `now`,
++       `code_grant_until` 15 minutes after `now`.
++   - Result:
++     - `session: /core/model/session`, `<session>`;
++     - `first: boolean`, `true`;
++     - `has_password: boolean`, `false`.
++6. [existing] Otherwise:
++   - Effect:
++     - the `email_verified_at` of the user with `email` is `now`, if it
++       was none;
++     - the sign-in code with `email` is deleted;
++     - `session`, if any, is deleted;
++     - a new session `<session>`: any `id` that no session has, the user
++       with `email`, `shared`, `created_at` and `used_at` `now`,
++       `code_grant_until` 15 minutes after `now`.
++   - Result:
++     - `session: /core/model/session`, `<session>`;
++     - `first: boolean`, whether the user's `email_verified_at` was none;
++     - `has_password: boolean`, whether the user has a password.
+ 
+ ## Set password
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `session: /core/model/session`, the one the request came with.
+ - `password: string`
+ - `current_password: optional string`
+ - `code: optional string`
++- `now: time`
+ 
+ Cases:
+-1. [short-password] Password of fewer than 8 characters: refused.
+-2. [long-password] Password of more than 128 characters (Unicode code
+-   points): refused.
+-3. [common-password] Password that, ignoring case, is one of the
+-   common passwords (/technical/identifiers-and-security): refused.
+-4. [granted] The request's session is granted: no proof is needed.
+-5. [no-proof] The user has a password and no current password is
+-   given, or has none and no code is given: refused.
+-6. [paused] The user has a password and 10 PasswordFailures of theirs
+-   in the last 15 minutes: refused.
+-7. [wrong-password] The user has a password and the current password
+-   is not theirs: refused; a PasswordFailure of the user, at now, is
+-   stored.
+-8. [invalid] The user has no password, and no SignInCode has their
+-   email, or it is expired, or it has 5 wrong tries: refused.
+-9. [wrong-code] The user has no password and the code is not the
+-   SignInCode's: refused; the SignInCode's wrong tries grow by one.
+-10. [proved] Otherwise: when the user has no password, the SignInCode
+-   of their email is deleted.
+-
+-Then:
+-- [set] After no refusal: the user's password is the one given, their
+-  sessions other than the request's are deleted, and the request's
+-  session's `code_grant_until` is none.
++1. [signed-out] When `session` is no longer stored.
++2. [short-password] When `password` has fewer than 8 characters (Unicode
++   code points).
++3. [long-password] When `password` has more than 128 characters (Unicode
++   code points).
++4. [common-password] When `password`, ignoring case, is one of the common
++   passwords, as /technical/server/common-passwords.
++5. [granted] When `granted(session, now)`:
++   - Effect:
++     - `session.user.password` is `password`;
++     - the other sessions of `session.user` are deleted;
++     - `session.code_grant_until` is none.
++6. [no-proof]
++   - When any of:
++     - all of:
++       - `session.user.password` is not none;
++       - `current_password` is none;
++     - all of:
++       - `session.user.password` is none;
++       - `code` is none.
++7. [paused]
++   - When all of:
++     - `session.user.password` is not none;
++     - `paused(session.user, core.password_failures, now)`.
++8. [wrong-password]
++   - When all of:
++     - `session.user.password` is not none;
++     - `current_password` is not `session.user.password`.
++   - Effect: a new password failure: `session.user`, at `now`.
++9. [invalid]
++   - When all of:
++     - `session.user.password` is none;
++     - any of:
++       - no sign-in code has `session.user.email`;
++       - not `usable(<sent>, now)`, `<sent>` being the sign-in code with
++         `session.user.email`.
++10. [wrong-code]
++    - When all of:
++      - `session.user.password` is none;
++      - the sign-in code with `session.user.email` has another `code`.
++    - Effect: the `wrong_tries` of that sign-in code grows by 1.
++11. [proved] Otherwise:
++    - Effect:
++      - `session.user.password` is `password`;
++      - the other sessions of `session.user` are deleted;
++      - `session.code_grant_until` is none;
++      - if `session.user.password` was none, the sign-in code with
++        `session.user.email` is deleted.
+ 
+ ## Delete account
+ 
+ Inputs:
+ - `user: /core/model/user`
++- `now: time`
+ 
+ Cases:
+-- [deleted] The user's `deleted_at` is set to now, their email and
+-  password to none, the SignInCode and the SignInCodeSends of their
+-  email, their PasswordFailures, their AccessLink and their sessions
+-  deleted, and each of their memberships ends.
+-  - [last-manager] In an association where the user was the only
+-    manager, every remaining member becomes a manager.
++1. [signed-out] When `user.email` is none.
++2. [deleted] Otherwise:
++   - Effect:
++     - `user.deleted_at` is `now`;
++     - `user.email` and `user.password` are none;
++     - the sign-in code and the sign-in code sends with `user.email` are
++       deleted;
++     - the password failures and the sessions of `user` are deleted;
++     - the memberships of `user` are deleted;
++     - [last-manager] in each association where `user` was the only
++       manager, the role of every other membership is `manager`.
+ 
+ ## Sign in
+ 
+ Inputs:
+-- `email: string`
++- `email: /core/model/email`
+ - `password: string`
+ - `shared: boolean`
++- `session: optional /core/model/session`, the one the request came with.
++- `now: time`
+ 
+ Cases:
+-1. [paused] 10 PasswordFailures of the user with this email in the
+-   last 15 minutes: refused.
+-2. [long-password] Password of more than 128 characters (Unicode code
+-   points): refused, the same way as /core/operations/sign-in/wrong;
+-   no PasswordFailure is stored.
+-3. [wrong] Email of no user, or of a user without a password, or wrong
+-   password: refused, the same way in every case; with a wrong
+-   password, a PasswordFailure of the user, at now, is stored.
+-
+-Then:
+-- [signed-in] After no refusal: the user is signed in.
+-  - [new-session] A session is stored for the user, created now,
+-    shared as the input `shared` says, without `code_grant_until`,
+-    with an id no session has; the `session` cookie set holds it, and
+-    the session the request came with, if any, is deleted.
+-
+-## Look up access link
+-
+-Inputs:
+-- `token: string`
+-
+-Cases:
+-- [known] Token of an AccessLink: returns the email of its user.
+-- [unknown] Otherwise: returns none.
++1. [no-account] When no user with a password has `email`.
++2. [paused] When `paused(<user>, core.password_failures, now)`, `<user>`
++   being the user with `email`.
++3. [long-password] When `password` has more than 128 characters (Unicode
++   code points).
++4. [wrong] When the `password` of the user with `email` is another:
++   - Effect: a new password failure: that user, at `now`.
++5. [signed-in] Otherwise:
++   - Effect:
++     - `session`, if any, is deleted;
++     - a new session `<session>`: any `id` that no session has, the user
++       with `email`, `shared`, `created_at` and `used_at` `now`, no
++       `code_grant_until`.
++   - Result: `session: /core/model/session`, `<session>`.
+ 
+ ## Sign out
+ 
++Inputs:
++- `session: optional /core/model/session`, the one the request came with.
++
+ Cases:
+-- [signed-out] The session the request came with, if any, is deleted.
++- [signed-out] Effect: `session`, if any, is deleted.
+ 
+ ## Purge
+ 
+ Purpose:
+ - Deletes what no longer counts.
+ 
+-Trigger:
+-- When the served software starts, then every 24 hours while it
+-  runs.
++Inputs:
++- `now: time`
+ 
+ Cases:
+-- [purged] Deleted, and nothing else:
+-  - [codes] each SignInCode that is expired;
+-  - [code-sends] each SignInCodeSend sent an hour ago or more;
+-  - [password-failures] each PasswordFailure 15 minutes old or more;
+-  - [!sessions] each session expired as
+-    /technical/identifiers-and-security/cookie says, a shared one past
+-    its 6 hours included only then.
++- [purged] Effect:
++  - [codes] each sign-in code whose `expires_at` is not after `now` is
++    deleted;
++  - [code-sends] each sign-in code send whose `sent_at` is an hour or
++    more before `now` is deleted;
++  - [password-failures] each password failure whose `at` is 15 minutes or
++    more before `now` is deleted;
++  - [sessions] each session `<session>` such that `ended(<session>, now)`
++    is deleted.
+ 
+ ## Create association
+ 
+ Inputs:
+ - `user: /core/model/user`
+-- `name: string`
+-- `slug: string`
++- `name: /core/model/name`
++- `slug: /core/model/slug`
+ 
+ Cases:
+-- [malformed-slug] Slug without the format of
+-  /core/model/association/slug-format: refused.
+-- [taken] Slug of an association, or `new`: refused.
++1. [signed-out] When `user.email` is none.
++2. [taken]
++   - When any of:
++     - an association has `slug`;
++     - `slug` is `new`.
++3. [created] Otherwise:
++   - Effect:
++     - a new association `<association>`: `name`, `slug`, the timezone
++       `Europe/Paris`;
++     - a new membership: `user`, `<association>`, the role `manager`, the
++       name `user.display_name`.
++   - Result: `association: /core/model/association`, `<association>`.
++
++## Show association
++
++Inputs:
++- `user: /core/model/user`
++- `slug: string`
+ 
+-Then:
+-- [created] After no refusal: an association is stored with the name,
+-  the slug and the timezone, and the user becomes its manager.
++Cases:
++1. [unknown] When no association `<association>` has both `slug` and
++   `is-member(user, <association>, core.memberships)`.
++2. [shown] Otherwise:
++   - Result:
++     - `association: /core/model/association`, the one with `slug`;
++     - `own: /core/model/membership`, the membership of `user` in it;
++     - `members: set of /core/model/membership`, its memberships, each
++       with the `email` of its user and whether their
++       `email_verified_at` is none.
+ 
+ ## Update association
+ 
+@@ -245,22 +287,21 @@ Purpose:
+ Inputs:
+ - `user: /core/model/user`
+ - `association: /core/model/association`
+-- `name: optional string`
+-- `slug: optional string`
++- `name: optional /core/model/name`
++- `slug: optional /core/model/slug`
+ 
+ Cases:
+-1. [manager] /core/operations/general/manager applies.
+-2. [malformed-slug] Slug given, without the format of
+-   /core/model/association/slug-format: refused.
+-3. [taken] Slug given, of another association or `new`: refused.
+-
+-Then:
+-- [changed] After no refusal:
+-  - [renamed] the association takes the name given, if any;
+-  - [new-slug] the association takes the slug given, if any; its
+-    former slug no longer leads to it, and another association can
+-    take it;
+-  - [silent] its members are not told.
++1. [manager] When not
++   `is-manager(user, association, core.memberships)`.
++2. [taken]
++   - When any of:
++     - another association has `slug`;
++     - `slug` is `new`.
++3. [changed] Otherwise:
++   - Effect:
++     - [renamed] `association.name` is `name`, unless it is none;
++     - [new-slug] `association.slug` is `slug`, unless it is none.
++   - Result: `association: /core/model/association`, `association`.
+ 
+ ## Delete association
+ 
+@@ -269,40 +310,48 @@ Inputs:
+ - `association: /core/model/association`
+ 
+ Cases:
+-1. [manager] /core/operations/general/manager applies.
+-2. [deleted] Otherwise: the association and its memberships are
+-   erased.
+-   - [silent] Its members stay users, in their other associations if
+-     any, and are not told.
++1. [manager] When not
++   `is-manager(user, association, core.memberships)`.
++2. [deleted] Otherwise:
++   - Effect: `association` and its memberships are deleted.
++   - Result: `name: /core/model/name`, `association.name`.
+ 
+ ## Add member
+ 
+-Statements:
+-- /core/operations/general/one-at-a-time applies; it concerns the association
+-  and the user who has the email, if any.
+-
+ Inputs:
+ - `user: /core/model/user`
+ - `association: /core/model/association`
+-- `display_name: string`
+-- `email: string`
+-- `role: one of manager, volunteer`
++- `display_name: /core/model/name`
++- `email: /core/model/email`
++- `role: /core/model/role`
++
++Definitions:
++- [free-name]
++  `free-name(name: /core/model/name, taken: set of /core/model/name): /core/model/name`:
++  - `name`, when no `<other>` of `taken` has `same-name(name, <other>)`;
++  - else the longest start of `name` that, once trimmed and followed by
++    `-<n>`, is a /core/model/name, so trimmed and followed by `-<n>`,
++    `<n>` being the smallest integer from 2 that gives a name the same as
++    none of `taken`, as `same-name` says.
+ 
+ Cases:
+-1. [manager] /core/operations/general/manager applies.
+-2. [already] A member of the association has this email: refused.
+-3. [existing-user] A user has this email: that user becomes a member
+-   with the role, their display name unchanged; their local name is
+-   the display name given in its trimmed form, unless it is their
+-   display name letter for letter.
+-4. [new-user] Otherwise: a user without a password is stored with the
+-   display name and email, email not verified, and becomes a member
+-   with the role, without a local name.
+-
+-Then:
+-- [suffixes] After /core/operations/add-member/existing-user or
+-  /core/operations/add-member/new-user:
+-  /core/operations/general/suffixes applies.
++1. [manager] When not
++   `is-manager(user, association, core.memberships)`.
++2. [already] When a member of `association` has `email`:
++   - Result: `name: /core/model/name`, the name of their membership.
++3. [existing-user] When a user has `email`:
++   - Effect: a new membership `<membership>`: that user, `association`,
++     `role`, the name `free-name(display_name, <taken>)`, `<taken>` being
++     the names of the memberships of `association`.
++   - Result: `membership: /core/model/membership`, `<membership>`.
++4. [new-user] Otherwise:
++   - Effect:
++     - a new user `<member>`: `display_name`, `email`, no `password`, no
++       `email_verified_at`, no `deleted_at`;
++     - a new membership `<membership>`: `<member>`, `association`,
++       `role`, the name `free-name(display_name, <taken>)`, `<taken>`
++       being the names of the memberships of `association`.
++   - Result: `membership: /core/model/membership`, `<membership>`.
+ 
+ ## Change role
+ 
+@@ -310,16 +359,22 @@ Inputs:
+ - `user: /core/model/user`
+ - `association: /core/model/association`
+ - `member: /core/model/user`
+-- `role: one of manager, volunteer`
++- `role: /core/model/role`
+ 
+ Cases:
+-1. [manager] /core/operations/general/manager applies.
+-2. [not-member] /core/operations/general/not-member applies.
+-3. [last-manager] The member is the only manager and the role is
+-   `volunteer`: refused.
+-
+-Then:
+-- [changed] After no refusal: the member takes the role.
++1. [manager] When not
++   `is-manager(user, association, core.memberships)`.
++2. [not-member] When not
++   `is-member(member, association, core.memberships)`.
++3. [last-manager]
++   - When all of:
++     - `role` is `volunteer`;
++     - no membership of `association` but that of `member` has the role
++       `manager`.
++4. [changed] Otherwise:
++   - Effect: the role of the membership of `member` in `association` is
++     `role`.
++   - Result: `membership: /core/model/membership`, that membership.
+ 
+ ## Remove member
+ 
+@@ -329,13 +384,15 @@ Inputs:
+ - `member: /core/model/user`
+ 
+ Cases:
+-1. [manager] /core/operations/general/manager applies.
+-2. [not-member] /core/operations/general/not-member applies.
+-3. [last-manager] The member is the only manager: refused.
+-
+-Then:
+-- [removed] After no refusal: the member's membership ends, also when
+-  the member is the user.
++1. [manager] When not
++   `is-manager(user, association, core.memberships)`.
++2. [not-member] When not
++   `is-member(member, association, core.memberships)`.
++3. [last-manager] When no membership of `association` but that of
++   `member` has the role `manager`.
++4. [removed] Otherwise:
++   - Effect: the membership of `member` in `association` is deleted.
++   - Result: `name: /core/model/name`, the name it had.
+ 
+ ## Send invitation
+ 
+@@ -345,158 +402,52 @@ Inputs:
+ - `member: /core/model/user`
+ 
+ Cases:
+-1. [manager] /core/operations/general/manager applies.
+-2. [not-member] /core/operations/general/not-member applies.
+-3. [not-sent] The email cannot be sent: refused.
+-
+-Then:
+-- [sent] After no refusal: /contents/invitation-email is sent to the
+-  member, with the association's name and a link to
+-  `/association/<slug>?email=<email>`, its slug and the member's
+-  email, in the language of /ui/language/emails set by the user's
+-  request.
++1. [manager] When not
++   `is-manager(user, association, core.memberships)`.
++2. [not-member] When not
++   `is-member(member, association, core.memberships)`.
++3. [sent] Otherwise:
++   - Result: `membership: /core/model/membership`, the membership of
++     `member` in `association`.
+ 
+ ## Set local name
+ 
+ Purpose:
+-- Sets or clears the user's local name in the association.
+-
+-Statements:
+-- /core/operations/general/one-at-a-time applies; it concerns the association
+-  and the user.
+-- The new name is the local name given, else the user's display name.
++- Changes the user's name in the association.
+ 
+ Inputs:
+ - `user: /core/model/user`
+ - `association: /core/model/association`
+-- `local_name: optional string`
++- `name: /core/model/name`
+ 
+ Cases:
+-1. [member] /core/operations/general/member applies.
+-2. [same] The new name is the user's member name there, letter
+-   for letter: nothing changes.
+-3. [taken] The new name, other than the user's own member name there
+-   ignoring case, is the member name of another member there, or a
+-   variant of another member's display name: refused.
+-4. [set] Otherwise: the user's local name there is the local name
+-   given, or none when none is given or it is their display name,
++1. [member] When not
++   `is-member(user, association, core.memberships)`.
++2. [same] When the membership of `user` in `association` has `name`,
+    letter for letter.
++3. [taken] When a membership `<other>` of another user in `association`
++   has `same-name(name, <other>.name)`.
++4. [set] Otherwise:
++   - Effect: the name of the membership of `user` in `association` is
++     `name`.
+ 
+ ## Change display name
+ 
+-Statements:
+-- /core/operations/general/one-at-a-time applies; it concerns the user and
+-  each association they are a member of.
+-
+ Inputs:
+ - `user: /core/model/user`
+-- `display_name: string`
+-
+-Cases:
+-1. [same] The display name given is the user's, letter for letter:
+-   nothing changes.
+-2. [taken] In an association the user is a member of and where they have
+-   no local name, the display name given is the member name of another
+-   member there, or a variant of another member's display name:
+-   refused; it answers that association's name, the first by name, as
+-   /ui/name-order.
+-3. [changed] Otherwise: the user's display name is the one given, and
+-   their local name is none in each association where it is then the
+-   display name, letter for letter.
+-
+-## Migrate slugs
+-
+-Trigger:
+-- Once, when slugs were introduced.
+-
+-Cases:
+-- [legacy] Each association gets the slug derived from its name,
+-  followed by `-2`, `-3`… when taken or `new`, the whole cut to keep
+-  /core/model/association/slug-format.
+-
+-## Migrate accounts
+-
+-Trigger:
+-- Once, when sign-in codes replace the email confirmation and
+-  the password reset.
+-
+-Cases:
+-- [unverified] Each user whose `email_verified_at` is none loses their
+-  password.
+-- [tokens] The pending email confirmations and password resets are
+-  erased.
+-- [sessions] The sessions of each user whose `email_verified_at` is
+-  none are deleted.
+-
+-## Migrate sessions
+-
+-Trigger:
+-- Once, when sessions gain `shared` and `created_at`.
+-
+-Cases:
+-- [existing] Each stored session is not shared, and created now.
+-
+-## Migrate session grants
+-
+-Trigger:
+-- Once, when sessions gain `code_grant_until`.
+-
+-Cases:
+-- [existing] Each stored session has no `code_grant_until`.
+-
+-## Migrate names
+-
+-Trigger:
+-- Once, when names became trimmed.
+-
+-Cases:
+-- [trimmed] Each association's name and each user's display name
+-  becomes its trimmed form, except:
+-  - [blank-association] a blank association name becomes the
+-    association's slug;
+-  - [blank-user] a blank display name becomes `Jane Doe`.
+-
+-## Migrate invisible names
+-
+-Trigger:
+-- Once, when the blank characters grew to those of
+-  /core/model/name.
+-
+-Cases:
+-- [again] /core/operations/migrate-names applies.
+-
+-## Migrate name lengths
+-
+-Trigger:
+-- Once, when names got a maximum length.
+-
+-Cases:
+-- [cut] Each association's name and each user's display name longer
+-  than 100 characters becomes its first 100 characters, trimmed
+-  again.
+-
+-## Migrate name lines
+-
+-Trigger:
+-- Once, when names became one line.
+-
+-Cases:
+-- [existing] Each association's name, each user's display name and
+-  each local name has each run of blank characters that holds a line
+-  break replaced by one space; then each local name equal to its
+-  user's display name, letter for letter, is cleared; then in each
+-  association, for each
+-  group of several members whose member names are the same,
+-  /core/operations/general/suffixes applies to one of them, left
+-  free.
+-
+-## Migrate member names
+-
+-Trigger:
+-- Once, when members got a member name in each association.
++- `display_name: /core/model/name`
+ 
+ Cases:
+-- [existing] Each membership has no local name; then, in each
+-  association, for each group of several members whose member names
+-  are the same, /core/operations/general/suffixes applies to one of
+-  them, left free.
++1. [signed-out] When `user.email` is none.
++2. [same] When `display_name` is `user.display_name`, letter for letter.
++3. [taken] When in an association `<association>`, the membership of
++   `user` has the name `user.display_name`, letter for letter, and a
++   membership `<other>` of another user has
++   `same-name(display_name, <other>.name)`:
++   - Result: `association: /core/model/association`, any such
++     `<association>`.
++4. [changed] Otherwise:
++   - Effect:
++     - `user.display_name` is `display_name`;
++     - the name of each membership of `user` that is `user.display_name`,
++       letter for letter, is `display_name`.
