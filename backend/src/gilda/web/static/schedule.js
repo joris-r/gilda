@@ -2,7 +2,7 @@
   // The Schedule's menu opens at once beside the occurrence clicked, and the Schedule shows its
   // weeks again once today changes. A Datastar action answers each click of the menu; the answer
   // of a click that is no longer the last, or of a menu closed meanwhile, is dropped here.
-  const { url, association, timezone } = document.currentScript.dataset
+  const { url, shared, timezone } = document.currentScript.dataset
   const menu = document.getElementById('occurrence-menu')
   const narrow = window.matchMedia('(max-width: 560px)')
   const GAP = 8
@@ -128,10 +128,6 @@
       return new Date().toISOString().slice(0, 10)
     }
   }
-  const headers = {
-    'Datastar-Request': 'true',
-    ...(association ? { 'X-Association': association } : {}),
-  }
   let known = today()
   let running = false
 
@@ -143,12 +139,14 @@
     running = true
     try {
       const query = new URLSearchParams({ from: weeks.dataset.from, to: weeks.dataset.to })
-      const response = await fetch(`${url}?${query}`, { headers })
+      const response = await fetch(`${url}?${query}`, {
+        headers: { 'Datastar-Request': 'true' },
+      })
       if (response.status === 401) {
         window.location.href = '/'
         return
       }
-      if (response.status === 404 && !association) {
+      if (response.status === 404 && shared !== undefined) {
         window.location.reload()
         return
       }

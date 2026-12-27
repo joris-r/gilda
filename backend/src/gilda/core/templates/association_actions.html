@@ -8,7 +8,7 @@
         class="link"
         commandfor="rename"
         command="show-modal"
-        data-on:click='$name = {{ association.name|js }}; document.getElementById("rename-error").hidden = true'
+        data-on:click='$name = {{ association.name|js }}'
       >{{ t("association.renameAssociation") }}</button>
     </p>
     <p>
@@ -17,7 +17,7 @@
         class="link"
         commandfor="identifier"
         command="show-modal"
-        data-on:click='$slug = {{ association.slug|js }}; document.getElementById("identifier-error").hidden = true'
+        data-on:click='$slug = {{ association.slug|js }}'
       >{{ t("association.changeIdentifier") }}</button>
     </p>
     <p>
@@ -32,7 +32,7 @@
   </div>
   {% call form_dialog("rename", t("association.renameAssociation")) %}
   {# No retry: a request that failed must not go through later, once the dialog is cancelled. #}
-  <form action="javascript:void(0)" data-on:submit="@post({{ at|js }} + '/rename', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^name$/}, retryMaxCount: 0})">
+  <form action="javascript:void(0)" data-indicator:_renaming data-on:submit="@post({{ at|js }} + '/rename', {filterSignals: {include: /^name$/}, retryMaxCount: 0})">
     <label>
       {{ t("fields.name") }}
       <input data-bind:name autofocus value="{{ association.name }}" autocomplete="off" maxlength="100">
@@ -40,13 +40,13 @@
     {% with error_id = "rename-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
     <div class="dialog-actions">
-      <button type="submit" data-attr:disabled="!/[^\t-\r \u0085\u00a0\u1680\u2000-\u200d\u2028\u2029\u202f\u205f\u2060\u3000\ufeff]/.test($name)">{{ t("association.save") }}</button>
+      <button type="submit" data-attr:disabled="$_renaming || !/[^\t-\r \u0085\u00a0\u1680\u2000-\u200d\u2028\u2029\u202f\u205f\u2060\u3000\ufeff]/.test($name)">{{ t("association.save") }}</button>
       <button type="button" class="link" commandfor="rename" command="close">{{ t("dialog.cancel") }}</button>
     </div>
   </form>
   {% endcall %}
   {% call form_dialog("identifier", t("association.changeIdentifier")) %}
-  <form action="javascript:void(0)" data-on:submit="@post({{ at|js }} + '/identifier', {headers: {'X-Association': {{ association.id|js }}, 'X-Tab': window.gildaTab}, filterSignals: {include: /^slug$/}, retryMaxCount: 0})">
+  <form action="javascript:void(0)" data-indicator:_changing-identifier data-on:submit="@post({{ at|js }} + '/identifier', {filterSignals: {include: /^slug$/}, retryMaxCount: 0})">
     <label>
       {{ t("fields.associationIdentifier") }}
       <span class="slug-field">
@@ -57,7 +57,7 @@
     {% with error_id = "identifier-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
     <div class="dialog-actions">
-      <button type="submit" data-attr:disabled="!$slug">{{ t("association.save") }}</button>
+      <button type="submit" data-attr:disabled="$_changingIdentifier || !$slug">{{ t("association.save") }}</button>
       <button type="button" class="link" commandfor="identifier" command="close">{{ t("dialog.cancel") }}</button>
     </div>
   </form>
@@ -73,8 +73,9 @@
         type="button"
         class="danger"
         disabled
-        data-attr:disabled='$_typedName !== {{ association.name|js }}'
-        data-on:click="@post({{ at|js }} + '/delete', {headers: {'X-Association': {{ association.id|js }}, 'X-Tab': window.gildaTab}, filterSignals: {include: /^$/}, retryMaxCount: 0})"
+        data-indicator:_deleting-association
+        data-attr:disabled='$_deletingAssociation || $_typedName !== {{ association.name|js }}'
+        data-on:click="@post({{ at|js }} + '/delete', {filterSignals: {include: /^$/}, retryMaxCount: 0})"
       >{{ t("association.delete") }}</button>
       <button type="button" class="link" commandfor="delete-association" command="close">{{ t("dialog.cancel") }}</button>
     </div>

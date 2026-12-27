@@ -1,23 +1,26 @@
 (() => {
-  // A selector shows the value chosen while a save runs, then the value of the save answered last,
-  // or the one it opened with: the server tells which value each successful answer saved.
-  const states = new WeakMap()
-  const stateOf = (el) => {
-    if (!states.has(el)) states.set(el, { saved: el.dataset.saved, running: 0 })
-    return states.get(el)
+  // `data-saved` holds the preference saved last, or the one the selector was loaded with. Each
+  // answer to a save shows it: that of a success once it holds the value saved.
+  const show = (el) => {
+    const value = el.dataset.saved
+    el.value = value
+    el.className = value ? `preference-${value}` : ''
   }
+  const selectors = 'select[id^="preference-"], select[id^="member-preference-"]'
+
+  /** Run by the answer to a save that worked. */
   window.gildaPreferenceSaved = (id, value) => {
     const el = document.getElementById(id)
-    if (el) stateOf(el).saved = value
+    if (!el) return
+    el.dataset.saved = value
+    show(el)
   }
-  document.addEventListener('datastar-fetch', (event) => {
-    const { el, type } = event.detail
-    if (!(el instanceof HTMLSelectElement) || !/^(member-)?preference-/.test(el.id)) return
-    const state = stateOf(el)
-    if (type === 'started') state.running += 1
-    if (type === 'finished' && (state.running -= 1) === 0) {
-      el.value = state.saved
-      el.className = state.saved ? `preference-${state.saved}` : ''
-    }
+  /** Run once the selectors are loaded again. */
+  window.gildaPreferencesLoaded = () => document.querySelectorAll(selectors).forEach(show)
+
+  document.addEventListener('datastar-fetch', ({ detail: { el, type } }) => {
+    if (type !== 'finished' || !el.matches(selectors)) return
+    const shown = document.getElementById(el.id)
+    if (shown) show(shown)
   })
 })()

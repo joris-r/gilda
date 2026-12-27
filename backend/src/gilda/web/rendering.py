@@ -13,12 +13,6 @@ from gilda.mailer import Language, preferred_language
 
 LANGUAGE_COOKIE = "language"
 LANGUAGES: tuple[Language, ...] = ("en", "fr")
-_NOTICE_KEY = "notice"
-_NOTICE_TAB_KEY = "notice_tab"
-_NOTICE_TIME_KEY = "notice_time"
-_NOTICE_KEYS = (_NOTICE_KEY, _NOTICE_TAB_KEY, _NOTICE_TIME_KEY)
-_NOTICE_LIFETIME = 60  # seconds a notice kept for a tab waits for its screen
-_TAB_HEADER = "x-tab"
 OFFER_PASSWORD_KEY = "offer_password"
 """The key of a session's data that asks the next page of its user to offer the password dialog,
 after a sign-in by code: "set" or "change"."""
@@ -163,42 +157,6 @@ def _context(request: Request[Any, Any, Any], context: dict[str, Any]) -> dict[s
     }
 
 
-def flash(request: Request[Any, Any, Any], message: str) -> None:
-    """Keeps `message` for the screen the action leads to, in the tab that ran it.
-
-    A browser's action names its tab in `X-Tab`; a request with none leaves the notice for
-    the next page opened.
-    """
-    tab = request.headers.get(_TAB_HEADER, "")
-    request.set_session(
-        {
-            **(request.session or {}),
-            _NOTICE_KEY: message,
-            _NOTICE_TAB_KEY: tab,
-            _NOTICE_TIME_KEY: clock_of(request).now().timestamp(),
-        }
-    )
-
-
-def _stale(request: Request[Any, Any, Any], session: Any) -> bool:
-    """Whether a notice kept for a tab has waited too long for its screen."""
-    elapsed = clock_of(request).now().timestamp() - session.get(_NOTICE_TIME_KEY, 0)
-    return bool(elapsed > _NOTICE_LIFETIME)
-
-
-def claim_notice(request: Request[Any, Any, Any]) -> str:
-    """The notice kept for the tab named in `X-Tab`, which it consumes; else empty."""
-    session = request.session or {}
-    tab = request.headers.get(_TAB_HEADER, "")
-    notice = session.get(_NOTICE_KEY, "")
-    if not (
-        notice and tab and session.get(_NOTICE_TAB_KEY) == tab and not _stale(request, session)
-    ):
-        return ""
-    request.set_session({k: v for k, v in session.items() if k not in _NOTICE_KEYS})
-    return str(notice)
-
-
 def password_granted(request: Request[Any, Any, Any]) -> bool:
     """Whether the request's session may set a password without proof: its grant is still to
     come."""
@@ -207,22 +165,13 @@ def password_granted(request: Request[Any, Any, Any]) -> bool:
 
 
 def page(request: Request[Any, Any, Any], template: str, **context: Any) -> Template:
-    """A full page; it shows the notice kept for no tab, and asks for the one kept for a tab."""
-    session = request.session or {}
-    notice = session.get(_NOTICE_KEY, "")
-    for_tab = bool(session.get(_NOTICE_TAB_KEY))
-    pending = bool(notice and for_tab and not _stale(request, session))
-    if notice and not pending:
-        request.set_session({k: v for k, v in session.items() if k not in _NOTICE_KEYS})
-    shown = "" if for_tab else notice
+    """A full page."""
     offer = None
     session = request.session or {}
     if context.get("user") is not None and session.get(OFFER_PASSWORD_KEY):
         offer = session[OFFER_PASSWORD_KEY]
         request.set_session({k: v for k, v in session.items() if k != OFFER_PASSWORD_KEY})
     context = {
-        "notice": shown,
-        "notice_pending": pending,
         "offer_password": offer,
         "password_granted": password_granted(request),
         # The email a signed-out page's Sign in starts with, from the URL.
@@ -246,12 +195,3 @@ async def read_signals_dict(request: Request[Any, Any, Any]) -> dict[str, Any]:
     except ValueError:
         return {}
     return signals if isinstance(signals, dict) else {}
-
-
-ASSOCIATION_HEADER = "X-Association"
-
-
-def association_ref(request: Request[Any, Any, Any], slug: str) -> str:
-    """What identifies the association an action of its screens runs on: the id its page sent,
-    which a change of slug since the page opened leaves true, else the `slug` of the URL."""
-    return request.headers.get(ASSOCIATION_HEADER) or slug

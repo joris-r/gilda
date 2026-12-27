@@ -1,16 +1,17 @@
+import logging
 import os
 import smtplib
 import subprocess
+from collections.abc import Iterator
+from contextlib import contextmanager
 from email.message import EmailMessage
 from typing import Literal
 from urllib.parse import urlencode
 
-
-class EmailNotSentError(Exception):
-    """The email could not be handed to the mail server."""
-
-
 Language = Literal["en", "fr"]
+SEND_TIMEOUT_SECONDS = 30
+
+_logger = logging.getLogger(__name__)
 
 _CODE_TEXTS: dict[Language, tuple[str, str, str]] = {
     "en": (
@@ -61,22 +62,28 @@ def preferred_language(accept_language: str | None) -> Language:
 
 
 def send_sign_in_code_email(to_email: str, code: str, language: Language) -> None:
+    """Sends `to_email` its sign-in code; a failure is only logged."""
     subject, validity, ignore = _CODE_TEXTS[language]
-    message = _message(to_email, subject.replace("{code}", code))
-    message.set_content(f"{code}\n\n{validity}\n\n{ignore}")
-    _send_or_raise(message, to_email)
+    with _failure_logged():
+        message = _message(to_email, subject.replace("{code}", code))
+        message.set_content(f"{code}\n\n{validity}\n\n{ignore}")
+        _send(message)
 
 
 def send_invitation_email(to_email: str, association: str, slug: str, language: Language) -> None:
-    """Invites `to_email` to the schedule of the association `association`, at `slug`."""
+    """Invites `to_email` to the schedule of the association `association`, at `slug`; a failure
+    is only logged."""
     subject, invited, sign_in = _INVITATION_TEXTS[language]
-    # A header holds one line: the name's line breaks become spaces.
-    name = " ".join(association.split())
     # The member's email travels in the link, as the invitation fills Sign in with it.
     link = site_url(f"/association/{slug}?{urlencode({'email': to_email}, safe='@')}")
-    message = _message(to_email, subject.replace("{association}", name))
-    message.set_content(f"{invited.replace('{association}', name)}\n\n{link}\n\n{sign_in}")
-    _send_or_raise(message, to_email)
+    with _failure_logged():
+        # A header holds one line, and Python ends one at more characters than a name forbids.
+        line = " ".join(association.splitlines())
+        message = _message(to_email, subject.replace("{association}", line))
+        message.set_content(
+            f"{invited.replace('{association}', association)}\n\n{link}\n\n{sign_in}"
+        )
+        _send(message)
 
 
 def site_url(path: str) -> str:
@@ -92,19 +99,25 @@ def _message(to_email: str, subject: str) -> EmailMessage:
     return message
 
 
-def _send_or_raise(message: EmailMessage, to_email: str) -> None:
+@contextmanager
+def _failure_logged() -> Iterator[None]:
     try:
-        _send(message)
-    except (OSError, subprocess.CalledProcessError) as error:
-        raise EmailNotSentError(f"Could not send an email to {to_email}.") from error
+        yield
+    except Exception:
+        _logger.exception("An email could not be sent")
 
 
 def _send(message: EmailMessage) -> None:
     host = os.environ.get("SMTP_HOST")
     if host is None:
-        subprocess.run(["/usr/sbin/sendmail", "-t"], input=message.as_bytes(), check=True)
+        subprocess.run(
+            ["/usr/sbin/sendmail", "-t"],
+            input=message.as_bytes(),
+            check=True,
+            timeout=SEND_TIMEOUT_SECONDS,
+        )
         return
 
     port = int(os.environ.get("SMTP_PORT", "25"))
-    with smtplib.SMTP(host, port) as smtp:
+    with smtplib.SMTP(host, port, timeout=SEND_TIMEOUT_SECONDS) as smtp:
         smtp.send_message(message)

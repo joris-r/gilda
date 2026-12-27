@@ -2,14 +2,6 @@
 {% block header_actions %}{% include "user_menu.html" %}{% endblock %}
 {% block location %}<h1 class="where"><a href="/">{{ t("myAssociations.title") }}</a></h1>{% endblock %}
 {% block main %}
-{% if associations %}
-<ul class="list cards">
-  {% for association in associations %}
-  {% include "my_associations_item.html" %}
-  {% endfor %}
-</ul>
-{% else %}
-<p>{{ t("myAssociations.none") }}</p>
-{% endif %}
+{% include "my_associations_list.html" %}
 <p class="new"><a class="button add" href="/association/new">+ {{ t("myAssociations.create") }}</a></p>
 {% endblock %}

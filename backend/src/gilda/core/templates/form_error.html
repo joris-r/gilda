@@ -1,2 +1,2 @@
 {# The message of a form; `error_id` names it when a page holds several forms. #}
-<p id="{{ error_id | default('form-error') }}"{% if message %} class="error"{% else %} hidden{% endif %}>{{ message }}</p>
+<p id="{{ error_id | default('form-error') }}"{% if message %} class="error" data-message{% else %} hidden{% endif %}>{{ message }}</p>

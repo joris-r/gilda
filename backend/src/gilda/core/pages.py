@@ -4,12 +4,12 @@ from uuid import UUID
 import msgspec
 from datastar_py.litestar import ServerSentEventGenerator
 from litestar import Request, get, post
+from litestar.background_tasks import BackgroundTask
 from litestar.di import NamedDependency
 from litestar.exceptions import (
     NotAuthorizedException,
     NotFoundException,
     PermissionDeniedException,
-    ServiceUnavailableException,
 )
 from litestar.params import FromPath
 from litestar.response import Template
@@ -20,9 +20,7 @@ from gilda.core.models import User
 from gilda.core.passwords import is_common
 from gilda.core.schemas import (
     EMAIL_MAX,
-    NAME_ENDS,
     PASSWORD_MAX,
-    AssociationDetail,
     Email,
     MemberCreate,
     MemberRead,
@@ -44,14 +42,13 @@ from gilda.core.services import (
     SignInRefusedError,
 )
 from gilda.core.sessions import current_session_id, find_current_user, sign_in_as
+from gilda.mailer import send_invitation_email, send_sign_in_code_email
 from gilda.web.answers import DatastarResponse
 from gilda.web.leaving import redirect, reload
 from gilda.web.ordering import name_key
 from gilda.web.rendering import (
     CODE_GRANT_KEY,
     OFFER_PASSWORD_KEY,
-    association_ref,
-    flash,
     fragment,
     interface_language,
     page,
@@ -98,20 +95,6 @@ def members_in_order(members: list[MemberRead]) -> list[MemberRead]:
     return sorted(members, key=lambda m: (m.role != "manager", name_key(m.name)))
 
 
-async def _members_list(
-    request: Request[Any, Any, Any],
-    associations: AssociationService,
-    association: AssociationDetail,
-) -> str:
-    """The list of members as it now is, with each member's dialogs."""
-    return fragment(
-        request,
-        "association_members.html",
-        association=association,
-        members=members_in_order(association.members),
-    )
-
-
 @get("/association/{slug:str}/association")
 async def association_page(
     request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
@@ -121,7 +104,7 @@ async def association_page(
         return page(request, "sign_in.html", message="")
     associations = AssociationService(db_session)
     try:
-        association = await associations.detail_by_ref(user, association_ref(request, slug))
+        association = await associations.detail_by_slug(user, slug)
     except NotFoundException:
         return page(request, "association_unknown.html", user=user)
     return page(
@@ -159,7 +142,7 @@ async def add_member(
     asked = msgspec.structs.replace(asked, display_name=display_name)
     associations = AssociationService(db_session)
     try:
-        association = await associations.detail_by_ref(user, association_ref(request, slug))
+        association = await associations.detail_by_slug(user, slug)
         added = await associations.add_member(
             user, association.id, asked.display_name, asked.email, asked.role
         )
@@ -167,18 +150,51 @@ async def add_member(
         return _form_error(request, "association.alreadyMember", name=error.name)
     except (NotFoundException, PermissionDeniedException):
         return _form_error(request, "error")
-    now = await associations.detail(user, association.id)
-    listed = await _members_list(request, associations, now)
     message = translate(interface_language(request), "association.added", name=added.name)
+    return await _done(request, associations, user, slug, message, "add-member")
+
+
+def _close(*dialogs: str) -> Any:
+    """Closes these dialogs, those still in the page."""
+    return ServerSentEventGenerator.execute_script(
+        " ".join(f"document.getElementById('{dialog}')?.close();" for dialog in dialogs)
+    )
+
+
+def _notice(request: Request[Any, Any, Any], message: str) -> Any:
+    return ServerSentEventGenerator.patch_elements(
+        fragment(request, "notice.html", message=message)
+    )
+
+
+async def _done(
+    request: Request[Any, Any, Any],
+    associations: AssociationService,
+    user: User,
+    slug: str,
+    message: str,
+    *dialogs: str,
+) -> DatastarResponse:
+    """The end of a change: closes its dialogs, then shows Association as it now is, and the
+    message."""
+    try:
+        association = await associations.detail_by_slug(user, slug)
+    except NotFoundException:
+        # Removed meanwhile: the page of the same URL says so.
+        return DatastarResponse(reload())
+    shown = fragment(
+        request,
+        "association_content.html",
+        association=association,
+        members=members_in_order(association.members),
+    )
+    location = fragment(request, "association_location.html", association=association)
     return DatastarResponse(
         [
-            ServerSentEventGenerator.patch_elements(listed),
-            ServerSentEventGenerator.patch_elements(
-                fragment(request, "notice.html", message=message)
-            ),
-            ServerSentEventGenerator.execute_script(
-                "document.getElementById('add-member').close()"
-            ),
+            _close(*dialogs),
+            ServerSentEventGenerator.patch_elements(location),
+            ServerSentEventGenerator.patch_elements(shown),
+            _notice(request, message),
         ]
     )
 
@@ -196,31 +212,15 @@ async def set_local_name(
         return _dialog_error(request, "local-name", "error")
     associations = AssociationService(db_session)
     try:
-        association = await associations.detail_by_ref(user, association_ref(request, slug))
-        before = _member(association.members, user.id).name
+        association = await associations.detail_by_slug(user, slug)
         await associations.set_local_name(user, association.id, local_name)
     except ConflictException:
         return _dialog_error(request, "local-name", "association.localNameTaken")
     except (NotFoundException, PermissionDeniedException):
         return _dialog_error(request, "local-name", "error")
-    now = await associations.detail(user, association.id)
-    name = _member(now.members, user.id).name
-    if name == before:
-        return _closed("local-name")
+    name = local_name or user.display_name
     message = translate(interface_language(request), "association.localNameSaved", name=name)
-    return DatastarResponse(
-        [
-            ServerSentEventGenerator.execute_script(
-                "document.getElementById('local-name').close()"
-            ),
-            ServerSentEventGenerator.patch_elements(
-                await _members_list(request, associations, now)
-            ),
-            ServerSentEventGenerator.patch_elements(
-                fragment(request, "notice.html", message=message)
-            ),
-        ]
-    )
+    return await _done(request, associations, user, slug, message, "local-name")
 
 
 def _member(members: list[MemberRead], user_id: UUID) -> MemberRead:
@@ -228,53 +228,6 @@ def _member(members: list[MemberRead], user_id: UUID) -> MemberRead:
     if found is None:
         raise NotFoundException("Not a member of this association.")
     return found
-
-
-_CONFIRMATIONS = ("remove", "invite")
-
-
-def _close(user_id: UUID, dialogs: tuple[str, ...]) -> str:
-    """A script that closes these dialogs of the member, those still in the page."""
-    return " ".join(f"document.getElementById('{d}-{user_id}')?.close();" for d in dialogs)
-
-
-def _member_error(
-    request: Request[Any, Any, Any], user_id: UUID, key: str, **values: object
-) -> DatastarResponse:
-    """The message of a member's edit dialog; a confirmation open over it closes."""
-    message = translate(interface_language(request), key, **values)
-    return DatastarResponse(
-        [
-            ServerSentEventGenerator.execute_script(_close(user_id, _CONFIRMATIONS)),
-            ServerSentEventGenerator.patch_elements(
-                fragment(
-                    request, "form_error.html", message=message, error_id=f"edit-{user_id}-error"
-                )
-            ),
-        ]
-    )
-
-
-async def _members_patched(
-    request: Request[Any, Any, Any],
-    associations: AssociationService,
-    user: User,
-    association_id: UUID,
-    message: str,
-    user_id: UUID,
-) -> DatastarResponse:
-    """Closes the member's dialogs, then shows the list as it now is, and the message."""
-    association = await associations.detail(user, association_id)
-    events = [
-        ServerSentEventGenerator.execute_script(_close(user_id, (*_CONFIRMATIONS, "edit"))),
-        ServerSentEventGenerator.patch_elements(
-            await _members_list(request, associations, association)
-        ),
-        ServerSentEventGenerator.patch_elements(fragment(request, "notice.html", message=message)),
-    ]
-    if association.role != "manager":
-        events.append(ServerSentEventGenerator.remove_elements("#members-toolbar"))
-    return DatastarResponse(events)
 
 
 @post("/association/{slug:str}/association/members/{user_id:uuid}/role", status_code=200)
@@ -291,22 +244,16 @@ async def change_role(
     try:
         asked = msgspec.convert({"role": signals.get("role")}, MemberUpdate)
     except msgspec.ValidationError:
-        return _member_error(request, user_id, "error")
+        return _dialog_error(request, f"edit-{user_id}", "error")
     associations = AssociationService(db_session)
     try:
-        association = await associations.detail_by_ref(user, association_ref(request, slug))
+        association = await associations.detail_by_slug(user, slug)
         member = _member(association.members, user_id)
-        if member.role == asked.role:
-            return DatastarResponse(
-                ServerSentEventGenerator.execute_script(
-                    f"document.getElementById('edit-{user_id}').close()"
-                )
-            )
         await associations.change_role(user, association.id, user_id, asked.role)
     except ConflictException:
-        return _member_error(request, user_id, "association.lastManager")
+        return _dialog_error(request, f"edit-{user_id}", "association.lastManager")
     except (NotFoundException, PermissionDeniedException):
-        return _member_error(request, user_id, "error")
+        return _dialog_error(request, f"edit-{user_id}", "error")
     language = interface_language(request)
     message = translate(
         language,
@@ -314,7 +261,7 @@ async def change_role(
         name=member.name,
         role=translate(language, f"roleNames.{asked.role}"),
     )
-    return await _members_patched(request, associations, user, association.id, message, user_id)
+    return await _done(request, associations, user, slug, message, f"edit-{user_id}")
 
 
 @post("/association/{slug:str}/association/members/{user_id:uuid}/remove", status_code=200)
@@ -330,18 +277,20 @@ async def remove_member(
         return DatastarResponse(redirect("/"))
     associations = AssociationService(db_session)
     try:
-        association = await associations.detail_by_ref(user, association_ref(request, slug))
+        association = await associations.detail_by_slug(user, slug)
         member = _member(association.members, user_id)
         await associations.remove_member(user, association.id, user_id, membership_end_hooks)
     except ConflictException:
-        return _member_error(request, user_id, "association.lastManager")
+        return _dialog_error(request, f"remove-{user_id}", "association.lastManager")
     except (NotFoundException, PermissionDeniedException):
-        return _member_error(request, user_id, "error")
+        return _dialog_error(request, f"remove-{user_id}", "error")
     if user_id == user.id:
         return DatastarResponse(redirect("/"))
     language = interface_language(request)
     message = translate(language, "association.removed", name=member.name)
-    return await _members_patched(request, associations, user, association.id, message, user_id)
+    return await _done(
+        request, associations, user, slug, message, f"remove-{user_id}", f"edit-{user_id}"
+    )
 
 
 @post("/association/{slug:str}/association/members/{user_id:uuid}/invite", status_code=200)
@@ -357,15 +306,21 @@ async def send_invitation(
     language = interface_language(request)
     associations = AssociationService(db_session)
     try:
-        association = await associations.detail_by_ref(user, association_ref(request, slug))
-        member = _member(association.members, user_id)
-        await associations.send_invitation(user, association.id, user_id, language)
-    except ServiceUnavailableException:
-        return _member_error(request, user_id, "association.invitationNotSent", name=member.name)
+        association = await associations.detail_by_slug(user, slug)
+        invited = await associations.invited(user, association.id, user_id)
     except (NotFoundException, PermissionDeniedException):
-        return _member_error(request, user_id, "error")
-    message = translate(language, "association.invitationSent", name=member.name)
-    return await _members_patched(request, associations, user, association.id, message, user_id)
+        return _dialog_error(request, f"invite-{user_id}", "error")
+    message = translate(language, "association.invitationSent", name=invited.name)
+    return DatastarResponse(
+        [_close(f"invite-{user_id}", f"edit-{user_id}"), _notice(request, message)],
+        background=BackgroundTask(
+            send_invitation_email,
+            invited.user.address,
+            association.name,
+            association.slug,
+            language,
+        ),
+    )
 
 
 def _dialog_error(
@@ -377,12 +332,6 @@ def _dialog_error(
         ServerSentEventGenerator.patch_elements(
             fragment(request, "form_error.html", message=message, error_id=f"{dialog}-error")
         )
-    )
-
-
-def _closed(dialog: str) -> DatastarResponse:
-    return DatastarResponse(
-        ServerSentEventGenerator.execute_script(f"document.getElementById('{dialog}').close()")
     )
 
 
@@ -398,9 +347,7 @@ async def rename_association(
         return _dialog_error(request, "rename", "error")
     associations = AssociationService(db_session)
     try:
-        association = await associations.detail_by_ref(user, association_ref(request, slug))
-        if name == association.name:
-            return _closed("rename")
+        association = await associations.detail_by_slug(user, slug)
         await associations.rename(user, association.id, name)
     except (NotFoundException, PermissionDeniedException):
         return _dialog_error(request, "rename", "error")
@@ -438,16 +385,12 @@ async def change_identifier(
         return _dialog_error(request, "identifier", "association.identifierInvalid")
     associations = AssociationService(db_session)
     try:
-        association = await associations.detail_by_ref(user, association_ref(request, slug))
-        if new_slug == association.slug:
-            return _closed("identifier")
+        association = await associations.detail_by_slug(user, slug)
         await associations.change_identifier(user, association.id, new_slug)
     except ConflictException:
         return _dialog_error(request, "identifier", "association.identifierTaken")
     except (NotFoundException, PermissionDeniedException):
         return _dialog_error(request, "identifier", "error")
-    language = interface_language(request)
-    flash(request, translate(language, "association.identifierChanged", slug=new_slug))
     return DatastarResponse(redirect(f"/association/{new_slug}/association"))
 
 
@@ -460,15 +403,11 @@ async def delete_association(
         return DatastarResponse(redirect("/"))
     associations = AssociationService(db_session)
     try:
-        association = await associations.detail_by_ref(user, association_ref(request, slug))
+        association = await associations.detail_by_slug(user, slug)
         await associations.delete(user, association.id)
     except (NotFoundException, PermissionDeniedException):
         # The page no longer matches what the user may do: show it as it now is.
-        current = await associations.current_slug(association_ref(request, slug))
-        members = f"/association/{current}/association"
-        return DatastarResponse(redirect(members))
-    language = interface_language(request)
-    flash(request, translate(language, "association.deleted", name=association.name))
+        return DatastarResponse(redirect(f"/association/{slug}/association"))
     return DatastarResponse(redirect("/"))
 
 
@@ -480,7 +419,7 @@ _CODE_REFUSALS = {
 
 
 def _sign_in_email(signals: dict[str, Any]) -> str | None:
-    """The email of an action of Sign in, or None when it is not one."""
+    """The email of an action of Sign in, in lower case, or None when it is not one."""
     try:
         email = msgspec.convert(signals.get("email"), Email)
     except msgspec.ValidationError:
@@ -489,8 +428,9 @@ def _sign_in_email(signals: dict[str, Any]) -> str | None:
 
 
 def _within_limit(email: str) -> str | None:
-    """`email`, or None when its lowercase form, the one stored, exceeds the limit."""
-    return email if len(email.lower()) <= EMAIL_MAX else None
+    """The lowercase form of `email`, the one stored, or None when it exceeds the limit."""
+    lowered = email.lower()
+    return lowered if len(lowered) <= EMAIL_MAX else None
 
 
 def _message(request: Request[Any, Any, Any], key: str, **values: object) -> str:
@@ -521,7 +461,7 @@ def _code_step(
         ),
         ServerSentEventGenerator.patch_elements(_message(request, "")),
         ServerSentEventGenerator.patch_signals(
-            {"_step": "code", "_lookedUp": email, "_open": False}
+            {"_step": "code", "_lookedUp": email, "_open": False, "_resent": again}
         ),
         _focus(
             '#sign-in-step input[autocomplete="one-time-code"]' if again else "#sign-in-step input"
@@ -535,21 +475,22 @@ async def _send_code(
     """Sends a code to `email`, and answers the code step, or the message of its refusal."""
     accounts = AccountService(db_session, clock_of(request))
     try:
-        await accounts.request_code(email, interface_language(request))
+        code = await accounts.request_code(email)
     except SignInRefusedError as refused:
         message = {
             "not-invited": _not_invited(request, email),
             "too-many": _message(request, "signIn.tooMany", email=email),
-            "not-sent": _message(request, "signIn.notSent"),
         }[refused.reason]
-        return DatastarResponse(
-            [
-                ServerSentEventGenerator.patch_elements(message),
-                ServerSentEventGenerator.patch_signals({"_resent": False}),
-            ]
-        )
+        return DatastarResponse(ServerSentEventGenerator.patch_elements(message))
     new_account = await accounts.find_by_email(email) is None
-    return DatastarResponse(_code_step(request, email, new_account, again))
+    return DatastarResponse(
+        _code_step(request, email, new_account, again),
+        background=_code_email(request, email, code),
+    )
+
+
+def _code_email(request: Request[Any, Any, Any], email: str, code: str) -> BackgroundTask:
+    return BackgroundTask(send_sign_in_code_email, email, code, interface_language(request))
 
 
 @post("/sign-in/email", status_code=200)
@@ -618,9 +559,6 @@ async def sign_in_by_code(
     if display_name is not None:
         given = given_name(display_name)
         if given is None:
-            # A blank name asks for one; a name beyond its limit is not one a screen sends.
-            if display_name.strip(NAME_ENDS):
-                return _code_error(request, "error")
             return _code_error(request, _CODE_REFUSALS["no-name"])
         display_name = given
     try:
@@ -632,6 +570,18 @@ async def sign_in_by_code(
             return DatastarResponse(
                 ServerSentEventGenerator.patch_elements(
                     _code_error_html(request, "signIn.notInvited", email=email)
+                )
+            )
+        if refused.reason == "no-name":
+            return DatastarResponse(
+                ServerSentEventGenerator.patch_elements(
+                    fragment(
+                        request,
+                        "sign_in_code.html",
+                        email=email,
+                        new_account=True,
+                        message=translate(interface_language(request), "signIn.noName"),
+                    )
                 )
             )
         # A wrong code counts its try: the answer commits it.
@@ -694,8 +644,6 @@ async def change_display_name(
     display_name = given_name((await read_signals_dict(request)).get("displayName"))
     if display_name is None:
         return _dialog_error(request, "change-name", "error")
-    if display_name == user.display_name:
-        return _closed("change-name")
     language = interface_language(request)
     try:
         await AssociationService(db_session).change_display_name(user, display_name)
@@ -705,19 +653,11 @@ async def change_display_name(
         )
     return DatastarResponse(
         [
-            ServerSentEventGenerator.execute_script(
-                "document.getElementById('change-name').close()"
-            ),
+            _close("change-name"),
             ServerSentEventGenerator.patch_elements(
                 fragment(request, "user_button.html", user=user)
             ),
-            ServerSentEventGenerator.patch_elements(
-                fragment(
-                    request,
-                    "notice.html",
-                    message=translate(language, "account.nameChanged", name=user.display_name),
-                )
-            ),
+            _notice(request, translate(language, "account.nameChanged", name=user.display_name)),
         ]
     )
 
@@ -774,6 +714,10 @@ async def set_password(
     user = await find_current_user(request, db_session)
     if user is None:
         return DatastarResponse(redirect("/"))
+    accounts = AccountService(db_session, clock_of(request))
+    user = await accounts.signed_in(user.id, current_session_id(request))
+    if user is None:
+        return DatastarResponse(redirect("/"))
     signals = await read_signals_dict(request)
     password = signals.get("password")
     current_ok, current = _optional_text(signals, "currentPassword")
@@ -790,9 +734,7 @@ async def set_password(
         return _dialog_error(request, "set-password", "password.common")
     proof = PasswordProof(password_granted(request), current, code)
     try:
-        user = await AccountService(db_session, clock_of(request)).set_password(
-            user, password, current_session_id(request), proof
-        )
+        user = await accounts.set_password(user, password, current_session_id(request), proof)
     except PasswordRefusedError as refused:
         # A wrong password or code counts its try: the answer commits it.
         if refused.reason == "no-proof":
@@ -819,9 +761,7 @@ async def set_password(
     message = translate(interface_language(request), "password.set")
     return DatastarResponse(
         [
-            ServerSentEventGenerator.execute_script(
-                "document.getElementById('set-password').close()"
-            ),
+            _close("set-password"),
             ServerSentEventGenerator.patch_signals(
                 {"_newPassword": "", "_currentPassword": "", "_passwordCode": ""}
             ),
@@ -829,9 +769,7 @@ async def set_password(
                 fragment(request, "password_set.html", user=user)
             ),
             _password_proof(request, user),
-            ServerSentEventGenerator.patch_elements(
-                fragment(request, "notice.html", message=message)
-            ),
+            _notice(request, message),
         ]
     )
 
@@ -847,13 +785,9 @@ async def send_password_code(
     if not isinstance(again, bool):
         return _dialog_error(request, "set-password", "error")
     try:
-        await AccountService(db_session, clock_of(request)).request_code(
-            user.address, interface_language(request)
-        )
+        code = await AccountService(db_session, clock_of(request)).request_code(user.address)
     except SignInRefusedError as refused:
-        key = {"too-many": "signIn.tooMany", "not-sent": "signIn.notSent"}.get(
-            refused.reason, "error"
-        )
+        key = {"too-many": "signIn.tooMany"}.get(refused.reason, "error")
         return _dialog_error(request, "set-password", key, email=user.address)
     return DatastarResponse(
         [
@@ -862,7 +796,8 @@ async def send_password_code(
                 fragment(request, "form_error.html", message="", error_id="set-password-error")
             ),
             _focus("#set-password-proof input"),
-        ]
+        ],
+        background=_code_email(request, user.address, code),
     )
 
 

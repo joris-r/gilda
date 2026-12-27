@@ -3,10 +3,10 @@
   until an absence covers some, its question then naming them.
 #}
 <dialog id="absence-registrations" class="dialog" aria-labelledby="absence-registrations-question">
-  {% if absence %}
+  {% if registration_ids %}
   <p id="absence-registrations-question">{{ question }}</p>
   <div class="dialog-actions">
-    <button type="button" data-on:click="@post('/association/' + {{ association.slug|js }} + '/availability/absences/' + {{ absence.id|js }} + '/cancel-registrations', {headers: {'X-Association': {{ association.id|js }}}, payload: {registrations: {{ registration_ids|js }}}, retryMaxCount: 0})">{{ t("availability.yesCancelThem") }}</button>
+    <button type="button" data-on:click="@post('/association/' + {{ association.slug|js }} + '/availability/cancel-registrations', {payload: {registrations: {{ registration_ids|js }}}, retryMaxCount: 0})">{{ t("availability.yesCancelThem") }}</button>
     <button type="button" class="link" commandfor="absence-registrations" command="close" autofocus>{{ t("availability.keepThem") }}</button>
   </div>
   {% with error_id = "absence-registrations-error", message = "" %}{% include "form_error.html" %}{% endwith %}

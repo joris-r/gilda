@@ -1,0 +1,12 @@
+{# The associations, listed again once an "OK" has cancelled a registration. #}
+<div id="associations" data-fresh>
+{% if associations %}
+<ul class="list cards">
+  {% for association in associations %}
+  {% include "my_associations_item.html" %}
+  {% endfor %}
+</ul>
+{% else %}
+<p>{{ t("myAssociations.none") }}</p>
+{% endif %}
+</div>

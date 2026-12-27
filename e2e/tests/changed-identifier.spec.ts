@@ -84,6 +84,7 @@ test.describe('Changed identifier: Association', () => {
     await dialog.getByLabel('Email', { exact: true }).fill(uniqueEmail('Bruno'))
     await dialog.getByRole('button', { name: 'Add member' }).click()
 
+    // @dev43:unsure
     await expect(dialog.getByText(GENERIC)).toBeVisible()
     await page.reload()
     await datastarReady(page)
@@ -128,6 +129,7 @@ test.describe('Changed identifier: Slots', () => {
     const dialog = page.getByRole('dialog', { name: 'Add a slot' })
     await dialog.getByRole('button', { name: 'Add slot' }).click()
 
+    // @dev43:unsure
     await expect(dialog.getByText(GENERIC)).toBeVisible()
     await page.reload()
     await datastarReady(page)

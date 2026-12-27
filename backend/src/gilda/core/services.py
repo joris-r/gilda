@@ -1,5 +1,4 @@
 import asyncio
-import logging
 import os
 import secrets
 from collections.abc import Awaitable, Callable, Sequence
@@ -15,10 +14,9 @@ from litestar.exceptions import (
     NotAuthorizedException,
     NotFoundException,
     PermissionDeniedException,
-    ServiceUnavailableException,
 )
 from litestar.status_codes import HTTP_409_CONFLICT
-from sqlalchemy import delete, select, text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gilda.clock import Clock
@@ -30,11 +28,9 @@ from gilda.core.models import (
     SignInCode,
     SignInCodeSend,
     User,
-    UserSession,
 )
-from gilda.core.names import is_variant, same_name, settle_member_name
+from gilda.core.names import free_name, same_name
 from gilda.core.repositories import (
-    AccessLinkRepository,
     AssociationRepository,
     MembershipRepository,
     PasswordFailureRepository,
@@ -43,15 +39,7 @@ from gilda.core.repositories import (
     UserRepository,
 )
 from gilda.core.schemas import PASSWORD_MAX, AssociationDetail, AssociationRead, MemberRead
-from gilda.mailer import (
-    EmailNotSentError,
-    Language,
-    send_invitation_email,
-    send_sign_in_code_email,
-)
-from gilda.web.ordering import name_key
 
-_logger = logging.getLogger(__name__)
 _hasher = PasswordHasher()
 CODE_LIFETIME = timedelta(minutes=30)
 CODE_WRONG_TRIES = 5
@@ -127,8 +115,8 @@ class ConflictException(ClientException):
 
 
 class DisplayNameTakenError(ConflictException):
-    """/core/operations/change-display-name/taken: `association` is the name of the first
-    association, by name, that refuses."""
+    """The name is another member's in `association`, the name of an association where the user is
+    named by their display name."""
 
     def __init__(self, association: str) -> None:
         super().__init__("This name is taken.")
@@ -151,7 +139,7 @@ def member_read(membership: Membership) -> MemberRead:
     user = membership.user
     return MemberRead(
         user_id=user.id,
-        name=membership.member_name,
+        name=membership.name,
         email=user.address,
         email_verified=user.email_verified,
         role=cast(Role, membership.role),
@@ -165,7 +153,6 @@ class AccountService:
         self.users = UserRepository(session=db_session)
         self.codes = SignInCodeRepository(session=db_session)
         self.code_sends = SignInCodeSendRepository(session=db_session)
-        self.access_links = AccessLinkRepository(session=db_session)
         self.password_failures = PasswordFailureRepository(session=db_session)
 
     async def find_by_email(self, email: str) -> User | None:
@@ -185,12 +172,11 @@ class AccountService:
         await self.codes.delete_where(SignInCode.expires_at <= now)
         await self.code_sends.delete_where(SignInCodeSend.sent_at <= now - timedelta(hours=1))
         await self.password_failures.delete_where(PasswordFailure.at <= now - PASSWORD_PAUSE)
-        # Stored sessions expire on the system's time, not on the application's clock.
-        await self.db_session.execute(delete(UserSession).where(UserSession.is_expired))
+        await self.users.delete_ended_sessions(now)
 
-    async def request_code(self, email: str, language: Language) -> None:
-        """Sends a new sign-in code to `email`; raises SignInRefusedError when refused, having
-        stored nothing."""
+    async def request_code(self, email: str) -> str:
+        """A new sign-in code for `email`, which the caller sends once it is stored; raises
+        SignInRefusedError when refused, having stored nothing."""
         address = email.lower()
         # Requests for one email run one after the other, so that they count each other's sends.
         await self.db_session.execute(
@@ -205,11 +191,6 @@ class AccountService:
         if recent >= CODES_PER_HOUR:
             raise SignInRefusedError("too-many")
         code = f"{secrets.randbelow(10**6):06d}"
-        try:
-            send_sign_in_code_email(email, code, language)
-        except EmailNotSentError as error:
-            _logger.exception("Sending a sign-in code failed")
-            raise SignInRefusedError("not-sent") from error
         await self.codes.delete_where(email=address)
         await self.codes.add(
             SignInCode(email=address, code=code, expires_at=now + CODE_LIFETIME, wrong_tries=0)
@@ -218,6 +199,7 @@ class AccountService:
             SignInCodeSend.email == address, SignInCodeSend.sent_at <= now - timedelta(hours=1)
         )
         await self.code_sends.add(SignInCodeSend(email=address, sent_at=now))
+        return code
 
     async def sign_in_by_code(
         self, email: str, code: str, display_name: str | None
@@ -336,11 +318,20 @@ class AccountService:
             await self.codes.delete_where(email=user.email)
             await self.code_sends.delete_where(email=user.email)
         await self.password_failures.delete_where(user_id=user.id)
-        await self.access_links.delete_where(user_id=user.id)
         user.email = None
         user.password_hash = None
         user.deleted_at = self.clock.now()
         await self.users.update(user)
+
+    async def signed_in(self, user_id: UUID, session_id: str) -> User | None:
+        """The user, locked until the end of the request's transaction, unless this session of
+        theirs was signed out or their account deleted; the session then stays as long."""
+        # The user first: whoever holds the session here already holds its user, so that a
+        # request deleting both never waits for one that waits for it.
+        user = await self._lock(user_id)
+        if user.deleted_at is not None or not await self.users.keep_session(session_id):
+            return None
+        return user
 
     async def set_password(
         self,
@@ -349,12 +340,11 @@ class AccountService:
         kept_session_id: str,
         proof: PasswordProof,
     ) -> User:
-        """Sets the user's password, and signs out their sessions but `kept_session_id`; returns
-        the user. Unless `proof.granted`, it needs the current password of a user with one, or
-        the code sent to the email of a user without one; raises PasswordRefusedError when
-        refused. A wrong password or code counts, which the caller commits."""
-        # After any Sign in or Set password of the user in progress, whose failures it counts.
-        user = await self._lock(user.id)
+        """Sets the password of the user, whom `signed_in` gave, and signs out their sessions but
+        `kept_session_id`; returns the user. Unless `proof.granted`, it needs the current password
+        of a user with one, or the code sent to the email of a user without one; raises
+        PasswordRefusedError when refused. A wrong password or code counts, which the caller
+        commits."""
         if not proof.granted:
             await self._prove(user, proof)
         user.password_hash = await asyncio.to_thread(_hasher.hash, password)
@@ -382,14 +372,6 @@ class AccountService:
             reason = "invalid" if refused.reason == "invalid" else "wrong-code"
             raise PasswordRefusedError(reason) from refused
         await self.codes.delete(record.id)
-
-    async def look_up_access_link(self, token: str) -> str | None:
-        """The email of the user of the AccessLink with `token`, sent before sign-in codes."""
-        link = await self.access_links.get_one_or_none(token=token)
-        if link is None:
-            return None
-        user = await self.get(link.user_id)
-        return None if user is None else user.email
 
 
 async def promote_if_last_manager(memberships: MembershipRepository, leaving: Membership) -> None:
@@ -422,7 +404,7 @@ class AssociationService:
     async def _serialize(
         self, *, associations: Sequence[UUID], users: Sequence[UUID], emails: Sequence[str] = ()
     ) -> None:
-        """/core/operations/general/one-at-a-time: waits for the transactions that concern the
+        """Waits for the transactions that concern the
         same associations, users or emails, then reads the state they left. Locks are taken
         emails first, then users, then associations, each sorted, so that two requests never
         wait for each other."""
@@ -444,34 +426,26 @@ class AssociationService:
         )
 
     async def create(self, user: User, name: str, slug: str) -> AssociationRead:
+        # After any change of their display name in progress, which names them here.
+        await self._serialize(associations=[], users=[user.id])
+        await self.db_session.refresh(user)
         await self._check_slug_is_free(slug)
         association = await self.associations.add(Association(name=name, slug=slug))
         await self.memberships.add(
-            Membership(user_id=user.id, association_id=association.id, role="manager")
+            Membership(
+                user_id=user.id,
+                association_id=association.id,
+                role="manager",
+                name=user.display_name,
+            )
         )
         return association_read(association)
 
-    async def _find_by_ref(self, ref: str) -> Association | None:
-        """The association whose id or, failing that, whose slug is `ref`: actions carry the id,
-        so that they survive a change of slug, and screens' URLs carry the slug."""
-        try:
-            by_id = await self.associations.get_one_or_none(id=UUID(ref))
-        except ValueError:
-            by_id = None
-        if by_id is not None:
-            return by_id
-        return await self.associations.get_one_or_none(slug=ref)
-
-    async def detail_by_ref(self, user: User, ref: str) -> AssociationDetail:
-        association = await self._find_by_ref(ref)
+    async def detail_by_slug(self, user: User, slug: str) -> AssociationDetail:
+        association = await self.associations.get_one_or_none(slug=slug)
         if association is None:
             raise NotFoundException("Association not found.")
         return await self.detail(user, association.id)
-
-    async def current_slug(self, ref: str) -> str:
-        """The slug of the association `ref` stands for now, or `ref` itself when none exists."""
-        association = await self._find_by_ref(ref)
-        return association.slug if association else ref
 
     async def detail(self, user: User, association_id: UUID) -> AssociationDetail:
         own = await self._membership_of(user, association_id)
@@ -534,40 +508,33 @@ class AssociationService:
                 user_id=user.id, association_id=association_id
             )
             if existing is not None:
-                raise AlreadyMemberError(existing.member_name)
+                raise AlreadyMemberError(existing.name)
+        members = await self._members_of(association_id)
         membership = await self.memberships.add(
             Membership(
                 user_id=user.id,
                 association_id=association_id,
                 role=role,
-                local_name=None if display_name == user.display_name else display_name,
+                name=free_name(display_name, [m.name for m in members]),
             ),
             auto_refresh=True,
         )
-        members = await self._members_of(association_id)
-        settle_member_name(members, next(m for m in members if m.id == membership.id))
-        await self.db_session.flush()
         return member_read(membership)
 
     async def set_local_name(
         self, user: User, association_id: UUID, local_name: str | None
     ) -> None:
-        """/core/operations/set-local-name: `local_name` is already trimmed."""
+        """Names the user `local_name`, already trimmed, in the association, or by their display
+        name when it is None."""
         own = await self._membership_of(user, association_id)
         await self._serialize(associations=[association_id], users=[user.id])
         await self.db_session.refresh(user)
         await self.db_session.refresh(own)
         new_name = local_name or user.display_name
-        if new_name == own.member_name:
-            return
         members = await self._members_of(association_id)
-        others = [m for m in members if m.id != own.id]
-        if not same_name(new_name, own.member_name) and any(
-            same_name(m.member_name, new_name) or is_variant(new_name, m.user.display_name)
-            for m in others
-        ):
+        if any(m.id != own.id and same_name(m.name, new_name) for m in members):
             raise ConflictException("This name is taken.")
-        own.local_name = None if new_name == user.display_name else new_name
+        own.name = new_name
         await self.db_session.flush()
 
     async def _memberships_serialized(self, user: User) -> Sequence[Membership]:
@@ -588,30 +555,19 @@ class AssociationService:
             first = False
 
     async def change_display_name(self, user: User, display_name: str) -> None:
-        """/core/operations/change-display-name: `display_name` is already trimmed."""
+        """Changes the user's display name, already trimmed, and their name in each association
+        where it is the same; raises DisplayNameTakenError when another member has it in one."""
         own = await self._memberships_serialized(user)
         if display_name == user.display_name:
             return
-        refusing: list[str] = []
-        for membership in own:
-            if membership.local_name is not None:
-                continue
+        following = [m for m in own if m.name == user.display_name]
+        for membership in following:
             members = await self._members_of(membership.association_id)
-            if any(
-                m.id != membership.id
-                and (
-                    same_name(m.member_name, display_name)
-                    or is_variant(display_name, m.user.display_name)
-                )
-                for m in members
-            ):
-                refusing.append(membership.association.name)
-        if refusing:
-            raise DisplayNameTakenError(min(refusing, key=name_key))
+            if any(m.id != membership.id and same_name(m.name, display_name) for m in members):
+                raise DisplayNameTakenError(membership.association.name)
         user.display_name = display_name
-        for membership in own:
-            if membership.local_name == display_name:
-                membership.local_name = None
+        for membership in following:
+            membership.name = display_name
         await self.db_session.flush()
 
     async def change_role(
@@ -630,24 +586,15 @@ class AssociationService:
         membership.role = role
         return member_read(await self.memberships.update(membership))
 
-    async def send_invitation(
-        self, manager: User, association_id: UUID, user_id: UUID, language: Language
-    ) -> None:
+    async def invited(self, manager: User, association_id: UUID, user_id: UUID) -> Membership:
+        """The membership of a member the manager invites, whom the caller then emails."""
         await self._manager_of(manager, association_id)
         membership = await self.memberships.get_one_or_none(
             user_id=user_id, association_id=association_id
         )
         if membership is None:
             raise NotFoundException("Not a member of this association.")
-        association = membership.association
-        try:
-            send_invitation_email(
-                membership.user.address, association.name, association.slug, language
-            )
-        except EmailNotSentError as error:
-            raise ServiceUnavailableException(
-                "The invitation could not be sent. Try again later."
-            ) from error
+        return membership
 
     async def remove_member(
         self,

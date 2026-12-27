@@ -7,8 +7,9 @@
 <div id="occurrence-menu" class="occurrence-menu" popover>
   <button type="button" class="link menu-close" aria-label="{{ t('schedule.close') }}" popovertarget="occurrence-menu" popovertargetaction="hide">×</button>
   {% with menu = None, message = "" %}{% include "schedule_menu.html" %}{% endwith %}
+  {# In the menu, which so stays open behind it. #}
+  {% with menu = None %}{% include "schedule_cancel.html" %}{% endwith %}
 </div>
-{% with menu = None %}{% include "schedule_cancel.html" %}{% endwith %}
 <template id="menu-loading">
   <div id="occurrence-menu-body" class="occurrence-menu-body">
     <p class="menu-title"></p>
@@ -17,5 +18,5 @@
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
   </div>
 </template>
-<script src="/static/schedule.js" data-url="/association/{{ association.slug }}/weeks-again" data-association="{{ association.id }}" data-timezone="{{ association.timezone }}"></script>
+<script src="/static/schedule.js" data-url="/association/{{ association.slug }}/weeks-again" data-timezone="{{ association.timezone }}"></script>
 {% endblock %}

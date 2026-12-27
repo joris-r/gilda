@@ -3,7 +3,7 @@
 <div id="sign-in-step" data-show="$_step !== 'email'">
   <form action="javascript:void(0)" class="stack" data-on:submit="@post('/sign-in/code', {payload: {email: $_lookedUp, code: $_code, shared: $_shared{% if new_account %}, displayName: $_name{% endif %}}, retryMaxCount: 0})">
     <p>{{ t("signIn.codeSent", email=email) }}</p>
-    <p>{{ email }} <button type="button" class="link" data-on:click="$_step = 'email'; requestAnimationFrame(() => document.querySelector('#email-step input').focus())">{{ t("signIn.change") }}</button></p>
+    <p>{{ email }} <button type="button" class="link" data-on:click="$_step = 'email'; $_open = false; $_failed = false; hideMessages(document.querySelector('main .panel')); document.getElementById('sign-in-answer').replaceChildren(); requestAnimationFrame(() => document.querySelector('#email-step input').focus())">{{ t("signIn.change") }}</button></p>
     {% if new_account %}
     <label>
       {{ t("fields.displayName") }}
@@ -14,9 +14,9 @@
       {{ t("signIn.code") }}
       <input data-bind:_code inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
     </label>
-    {% with error_id = "code-error", message = "" %}{% include "form_error.html" %}{% endwith %}
+    {% with error_id = "code-error", message = message | default("") %}{% include "form_error.html" %}{% endwith %}
     <button type="submit">{{ t("signIn.submit") }}</button>
-    <button type="button" class="link" data-on:click="$_resent = true; @post('/sign-in/send-code', {payload: {email: $_lookedUp, again: true}, retryMaxCount: 0})">{{ t("signIn.newCode") }}</button>
+    <button type="button" class="link" data-on:click="$_resent = false; @post('/sign-in/send-code', {payload: {email: $_lookedUp, again: true}, retryMaxCount: 0})">{{ t("signIn.newCode") }}</button>
     <p class="hint" style="display: none" data-show="$_resent">{{ t("signIn.newCodeSent") }}</p>
   </form>
 </div>

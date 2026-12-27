@@ -5,21 +5,22 @@ from datastar_py.litestar import ServerSentEventGenerator
 from litestar import Request, get, post
 from litestar.di import NamedDependency
 from litestar.exceptions import ClientException, NotFoundException, PermissionDeniedException
-from litestar.params import FromPath, FromQuery
+from litestar.params import FromPath
 from litestar.response import Template
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gilda.clock import clock_of
 from gilda.core.models import User
-from gilda.core.services import AccountService, AssociationService
+from gilda.core.services import AssociationService
 from gilda.core.sessions import find_current_user
+from gilda.home.schemas import HomeAssociation
 from gilda.home.services import HomeService
 from gilda.planning.schemas import StatusChange
 from gilda.planning.services import PlanningService
 from gilda.web.answers import DatastarResponse
 from gilda.web.leaving import redirect
 from gilda.web.ordering import name_key
-from gilda.web.rendering import association_ref, fragment, interface_language, page, translate
+from gilda.web.rendering import fragment, interface_language, page, translate
 
 _REFUSALS = (ClientException, NotFoundException, PermissionDeniedException)
 
@@ -36,26 +37,28 @@ async def home(
 
 @get("/access")
 async def access_link(
-    request: Request[Any, Any, Any],
-    db_session: NamedDependency[AsyncSession],
-    token: FromQuery[str] = "",
+    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession]
 ) -> Template:
-    """A sign-in link sent before sign-in codes: Sign in, with its user's email, signed out."""
+    """Where the sign-in links sent before sign-in codes lead: Sign in, signed out."""
     user = await find_current_user(request, db_session)
     if user is not None:
         return await _my_associations(request, db_session, user)
-    accounts = AccountService(db_session, clock_of(request))
-    # The holder of an old link learns the email of its user.
-    email = await accounts.look_up_access_link(token) if token else None
-    return page(request, "sign_in.html", message="", sign_in_email=email or "", retired=True)
+    return page(request, "sign_in.html", message="", retired=True)
 
 
 async def _my_associations(
     request: Request[Any, Any, Any], db_session: AsyncSession, user: User
 ) -> Template:
-    listed = await HomeService(db_session, clock_of(request)).list_for(user)
-    associations = sorted(listed, key=lambda a: name_key(a.name))
+    associations = await _listed(request, db_session, user)
     return page(request, "my_associations.html", user=user, associations=associations)
+
+
+async def _listed(
+    request: Request[Any, Any, Any], db_session: AsyncSession, user: User
+) -> list[HomeAssociation]:
+    """The user's associations, by name."""
+    listed = await HomeService(db_session, clock_of(request)).list_for(user)
+    return sorted(listed, key=lambda a: name_key(a.name))
 
 
 async def _status_changed(
@@ -65,8 +68,8 @@ async def _status_changed(
     registration_id: str,
     status: StatusChange,
 ) -> DatastarResponse:
-    """Changes the status of one of the user's registrations (R7), then shows the association as
-    My associations now lists it."""
+    """Changes the status of one of the user's registrations, then shows My associations' list as
+    it now is."""
     user = await find_current_user(request, db_session)
     if user is None:
         return DatastarResponse(redirect("/"))
@@ -75,9 +78,7 @@ async def _status_changed(
             registration = UUID(registration_id)
         except ValueError as invalid:
             raise NotFoundException("Registration not found.") from invalid
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         await PlanningService(db_session, clock_of(request)).change_status(
             user, association.id, registration, status
         )
@@ -87,9 +88,9 @@ async def _status_changed(
             request, "form_error.html", message=message, error_id=f"summary-error-{slug}"
         )
         return DatastarResponse(ServerSentEventGenerator.patch_elements(error))
-    shown = await HomeService(db_session, clock_of(request)).one_for(user, association.id)
-    item = fragment(request, "my_associations_item.html", association=shown)
-    return DatastarResponse(ServerSentEventGenerator.patch_elements(item))
+    associations = await _listed(request, db_session, user)
+    shown = fragment(request, "my_associations_list.html", associations=associations)
+    return DatastarResponse(ServerSentEventGenerator.patch_elements(shown))
 
 
 @post("/association/{slug:str}/summary/{registration_id:str}/cancel", status_code=200)

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
@@ -52,15 +52,11 @@ class Membership(UUIDv7Base):
         ForeignKey("association.id", ondelete="CASCADE"), index=True
     )
     role: Mapped[str] = mapped_column(String(16))
-    # The member's name in the association when it is not their display name.
-    local_name: Mapped[str | None]
+    # The member's name in the association.
+    name: Mapped[str]
 
     user: Mapped[User] = relationship(lazy="joined")
     association: Mapped[Association] = relationship(lazy="joined")
-
-    @property
-    def member_name(self) -> str:
-        return self.local_name or self.user.display_name
 
 
 class SignInCode(UUIDv7Base):
@@ -90,18 +86,14 @@ class PasswordFailure(UUIDv7Base):
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
-class AccessLink(UUIDv7Base):
-    __tablename__ = "access_link"
-
-    user_id: Mapped[UUID] = mapped_column(
-        ForeignKey("user_account.id", ondelete="CASCADE"), unique=True
-    )
-    token: Mapped[str] = mapped_column(String(64), unique=True)
-
-
 class UserSession(SessionModelMixin):
     __tablename__ = "user_session"
 
 
 SESSION_USER_KEY = "user_id"
 """The key of a session's data that holds the id of its user."""
+SHARED_KEY = "shared"
+"""The key of a session's data that says whether it was opened as on a shared computer."""
+CREATED_AT_KEY = "created_at"
+"""The key of a session's data that holds when it was opened, as an ISO 8601 instant."""
+SHARED_LIFETIME = timedelta(hours=6)

@@ -802,6 +802,7 @@ class TestDeletingASlot:
         text = shown_text(response)
 
         assert GENERIC not in text
+        # @dev43:unsure
         assert lines_of(patched(response)) == ["Saturday 10:00–13:00"]
         assert slots_shown(client, planning.slug) == ["Saturday 10:00–13:00"]
 

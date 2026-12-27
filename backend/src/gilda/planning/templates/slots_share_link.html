@@ -7,17 +7,19 @@
   <dialog id="replace-share-link" class="dialog" aria-labelledby="replace-share-link-question">
     <p id="replace-share-link-question">{{ t("slots.confirmReplaceShareLink") }}</p>
     <div class="dialog-actions">
-      <button type="button" data-on:click="$_copy = ''; @post({{ action|js }}, {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("slots.replaceAction") }}</button>
+      <button type="button" data-on:click="@post({{ action|js }}, {payload: {replace: true}, retryMaxCount: 0})">{{ t("slots.replaceAction") }}</button>
       <button type="button" class="link" commandfor="replace-share-link" command="close" autofocus>{{ t("dialog.cancel") }}</button>
     </div>
+    {% with error_id = "replace-share-link-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
   </dialog>
   <dialog id="revoke-share-link" class="dialog" aria-labelledby="revoke-share-link-question">
     <p id="revoke-share-link-question">{{ t("slots.confirmRevokeShareLink") }}</p>
     <div class="dialog-actions">
-      <button type="button" data-on:click="$_copy = ''; @post({{ action|js }} + '/revoke', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("slots.revokeAction") }}</button>
+      <button type="button" data-on:click="@post({{ action|js }} + '/revoke', {filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("slots.revokeAction") }}</button>
       <button type="button" class="link" commandfor="revoke-share-link" command="close" autofocus>{{ t("dialog.cancel") }}</button>
     </div>
+    {% with error_id = "revoke-share-link-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
   </dialog>
 </section>

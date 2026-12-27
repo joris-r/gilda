@@ -16,7 +16,7 @@
   {% if manages %}
   {% call form_dialog("edit-period", t("slots.planningPeriod")) %}
   {# No retry: a request that failed must not go through later, once the dialog is cancelled. #}
-  <form action="javascript:void(0)" data-on:submit="@post({{ slots_url|js }} + '/period', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^(first|last)$/}, retryMaxCount: 0})">
+  <form action="javascript:void(0)" data-on:submit="@post({{ slots_url|js }} + '/period', {filterSignals: {include: /^(first|last)$/}, retryMaxCount: 0})">
     <label>
       {{ t("slots.first") }}
       <input type="date" data-bind:first required autofocus>
@@ -36,7 +36,7 @@
   <dialog id="clear-period" class="dialog" aria-labelledby="clear-period-question">
     <p id="clear-period-question">{{ t("slots.confirmClearPeriod") }}</p>
     <div class="dialog-actions">
-      <button type="button" data-on:click="@post({{ slots_url|js }} + '/period/clear', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("slots.clearAction") }}</button>
+      <button type="button" data-on:click="@post({{ slots_url|js }} + '/period/clear', {filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("slots.clearAction") }}</button>
       <button type="button" class="link" commandfor="clear-period" command="close" autofocus>{{ t("dialog.cancel") }}</button>
     </div>
     {% with error_id = "clear-period-error", message = "" %}{% include "form_error.html" %}{% endwith %}
@@ -53,7 +53,7 @@
       class="add"
       commandfor="add-closure"
       command="show-modal"
-      data-on:click="$first = ''; $last = ''; $label = ''; document.getElementById('add-closure-error').hidden = true"
+      data-on:click="$first = ''; $last = ''; $label = ''"
     >+ {{ t("slots.addClosureTitle") }}</button>
     {% endif %}
   </div>
@@ -61,7 +61,7 @@
   {% if manages %}
   {% call form_dialog("add-closure", t("slots.addClosureTitle")) %}
   {# No retry: a request that failed after adding would add the closure twice. #}
-  <form action="javascript:void(0)" data-on:submit="@post({{ slots_url|js }} + '/closures', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^(first|last|label)$/}, retryMaxCount: 0})">
+  <form action="javascript:void(0)" data-on:submit="@post({{ slots_url|js }} + '/closures', {filterSignals: {include: /^(first|last|label)$/}, retryMaxCount: 0})">
     {% include "closure_fields.html" %}
     <p class="hint">{{ t("slots.addClosureWarning") }}</p>
     {% with error_id = "add-closure-error", message = "" %}{% include "form_error.html" %}{% endwith %}
@@ -73,7 +73,7 @@
   </form>
   {% endcall %}
   {% call form_dialog("edit-closure", t("slots.editClosure")) %}
-  <form action="javascript:void(0)" data-on:submit="@post({{ slots_url|js }} + '/closures/' + $_closure + '/edit', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^(first|last|label)$/}, retryMaxCount: 0})">
+  <form action="javascript:void(0)" data-on:submit="@post({{ slots_url|js }} + '/closures/' + $_closure + '/edit', {filterSignals: {include: /^(first|last|label)$/}, retryMaxCount: 0})">
     {% include "closure_fields.html" %}
     <p class="hint">{{ t("slots.editClosureWarning") }}</p>
     {% with error_id = "edit-closure-error", message = "" %}{% include "form_error.html" %}{% endwith %}
@@ -88,7 +88,7 @@
   <dialog id="delete-closure" class="dialog" aria-labelledby="delete-closure-question">
     <p id="delete-closure-question" data-text="$_question"></p>
     <div class="dialog-actions">
-      <button type="button" data-on:click="@post({{ slots_url|js }} + '/closures/' + $_closure + '/delete', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("slots.deleteAction") }}</button>
+      <button type="button" data-on:click="@post({{ slots_url|js }} + '/closures/' + $_closure + '/delete', {filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("slots.deleteAction") }}</button>
       <button type="button" class="link" commandfor="delete-closure" command="close" autofocus>{{ t("dialog.cancel") }}</button>
     </div>
     {% with error_id = "delete-closure-error", message = "" %}{% include "form_error.html" %}{% endwith %}
@@ -110,7 +110,7 @@
       class="add"
       commandfor="add-slot"
       command="show-modal"
-      data-on:click="$weekday = $_nextWeekday; $start = $_nextStart; $end = $_nextEnd; $_lastStart = $_nextStart; document.getElementById('add-slot-error').hidden = true"
+      data-on:click="$weekday = $_nextWeekday; $start = $_nextStart; $end = $_nextEnd; $_lastStart = $_nextStart"
     >+ {{ t("slots.addSlotTitle") }}</button>
     {% endif %}
   </div>
@@ -118,7 +118,7 @@
   {% if manages %}
   {% call form_dialog("add-slot", t("slots.addSlotTitle")) %}
   {# No retry: a request that failed after adding would come back as "already exists". #}
-  <form action="javascript:void(0)" data-on:submit="@post({{ base|js }}, {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^(weekday|start|end)$/}, retryMaxCount: 0})">
+  <form action="javascript:void(0)" data-on:submit="@post({{ base|js }}, {filterSignals: {include: /^(weekday|start|end)$/}, retryMaxCount: 0})">
     {% include "slot_fields.html" %}
     {% with error_id = "add-slot-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
@@ -130,7 +130,7 @@
   {% endcall %}
   {% call form_dialog("edit-slot", t("slots.editSlot")) %}
   {# No retry: a request that failed must not go through later, once the dialog is cancelled. #}
-  <form action="javascript:void(0)" data-on:submit="@post({{ base|js }} + '/' + $_slot + '/edit', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^(weekday|start|end)$/}, retryMaxCount: 0})">
+  <form action="javascript:void(0)" data-on:submit="@post({{ base|js }} + '/' + $_slot + '/edit', {filterSignals: {include: /^(weekday|start|end)$/}, retryMaxCount: 0})">
     {% with follows = false %}{% include "slot_fields.html" %}{% endwith %}
     <p class="hint">{{ t("slots.editSlotWarning") }}</p>
     {% with error_id = "edit-slot-error", message = "" %}{% include "form_error.html" %}{% endwith %}
@@ -145,7 +145,7 @@
   <dialog id="delete-slot" class="dialog" aria-labelledby="delete-slot-question">
     <p id="delete-slot-question" data-text="$_question"></p>
     <div class="dialog-actions">
-      <button type="button" data-on:click="@post({{ base|js }} + '/' + $_slot + '/delete', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("slots.deleteAction") }}</button>
+      <button type="button" data-on:click="@post({{ base|js }} + '/' + $_slot + '/delete', {filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("slots.deleteAction") }}</button>
       <button type="button" class="link" commandfor="delete-slot" command="close" autofocus>{{ t("dialog.cancel") }}</button>
     </div>
     {% with error_id = "delete-slot-error", message = "" %}{% include "form_error.html" %}{% endwith %}
@@ -165,6 +165,6 @@
   {% with error_id = "members-preferences-error", message = "" %}{% include "form_error.html" %}{% endwith %}
 </section>
 <script src="/static/availability.js"></script>
-<script src="/static/slots.js" data-url="{{ slots_url }}/preferences" data-association="{{ association.id }}"></script>
+<script src="/static/slots.js"></script>
 {% endif %}
 {% endblock %}

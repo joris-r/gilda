@@ -12,4 +12,4 @@
 - **Done when:** datastar-py's redirect waits for the end of its
   response, or Datastar stops reporting a fetch cut by a navigation as
   a failure. `leaving.py` can then go back to the library's redirect;
-  the tests stay, as they check `/ui/errors/generic`.
+  the tests stay, as they check `/common/ui/general/failed`.

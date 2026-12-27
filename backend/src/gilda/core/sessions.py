@@ -16,18 +16,19 @@ from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from gilda.clock import clock_of
-from gilda.core.models import SESSION_USER_KEY, User
+from gilda.core.models import (
+    CREATED_AT_KEY,
+    SESSION_USER_KEY,
+    SHARED_KEY,
+    SHARED_LIFETIME,
+    User,
+)
 from gilda.core.services import AccountService
 from gilda.web.rendering import CODE_GRANT_KEY, OFFER_PASSWORD_KEY
 
 _NEW_SESSION_ID = "new_session_id"
 _LOADED_SESSION = "loaded_session"
 _COOKIE_MAX_AGE = 365 * 24 * 60 * 60
-SHARED_KEY = "shared"
-"""The key of a session's data that says whether it was opened as on a shared computer."""
-CREATED_AT_KEY = "created_at"
-"""The key of a session's data that holds when it was opened, as an ISO 8601 instant."""
-SHARED_LIFETIME = timedelta(hours=6)
 CODE_GRANT = timedelta(minutes=15)
 """How long a session opened by a sign-in by code may set a password without proof."""
 SESSION_COOKIE = "session"

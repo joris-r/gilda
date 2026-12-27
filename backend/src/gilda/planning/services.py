@@ -100,14 +100,15 @@ class AbsenceOverlapException(ConflictException):
 
 
 class PastException(ConflictException):
-    """The date, or the registration's, is before today."""
+    """The date, or that of `registration`, is before today."""
+
+    def __init__(self, registration: RegistrationRead | None = None) -> None:
+        super().__init__("This day is past.")
+        self.registration = registration
 
 
 class TakenException(ConflictException):
     """The occurrence already holds a registration that is not cancelled (R4)."""
-
-    # The member of the registration the try was to replace, when found.
-    replaced_member: UUID | None = None
 
 
 def clock(value: time) -> str:
@@ -116,6 +117,36 @@ def clock(value: time) -> str:
 
 def parse_clock(value: str) -> time:
     return time.fromisoformat(value)
+
+
+# The checks of a form's values alone, which its answer gives before any other refusal.
+
+
+def check_hours(start: str, end: str) -> None:
+    if parse_clock(start) >= parse_clock(end):
+        raise TimeOrderException("The start must be before the end.")
+
+
+def check_dates(first: date, last: date) -> None:
+    if last < first:
+        raise DateOrderException("The last date must not be before the first.")
+
+
+def check_absence_dates(first: date, last: date) -> None:
+    if last < first:
+        raise AbsenceOrderException("The last date must not be before the first.")
+
+
+def note_text(text: str) -> str:
+    """The note `text` gives, trimmed."""
+    text = text.strip(NAME_ENDS)
+    if not text:
+        raise NoteBlankException("The note must not be empty.")
+    if any(c in LINE_BREAKS for c in text):
+        raise NoteLineException("The note must be on one line.")
+    if len(text) > NOTE_MAX:
+        raise NoteLongException("The note is too long.")
+    return text
 
 
 def slot_read(slot: Slot) -> SlotRead:
@@ -149,10 +180,10 @@ def preference_read(preference: Preference) -> PreferenceRead:
 
 
 def registration_name(registration: Registration) -> str:
-    """The member name of the registration's user while they are a member, else their display
-    name."""
+    """The name of the registration's user in the association while they are a member, else their
+    display name."""
     member = registration.membership
-    return member.member_name if member is not None else registration.user.display_name
+    return member.name if member is not None else registration.user.display_name
 
 
 def registration_read(registration: Registration) -> RegistrationRead:
@@ -231,9 +262,8 @@ class PlanningService:
 
     async def _set_slot(self, slot: Slot, weekday: Weekday, start: str, end: str) -> None:
         """Gives `slot` these values, unless they are invalid or another slot has them."""
+        check_hours(start, end)
         start_time, end_time = parse_clock(start), parse_clock(end)
-        if start_time >= end_time:
-            raise TimeOrderException("The start must be before the end.")
         weekday_index = WEEKDAYS.index(weekday)
         same = await self.slots.get_one_or_none(
             association_id=slot.association_id,
@@ -386,8 +416,7 @@ class PlanningService:
         await self.closures.delete(closure.id)
 
     def _check_closure_dates(self, membership: Membership, first: date, last: date) -> None:
-        if last < first:
-            raise DateOrderException("The last date must not be before the first.")
+        check_dates(first, last)
         today = self.clock.today(membership.association.timezone)
         if last < today:
             raise DatePastException("The last date must not be before today.")
@@ -433,14 +462,12 @@ class PlanningService:
         known = {r.id for r in before}
         return edited, [registration_read(r) for r in after if r.id not in known]
 
-    async def cancel_absence_registrations(
-        self, user: User, association_id: UUID, absence_id: UUID, registration_ids: set[UUID]
+    async def cancel_registrations(
+        self, user: User, association_id: UUID, registration_ids: set[UUID]
     ) -> None:
-        """Cancels each registration given that the absence covers from today on; refuses
-        any registration given that is not the user's in the association."""
-        absence = await self._absence(user, association_id, absence_id)
-        if not registration_ids:
-            return
+        """Cancels each registration given that is dated today or later; refuses any that is not
+        the user's in the association."""
+        association = (await self._membership_of(user, association_id)).association
         given = await self.registrations.list(
             Registration.id.in_(registration_ids),
             association_id=association_id,
@@ -448,10 +475,9 @@ class PlanningService:
         )
         if len(given) != len(registration_ids):
             raise NotFoundException("Registration not found.")
-        association = (await self._membership_of(user, association_id)).association
-        covered = await self._covered_from_today(user, association, absence.first, absence.last)
-        for registration in covered:
-            if registration.id in registration_ids:
+        today = self.clock.today(association.timezone)
+        for registration in given:
+            if registration.date >= today:
                 registration.status = "cancelled"
                 await self.registrations.update(registration)
 
@@ -476,8 +502,7 @@ class PlanningService:
     async def _check_absence_dates(
         self, membership: Membership, first: date, last: date, own_id: UUID | None
     ) -> None:
-        if last < first:
-            raise AbsenceOrderException("The last date must not be before the first.")
+        check_absence_dates(first, last)
         today = self.clock.today(membership.association.timezone)
         if last < today:
             raise AbsencePastException("The last date must not be before today.")
@@ -512,13 +537,7 @@ class PlanningService:
 
     async def set_note(self, user: User, association_id: UUID, text: str) -> NoteData:
         await self._membership_of(user, association_id)
-        text = text.strip(NAME_ENDS)
-        if not text:
-            raise NoteBlankException("The note must not be empty.")
-        if any(c in LINE_BREAKS for c in text):
-            raise NoteLineException("The note must be on one line.")
-        if len(text) > NOTE_MAX:
-            raise NoteLongException("The note is too long.")
+        text = note_text(text)
         await self.notes.set_text(association_id, user.id, text)
         return NoteData(text=text)
 
@@ -539,8 +558,7 @@ class PlanningService:
         self, user: User, association_id: UUID, first: date, last: date
     ) -> PlanningPeriodData:
         await self._manager_of(user, association_id)
-        if last < first:
-            raise DateOrderException("The last date must not be before the first.")
+        check_dates(first, last)
         period = await self.planning_periods.get_one_or_none(association_id=association_id)
         if period is None:
             await self.planning_periods.add(
@@ -738,11 +756,10 @@ class PlanningService:
         if not await self.memberships.exists(user_id=user_id, association_id=association_id):
             raise ClientException("This user is not a member of the association.")
         if day < self.clock.today(own.association.timezone):
-            raise PastException("This date is past.")
+            raise PastException
         start_time, end_time = parse_clock(start), parse_clock(end)
         if not await self._is_occurrence(association_id, day, start_time, end_time):
             raise ConflictException("There is no opening at this time.")
-        replaced_member = None
         try:
             # A savepoint, so that the request's transaction survives a refusal.
             async with self.registrations.session.begin_nested():
@@ -754,7 +771,6 @@ class PlanningService:
                         start=start_time,
                         end=end_time,
                     )
-                    replaced_member = None if given is None else given.user_id
                     if (
                         given is not None
                         and given.status != "cancelled"
@@ -774,9 +790,7 @@ class PlanningService:
                     auto_refresh=True,
                 )
         except IntegrityError as error:
-            taken = TakenException("Someone is already registered at this time.")
-            taken.replaced_member = replaced_member
-            raise taken from error
+            raise TakenException("Someone is already registered at this time.") from error
         return registration_read(registration)
 
     async def change_status(
@@ -792,7 +806,7 @@ class PlanningService:
         if not mine and own.role != "manager":
             raise PermissionDeniedException("Only the member or a manager can change it.")
         if registration.date < self.clock.today(own.association.timezone):
-            raise PastException("This registration is past.")
+            raise PastException(registration_read(registration))
         if status == "confirmed":
             if registration.status != "proposed" or not await self._is_occurrence(
                 association_id, registration.date, registration.start, registration.end

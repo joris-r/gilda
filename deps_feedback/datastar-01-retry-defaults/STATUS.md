@@ -17,4 +17,4 @@
 - **Backlog:** none.
 - **Done when:** Datastar lets an application set the retry options
   once for every action. The per-action option and its lint check can
-  then go; the tests stay, as they check `/ui/errors/once`.
+  then go; the tests stay, as they check `/common/ui/general/once`.

@@ -19,7 +19,7 @@
           aria-label="{{ t('association.changeMyName') }}"
           commandfor="local-name"
           command="show-modal"
-          data-on:click="$localName = {{ member.name|js }}; document.getElementById('local-name-error').hidden = true"
+          data-on:click="$localName = {{ member.name|js }}"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6" /></svg>
         </button>
@@ -31,7 +31,7 @@
           aria-label="{{ t('association.edit', name=member.name) }}"
           commandfor="edit-{{ member.user_id }}"
           command="show-modal"
-          data-on:click="$role = {{ member.role|js }}; document.getElementById('edit-' + {{ member.user_id|js }} + '-error').hidden = true"
+          data-on:click="$role = {{ member.role|js }}"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>
         </button>
@@ -49,7 +49,7 @@
   {% call form_dialog("local-name", t("association.myNameIn", association=association.name)) %}
   <p class="sub">{{ t("association.myNameHint") }}</p>
   {# No retry: a request that failed must not go through later, once the dialog is cancelled. #}
-  <form action="javascript:void(0)" data-on:submit="@post('/association/' + {{ association.slug|js }} + '/local-name', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^localName$/}, retryMaxCount: 0})">
+  <form action="javascript:void(0)" data-indicator:_saving-name data-on:submit="@post('/association/' + {{ association.slug|js }} + '/local-name', {filterSignals: {include: /^localName$/}, retryMaxCount: 0})">
     <label>
       {{ t("fields.name") }}
       <input data-bind:local-name autofocus value="{{ member.name }}" autocomplete="off" maxlength="100">
@@ -57,13 +57,13 @@
     {% with error_id = "local-name-error", message = "" %}{% include "form_error.html" %}{% endwith %}
     <p class="error" style="display: none" data-show="$_failed">{{ t("error") }}</p>
     <div class="dialog-actions">
-      <button type="submit" data-attr:disabled="!/[^\t-\r \u0085\u00a0\u1680\u2000-\u200d\u2028\u2029\u202f\u205f\u2060\u3000\ufeff]/.test($localName)">{{ t("association.save") }}</button>
+      <button type="submit" data-attr:disabled="$_savingName || !/[^\t-\r \u0085\u00a0\u1680\u2000-\u200d\u2028\u2029\u202f\u205f\u2060\u3000\ufeff]/.test($localName)">{{ t("association.save") }}</button>
       <button type="button" class="link" commandfor="local-name" command="close">{{ t("dialog.cancel") }}</button>
     </div>
   </form>
   {% if member.name != association.display_name %}
   <div class="dialog-actions">
-    <button type="button" class="link" data-on:click="@post('/association/' + {{ association.slug|js }} + '/local-name', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("association.useDisplayName", name=association.display_name) }}</button>
+    <button type="button" class="link" data-on:click="@post('/association/' + {{ association.slug|js }} + '/local-name', {filterSignals: {include: /^$/}, retryMaxCount: 0})">{{ t("association.useDisplayName", name=association.display_name) }}</button>
   </div>
   {% endif %}
   {% endcall %}
@@ -74,7 +74,7 @@
   {% call form_dialog(id, member.name) %}
   <p class="sub">{{ member.email }}</p>
   {# No retry: a request that failed must not go through later, once the dialog is cancelled. #}
-  <form action="javascript:void(0)" data-on:submit="@post('/association/' + {{ association.slug|js }} + '/association/members/' + {{ member.user_id|js }} + '/role', {headers: {'X-Association': {{ association.id|js }}}, filterSignals: {include: /^role$/}, retryMaxCount: 0})">
+  <form action="javascript:void(0)" data-on:submit="@post('/association/' + {{ association.slug|js }} + '/association/members/' + {{ member.user_id|js }} + '/role', {filterSignals: {include: /^role$/}, retryMaxCount: 0})">
     <label>
       {{ t("fields.role") }}
       <select data-bind:role autofocus>

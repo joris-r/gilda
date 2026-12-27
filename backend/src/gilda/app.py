@@ -58,8 +58,8 @@ from gilda.planning.pages import (
     add_closure,
     add_slot,
     availability_page,
-    cancel_absence_registrations,
     cancel_registration,
+    cancel_registrations,
     choose_member_preference,
     choose_preference,
     clear_period,
@@ -72,7 +72,6 @@ from gilda.planning.pages import (
     edit_absence,
     edit_closure,
     edit_slot,
-    members_preferences,
     more_weeks,
     occurrence_menu,
     revoke_share_link,
@@ -89,7 +88,7 @@ from gilda.planning.pages import (
 )
 from gilda.planning.services import end_membership as end_planning_membership
 from gilda.web.actions import sent_by_a_page
-from gilda.web.pages import choose_language, kept_notice, not_found
+from gilda.web.pages import choose_language, not_found
 from gilda.web.rendering import add_filters
 
 
@@ -148,12 +147,11 @@ def create_app(clock: Clock | None = None) -> Litestar:
             delete_closure,
             availability_page,
             choose_member_preference,
-            members_preferences,
             choose_preference,
             add_absence,
             edit_absence,
             delete_absence,
-            cancel_absence_registrations,
+            cancel_registrations,
             save_note,
             delete_note,
             schedule_page,
@@ -180,7 +178,6 @@ def create_app(clock: Clock | None = None) -> Litestar:
             delete_account,
             access_link,
             choose_language,
-            kept_notice,
         ],
         dependencies={
             "membership_end_hooks": Provide(membership_end_hooks, sync_to_thread=False),

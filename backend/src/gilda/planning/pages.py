@@ -50,13 +50,16 @@ from gilda.planning.services import (
     PlanningService,
     TakenException,
     TimeOrderException,
+    check_absence_dates,
+    check_dates,
+    check_hours,
+    note_text,
 )
 from gilda.web.actions import READ_ACTION
 from gilda.web.answers import DatastarResponse
 from gilda.web.leaving import redirect, reload
 from gilda.web.ordering import name_key
 from gilda.web.rendering import (
-    association_ref,
     format_day,
     fragment,
     interface_language,
@@ -84,6 +87,10 @@ _DATE_MESSAGES = {
     DatePastException: "slots.datePast",
 }
 _DATE_REFUSALS = tuple(_DATE_MESSAGES)
+_MENU_MESSAGES = {
+    TakenException: "schedule.taken",
+    PastException: "schedule.past",
+}
 
 
 @get("/association/{slug:str}/slots")
@@ -94,9 +101,7 @@ async def slots_page(
     if user is None:
         return page(request, "sign_in.html", message="")
     try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
     except NotFoundException:
         return page(request, "association_unknown.html", user=user)
     service = PlanningService(db_session, clock_of(request))
@@ -135,43 +140,88 @@ def _error(request: Request[Any, Any, Any], error_id: str, key: str) -> Datastar
     )
 
 
-async def _slots_patched(
+def _close(*dialogs: str) -> DatastarEvent:
+    """Closes these dialogs, those still in the page."""
+    return ServerSentEventGenerator.execute_script(
+        " ".join(f"document.getElementById('{dialog}')?.close();" for dialog in dialogs)
+    )
+
+
+def _no_error(request: Request[Any, Any, Any], error_id: str) -> DatastarEvent:
+    """Hides the message `error_id` of the page."""
+    return ServerSentEventGenerator.patch_elements(
+        fragment(request, "form_error.html", message="", error_id=error_id)
+    )
+
+
+async def _slots_done(
     request: Request[Any, Any, Any],
     db_session: AsyncSession,
     user: User,
-    association: AssociationDetail,
-    dialog: str,
-    *more: Any,
+    slug: str,
+    *dialogs: str,
+    grid: bool = False,
+    more: tuple[DatastarEvent, ...] = (),
 ) -> DatastarResponse:
-    """Closes the dialog, then shows the slots, and the columns of Members' preferences, as they
-    now are."""
+    """The end of a change: closes its dialogs, then shows Slots as it now is, and, with `grid`,
+    Members' preferences."""
     service = PlanningService(db_session, clock_of(request))
+    try:
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
+    except NotFoundException:
+        # Removed meanwhile: the page of the same URL says so.
+        return DatastarResponse(reload())
+    if association.role != "manager":
+        # No longer a manager since the change: the whole page offers less.
+        return DatastarResponse(reload())
     slots = await service.list_slots(user, association.id)
-    shown = fragment(request, "slots_list.html", association=association, slots=slots)
-    grid = fragment(
-        request,
-        "slots_preferences.html",
-        association=association,
-        slots=slots,
-        members=members_in_order(association.members),
-        values=await _all_preferences(service, user, association),
-    )
-    return _patched(dialog, shown, ServerSentEventGenerator.patch_elements(grid), *more)
-
-
-def _patched(dialog: str, shown: str, *more: Any) -> DatastarResponse:
-    """Closes the dialog, then puts `shown` in place of the part of the page it stands for."""
-    return DatastarResponse(
-        [
-            ServerSentEventGenerator.execute_script(f"document.getElementById('{dialog}').close()"),
-            ServerSentEventGenerator.patch_elements(shown),
-            *more,
+    shown = [
+        fragment(
+            request,
+            "slots_period.html",
+            association=association,
+            period=await service.get_planning_period(user, association.id),
+        ),
+        fragment(
+            request,
+            "slots_closures.html",
+            association=association,
+            closures=await service.list_closures(user, association.id),
+        ),
+        fragment(request, "slots_list.html", association=association, slots=slots),
+        fragment(
+            request,
+            "slots_share_link_line.html",
+            association=association,
+            link=await _share_link(service, user, association),
+        ),
+    ]
+    events = [
+        _close(*dialogs),
+        *(ServerSentEventGenerator.patch_elements(part) for part in shown),
+        _no_error(request, "share-link-error"),
+    ]
+    if grid:
+        preferences = fragment(
+            request,
+            "slots_preferences.html",
+            association=association,
+            slots=slots,
+            members=members_in_order(association.members),
+            values=await _all_preferences(service, user, association),
+        )
+        events += [
+            ServerSentEventGenerator.patch_elements(preferences),
+            ServerSentEventGenerator.execute_script("gildaPreferencesLoaded()"),
+            _no_error(request, "members-preferences-error"),
         ]
-    )
+    return DatastarResponse([*events, *more])
 
 
 def _asked(signals: dict[str, Any]) -> SlotCreate:
-    return msgspec.convert({k: signals.get(k) for k in ("weekday", "start", "end")}, SlotCreate)
+    asked = msgspec.convert({k: signals.get(k) for k in ("weekday", "start", "end")}, SlotCreate)
+    check_hours(asked.start, asked.end)
+    return asked
 
 
 @post("/association/{slug:str}/slots/slots", status_code=200)
@@ -183,12 +233,7 @@ async def add_slot(
         return DatastarResponse(redirect("/"))
     try:
         asked = _asked(await read_signals_dict(request))
-    except msgspec.ValidationError:
-        return _error(request, "add-slot-error", "error")
-    try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         added = await PlanningService(db_session, clock_of(request)).add_slot(
             user, association.id, asked.weekday, asked.start, asked.end
         )
@@ -196,13 +241,15 @@ async def add_slot(
         return _error(request, "add-slot-error", "slots.timeOrder")
     except ConflictException:
         return _error(request, "add-slot-error", "slots.slotExists")
-    except _REFUSALS:
+    except (msgspec.ValidationError, *_REFUSALS):
         return _error(request, "add-slot-error", "error")
     # The next Add a slot opens with the slot just added.
     following = ServerSentEventGenerator.patch_signals(
         {"_nextWeekday": added.weekday, "_nextStart": added.start, "_nextEnd": added.end}
     )
-    return await _slots_patched(request, db_session, user, association, "add-slot", following)
+    return await _slots_done(
+        request, db_session, user, slug, "add-slot", grid=True, more=(following,)
+    )
 
 
 def _slot_id(value: str) -> UUID:
@@ -225,12 +272,7 @@ async def edit_slot(
     error_id = "edit-slot-error"
     try:
         asked = _asked(await read_signals_dict(request))
-    except msgspec.ValidationError:
-        return _error(request, error_id, "error")
-    try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         await PlanningService(db_session, clock_of(request)).edit_slot(
             user, association.id, _slot_id(slot_id), asked.weekday, asked.start, asked.end
         )
@@ -238,9 +280,9 @@ async def edit_slot(
         return _error(request, error_id, "slots.timeOrder")
     except ConflictException:
         return _error(request, error_id, "slots.slotExists")
-    except _REFUSALS:
+    except (msgspec.ValidationError, *_REFUSALS):
         return _error(request, error_id, "error")
-    return await _slots_patched(request, db_session, user, association, "edit-slot")
+    return await _slots_done(request, db_session, user, slug, "edit-slot", grid=True)
 
 
 @post("/association/{slug:str}/slots/slots/{slot_id:str}/delete", status_code=200)
@@ -254,47 +296,16 @@ async def delete_slot(
     if user is None:
         return DatastarResponse(redirect("/"))
     try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         await PlanningService(db_session, clock_of(request)).delete_slot(
             user, association.id, _slot_id(slot_id)
         )
     except _REFUSALS:
         return _error(request, "delete-slot-error", "error")
-    return await _slots_patched(request, db_session, user, association, "delete-slot")
+    return await _slots_done(request, db_session, user, slug, "delete-slot", grid=True)
 
 
 # Members' preferences
-
-
-@get("/association/{slug:str}/slots/preferences", opt=READ_ACTION)
-async def members_preferences(
-    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
-) -> Response[str]:
-    """Members' preferences as they now are, for the screen shown again after being hidden: 401
-    when signed out, 404 or 403 when the user no longer manages the association."""
-    user = await find_current_user(request, db_session)
-    if user is None:
-        return Response("", status_code=401)
-    try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
-    except NotFoundException:
-        return Response("", status_code=404)
-    if association.role != "manager":
-        return Response("", status_code=403)
-    service = PlanningService(db_session, clock_of(request))
-    shown = fragment(
-        request,
-        "slots_preferences.html",
-        association=association,
-        slots=await service.list_slots(user, association.id),
-        members=members_in_order(association.members),
-        values=await _all_preferences(service, user, association),
-    )
-    return Response(shown, media_type="text/html")
 
 
 @post("/association/{slug:str}/slots/preferences/{slot_id:str}/{user_id:str}", status_code=200)
@@ -313,9 +324,7 @@ async def choose_member_preference(
     if value not in ("", "preferred", "possible", "unavailable"):
         return _error(request, error_id, "error")
     try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         if association.role != "manager":
             raise PermissionDeniedException("Only managers set the members' preferences.")
         service = PlanningService(db_session, clock_of(request))
@@ -338,29 +347,12 @@ async def choose_member_preference(
             ServerSentEventGenerator.execute_script(
                 f"gildaPreferenceSaved('member-preference-{member.user_id}-{slot.id}', '{value}')"
             ),
-            ServerSentEventGenerator.patch_elements(
-                fragment(request, "form_error.html", message="", error_id=error_id)
-            ),
+            _no_error(request, error_id),
         ]
     )
 
 
 # Planning period
-
-
-async def _period_patched(
-    request: Request[Any, Any, Any],
-    db_session: AsyncSession,
-    user: User,
-    association: AssociationDetail,
-    dialog: str,
-) -> DatastarResponse:
-    """Closes the dialog, then shows the period as it now is."""
-    period = await PlanningService(db_session, clock_of(request)).get_planning_period(
-        user, association.id
-    )
-    shown = fragment(request, "slots_period.html", association=association, period=period)
-    return _patched(dialog, shown)
 
 
 @post("/association/{slug:str}/slots/period", status_code=200)
@@ -374,20 +366,16 @@ async def set_period(
     signals = await read_signals_dict(request)
     try:
         asked = msgspec.convert({k: signals.get(k) for k in ("first", "last")}, PlanningPeriodData)
-    except msgspec.ValidationError:
-        return _error(request, error_id, "error")
-    try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        check_dates(asked.first, asked.last)
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         await PlanningService(db_session, clock_of(request)).set_planning_period(
             user, association.id, asked.first, asked.last
         )
     except DateOrderException:
         return _error(request, error_id, "slots.dateOrder")
-    except _REFUSALS:
+    except (msgspec.ValidationError, *_REFUSALS):
         return _error(request, error_id, "error")
-    return await _period_patched(request, db_session, user, association, "edit-period")
+    return await _slots_done(request, db_session, user, slug, "edit-period")
 
 
 @post("/association/{slug:str}/slots/period/clear", status_code=200)
@@ -398,38 +386,22 @@ async def clear_period(
     if user is None:
         return DatastarResponse(redirect("/"))
     try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         await PlanningService(db_session, clock_of(request)).clear_planning_period(
             user, association.id
         )
     except _REFUSALS:
         return _error(request, "clear-period-error", "error")
-    return await _period_patched(request, db_session, user, association, "clear-period")
+    return await _slots_done(request, db_session, user, slug, "clear-period")
 
 
 # Closures
 
 
-async def _closures_patched(
-    request: Request[Any, Any, Any],
-    db_session: AsyncSession,
-    user: User,
-    association: AssociationDetail,
-    dialog: str,
-) -> DatastarResponse:
-    """Closes the dialog, then shows the closures as they now are."""
-    closures = await PlanningService(db_session, clock_of(request)).list_closures(
-        user, association.id
-    )
-    shown = fragment(request, "slots_closures.html", association=association, closures=closures)
-    return _patched(dialog, shown)
-
-
 def _asked_closure(signals: dict[str, Any]) -> ClosureCreate:
     """The closure of a dialog; an empty Label means none."""
     asked = msgspec.convert({k: signals.get(k) for k in ("first", "last")}, ClosureCreate)
+    check_dates(asked.first, asked.last)
     if "label" not in signals:
         raise msgspec.ValidationError("The label is missing.")
     label = signals["label"]
@@ -460,20 +432,15 @@ async def add_closure(
     error_id = "add-closure-error"
     try:
         asked = _asked_closure(await read_signals_dict(request))
-    except msgspec.ValidationError:
-        return _error(request, error_id, "error")
-    try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         await PlanningService(db_session, clock_of(request)).add_closure(
             user, association.id, asked.first, asked.last, asked.label
         )
     except _DATE_REFUSALS as refusal:
         return _error(request, error_id, _DATE_MESSAGES[type(refusal)])
-    except _REFUSALS:
+    except (msgspec.ValidationError, *_REFUSALS):
         return _error(request, error_id, "error")
-    return await _closures_patched(request, db_session, user, association, "add-closure")
+    return await _slots_done(request, db_session, user, slug, "add-closure")
 
 
 @post("/association/{slug:str}/slots/closures/{closure_id:str}/edit", status_code=200)
@@ -489,20 +456,15 @@ async def edit_closure(
     error_id = "edit-closure-error"
     try:
         asked = _asked_closure(await read_signals_dict(request))
-    except msgspec.ValidationError:
-        return _error(request, error_id, "error")
-    try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         await PlanningService(db_session, clock_of(request)).edit_closure(
             user, association.id, _closure_id(closure_id), asked.first, asked.last, asked.label
         )
     except _DATE_REFUSALS as refusal:
         return _error(request, error_id, _DATE_MESSAGES[type(refusal)])
-    except _REFUSALS:
+    except (msgspec.ValidationError, *_REFUSALS):
         return _error(request, error_id, "error")
-    return await _closures_patched(request, db_session, user, association, "edit-closure")
+    return await _slots_done(request, db_session, user, slug, "edit-closure")
 
 
 @post("/association/{slug:str}/slots/closures/{closure_id:str}/delete", status_code=200)
@@ -516,18 +478,13 @@ async def delete_closure(
     if user is None:
         return DatastarResponse(redirect("/"))
     try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         await PlanningService(db_session, clock_of(request)).delete_closure(
             user, association.id, _closure_id(closure_id)
         )
     except _REFUSALS:
         return _error(request, "delete-closure-error", "error")
-    return await _closures_patched(request, db_session, user, association, "delete-closure")
-
-
-# My availability
+    return await _slots_done(request, db_session, user, slug, "delete-closure")
 
 
 # Share link
@@ -542,31 +499,8 @@ async def _share_link(service: PlanningService, user: User, association: Associa
     return "" if token is None else site_url(f"/shared/{token}")
 
 
-_CLOSE_SHARE_LINK_DIALOGS = (
-    "document.getElementById('replace-share-link')?.close();"
-    " document.getElementById('revoke-share-link')?.close()"
-)
-
-
-async def _share_link_patched(
-    request: Request[Any, Any, Any],
-    service: PlanningService,
-    user: User,
-    association: AssociationDetail,
-) -> DatastarResponse:
-    """Closes the confirmations, then shows the Share link section as it now is."""
-    link = await _share_link(service, user, association)
-    shown = fragment(request, "slots_share_link_line.html", association=association, link=link)
-    return _patched_by(_CLOSE_SHARE_LINK_DIALOGS, shown)
-
-
-def _patched_by(script: str, shown: str) -> DatastarResponse:
-    return DatastarResponse(
-        [
-            ServerSentEventGenerator.execute_script(script),
-            ServerSentEventGenerator.patch_elements(shown),
-        ]
-    )
+_NO_COPY = ServerSentEventGenerator.patch_signals({"_copy": ""})
+"""The message of the last Copy leaves once the link changed."""
 
 
 @post("/association/{slug:str}/slots/share-link", status_code=200)
@@ -576,15 +510,16 @@ async def create_share_link(
     user = await find_current_user(request, db_session)
     if user is None:
         return DatastarResponse(redirect("/"))
-    service = PlanningService(db_session, clock_of(request))
+    replaces = (await read_signals_dict(request)).get("replace") is True
     try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
-        await service.create_share_link(user, association.id)
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
+        await PlanningService(db_session, clock_of(request)).create_share_link(user, association.id)
     except _REFUSALS:
-        return _error(request, "share-link-error", "error")
-    return await _share_link_patched(request, service, user, association)
+        error_id = "replace-share-link-error" if replaces else "share-link-error"
+        return _error(request, error_id, "error")
+    return await _slots_done(
+        request, db_session, user, slug, "replace-share-link", more=(_NO_COPY,)
+    )
 
 
 @post("/association/{slug:str}/slots/share-link/revoke", status_code=200)
@@ -594,15 +529,15 @@ async def revoke_share_link(
     user = await find_current_user(request, db_session)
     if user is None:
         return DatastarResponse(redirect("/"))
-    service = PlanningService(db_session, clock_of(request))
     try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
-        await service.revoke_share_link(user, association.id)
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
+        await PlanningService(db_session, clock_of(request)).revoke_share_link(user, association.id)
     except _REFUSALS:
-        return _error(request, "share-link-error", "error")
-    return await _share_link_patched(request, service, user, association)
+        return _error(request, "revoke-share-link-error", "error")
+    return await _slots_done(request, db_session, user, slug, "revoke-share-link", more=(_NO_COPY,))
+
+
+# My availability
 
 
 async def _own_preferences(
@@ -621,9 +556,7 @@ async def availability_page(
     if user is None:
         return page(request, "sign_in.html", message="")
     try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
     except NotFoundException:
         return page(request, "association_unknown.html", user=user)
     service = PlanningService(db_session, clock_of(request))
@@ -654,9 +587,7 @@ async def choose_preference(
     if value not in ("", "preferred", "possible", "unavailable"):
         return _error(request, error_id, "error")
     try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         service = PlanningService(db_session, clock_of(request))
         wanted = _slot_id(slot_id)
         slots = await service.list_slots(user, association.id)
@@ -676,9 +607,7 @@ async def choose_preference(
             ServerSentEventGenerator.execute_script(
                 f"gildaPreferenceSaved('preference-{slot.id}', '{value}')"
             ),
-            ServerSentEventGenerator.patch_elements(
-                fragment(request, "form_error.html", message="", error_id=error_id)
-            ),
+            _no_error(request, error_id),
         ]
     )
 
@@ -695,46 +624,58 @@ async def _upcoming_absences(
     return [a for a in absences if a.last >= today]
 
 
-async def _absences_patched(
+async def _availability_done(
     request: Request[Any, Any, Any],
     db_session: AsyncSession,
     user: User,
-    association: AssociationDetail,
+    slug: str,
     dialog: str,
-    covered: tuple[AbsenceRead, list[RegistrationRead]] | None = None,
+    covered: list[RegistrationRead] | None = None,
 ) -> DatastarResponse:
-    """Closes the dialog, then shows the absences as they now are; with `covered`, an absence and
-    registrations it covers, asks whether to cancel them."""
-    absences = await _upcoming_absences(
-        PlanningService(db_session, clock_of(request)), user, association
-    )
-    shown = fragment(request, "availability_absences.html", absences=absences)
-    if covered is None or not covered[1]:
-        return _patched(dialog, shown)
-    absence, registrations = covered
-    language = interface_language(request)
-    listed = "; ".join(
-        f"{format_day(language, r.date)}, {r.start}–{r.end}"  # noqa: RUF001
-        for r in registrations
-    )
-    asked = fragment(
-        request,
-        "availability_absence_registrations.html",
-        association=association,
-        absence=absence,
-        registration_ids=[str(r.id) for r in registrations],
-        question=translate(language, "availability.askCancelRegistrations", registrations=listed),
-    )
-    return _patched(
-        dialog,
-        shown,
-        ServerSentEventGenerator.patch_elements(asked),
-        ServerSentEventGenerator.execute_script(_OPEN_ABSENCE_REGISTRATIONS),
-    )
-
-
-_OPEN_ABSENCE_REGISTRATIONS = "document.getElementById('absence-registrations').showModal()"
-_CLOSE_ABSENCE_REGISTRATIONS = "document.getElementById('absence-registrations').close()"
+    """The end of a change: closes its dialog, then shows the absences and the note as they now
+    are; with `covered`, registrations of the user that an absence covers, asks whether to cancel
+    them."""
+    service = PlanningService(db_session, clock_of(request))
+    try:
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
+    except NotFoundException:
+        # Removed meanwhile: the page of the same URL says so.
+        return DatastarResponse(reload())
+    absences = await _upcoming_absences(service, user, association)
+    note = (await service.get_note(user, association.id)).text
+    events = [
+        _close(dialog),
+        ServerSentEventGenerator.patch_elements(
+            fragment(request, "availability_absences.html", absences=absences)
+        ),
+        ServerSentEventGenerator.patch_elements(
+            fragment(request, "availability_note.html", note=note)
+        ),
+        ServerSentEventGenerator.patch_signals({"_note": note}),
+        _no_error(request, "preferences-error"),
+    ]
+    if covered:
+        language = interface_language(request)
+        listed = "; ".join(
+            f"{format_day(language, r.date)}, {r.start}–{r.end}"  # noqa: RUF001
+            for r in covered
+        )
+        asked = fragment(
+            request,
+            "availability_absence_registrations.html",
+            association=association,
+            registration_ids=[str(r.id) for r in covered],
+            question=translate(
+                language, "availability.askCancelRegistrations", registrations=listed
+            ),
+        )
+        events += [
+            ServerSentEventGenerator.patch_elements(asked),
+            ServerSentEventGenerator.execute_script(
+                "document.getElementById('absence-registrations').showModal()"
+            ),
+        ]
+    return DatastarResponse(events)
 
 
 class _AskedCancel(msgspec.Struct):
@@ -742,7 +683,9 @@ class _AskedCancel(msgspec.Struct):
 
 
 def _asked_absence(signals: dict[str, Any]) -> AbsenceCreate:
-    return msgspec.convert({k: signals.get(k) for k in ("first", "last")}, AbsenceCreate)
+    asked = msgspec.convert({k: signals.get(k) for k in ("first", "last")}, AbsenceCreate)
+    check_absence_dates(asked.first, asked.last)
+    return asked
 
 
 def _absence_id(value: str) -> UUID:
@@ -762,20 +705,15 @@ async def add_absence(
     error_id = "add-absence-error"
     try:
         asked = _asked_absence(await read_signals_dict(request))
-    except msgspec.ValidationError:
-        return _error(request, error_id, "error")
-    try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
-        covered = await PlanningService(db_session, clock_of(request)).add_absence(
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
+        _, covered = await PlanningService(db_session, clock_of(request)).add_absence(
             user, association.id, asked.first, asked.last
         )
     except _ABSENCE_REFUSALS as refusal:
         return _error(request, error_id, _ABSENCE_MESSAGES[type(refusal)])
-    except _REFUSALS:
+    except (msgspec.ValidationError, *_REFUSALS):
         return _error(request, error_id, "error")
-    return await _absences_patched(request, db_session, user, association, "add-absence", covered)
+    return await _availability_done(request, db_session, user, slug, "add-absence", covered)
 
 
 @post("/association/{slug:str}/availability/absences/{absence_id:str}/edit", status_code=200)
@@ -791,31 +729,20 @@ async def edit_absence(
     error_id = "edit-absence-error"
     try:
         asked = _asked_absence(await read_signals_dict(request))
-    except msgspec.ValidationError:
-        return _error(request, error_id, "error")
-    try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
-        covered = await PlanningService(db_session, clock_of(request)).edit_absence(
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
+        _, covered = await PlanningService(db_session, clock_of(request)).edit_absence(
             user, association.id, _absence_id(absence_id), asked.first, asked.last
         )
     except _ABSENCE_REFUSALS as refusal:
         return _error(request, error_id, _ABSENCE_MESSAGES[type(refusal)])
-    except _REFUSALS:
+    except (msgspec.ValidationError, *_REFUSALS):
         return _error(request, error_id, "error")
-    return await _absences_patched(request, db_session, user, association, "edit-absence", covered)
+    return await _availability_done(request, db_session, user, slug, "edit-absence", covered)
 
 
-@post(
-    "/association/{slug:str}/availability/absences/{absence_id:str}/cancel-registrations",
-    status_code=200,
-)
-async def cancel_absence_registrations(
-    request: Request[Any, Any, Any],
-    db_session: NamedDependency[AsyncSession],
-    slug: FromPath[str],
-    absence_id: FromPath[str],
+@post("/association/{slug:str}/availability/cancel-registrations", status_code=200)
+async def cancel_registrations(
+    request: Request[Any, Any, Any], db_session: NamedDependency[AsyncSession], slug: FromPath[str]
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
     if user is None:
@@ -827,15 +754,13 @@ async def cancel_absence_registrations(
     except msgspec.ValidationError:
         return _error(request, error_id, "error")
     try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
-        await PlanningService(db_session, clock_of(request)).cancel_absence_registrations(
-            user, association.id, _absence_id(absence_id), set(asked.registrations)
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
+        await PlanningService(db_session, clock_of(request)).cancel_registrations(
+            user, association.id, set(asked.registrations)
         )
     except _REFUSALS:
         return _error(request, error_id, "error")
-    return DatastarResponse(ServerSentEventGenerator.execute_script(_CLOSE_ABSENCE_REGISTRATIONS))
+    return DatastarResponse(_close("absence-registrations"))
 
 
 @post("/association/{slug:str}/availability/absences/{absence_id:str}/delete", status_code=200)
@@ -849,15 +774,13 @@ async def delete_absence(
     if user is None:
         return DatastarResponse(redirect("/"))
     try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         await PlanningService(db_session, clock_of(request)).delete_absence(
             user, association.id, _absence_id(absence_id)
         )
     except _REFUSALS:
         return _error(request, "delete-absence-error", "error")
-    return await _absences_patched(request, db_session, user, association, "delete-absence")
+    return await _availability_done(request, db_session, user, slug, "delete-absence")
 
 
 # My availability: Note for the managers
@@ -875,26 +798,14 @@ async def save_note(
     if not isinstance(text, str):
         return _error(request, error_id, "error")
     try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
-        saved = await PlanningService(db_session, clock_of(request)).set_note(
-            user, association.id, text
-        )
+        text = note_text(text)
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
+        await PlanningService(db_session, clock_of(request)).set_note(user, association.id, text)
     except _NOTE_REFUSALS as refusal:
         return _error(request, error_id, _NOTE_MESSAGES[type(refusal)])
     except _REFUSALS:
         return _error(request, error_id, "error")
-    return _note_patched("edit-note", _note_fragment(request, saved.text), saved.text)
-
-
-def _note_fragment(request: Request[Any, Any, Any], text: str) -> str:
-    """The note as it shows, with the icon to delete it when there is one."""
-    return fragment(request, "availability_note.html", note=text)
-
-
-def _note_patched(dialog: str, shown: str, text: str) -> DatastarResponse:
-    return _patched(dialog, shown, ServerSentEventGenerator.patch_signals({"_note": text}))
+    return await _availability_done(request, db_session, user, slug, "edit-note")
 
 
 @post("/association/{slug:str}/availability/note/delete", status_code=200)
@@ -905,13 +816,11 @@ async def delete_note(
     if user is None:
         return DatastarResponse(redirect("/"))
     try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         await PlanningService(db_session, clock_of(request)).delete_note(user, association.id)
     except _REFUSALS:
         return _error(request, "delete-note-error", "error")
-    return _note_patched("delete-note", _note_fragment(request, ""), "")
+    return await _availability_done(request, db_session, user, slug, "delete-note")
 
 
 # Schedule
@@ -1212,9 +1121,7 @@ async def schedule_page(
     if user is None:
         return page(request, "sign_in.html", message="")
     try:
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
     except NotFoundException:
         return page(request, "association_unknown.html", user=user)
     service = PlanningService(db_session, clock_of(request))
@@ -1267,9 +1174,7 @@ async def more_weeks(
     error_id = "weeks-error"
     try:
         first, last = _shown_range(await read_signals_dict(request))
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         service = PlanningService(db_session, clock_of(request))
         first -= timedelta(days=first.weekday())
         last = _more_weeks_end(first, last)
@@ -1307,9 +1212,7 @@ async def weeks_again(
         return Response("", status_code=401)
     try:
         first, last = _shown_range(_query_range(request))
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         service = PlanningService(db_session, clock_of(request))
         schedule = await service.schedule(user, association.id, (first, last))
         period = await service.get_planning_period(user, association.id)
@@ -1464,15 +1367,6 @@ class _Menu:
     def times(self) -> str:
         return f"{_short_clock(self.start)}–{_short_clock(self.end)}"  # noqa: RUF001
 
-    def offers(self, confirmation: str, member: UUID | None) -> bool:
-        """Whether the menu holds the confirmation with this id, on a registration of `member`."""
-        if self.taken_by != member:
-            return False
-        if confirmation == "take-over":
-            return self.take_over
-        # A free occurrence lists the names without a confirmation.
-        return not self.sign_up and any(confirmation == f"move-{n.user_id}" for n in self.names)
-
 
 def _asked_occurrence(signals: dict[str, Any]) -> tuple[date, str, str]:
     day, start, end = signals.get("date"), signals.get("start"), signals.get("end")
@@ -1587,59 +1481,54 @@ async def _weeks_event(
     return ServerSentEventGenerator.patch_elements(shown)
 
 
-async def _weeks_patched(
+_CLOSE_CONFIRMATIONS = (
+    "document.querySelectorAll('#occurrence-menu dialog[open]').forEach((d) => d.close())"
+)
+_CLOSE_MENU = f"{_CLOSE_CONFIRMATIONS}; document.getElementById('occurrence-menu').hidePopover()"
+
+
+async def _menu_done(
     request: Request[Any, Any, Any],
     service: PlanningService,
     user: User,
     association: AssociationDetail,
     first: date,
     last: date,
-    close: str,
 ) -> DatastarResponse:
-    """Closes the menu, or the confirmation, then shows the weeks from `first` to `last` as
-    they now are."""
+    """The end of a change: closes the menu and its confirmation, then shows the weeks from
+    `first` to `last` as they now are."""
     return DatastarResponse(
         [
-            ServerSentEventGenerator.execute_script(close),
+            ServerSentEventGenerator.execute_script(_CLOSE_MENU),
             await _weeks_event(request, service, user, association, first, last),
         ]
     )
 
 
-async def _refused_weeks(
+async def _menu_again(
     request: Request[Any, Any, Any],
     service: PlanningService,
     user: User,
     association: AssociationDetail,
+    asked: _Menu,
     first: date,
     last: date,
-    error_id: str,
     key: str,
-    asked: _Menu | None = None,
-    replaced_member: UUID | None = None,
 ) -> DatastarResponse:
-    """The message of a refused try, whose menu or confirmation stays open, and the weeks as
-    they now are; with `asked`, the menu too, as it now is, the message in it when it no longer
-    offers that confirmation on a registration of `replaced_member`, the member it named."""
-    message = translate(interface_language(request), key)
-    error = ServerSentEventGenerator.patch_elements(
-        fragment(request, "form_error.html", message=message, error_id=error_id)
+    """A try refused as the menu was out of date: closes the confirmation, then shows the menu as
+    it now is, with the message `key`, and the weeks from `first` to `last`."""
+    if key == "schedule.past":
+        menu = _menu_message(request, asked, key)
+    else:
+        message = translate(interface_language(request), key)
+        menu, _ = await _load_menu(request, service, user, association, asked, first, last, message)
+    return DatastarResponse(
+        [
+            ServerSentEventGenerator.execute_script(_CLOSE_CONFIRMATIONS),
+            menu,
+            await _weeks_event(request, service, user, association, first, last),
+        ]
     )
-    weeks = await _weeks_event(request, service, user, association, first, last)
-    if asked is None:
-        return DatastarResponse([error, weeks])
-    dialog = None if error_id == "menu-error" else error_id.replace("-error", "", 1)
-    menu = await _load_menu(
-        request, service, user, association, asked, first, last, message, dialog, replaced_member
-    )
-    if dialog is None or not asked.offers(dialog, replaced_member):
-        return DatastarResponse([*menu, weeks])
-    # Patching the menu closes its confirmations: the one of the try opens again.
-    reopen = ServerSentEventGenerator.execute_script(
-        # In a block, as a second script declaring `d` on the page would not run.
-        f"{{ const d = document.getElementById({dialog!r}); if (d && !d.open) d.showModal() }}"
-    )
-    return DatastarResponse([*menu, error, weeks, reopen])
 
 
 def _menu_message(request: Request[Any, Any, Any], asked: _Menu | None, key: str) -> DatastarEvent:
@@ -1647,28 +1536,6 @@ def _menu_message(request: Request[Any, Any, Any], asked: _Menu | None, key: str
     message = translate(interface_language(request), key)
     body = fragment(request, "schedule_menu.html", menu=None, asked=asked, message=message)
     return ServerSentEventGenerator.patch_elements(body)
-
-
-async def _past_in_menu(
-    request: Request[Any, Any, Any],
-    service: PlanningService,
-    user: User,
-    association: AssociationDetail,
-    first: date,
-    last: date,
-    asked: _Menu,
-) -> DatastarResponse:
-    """The menu shows only its title and "This day is past.", and the weeks as they now are."""
-    return DatastarResponse(
-        [
-            _menu_message(request, asked, "schedule.past"),
-            await _weeks_event(request, service, user, association, first, last),
-        ]
-    )
-
-
-_CLOSE_MENU = "document.getElementById('occurrence-menu').hidePopover()"
-_CLOSE_CANCEL = "document.getElementById('cancel-registration').close()"
 
 
 async def _load_menu(
@@ -1680,18 +1547,13 @@ async def _load_menu(
     first: date,
     last: date,
     message: str = "",
-    confirmation: str | None = None,
-    named: UUID | None = None,
-) -> list[DatastarEvent]:
-    """Fills `asked` and gives the events that show its menu as it now is, `message` in it unless
-    it offers `confirmation` on a registration of `named`; or its title and
-    "This day is past.", with the weeks as they now are; or its title and the generic error."""
+) -> tuple[DatastarEvent, bool]:
+    """Fills `asked` and gives the event that shows its menu as it now is, with `message`; or its
+    title and "This day is past."; or its title and the generic error. Also whether the day is
+    past, the weeks shown being then out of date."""
     try:
         if asked.date < _today(request, association):
-            return [
-                _menu_message(request, asked, "schedule.past"),
-                await _weeks_event(request, service, user, association, first, last),
-            ]
+            return _menu_message(request, asked, "schedule.past"), True
         schedule = await service.schedule(user, association.id, (asked.date, asked.date))
         manages = association.role == "manager"
         menu = _menu_of(schedule, user, manages, asked)
@@ -1706,25 +1568,19 @@ async def _load_menu(
                 (m.name for m in association.members if m.user_id == menu.taken_by), ""
             )
     except _REFUSALS:
-        return [_menu_message(request, asked, "error")]
+        return _menu_message(request, asked, "error"), False
     weeks = {"from": first.isoformat(), "to": last.isoformat()}
     context = {
         "association": association,
         "menu": menu,
         "weeks": weeks,
-        "message": "" if confirmation and menu.offers(confirmation, named) else message,
+        "message": message,
         "user_id": user.id,
     }
-    events = [
-        ServerSentEventGenerator.patch_elements(fragment(request, "schedule_menu.html", **context))
-    ]
+    shown = fragment(request, "schedule_menu.html", **context)
     if menu.cancel:
-        events.append(
-            ServerSentEventGenerator.patch_elements(
-                fragment(request, "schedule_cancel.html", **context)
-            )
-        )
-    return events
+        shown += fragment(request, "schedule_cancel.html", **context)
+    return ServerSentEventGenerator.patch_elements(shown), False
 
 
 @post("/association/{slug:str}/menu", status_code=200)
@@ -1739,9 +1595,7 @@ async def occurrence_menu(
         signals = await read_signals_dict(request)
         day, start, end = _asked_occurrence(signals)
         asked = _Menu(date=day, start=start, end=end)
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         service = PlanningService(db_session, clock_of(request))
         if "from" in signals or "to" in signals:
             first, last = _shown_range(signals)
@@ -1750,9 +1604,11 @@ async def occurrence_menu(
             first, last = opened.from_, opened.to
     except _REFUSALS:
         return DatastarResponse(_menu_message(request, asked, "error"))
-    return DatastarResponse(
-        await _load_menu(request, service, user, association, asked, first, last)
-    )
+    menu, past = await _load_menu(request, service, user, association, asked, first, last)
+    if not past:
+        return DatastarResponse(menu)
+    weeks = await _weeks_event(request, service, user, association, first, last)
+    return DatastarResponse([menu, weeks])
 
 
 @post("/association/{slug:str}/sign-up", status_code=200)
@@ -1766,29 +1622,16 @@ async def schedule_sign_up(
         signals = await read_signals_dict(request)
         day, start, end = _asked_occurrence(signals)
         first, last = _shown_range(signals)
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         service = PlanningService(db_session, clock_of(request))
         await service.register(user, association.id, user.id, day, start, end)
-    except TakenException:
-        return await _refused_weeks(
-            request,
-            service,
-            user,
-            association,
-            first,
-            last,
-            "menu-error",
-            "schedule.taken",
-            _Menu(date=day, start=start, end=end),
-        )
-    except PastException:
+    except (TakenException, PastException) as refusal:
         asked = _Menu(date=day, start=start, end=end)
-        return await _past_in_menu(request, service, user, association, first, last, asked)
+        key = _MENU_MESSAGES[type(refusal)]
+        return await _menu_again(request, service, user, association, asked, first, last, key)
     except _REFUSALS:
         return _error(request, "menu-error", "error")
-    return await _weeks_patched(request, service, user, association, first, last, _CLOSE_MENU)
+    return await _menu_done(request, service, user, association, first, last)
 
 
 @post("/association/{slug:str}/propose", status_code=200)
@@ -1798,7 +1641,7 @@ async def schedule_propose(
     user = await find_current_user(request, db_session)
     if user is None:
         return DatastarResponse(redirect("/"))
-    error_id, close = "menu-error", _CLOSE_MENU
+    error_id = "menu-error"
     try:
         signals = await read_signals_dict(request)
         day, start, end = _asked_occurrence(signals)
@@ -1811,40 +1654,20 @@ async def schedule_propose(
             replaced = None if replacing is None else UUID(replacing)
         except (TypeError, ValueError, AttributeError) as error:
             raise ClientException("Give the member's user_id.") from error
-        take_over_close = f"document.getElementById('take-over').close(); {_CLOSE_MENU}"
         if replaced is not None and signals.get("take_over") is True:
-            error_id, close = "take-over-error", take_over_close
+            error_id = "take-over-error"
         elif replaced is not None:
             error_id = f"move-error-{user_id}"
-            close = f"document.getElementById('move-{user_id}').close(); {_CLOSE_MENU}"
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         service = PlanningService(db_session, clock_of(request))
         await service.register(user, association.id, user_id, day, start, end, replaced)
-    except TakenException as taken:
-        return await _refused_weeks(
-            request,
-            service,
-            user,
-            association,
-            first,
-            last,
-            error_id,
-            "schedule.taken",
-            _Menu(date=day, start=start, end=end),
-            taken.replaced_member,
-        )
-    except PastException:
-        if error_id == "menu-error":
-            asked = _Menu(date=day, start=start, end=end)
-            return await _past_in_menu(request, service, user, association, first, last, asked)
-        return await _refused_weeks(
-            request, service, user, association, first, last, error_id, "schedule.past"
-        )
+    except (TakenException, PastException) as refusal:
+        asked = _Menu(date=day, start=start, end=end)
+        key = _MENU_MESSAGES[type(refusal)]
+        return await _menu_again(request, service, user, association, asked, first, last, key)
     except _REFUSALS:
         return _error(request, error_id, "error")
-    return await _weeks_patched(request, service, user, association, first, last, close)
+    return await _menu_done(request, service, user, association, first, last)
 
 
 async def _status_changed(
@@ -1865,19 +1688,18 @@ async def _status_changed(
             registration = UUID(registration_id)
         except ValueError as error:
             raise NotFoundException("Registration not found.") from error
-        association = await AssociationService(db_session).detail_by_ref(
-            user, association_ref(request, slug)
-        )
+        association = await AssociationService(db_session).detail_by_slug(user, slug)
         service = PlanningService(db_session, clock_of(request))
         await service.change_status(user, association.id, registration, status)
-    except PastException:
-        return await _refused_weeks(
-            request, service, user, association, first, last, error_id, "schedule.past"
+    except PastException as past:
+        given = cast("RegistrationRead", past.registration)
+        asked = _Menu(date=given.date, start=given.start, end=given.end)
+        return await _menu_again(
+            request, service, user, association, asked, first, last, "schedule.past"
         )
     except _REFUSALS:
         return _error(request, error_id, "error")
-    close = _CLOSE_MENU if status == "confirmed" else _CLOSE_CANCEL
-    return await _weeks_patched(request, service, user, association, first, last, close)
+    return await _menu_done(request, service, user, association, first, last)
 
 
 @post("/association/{slug:str}/registrations/{registration_id:str}/confirm", status_code=200)
