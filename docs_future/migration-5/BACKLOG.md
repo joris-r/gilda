@@ -54,25 +54,13 @@ code stay as they are until the landing.
   the next purge will delete it. No user sees it.
 - /core/ui/sign-in: today, Sign in shows an email, and sends
   the code to it, as it was typed; it will be in lower case.
+- /planning/operations/cancel-absence-registrations: today, "Yes, cancel
+  them" is refused when the absence was deleted meanwhile, and skips the
+  registrations it no longer covers; it will cancel all those the question
+  listed that are dated today or later.
 
 ## Lessons
 
-- 3: core's shared rules are gone: a guard calls `is-manager`,
-  `is-member` with `core.memberships`, in a case `manager`, `member` or
-  `not-member`; `paths.txt` then gains the cases of planning for
-  core's general `member`, `not-member`, `manager` and
-  `unknown-association`.
-- 3: a screen reads the state only through an operation, whose cases say
-  who may read what. Planning lacks one for Slots (every member; the
-  share link to a manager only), for Members' preferences (a manager) and
-  for My availability (the user's own data); check whether the Occurrence
-  menu needs one. Each page also needs its association, from the slug of
-  its URL.
-- 3: planning refines Remove member (`removed`), Delete account
-  (`deleted`) and Delete association (`deleted`), listing each case.
-- 3: the migrations of notes and closure labels ran between those of
-  core: Migrate notes after /core/migrations/invisible-names, closure
-  labels with name-lengths, closure label lines with name-lines.
 - 4: the server runs /core/operations/purge when it starts, then every 24
   hours; a purge that fails is logged and stops neither the application
   nor the next purges.
@@ -113,9 +101,6 @@ code stay as they are until the landing.
   traceback and shown to nobody. "<name>'s invitation is sent." and "We
   sent a 6-digit code to <email>." claim a little more than the software
   knows: review their wording.
-- 3: an absence, a closure and a planning period hold a
-  /planning/model/date-range, a slot and a registration
-  /planning/model/hours: the cases `order` go to the interfaces.
 - 4: `api.md` says of every call: the browser keeps only a session
   identifier, in an `HttpOnly`, `Secure` and `SameSite=Lax` cookie, set
   only when the request changed the session. The cookie of a session that
@@ -148,3 +133,38 @@ code stay as they are until the landing.
   stored sessions keep their end, without a migration.
 - 9: three entries of the project backlog are done: the shared rule
   `one-at-a-time`, "Drop AccessLink", "local name refactoring".
+- 6, 7: `association` is given from the slug of the URL; a slug of no
+  association is answered as `member`, or `manager`, by the first case.
+- 6: Slots runs /planning/operations/show-slots on arrival: `manages`
+  shows the add buttons, the icons, the share link and "Members'
+  preferences", which runs /planning/operations/show-members-preferences.
+  My availability runs /planning/operations/show-availability.
+- 6: the messages of dates or hours in the wrong order go under
+  `Invalid:`, before `past`. A label too long or of several lines too.
+- 6: a note goes through `trim` before its type is checked; its messages,
+  under `Invalid:`, come in this order: empty, several lines, too long.
+- 6: "—" runs /planning/operations/set-preference with the value none.
+- 6: the question after an absence lists the registrations returned, by
+  date, then start, and shows only when there are some; "Yes, cancel
+  them" runs /planning/operations/cancel-registrations with them.
+- 6: the operations return sets: the screens give the order, as today.
+- 7: the Schedule shows the occurrences and the obsolete registrations by
+  date, then start. `absences` of /planning/operations/get-schedule gives
+  the absence icon. Shown weeks with a date missing, or whose last date is before
+  the first, are answered under `Invalid:`.
+- 7: the Occurrence menu runs /planning/operations/show-occurrence:
+  `occurs` is `false` for an obsolete registration, which offers neither
+  "Confirm" nor the names; the member of the registration is not among
+  the names; `no-occurrence` is answered by the generic error.
+  A `replacing` whose id names nothing is of its type:
+  /planning/operations/register takes it; one that is not an id is
+  refused, as today.
+- 8: the threats cite what replaces the paths of planning in `paths.txt`:
+  the longest Schedule is bounded by `long` and by
+  /planning/model/schedule/default-dates; a foreign `replacing` is left as it
+  is by /planning/operations/register/taken,
+  /planning/operations/register/self and
+  /planning/operations/register/proposed; the reads are guarded by
+  /planning/operations/show-slots/link,
+  /planning/operations/show-members-preferences/manager and
+  /planning/operations/show-occurrence/volunteer.
