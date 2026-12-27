@@ -3,7 +3,8 @@
 ## A volunteer becomes manager
 
 Start:
-- Alice, Bruno, Chloé and David have no account.
+- Alice, Bruno, Chloé and David have no account; anyone may create one.
+- There is no association.
 
 Steps:
 1. Alice, on Sign in, continues with her email and asks for a code. She
@@ -26,9 +27,11 @@ Steps:
 Start:
 - Alice is a manager of Jardin partagé.
 - Chloé and David are volunteers there.
+- Each is signed in, in a browser of their own.
+- Jardin partagé has no slot, no closure and no registration.
 
 Steps:
-1. Alice adds the slots Thursday 10–13 and Saturday 10–13, and a
+1. Alice, in Slots, adds the slots Thursday 10–13 and Saturday 10–13, and a
    closure on the Saturday of the week after next, labelled "Fête du
    quartier".
 2. Chloé opens the Schedule. That Saturday shows "Closed" and "Fête du
@@ -55,12 +58,14 @@ Steps:
 ## A volunteer is invited
 
 Start:
-- Alice is a manager of Jardin partagé.
+- Alice is the only member of Jardin partagé, a manager, signed in; she has
+  an account without a password.
+- Chloé has no account.
 
 Steps:
-1. Alice adds Chloé as a volunteer: on Association, Chloé shows "not joined
-   yet". She sends Chloé an invitation: "Chloé's invitation is sent."
-   She signs out.
+1. On Association, Alice adds Chloé as a volunteer: Chloé shows "not joined
+   yet". She sends Chloé an invitation: "We are sending Chloé an
+   invitation." She signs out.
 2. Chloé opens the link of the invitation from her email: Sign in shows,
    with her email filled. She continues and types the code from her
    email. In the dialog "Set a password", she chooses "Not now": the
@@ -88,26 +93,28 @@ Steps:
 ## A password set later
 
 Start:
-- Alice has an account without a password.
+- Alice has an account without a password, and has never signed in.
 - It is noon in Paris.
 
 Steps:
 1. On Sign in, she continues with her email and types the code from her
    email. In the dialog "Set a password", she chooses "Not now".
 2. Twenty minutes later, she reloads My associations. From the menu,
-   she opens "Set a password" and chooses "Send me a code". She types the code from her email and a
-   new password: "Your password is set. Your other sessions are signed
+   she opens "Set a password" and chooses "Send me a code". She types the code from her
+   email and a new password: "Your password is set. Your other sessions are signed
    out." She signs out.
 3. She signs in with her password: My associations shows.
 
 ## The schedule is shared
 
 Start:
-- Alice is a manager of Jardin partagé.
+- Alice is a manager of Jardin partagé, signed in; she has a password.
+- Jardin partagé has no slot, no closure, no registration and no share
+  link.
 
 Steps:
-1. Alice adds the slot Thursday 10–13 and signs up for next week's
-   Thursday.
+1. In Slots, Alice adds the slot Thursday 10–13 and in the Schedule signs up for next
+   week's Thursday.
 2. In Slots, she creates a share link and copies it. She
    signs out.
 3. Signed out, she opens the link: the Schedule of Jardin partagé shows
@@ -131,15 +138,16 @@ Steps:
 
 ## A member's account is claimed
 
-Threat:
+Plays:
 - /security/public/claim-takeover
 
 Start:
-- Alice is a manager of Jardin partagé.
-- Mallory, an anonymous attacker, knows Chloé's email.
+- Alice is a manager of Jardin partagé, signed in.
+- Chloé has no account.
+- Mallory, Anonymous, knows Chloé's email.
 
 Steps:
-1. Alice adds Chloé as a volunteer and signs out.
+1. On Association, Alice adds Chloé as a volunteer and signs out.
 2. Mallory, on Sign in, continues with Chloé's email: the code step
    shows, the code sent to Chloé.
 3. Mallory types five wrong codes: "Wrong code." each time.
@@ -148,12 +156,12 @@ Steps:
 
 ## A password is guessed
 
-Threat:
+Plays:
 - /security/public/password-guess
 
 Start:
 - Alice has an account with a password.
-- Mallory, an anonymous attacker, knows her email.
+- Mallory, Anonymous, knows her email.
 
 Steps:
 1. Mallory, on Sign in, continues with Alice's email and types ten
@@ -167,13 +175,13 @@ Steps:
 
 ## A session left open
 
-Threat:
+Plays:
 - /security/own-browser/stolen-session
 
 Start:
 - Alice has an account with a password, and signed in with it on her
   computer, then left it.
-- Mallory uses that computer.
+- Mallory, Browser user, uses that computer.
 
 Steps:
 1. Mallory, from the menu, opens "Change my password" and types a new

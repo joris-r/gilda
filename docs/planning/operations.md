@@ -1,37 +1,46 @@
 # Planning: operations
 
-Statements:
-- The statements, the rules of `All operations:` and the shared rules
-  of /core/operations hold here too.
-
-Shared rules:
-- [unknown] In an operation that applies it, a slot, closure or
-  registration given that is not of the association: refused.
-- [other] In an operation that applies it, a user who is a volunteer
-  and a `member` who is not the user: refused.
-
 Initial state:
-- [empty] No slot, closure, planning period, preference, absence,
-  note, registration or share link.
+- [empty] Planning stores nothing.
+
+## Show slots
+
+Inputs:
+- `user: /core/model/user`
+- `association: /core/model/association`
+- `now: time`
+
+Cases:
+1. [member] When not
+   `is-member(user, association, core.memberships)`.
+2. [shown] Otherwise:
+   - Result:
+     - `association: /core/model/association`, `association`;
+     - `manages: boolean`,
+       `is-manager(user, association, core.memberships)`;
+     - `period: optional /planning/model/date-range`, the dates of its
+       planning period;
+     - `closures: set of /planning/model/closure`, those of
+       `association` whose last date is not before
+       `today(association, now)`;
+     - `slots: set of /planning/model/slot`, those of `association`;
+     - [link] `token: optional string`, that of its share link; none
+       when not `is-manager(user, association, core.memberships)`.
 
 ## Add slot
 
 Inputs:
 - `user: /core/model/user`
 - `association: /core/model/association`
-- `weekday: one of monday, tuesday, wednesday, thursday, friday,
-  saturday, sunday`
-- `start: time`
-- `end: time`
+- `weekday: /planning/model/weekday`
+- `hours: /planning/model/hours`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [order] Start not before end: refused.
-3. [exists] The association already has that slot: refused.
-
-Then:
-- [added] After no refusal: a slot is stored with them, with an id no
-  slot has.
+1. [manager] When not
+   `is-manager(user, association, core.memberships)`.
+2. [exists] When a slot of `association` has `weekday` and `hours`.
+3. [added] Otherwise:
+   - Effect: a new slot: `association`, `weekday`, `hours`.
 
 ## Edit slot
 
@@ -39,20 +48,19 @@ Inputs:
 - `user: /core/model/user`
 - `association: /core/model/association`
 - `slot: /planning/model/slot`
-- `weekday: one of monday, tuesday, wednesday, thursday, friday,
-  saturday, sunday`
-- `start: time`
-- `end: time`
+- `weekday: /planning/model/weekday`
+- `hours: /planning/model/hours`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [unknown] /planning/operations/general/unknown applies.
-3. [order] Start not before end: refused.
-4. [exists] Another slot of the association has them: refused.
-
-Then:
-- [edited] After no refusal: the slot takes the weekday, start and
-  end, and keeps its preferences.
+1. [manager] When not
+   `is-manager(user, association, core.memberships)`.
+2. [unknown] When `slot` is not a slot of `association`.
+3. [exists] When another slot of `association` has `weekday` and
+   `hours`.
+4. [edited] Otherwise:
+   - Effect:
+     - `slot.weekday` is `weekday`;
+     - `slot.hours` is `hours`.
 
 ## Delete slot
 
@@ -62,33 +70,27 @@ Inputs:
 - `slot: /planning/model/slot`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [unknown] /planning/operations/general/unknown applies.
-
-Then:
-- [deleted] After no refusal: the slot and its preferences are
-  deleted.
+1. [manager] When not
+   `is-manager(user, association, core.memberships)`.
+2. [unknown] When `slot` is not a slot of `association`.
+3. [deleted] Otherwise:
+   - Effect: `slot` and its preferences are deleted.
 
 ## Add closure
 
 Inputs:
 - `user: /core/model/user`
 - `association: /core/model/association`
-- `first: date`
-- `last: date`
-- `label: string`
+- `dates: /planning/model/date-range`
+- `label: /planning/model/label`
+- `now: time`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [order] Last before first: refused.
-3. [past] Last before today: refused.
-4. [label-long] Label of more than 200 characters (Unicode code
-   points): refused.
-5. [label-line] Label that holds a line break: refused.
-
-Then:
-- [added] After no refusal: a closure is stored with the dates and
-  label, empty or not, with an id no closure has.
+1. [manager] When not
+   `is-manager(user, association, core.memberships)`.
+2. [past] When `dates.last` is before `today(association, now)`.
+3. [added] Otherwise:
+   - Effect: a new closure: `association`, `dates`, `label`.
 
 ## Edit closure
 
@@ -96,21 +98,19 @@ Inputs:
 - `user: /core/model/user`
 - `association: /core/model/association`
 - `closure: /planning/model/closure`
-- `first: date`
-- `last: date`
-- `label: string`
+- `dates: /planning/model/date-range`
+- `label: /planning/model/label`
+- `now: time`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [unknown] /planning/operations/general/unknown applies.
-3. [order] Last before first: refused.
-4. [past] Last before today: refused.
-5. [label-long] Label of more than 200 characters (Unicode code
-   points): refused.
-6. [label-line] Label that holds a line break: refused.
-
-Then:
-- [edited] After no refusal: the closure takes the dates and label.
+1. [manager] When not
+   `is-manager(user, association, core.memberships)`.
+2. [unknown] When `closure` is not a closure of `association`.
+3. [past] When `dates.last` is before `today(association, now)`.
+4. [edited] Otherwise:
+   - Effect:
+     - `closure.dates` is `dates`;
+     - `closure.label` is `label`.
 
 ## Delete closure
 
@@ -120,27 +120,26 @@ Inputs:
 - `closure: /planning/model/closure`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [unknown] /planning/operations/general/unknown applies.
-
-Then:
-- [deleted] After no refusal: the closure is deleted.
+1. [manager] When not
+   `is-manager(user, association, core.memberships)`.
+2. [unknown] When `closure` is not a closure of `association`.
+3. [deleted] Otherwise:
+   - Effect: `closure` is deleted.
 
 ## Set planning period
 
 Inputs:
 - `user: /core/model/user`
 - `association: /core/model/association`
-- `first: date`
-- `last: date`
+- `dates: /planning/model/date-range`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [order] Last before first: refused.
-
-Then:
-- [set] After no refusal: the association's period has the dates,
-  replacing the previous one.
+1. [manager] When not
+   `is-manager(user, association, core.memberships)`.
+2. [set] Otherwise:
+   - Effect:
+     - the planning period of `association`, if any, is deleted;
+     - a new planning period: `association`, `dates`.
 
 ## Clear planning period
 
@@ -149,8 +148,48 @@ Inputs:
 - `association: /core/model/association`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [cleared] Otherwise: the association has no period anymore.
+1. [manager] When not
+   `is-manager(user, association, core.memberships)`.
+2. [cleared] Otherwise:
+   - Effect: the planning period of `association`, if any, is deleted.
+
+## Show members' preferences
+
+Inputs:
+- `user: /core/model/user`
+- `association: /core/model/association`
+
+Cases:
+1. [manager] When not
+   `is-manager(user, association, core.memberships)`.
+2. [shown] Otherwise:
+   - Result:
+     - `members: set of /core/model/membership`, those of `association`;
+     - `slots: set of /planning/model/slot`, those of `association`;
+     - `preferences: set of /planning/model/preference`, those on these
+       slots.
+
+## Show availability
+
+Inputs:
+- `user: /core/model/user`
+- `association: /core/model/association`
+- `now: time`
+
+Cases:
+1. [member] When not
+   `is-member(user, association, core.memberships)`.
+2. [shown] Otherwise:
+   - Result:
+     - `association: /core/model/association`, `association`;
+     - `slots: set of /planning/model/slot`, those of `association`;
+     - `preferences: set of /planning/model/preference`, those of `user`
+       on these slots;
+     - `absences: set of /planning/model/absence`, those of `user` in
+       `association` whose last date is not before
+       `today(association, now)`;
+     - `note: optional /planning/model/note-text`, that of the note of
+       `user` in `association`.
 
 ## Set preference
 
@@ -159,57 +198,46 @@ Inputs:
 - `association: /core/model/association`
 - `member: /core/model/user`
 - `slot: /planning/model/slot`
-- `value: one of preferred, possible, unavailable`
+- `value: optional one of preferred, possible, unavailable`
 
 Cases:
-1. [member] /core/operations/general/member applies.
-2. [other] /planning/operations/general/other applies.
-3. [unknown] /planning/operations/general/unknown applies.
-4. [not-member] /core/operations/general/not-member applies.
-
-Then:
-- [set] After no refusal: the member's preference on the slot is the
-  value, replacing the previous one, even when several requests for
-  the same member and slot run at once.
-
-## Delete preference
-
-Inputs:
-- `user: /core/model/user`
-- `association: /core/model/association`
-- `member: /core/model/user`
-- `slot: /planning/model/slot`
-
-Cases:
-1. [member] /core/operations/general/member applies.
-2. [other] /planning/operations/general/other applies.
-3. [unknown] /planning/operations/general/unknown applies.
-4. [not-member] /core/operations/general/not-member applies.
-
-Then:
-- [deleted] After no refusal: the member has no preference on the slot
-  anymore.
+1. [member] When not
+   `is-member(user, association, core.memberships)`.
+2. [other]
+   - When all of:
+     - `member` is not `user`;
+     - not `is-manager(user, association, core.memberships)`.
+3. [unknown] When `slot` is not a slot of `association`.
+4. [not-member] When not
+   `is-member(member, association, core.memberships)`.
+5. [deleted] When `value` is none:
+   - Effect: the preference of `member` on `slot`, if any, is deleted.
+6. [set] Otherwise:
+   - Effect:
+     - the preference of `member` on `slot`, if any, is deleted;
+     - a new preference: `member`, `slot`, `value`.
 
 ## Add absence
 
 Inputs:
 - `user: /core/model/user`
 - `association: /core/model/association`
-- `first: date`
-- `last: date`
+- `dates: /planning/model/date-range`
+- `now: time`
 
 Cases:
-1. [member] /core/operations/general/member applies.
-2. [order] Last before first: refused.
-3. [past] Last before today: refused.
-4. [overlap] One of the user's absences in this association covers a
-   date from first to last that is today or later: refused.
-
-Then:
-- [added] After no refusal: an absence is stored as the user's, with
-  the dates and an id no absence has; returns it, and the
-  registrations it covers dated today or later, sorted by date, then
-  start.
+1. [member] When not
+   `is-member(user, association, core.memberships)`.
+2. [past] When `dates.last` is before `today(association, now)`.
+3. [overlap] When an absence of `user` in `association` shares with
+   `dates` a date that is not before `today(association, now)`.
+4. [added] Otherwise:
+   - Effect: a new absence: `association`, `user`, `dates`.
+   - Result: `registrations: set of /planning/model/registration`, each
+     registration `<registration>` of `user` in `association` such that
+     `active(<registration>, planning)` and
+     `within(<registration>.date, dates)`, dated not before
+     `today(association, now)`.
 
 ## Edit absence
 
@@ -217,22 +245,25 @@ Inputs:
 - `user: /core/model/user`
 - `association: /core/model/association`
 - `absence: /planning/model/absence`
-- `first: date`
-- `last: date`
+- `dates: /planning/model/date-range`
+- `now: time`
 
 Cases:
-1. [member] /core/operations/general/member applies.
-2. [unknown] The absence is not the user's in this association:
-   refused.
-3. [order] Last before first: refused.
-4. [past] Last before today: refused.
-5. [overlap] Another of the user's absences in this association
-   covers a date from first to last that is today or later: refused.
-
-Then:
-- [edited] After no refusal: the absence takes the dates; returns the
-  registrations it covers dated today or later that it did not cover
-  before, sorted by date, then start.
+1. [member] When not
+   `is-member(user, association, core.memberships)`.
+2. [unknown] When `absence` is not an absence of `user` in
+   `association`.
+3. [past] When `dates.last` is before `today(association, now)`.
+4. [overlap] When another absence of `user` in `association` shares with
+   `dates` a date that is not before `today(association, now)`.
+5. [edited] Otherwise:
+   - Effect: `absence.dates` is `dates`.
+   - Result: `registrations: set of /planning/model/registration`, each
+     registration `<registration>` of `user` in `association` such that
+     `active(<registration>, planning)`,
+     `within(<registration>.date, dates)` and not
+     `within(<registration>.date, absence.dates)`, dated not before
+     `today(association, now)`.
 
 ## Delete absence
 
@@ -242,48 +273,47 @@ Inputs:
 - `absence: /planning/model/absence`
 
 Cases:
-1. [member] /core/operations/general/member applies.
-2. [unknown] The absence is not the user's in this association:
-   refused.
+1. [member] When not
+   `is-member(user, association, core.memberships)`.
+2. [unknown] When `absence` is not an absence of `user` in
+   `association`.
+3. [deleted] Otherwise:
+   - Effect: `absence` is deleted.
 
-Then:
-- [deleted] After no refusal: the absence is deleted.
+## Cancel registrations
 
-## Cancel absence registrations
+Purpose:
+- Cancels at once the user's registrations that an absence covers.
 
 Inputs:
 - `user: /core/model/user`
 - `association: /core/model/association`
-- `absence: /planning/model/absence`
-- `registrations: set of /planning/model/registration`, those the
-  confirmation listed.
+- `registrations: set of /planning/model/registration`
+- `now: time`
 
 Cases:
-1. [member] /core/operations/general/member applies.
-2. [unknown] The absence is not the user's in this association:
-   refused.
-3. [not-own] A registration given is not the user's in this
-   association: refused.
-
-Then:
-- [cancelled] After no refusal: each registration given that the
-  absence covers, dated today or later, becomes `cancelled`.
+1. [member] When not
+   `is-member(user, association, core.memberships)`.
+2. [not-own] When one of `registrations` is not a registration of `user`
+   in `association`.
+3. [cancelled] Otherwise:
+   - Effect: the status of each of `registrations` dated not before
+     `today(association, now)` is `cancelled`.
 
 ## Set note
 
 Inputs:
 - `user: /core/model/user`
 - `association: /core/model/association`
-- `text: string`
+- `text: /planning/model/note-text`
 
 Cases:
-1. [member] /core/operations/general/member applies.
-2. [blank] The text is blank: refused.
-3. [line] The trimmed text holds a line break: refused.
-4. [long] The trimmed text, with no line break, is longer than 200
-   characters: refused.
-5. [set] Otherwise: the user's note in the association is the trimmed
-   text, replacing the previous one.
+1. [member] When not
+   `is-member(user, association, core.memberships)`.
+2. [set] Otherwise:
+   - Effect:
+     - the note of `user` in `association`, if any, is deleted;
+     - a new note: `association`, `user`, `text`.
 
 ## Delete note
 
@@ -292,43 +322,94 @@ Inputs:
 - `association: /core/model/association`
 
 Cases:
-1. [member] /core/operations/general/member applies.
-2. [deleted] Otherwise: the user's note in the association is deleted,
-   if there is one.
+1. [member] When not
+   `is-member(user, association, core.memberships)`.
+2. [deleted] Otherwise:
+   - Effect: the note of `user` in `association`, if any, is deleted.
 
 ## Get schedule
-
-Purpose:
-- The occurrences, obsolete registrations, closures and closed days
-  between two dates, both included.
 
 Inputs:
 - `user: /core/model/user`
 - `association: /core/model/association`
-- `first: optional date`
-- `last: optional date`
+- `dates: optional /planning/model/date-range`
+- `now: time`
 
 Cases:
-1. [member] /core/operations/general/member applies.
-2. [reversed] Both dates, last before first: refused.
-3. [long] Both dates, the range holding more than 168 dates: refused.
-4. [range] Both dates: that range.
-5. [default] Otherwise: the range starts on the Monday of the week
-   before today's and spans six weeks, and more if needed to reach the
-   end of the week after the one that holds the planning period's last
-   date, up to 24 weeks.
+1. [member] When not
+   `is-member(user, association, core.memberships)`.
+2. [long] When `dates` is not none and holds more than 168 dates.
+3. [schedule] Otherwise:
+   - Result:
+     - `association: /core/model/association`, `association`;
+     - `schedule: /planning/model/schedule`,
+       `schedule-of(association, <dates>, planning)`, `<dates>` being
+       `dates`, or `default-dates(association, planning, now)` when it is
+       none;
+     - `registrations: map from /planning/model/occurrence to /planning/model/registration`,
+       to each occurrence `<occurrence>` of `schedule`, any registration
+       `<registration>` such that
+       `stands-for(<registration>, <occurrence>, planning)`; an
+       occurrence without one is left out;
+     - `names: map from /planning/model/registration to /core/model/name`,
+       to each registration `<registration>` of `registrations` and of
+       `schedule.obsolete`, `registration-name(<registration>, core)`;
+     - `absences: map from /planning/model/registration to /planning/model/absence`,
+       to each registration `<registration>` of `user` in
+       `registrations`, any absence `<absence>` such that
+       `covers(<absence>, <registration>, planning)`; a registration
+       without one is left out.
 
-Then:
-- [result] After /planning/operations/get-schedule/range or
-  /planning/operations/get-schedule/default:
-  - [registration] an occurrence's registration is the one that is not
-    cancelled; else the cancelled one created last; else none;
-  - [closures] the closures are those that cover at least one date of
-    the range;
-  - [closed-days] the closed days are the dates of the range that a
-    closure covers and that fall on the weekday of a slot;
-  - [order] occurrences and obsolete registrations are sorted by date,
-    then start.
+## Show occurrence
+
+Purpose:
+- What may be done with an occurrence or an obsolete registration.
+
+Inputs:
+- `user: /core/model/user`
+- `association: /core/model/association`
+- `date: date`
+- `hours: /planning/model/hours`
+- `now: time`
+
+Cases:
+1. [member] When not
+   `is-member(user, association, core.memberships)`.
+2. [past] When `date` is before `today(association, now)`.
+3. [no-occurrence]
+   - When all of:
+     - not `occurs(<occurrence>, planning)`, `<occurrence>` being the
+       occurrence with `association`, `date` and `hours`;
+     - no registration of `association` that is not `cancelled` has
+       `date` and `hours`.
+4. [volunteer] When not
+   `is-manager(user, association, core.memberships)`:
+   - Result:
+     - `occurs: boolean`, `occurs(<occurrence>, planning)`,
+       `<occurrence>` being the occurrence with `association`, `date` and
+       `hours`;
+     - `registration: optional /planning/model/registration`, the one of
+       `association` that is not `cancelled` with `date` and `hours`;
+     - `name: optional /core/model/name`,
+       `registration-name(<registration>, core)`, `<registration>` being
+       that registration, if any.
+5. [manager] Otherwise:
+   - Result:
+     - `occurs`, `registration` and `name`, as
+       /planning/operations/show-occurrence/volunteer gives them;
+     - `members: set of /core/model/membership`, those of `association`,
+       each `<membership>` with:
+       - [count] `registration-count(<membership>.user, association, planning)`;
+         none without a planning period;
+       - [preference] the value of its user's preference on
+         `slot-of(<occurrence>, planning)`, `<occurrence>` being the
+         occurrence with `association`, `date` and `hours`; none without
+         one;
+       - [absence] the dates of any absence `<absence>` of its user in
+         `association` such that `within(date, <absence>.dates)`; none
+         without one;
+       - [note] the text of its user's note in `association`; none
+         without one.
 
 ## Register
 
@@ -337,33 +418,43 @@ Inputs:
 - `association: /core/model/association`
 - `member: /core/model/user`
 - `date: date`
-- `start: time`
-- `end: time`
-- `replacing: optional /planning/model/registration`, the registration
-  it replaces.
+- `hours: /planning/model/hours`
+- `replacing: optional /planning/model/registration`, the one it is to
+  replace; it may name none, which replaces nothing.
+- `now: time`
 
 Cases:
-1. [member] /core/operations/general/member applies.
-2. [other] /planning/operations/general/other applies.
-3. [not-member] /core/operations/general/not-member applies.
-4. [past] The date is before today: refused.
-5. [no-occurrence] No occurrence has this date, start and end: refused.
-6. [taken] The occurrence already holds a registration that is not
-   cancelled, unless that registration is `replacing` and its user is
-   not the member: refused.
-7. [self] The member is the user: a registration is stored for them on
-   the occurrence, `confirmed`, created now, with an id no
-   registration has.
-8. [proposed] Otherwise, the user being a manager: stored the same,
-   `proposed`.
-
-Then:
-- [replaced] After /planning/operations/register/self or
-  /planning/operations/register/proposed: the occurrence's registration
-  that was not cancelled before, if any, becomes `cancelled`.
-- [replacing-none] After no refusal: a registration that `replacing`
-  names and that is not the occurrence's registration that was not
-  cancelled before, or that names none, is left as it is.
+1. [member] When not
+   `is-member(user, association, core.memberships)`.
+2. [other]
+   - When all of:
+     - `member` is not `user`;
+     - not `is-manager(user, association, core.memberships)`.
+3. [not-member] When not
+   `is-member(member, association, core.memberships)`.
+4. [past] When `date` is before `today(association, now)`.
+5. [no-occurrence] When not `occurs(<occurrence>, planning)`,
+   `<occurrence>` being the occurrence with `association`, `date` and
+   `hours`.
+6. [taken]
+   - When all of:
+     - a registration `<held>` of `association` that is not `cancelled`
+       has `date` and `hours`;
+     - any of:
+       - `<held>` is not `replacing`;
+       - `<held>.user` is `member`.
+7. [self] When `member` is `user`:
+   - Effect:
+     - the registration of `association` that is not `cancelled` with
+       `date` and `hours`, if any, becomes `cancelled`;
+     - a new registration: `association`, `member`, `date`, `hours`,
+       `confirmed`, `created_at` `now`.
+8. [proposed] Otherwise:
+   - Effect:
+     - the registration of `association` that is not `cancelled` with
+       `date` and `hours`, if any, becomes `cancelled`;
+     - a new registration: `association`, `member`, `date`, `hours`,
+       `proposed`, `created_at` `now`.
 
 ## Change registration
 
@@ -375,18 +466,29 @@ Inputs:
 - `association: /core/model/association`
 - `registration: /planning/model/registration`
 - `status: one of confirmed, cancelled`
+- `now: time`
 
 Cases:
-1. [member] /core/operations/general/member applies.
-2. [unknown] /planning/operations/general/unknown applies.
-3. [forbidden] The user is neither the registered user nor a manager:
-   refused.
-4. [past] The registration is dated before today: refused.
-5. [confirm] `confirmed`, on a `proposed` registration that is not
-   obsolete: it becomes `confirmed`.
-6. [cancel] `cancelled`, on a registration that is not cancelled: it
-   becomes `cancelled`.
-7. [other] Any other change: refused.
+1. [member] When not
+   `is-member(user, association, core.memberships)`.
+2. [unknown] When `registration` is not a registration of `association`.
+3. [forbidden]
+   - When all of:
+     - `registration.user` is not `user`;
+     - not `is-manager(user, association, core.memberships)`.
+4. [past] When `registration.date` is before `today(association, now)`.
+5. [confirm]
+   - When all of:
+     - `status` is `confirmed`;
+     - `registration.status` is `proposed`;
+     - `active(registration, planning)`.
+   - Effect: `registration.status` is `confirmed`.
+6. [cancel]
+   - When all of:
+     - `status` is `cancelled`;
+     - `registration.status` is not `cancelled`.
+   - Effect: `registration.status` is `cancelled`.
+7. [other] Otherwise.
 
 ## Create share link
 
@@ -395,9 +497,13 @@ Inputs:
 - `association: /core/model/association`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [created] Otherwise: a ShareLink is stored for the association,
-   replacing the previous one.
+1. [manager] When not
+   `is-manager(user, association, core.memberships)`.
+2. [created] Otherwise:
+   - Effect:
+     - the share link of `association`, if any, is deleted;
+     - a new share link: `association`, any `token` that no share link
+       has.
 
 ## Revoke share link
 
@@ -406,80 +512,90 @@ Inputs:
 - `association: /core/model/association`
 
 Cases:
-1. [manager] /core/operations/general/manager applies.
-2. [revoked] Otherwise: the association's ShareLink, if any, is
-   deleted.
+1. [manager] When not
+   `is-manager(user, association, core.memberships)`.
+2. [revoked] Otherwise:
+   - Effect: the share link of `association`, if any, is deleted.
 
 ## Get shared schedule
 
 Inputs:
 - `token: string`
-- `first: optional date`
-- `last: optional date`
+- `dates: optional /planning/model/date-range`
+- `now: time`
 
 Cases:
-- [unknown] No ShareLink has this token: refused.
-
-Then:
-- [schedule] After no refusal: for the ShareLink's association, as
-  /planning/operations/get-schedule with the dates, without
-  /planning/operations/get-schedule/member.
+1. [unknown] When no share link has `token`.
+2. [long] When `dates` is not none and holds more than 168 dates.
+3. [schedule] Otherwise:
+   - Result:
+     - `association: /core/model/association`, that of the share link with
+       `token`;
+     - `schedule: /planning/model/schedule`,
+       `schedule-of(<association>, <dates>, planning)`, `<association>`
+       being that association, and `<dates>` being `dates`, or
+       `default-dates(<association>, planning, now)` when it is none;
+     - `registrations: map from /planning/model/occurrence to /planning/model/registration`,
+       to each occurrence `<occurrence>` of `schedule`, any registration
+       `<registration>` such that
+       `stands-for(<registration>, <occurrence>, planning)`; an
+       occurrence without one is left out;
+     - `names: map from /planning/model/registration to /core/model/name`,
+       to each registration `<registration>` of `registrations` and of
+       `schedule.obsolete`, `registration-name(<registration>, core)`.
 
 ## Remove member
 
-Extends:
+Refines:
 - /core/operations/remove-member
 
+Inputs:
+- `user: /core/model/user`
+- `association: /core/model/association`
+- `member: /core/model/user`
+- `now: time`
+
 Cases:
-- [planning] When the membership ends:
-  - the member's registrations in the association dated today or
-    later and not cancelled become cancelled;
-  - their preferences, absences and note there are deleted;
-  - their other registrations stay.
+1. [manager] /core/operations/remove-member/manager applies.
+2. [not-member] /core/operations/remove-member/not-member applies.
+3. [last-manager] /core/operations/remove-member/last-manager applies.
+4. [removed] /core/operations/remove-member/removed applies, and:
+   - Effect:
+     - each registration of `member` in `association` dated not before
+       `today(association, now)` becomes `cancelled`;
+     - the preferences of `member` on the slots of `association` are
+       deleted;
+     - the absences and the note of `member` in `association` are deleted.
 
 ## Delete account
 
-Extends:
+Refines:
 - /core/operations/delete-account
 
+Inputs:
+- `user: /core/model/user`
+- `now: time`
+
 Cases:
-- [planning] Each membership that ends does so as
-  /planning/operations/remove-member/planning.
+1. [signed-out] /core/operations/delete-account/signed-out applies.
+2. [deleted] /core/operations/delete-account/deleted applies, and:
+   - Effect:
+     - each registration `<registration>` of `user` dated not before
+       `today(<registration>.association, now)` becomes `cancelled`;
+     - the preferences, the absences and the notes of `user` are deleted.
 
 ## Delete association
 
-Extends:
+Refines:
 - /core/operations/delete-association
 
-Cases:
-- [planning] Its slots, closures, planning period, preferences,
-  absences, notes, share link and registrations are erased.
-
-## Migrate notes
-
-Trigger:
-- Once, when notes became one line of at most 200 characters.
+Inputs:
+- `user: /core/model/user`
+- `association: /core/model/association`
 
 Cases:
-- [existing] Each stored note's text becomes its trimmed form with each
-  run of blank characters that holds a line break replaced by one
-  space, then cut to 200 characters and trimmed again; the note is
-  deleted when that text is empty.
-
-## Migrate closure labels
-
-Trigger:
-- Once, when closure labels got a maximum length.
-
-Cases:
-- [cut] Each closure's label longer than 200 characters becomes its
-  first 200 characters.
-
-## Migrate closure label lines
-
-Trigger:
-- Once, when closure labels became one line.
-
-Cases:
-- [existing] Each closure's label has each run of blank characters that
-  holds a line break replaced by one space.
+1. [manager] /core/operations/delete-association/manager applies.
+2. [deleted] /core/operations/delete-association/deleted applies, and:
+   - Effect: the slots of `association`, their preferences, and the
+     closures, planning period, absences, notes, registrations and share
+     link of `association` are deleted.

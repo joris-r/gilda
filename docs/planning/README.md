@@ -1,18 +1,17 @@
 # Planning: index
 
-Statements:
-- The schedule of an association, its members' availability and their
-  registrations.
-
 Depends on:
+- [/common](../common/README.md): what every screen shares.
 - [/core](../core/README.md): accounts, sessions, associations and
   their members.
 
 Documents:
+- [technical.md](technical.md): where its operations run.
 - [model.md](model.md): slots, closures, the planning period,
-  occurrences, preferences, absences, notes, registrations and share
-  links.
-- [operations.md](operations.md): the actions on them, and what
-  planning adds to core's operations.
-- [ui.md](ui.md): Slots, My availability, Schedule and
-  Shared schedule.
+  preferences, absences, notes, registrations, share links and the
+  schedule.
+- [operations.md](operations.md): how they are read and changed, and
+  what planning adds to core's operations.
+- [migrations.md](migrations.md): the stored data of earlier versions.
+- [ui.md](ui.md): Slots, My availability, Schedule and Shared schedule.
+- [_design/](_design/): the mockups of its screens.

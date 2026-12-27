@@ -1,12 +1,16 @@
 # Core: index
 
-Statements:
-- Accounts, sessions, associations and their members.
+Depends on:
+- [/common](../common/README.md): what every screen shares.
 
 Documents:
-- [model.md](model.md): users, their sign-in codes, links and sessions,
-  associations and memberships, and the state.
-- [operations.md](operations.md): accounts, sessions, associations and
-  members.
+- [technical.md](technical.md): where its operations run.
+- [model.md](model.md): users, their sign-in codes and sessions,
+  associations and memberships.
+- [operations.md](operations.md): how they are read and changed.
+- [migrations.md](migrations.md): the stored data of earlier versions.
 - [ui.md](ui.md): the header, the account screens, New association and
   Association.
+- [_design/](_design/): the mockups of its screens.
+- [outbound.md](outbound.md): the emails.
+- [contents.md](contents.md): the goals of the emails' texts.

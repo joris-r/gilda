@@ -5,21 +5,14 @@ code stay as they are until the landing.
 
 ## Outline
 
-1. Foundations: the index, `technical.md`, and the models of core and
-   planning.
-2. Core operations: `core/operations.md`, its one-time operations in
-   `core/migrations.md`.
-3. Planning and home operations: their `operations.md`, and
-   `planning/migrations.md`.
-4. Shared and home UI: `common/ui.md`, in the new domain `common`,
-   `ui.md`, `api.md` for what holds for every call, `home/ui.md`.
-5. Core UI: `core/ui.md`, and the emails in `core/outbound.md`.
-6. Planning UI, first half: Slots, Members' preferences, My
-   availability.
-7. Planning UI, second half: Schedule, Occurrence menu, Shared
-   schedule.
-8. The rest: `security.md`, `contents.md`, the design, `scenarios.md`;
-   then the soundness check of the whole.
+1. Foundations done
+2. Core operations done
+3. Planning and home operations done
+4. Shared and home UI done
+5. Core UI done
+6. Planning UI, first half done
+7. Planning UI, second half done
+8. The rest done
 9. Landing: `migrate`.
 
 ## Changes of behavior

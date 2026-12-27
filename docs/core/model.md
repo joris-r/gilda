@@ -1,22 +1,79 @@
 # Core: model
 
-## Id
+## Core
 
 Meaning:
-- A string identifying an entity.
+- What core stores.
+- A membership is deleted with its association. A user is never
+  deleted: once their account is, they stay, for their past
+  registrations.
+
+Fields:
+- `users: set of /core/model/user`
+- `sign_in_codes: set of /core/model/signincode`
+- `sign_in_code_sends: set of /core/model/signincodesend`
+- `password_failures: set of /core/model/passwordfailure`
+- `sessions: set of /core/model/session`
+- `associations: set of /core/model/association`
+- `memberships: set of /core/model/membership`
 
 Invariants:
-- [unique] No two entities share one.
+- [email] No two users have the same `email`.
+- [code-single] No two sign-in codes have the same `email`.
+- [session-id] No two sessions have the same `id`.
+- [slug-unique] No two associations have the same `slug`, and none has
+  `new`.
+- [membership-single] No two memberships have the same `user` and
+  `association`.
+- [manager] An association with a membership has one whose `role` is
+  `manager`.
+- [distinct-names] No two memberships of an association have the same
+  name, as `same-name` says.
+- [live-account] The `user` of a session or of a membership has an
+  `email`.
 
-## Instant
+## Configuration
 
 Meaning:
-- A date and a time, to the second.
+- What the environment sets when the software starts; not stored.
+
+Fields:
+- `superuser_email: optional /core/model/email`, whose holder may always
+  create an account.
+- `invitation_only: boolean`, whether an account is created only for the
+  superuser or by a manager adding a member.
+
+Definitions:
+- [open-to]
+  `open-to(config: /core/model/configuration, email: /core/model/email): boolean`:
+  `config.invitation_only` is `false`, or `config.superuser_email` is
+  `email`.
+
+## Email
+
+Meaning:
+- An email address.
+
+Subset of:
+- `string`
+
+Invariants:
+- [form] One `@`, with a character before and after it, and no
+  character with the Unicode property White_Space.
+- [long] At most 320 characters (Unicode code points).
+- [lowercase] In lower case.
+
+Definitions:
+- [normal-email] `normal-email(text: string): string`: `text` in lower
+  case.
 
 ## Name
 
 Meaning:
-- A string naming an association or a user.
+- What names an association, a user or a member.
+
+Subset of:
+- `string`
 
 Invariants:
 - [trimmed] Neither empty nor starting or ending with a blank
@@ -25,185 +82,159 @@ Invariants:
 - [line] No line break.
 
 Definitions:
-- Line break: U+000A, U+000B, U+000C, U+000D, U+0085, U+2028 or
-  U+2029.
-- Blank character: a character with the Unicode property White_Space
-  (a space, a tab, a line break, a non-breaking space…), or one of
-  U+200B zero-width space, U+200C zero-width non-joiner, U+200D
-  zero-width joiner, U+2060 word joiner, U+FEFF byte-order mark.
-- Trimmed form of a string: the string without the blank characters at
-  its ends.
-- Blank string: a string whose trimmed form is empty.
-
-## Configuration
-
-Meaning:
-- Read from the environment when the software starts.
-
-Fields:
-- `superuser_email: optional string`, `SUPERUSER_EMAIL`; none when it
-  is unset.
-- `invitation_only: boolean`, whether `INVITATION_ONLY` is `true`.
+- [line-break] `line-break(character: string): boolean`: `character` is
+  U+000A, U+000B, U+000C, U+000D, U+0085, U+2028 or U+2029.
+- [blank] `blank(character: string): boolean`: `character` has the
+  Unicode property White_Space, or is U+200B, U+200C, U+200D, U+2060 or
+  U+FEFF.
+- [trim] `trim(text: string): string`: `text` without the blank
+  characters at its ends.
+- [same-name]
+  `same-name(a: /core/model/name, b: /core/model/name): boolean`: `a`
+  and `b` are equal ignoring case.
+- [sort-key] `sort-key(name: /core/model/name): string`: `name` in lower
+  case, without accents.
 
 ## User
 
 Meaning:
-- A person known to the system. Their account is what the system holds
-  about them.
+- A person known to the software. Their account is what it holds about
+  them.
 
-Fields:
-- `id: /core/model/id`
+Entity:
 - `display_name: /core/model/name`, may be a pseudonym.
-- `email: optional string`, none once the account is deleted.
-  - [email] No two users have the same email.
-  - [email-long] At most 320 characters (Unicode code points).
-- `password: optional string`, what the user signs in with, along with
-  their email; none for a user who never chose one.
-- `email_verified_at: optional /core/model/instant`, none until the
-  email is confirmed.
-- `deleted_at: optional /core/model/instant`, none until the user
-  deletes their account.
+- `email: optional /core/model/email`, none once the account is deleted.
+- `password: optional string`, none for a user who never chose one.
+- `email_verified_at: optional time`, none until the email is confirmed.
+- `deleted_at: optional time`, none until the user deletes their
+  account.
 
 Invariants:
 - [verified-password] `password` is none while `email_verified_at` is
   none.
-
-Definitions:
-- Same emails: two emails equal ignoring case; none is not an email.
-- Superuser's email: the configuration's `superuser_email`; there is
-  none when it is unset.
+- [deleted] `email` is none when `deleted_at` is not, and only then.
 
 ## SignInCode
 
 Meaning:
 - A code sent to an email, to sign in with it.
 
-Fields:
-- `email: string`
-- `code: string`, 6 digits, random.
-- `expires_at: /core/model/instant`
+Entity:
+- `email: /core/model/email`
+- `code: string`, 6 digits.
+- `expires_at: time`
 - `wrong_tries: integer`, how many wrong codes were entered for it.
 
-Invariants:
-- [single] At most one per email, emails being the same as for
-  /core/model/user/email.
+Definitions:
+- [usable] `usable(code: /core/model/signincode, now: time): boolean`:
+  `now` is before `code.expires_at`, and `code.wrong_tries` is less than
+  5.
 
 ## SignInCodeSend
 
 Meaning:
-- A sign-in code sent to an email.
+- A sign-in code sent to an email, kept to count them.
 
-Fields:
-- `email: string`
-- `sent_at: /core/model/instant`
+Entity:
+- `email: /core/model/email`
+- `sent_at: time`
 
-## AccessLink
+## PasswordFailure
 
 Meaning:
-- A sign-in link of a user from before sign-in codes; it now only gives
-  their email.
+- A wrong password entered for a user, on Sign in or Set password.
 
-Fields:
-- `token: string`, random.
-  - [token] Unique.
+Entity:
 - `user: /core/model/user`
+- `at: time`
 
-Invariants:
-- [single] At most one per user.
+Definitions:
+- [paused]
+  `paused(user: /core/model/user, failures: set of /core/model/passwordfailure, now: time): boolean`:
+  at least 10 of `failures` have `user` and an `at` less than 15 minutes
+  before `now`.
 
 ## Session
 
 Meaning:
 - A browser signed in as a user.
 
-Fields:
-- `id: string`, random; the value of the browser's `session` cookie.
-  - [id] Unique.
+Entity:
+- `id: string`, what the browser holds to prove it.
 - `user: /core/model/user`
 - `shared: boolean`, whether it was opened as on a shared computer.
-- `created_at: /core/model/instant`
-- `code_grant_until: optional /core/model/instant`, until when it may
-  set a password without proving it is its user.
+- `created_at: time`
+- `used_at: time`, when the last request was made with it.
+- `code_grant_until: optional time`, until when it may set a password
+  without proving it is its user.
 
 Invariants:
-- [verified-user] Its user's `email_verified_at` is not none.
+- [verified-user] `user.email_verified_at` is not none.
 
 Definitions:
-- Signed-in user of a request: the user of the session whose id the
-  request's `session` cookie holds; a request without one is signed
-  out.
-- Granted session: a session whose `code_grant_until` is later than
-  now.
+- [ended] `ended(session: /core/model/session, now: time): boolean`: any
+  of:
+  - `now` is more than 14 days after `session.used_at`;
+  - `session.shared`, and `now` is 6 hours or more after
+    `session.created_at`.
+- [granted] `granted(session: /core/model/session, now: time): boolean`:
+  `session.code_grant_until` is not none, and is after `now`.
 
 ## Association
 
 Meaning:
 - A legal entity or an informal collective.
 
-Fields:
-- `id: /core/model/id`
+Entity:
 - `name: /core/model/name`
-- `slug: string`, identifies the association in its screens' URLs.
-  - [slug-format] 1 to 50 lowercase letters, digits and hyphens,
-    starting and ending with a letter or a digit.
-  - [slug-unique] Unique among associations, and never `new`.
+- `slug: /core/model/slug`, identifies it in its screens' URLs.
 - `timezone: string`, an IANA timezone name.
-  - [timezone] Always `Europe/Paris`.
+
+Invariants:
+- [timezone] `timezone` is `Europe/Paris`.
 
 Definitions:
-- Slug derived from a name: the name in lowercase, without accents,
-  each run of other characters becoming one hyphen, without a leading
-  or trailing hyphen, cut to 50 characters.
+- [today]
+  `today(association: /core/model/association, now: time): date`: the
+  date of `now` in `association.timezone`.
+
+## Slug
+
+Subset of:
+- `string`
+
+Invariants:
+- [format] 1 to 50 characters among a to z, 0 to 9 and the hyphen,
+  starting and ending with a letter or a digit.
+
+Definitions:
+- [derived-slug] `derived-slug(name: /core/model/name): string`: `name`
+  in lowercase, without accents, each run of characters other than a to z
+  and 0 to 9 becoming one hyphen, without a leading or trailing hyphen, then cut to 50
+  characters, without a trailing hyphen; empty when nothing is left.
 
 ## Membership
 
 Meaning:
-- A user in an association.
+- A user in an association: a member of it.
 
-Fields:
+Entity:
 - `user: /core/model/user`
 - `association: /core/model/association`
-- `role: one of manager, volunteer`
-- `local_name: optional /core/model/name`, the member's member name in
-  the association when it is not their display name.
-
-Invariants:
-- [single] At most one per user and association.
-- [manager] An association with at least one member has at least one
-  manager.
-- [distinct-names] No two members of an association have the same
-  member name in it.
+- `role: /core/model/role`
+- `name: /core/model/name`, the member's name in the association, their
+  display name unless another was set.
 
 Definitions:
-- Manager of an association: a user with a `manager` membership in it.
-- Member of an association: a user with any membership in it.
-- Member name of a user in an association: their local name there, if
-  any, else their display name.
-- Same names: two names equal ignoring case.
-- Variant of a name: a name the same as it, alone or followed by `-`
-  and digits, e.g. `Alice`, `alice` or `Alice-2`.
+- [is-member]
+  `is-member(user: /core/model/user, association: /core/model/association, memberships: set of /core/model/membership): boolean`:
+  one of `memberships` has `user` and `association`.
+- [is-manager]
+  `is-manager(user: /core/model/user, association: /core/model/association, memberships: set of /core/model/membership): boolean`:
+  one of `memberships` has `user`, `association` and the role `manager`.
 
-## PasswordFailure
+## Role
 
-Meaning:
-- A wrong password entered for a user on Sign in or Set password.
-
-Fields:
-- `user: /core/model/user`
-- `at: /core/model/instant`
-
-## State
-
-Meaning:
-- Everything the software stores; the other domains add to it.
-
-Fields:
-- `configuration: /core/model/configuration`
-- `users: set of /core/model/user`
-- `sign_in_codes: set of /core/model/signincode`
-- `sign_in_code_sends: set of /core/model/signincodesend`
-- `password_failures: set of /core/model/passwordfailure`
-- `access_links: set of /core/model/accesslink`
-- `sessions: set of /core/model/session`
-- `associations: set of /core/model/association`
-- `memberships: set of /core/model/membership`
+One of:
+- `manager`, runs the association.
+- `volunteer`

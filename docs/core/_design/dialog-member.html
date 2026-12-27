@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dialog Member</title>
+    <link rel="stylesheet" href="../../common/_design/style.css">
+    <link rel="stylesheet" href="../../common/_design/mockup.css">
+    <script src="../../common/_design/mockup.js"></script>
+  </head>
+  <body>
+    <div class="mockup">
+      <p class="mockup-title">Dialog Member</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <div>
+      <div>
+      <dialog class="dialog open" open>
+        <div class="dialog-head">
+          <h2>Chloé</h2>
+          <button type="button" class="icon-button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <p class="sub">chloe@example.org</p>
+        <form>
+          <label>
+            Role
+            <select>
+              <option value="volunteer" selected>Volunteer</option>
+              <option value="manager">Manager</option>
+            </select>
+          </label>
+          <div class="dialog-actions">
+            <button type="submit">Save</button>
+            <button type="button" class="link">Cancel</button>
+          </div>
+        </form>
+        <div class="dialog-actions">
+          <button type="button">Send an invitation</button>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="link danger">Remove from the association</button>
+        </div>
+      </dialog>
+      </div>
+      </div>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">Refused:</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <div>
+      <div>
+      <dialog class="dialog open" open>
+        <div class="dialog-head">
+          <h2>Alice</h2>
+          <button type="button" class="icon-button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <p class="sub">alice@example.org</p>
+        <form>
+          <label>
+            Role
+            <select>
+              <option value="volunteer" selected>Volunteer</option>
+              <option value="manager">Manager</option>
+            </select>
+          </label>
+      <p class="error">An association keeps at least one manager.</p>
+          <div class="dialog-actions">
+            <button type="submit">Save</button>
+            <button type="button" class="link">Cancel</button>
+          </div>
+        </form>
+        <div class="dialog-actions">
+          <button type="button">Send an invitation</button>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="link danger">Remove from the association</button>
+        </div>
+      </dialog>
+      </div>
+      </div>
+            </main>
+          </div>
+      </div>
+    </div>
+  </body>
+</html>

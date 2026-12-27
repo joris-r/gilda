@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Component Members' preferences</title>
+    <link rel="stylesheet" href="../../common/_design/style.css">
+    <link rel="stylesheet" href="../../common/_design/mockup.css">
+    <script src="../../common/_design/mockup.js"></script>
+  </head>
+  <body>
+    <div class="mockup">
+      <p class="mockup-title">Component Members' preferences</p>
+      <p class="mockup-caption">With slots:</p>
+      <div class="screen">
+      <div id="app">
+            <main>
+      <section>
+        <div class="section-head">
+          <h2>Members' preferences</h2>
+        </div>
+      <div>
+        <div class="grid-scroll">
+          <table class="preferences">
+            <thead>
+              <tr>
+                <th scope="col"></th>
+                <th scope="col">Thu <span>10:00–13:00</span></th>
+                <th scope="col">Sat <span>10:00–13:00</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Alice</th>
+                <td>
+      <select class="preference-preferred" aria-label="Alice, Thursday 10:00–13:00">
+        <option value="">—</option>
+        <option value="preferred" selected>Preferred</option>
+        <option value="possible">Possible</option>
+        <option value="unavailable">Unavailable</option>
+      </select></td>
+                <td>
+      <select aria-label="Alice, Saturday 10:00–13:00">
+        <option value="" selected>—</option>
+        <option value="preferred">Preferred</option>
+        <option value="possible">Possible</option>
+        <option value="unavailable">Unavailable</option>
+      </select></td>
+              </tr>
+              <tr>
+                <th scope="row">Bruno</th>
+                <td>
+      <select class="preference-preferred" aria-label="Bruno, Thursday 10:00–13:00">
+        <option value="">—</option>
+        <option value="preferred" selected>Preferred</option>
+        <option value="possible">Possible</option>
+        <option value="unavailable">Unavailable</option>
+      </select></td>
+                <td>
+      <select class="preference-unavailable" aria-label="Bruno, Saturday 10:00–13:00">
+        <option value="">—</option>
+        <option value="preferred">Preferred</option>
+        <option value="possible">Possible</option>
+        <option value="unavailable" selected>Unavailable</option>
+      </select></td>
+              </tr>
+              <tr>
+                <th scope="row">Chloé</th>
+                <td>
+      <select class="preference-preferred" aria-label="Chloé, Thursday 10:00–13:00">
+        <option value="">—</option>
+        <option value="preferred" selected>Preferred</option>
+        <option value="possible">Possible</option>
+        <option value="unavailable">Unavailable</option>
+      </select></td>
+                <td>
+      <select class="preference-preferred" aria-label="Chloé, Saturday 10:00–13:00">
+        <option value="">—</option>
+        <option value="preferred" selected>Preferred</option>
+        <option value="possible">Possible</option>
+        <option value="unavailable">Unavailable</option>
+      </select></td>
+              </tr>
+              <tr>
+                <th scope="row">David</th>
+                <td>
+      <select aria-label="David, Thursday 10:00–13:00">
+        <option value="" selected>—</option>
+        <option value="preferred">Preferred</option>
+        <option value="possible">Possible</option>
+        <option value="unavailable">Unavailable</option>
+      </select></td>
+                <td>
+      <select aria-label="David, Saturday 10:00–13:00">
+        <option value="" selected>—</option>
+        <option value="preferred">Preferred</option>
+        <option value="possible">Possible</option>
+        <option value="unavailable">Unavailable</option>
+      </select></td>
+              </tr>
+              <tr>
+                <th scope="row">Emma</th>
+                <td>
+      <select class="preference-possible" aria-label="Emma, Thursday 10:00–13:00">
+        <option value="">—</option>
+        <option value="preferred">Preferred</option>
+        <option value="possible" selected>Possible</option>
+        <option value="unavailable">Unavailable</option>
+      </select></td>
+                <td>
+      <select aria-label="Emma, Saturday 10:00–13:00">
+        <option value="" selected>—</option>
+        <option value="preferred">Preferred</option>
+        <option value="possible">Possible</option>
+        <option value="unavailable">Unavailable</option>
+      </select></td>
+              </tr>
+              <tr>
+                <th scope="row">Fanny</th>
+                <td>
+      <select class="preference-unavailable" aria-label="Fanny, Thursday 10:00–13:00">
+        <option value="">—</option>
+        <option value="preferred">Preferred</option>
+        <option value="possible">Possible</option>
+        <option value="unavailable" selected>Unavailable</option>
+      </select></td>
+                <td>
+      <select class="preference-possible" aria-label="Fanny, Saturday 10:00–13:00">
+        <option value="">—</option>
+        <option value="preferred">Preferred</option>
+        <option value="possible" selected>Possible</option>
+        <option value="unavailable">Unavailable</option>
+      </select></td>
+              </tr>
+              <tr>
+                <th scope="row">Gaspard</th>
+                <td>
+      <select aria-label="Gaspard, Thursday 10:00–13:00">
+        <option value="" selected>—</option>
+        <option value="preferred">Preferred</option>
+        <option value="possible">Possible</option>
+        <option value="unavailable">Unavailable</option>
+      </select></td>
+                <td>
+      <select aria-label="Gaspard, Saturday 10:00–13:00">
+        <option value="" selected>—</option>
+        <option value="preferred">Preferred</option>
+        <option value="possible">Possible</option>
+        <option value="unavailable">Unavailable</option>
+      </select></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      </section>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">Without a slot:</p>
+      <div class="screen">
+      <div id="app">
+            <main>
+      <section>
+        <div class="section-head">
+          <h2>Members' preferences</h2>
+        </div>
+      <div>
+        <p class="hint">None</p>
+      </div>
+      </section>
+            </main>
+          </div>
+      </div>
+    </div>
+  </body>
+</html>

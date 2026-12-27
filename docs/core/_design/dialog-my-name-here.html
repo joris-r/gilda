@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dialog My name here</title>
+    <link rel="stylesheet" href="../../common/_design/style.css">
+    <link rel="stylesheet" href="../../common/_design/mockup.css">
+    <script src="../../common/_design/mockup.js"></script>
+  </head>
+  <body>
+    <div class="mockup">
+      <p class="mockup-title">Dialog My name here</p>
+      <p class="mockup-caption">The name is the display name:</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <dialog class="dialog open" open>
+        <div class="dialog-head">
+          <h2>My name in Jardin partagé des Lilas</h2>
+          <button type="button" class="icon-button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <p class="sub">Other members see this name here.</p>
+        <form>
+          <label>
+            Name
+            <input value="Alice" autocomplete="off">
+          </label>
+          <div class="dialog-actions">
+            <button type="submit">Save</button>
+            <button type="button" class="link">Cancel</button>
+          </div>
+        </form>
+      </dialog>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">The name is another:</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <dialog class="dialog open" open>
+        <div class="dialog-head">
+          <h2>My name in Jardin partagé des Lilas</h2>
+          <button type="button" class="icon-button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <p class="sub">Other members see this name here.</p>
+        <form>
+          <label>
+            Name
+            <input value="Alice-2" autocomplete="off">
+          </label>
+          <div class="dialog-actions">
+            <button type="submit">Save</button>
+            <button type="button" class="link">Cancel</button>
+          </div>
+        </form>
+        <div class="dialog-actions">
+          <button type="button" class="link">Use my display name (Alice)</button>
+        </div>
+      </dialog>
+            </main>
+          </div>
+      </div>
+      <p class="mockup-caption">The name refused:</p>
+      <div class="screen backdrop">
+      <div id="app">
+            <main>
+      <dialog class="dialog open" open>
+        <div class="dialog-head">
+          <h2>My name in Jardin partagé des Lilas</h2>
+          <button type="button" class="icon-button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <p class="sub">Other members see this name here.</p>
+        <form>
+          <label>
+            Name
+            <input value="Bruno" autocomplete="off">
+          </label>
+      <p class="error">Another member already has this name here.</p>
+          <div class="dialog-actions">
+            <button type="submit">Save</button>
+            <button type="button" class="link">Cancel</button>
+          </div>
+        </form>
+        <div class="dialog-actions">
+          <button type="button" class="link">Use my display name (Alice)</button>
+        </div>
+      </dialog>
+            </main>
+          </div>
+      </div>
+    </div>
+  </body>
+</html>

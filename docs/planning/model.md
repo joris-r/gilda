@@ -1,182 +1,11 @@
 # Planning: model
 
-## Time zone
+## Planning
 
 Meaning:
-- The dates and times of an association's slots, closures, planning
-  period and registrations are in its timezone.
-
-Definitions:
-- Today: the current date in the association's timezone.
-
-## Slot
-
-Meaning:
-- A regular weekly opening of an association.
-
-Fields:
-- `id: /core/model/id`
-- `association: /core/model/association`
-- `weekday: one of monday, tuesday, wednesday, thursday, friday,
-  saturday, sunday`
-- `start: time`, a time of day, to the minute.
-- `end: time`, a time of day, to the minute.
-
-Invariants:
-- [order] Start before end.
-- [single] At most one per association, weekday, start and end.
-
-## Closure
-
-Meaning:
-- A period of whole days when an association is closed.
-
-Fields:
-- `id: /core/model/id`
-- `association: /core/model/association`
-- `first: date`
-- `last: date`
-- `label: string`, empty when it has none.
-  - [label-long] At most 200 characters (Unicode code points).
-  - [label-line] No line break (/core/model/name).
-
-Invariants:
-- [order] Last on or after first.
-
-## Planning period
-
-Meaning:
-- The dates the managers ask the members to fill.
-
-Fields:
-- `association: /core/model/association`
-- `first: date`
-- `last: date`
-
-Invariants:
-- [order] Last on or after first.
-- [single] At most one per association.
-
-## Occurrence
-
-Meaning:
-- Not stored: a slot on a date of its weekday, unless a closure of the
-  association covers that date.
-
-Fields:
-- `association: /core/model/association`
-- `date: date`
-- `start: time`
-- `end: time`
-
-Definitions:
-- Identity of an occurrence: its association, date, start and end.
-- Slot of an occurrence: the slot of its weekday, start and end.
-
-## Preference
-
-Meaning:
-- A member's choice on a slot; a member without one on a slot has
-  stated none.
-
-Fields:
-- `user: /core/model/user`
-- `slot: /planning/model/slot`
-- `value: one of preferred, possible, unavailable`
-
-Invariants:
-- [member] `user` is a member of the slot's association.
-- [single] At most one per member and slot.
-
-## Absence
-
-Meaning:
-- A period of whole days when a member is away.
-
-Fields:
-- `id: /core/model/id`
-- `association: /core/model/association`
-- `user: /core/model/user`
-- `first: date`
-- `last: date`
-
-Invariants:
-- [member] `user` is a member of the association.
-- [order] Last on or after first.
-
-Definitions:
-- Registrations an absence covers: its user's registrations in its
-  association, `proposed` or `confirmed` and not obsolete, dated from
-  its first to its last date.
-
-## Note
-
-Meaning:
-- A member's standing instructions for the managers.
-
-Fields:
-- `association: /core/model/association`
-- `user: /core/model/user`
-- `text: string`
-  - [text] Neither blank nor starting or ending with a blank character
-    (/core/model/name), on one line (/core/model/name/line), at most
-    200 characters (Unicode code points).
-
-Invariants:
-- [member] `user` is a member of the association.
-- [single] At most one per member and association.
-
-## Registration
-
-Meaning:
-- The state of a member's commitment on an occurrence.
-
-Fields:
-- `id: /core/model/id`
-- `association: /core/model/association`
-- `user: /core/model/user`, a member of the association when the
-  registration was created.
-- `date: date`, that of the occurrence.
-- `start: time`, that of the occurrence.
-- `end: time`, that of the occurrence.
-- `status: one of proposed, confirmed, cancelled`:
-  - `proposed`: asked of the member, not yet confirmed;
-  - `confirmed`: the member is committed;
-  - `cancelled`: the commitment is withdrawn; the occurrence is free
-    again.
-- `created_at: /core/model/instant`
-
-Invariants:
-- [single] An occurrence holds at most one registration that is not
-  cancelled.
-
-Definitions:
-- Obsolete registration: a registration that is not cancelled, when no
-  occurrence has its date, start and end.
-- Registration count of a member: the number of their registrations
-  dated within the planning period, both dates included, `proposed` or
-  `confirmed`, and not obsolete.
-- Name of a registration: the member name of its user in the
-  association while they are a member of it, else their display name.
-
-## ShareLink
-
-Meaning:
-- An association's read-only link to its Schedule.
-
-Fields:
-- `association: /core/model/association`
-- `token: string`, random.
-  - [token] Unique.
-
-Invariants:
-- [single] At most one per association.
-- [!lasting] It does not expire.
-
-## State
-
-Meaning:
-- What planning adds to /core/model/state for the software to store.
+- What planning stores.
+- All of it that has an `association` is deleted with it; a preference,
+  with its slot.
 
 Fields:
 - `slots: set of /planning/model/slot`
@@ -187,3 +16,279 @@ Fields:
 - `notes: set of /planning/model/note`
 - `registrations: set of /planning/model/registration`
 - `share_links: set of /planning/model/sharelink`
+
+Invariants:
+- [slot-single] No two slots have the same `association`, `weekday` and
+  `hours`.
+- [period-single] No two planning periods have the same `association`.
+- [preference-single] No two preferences have the same `user` and
+  `slot`.
+- [preference-member] The `user` of a preference is a member of its
+  slot's association.
+- [absence-member] The `user` of an absence is a member of its
+  association.
+- [note-single] No two notes have the same `user` and `association`.
+- [note-member] The `user` of a note is a member of its association.
+- [registration-single] No two registrations that are not `cancelled`
+  have the same `association`, `date` and `hours`.
+- [link-single] No two share links have the same `association`.
+- [link-token] No two share links have the same `token`.
+
+## Date range
+
+Meaning:
+- Whole days, the first and the last included, in the association's
+  timezone.
+
+Fields:
+- `first: date`
+- `last: date`
+
+Invariants:
+- [order] `last` is not before `first`.
+
+Definitions:
+- [within]
+  `within(date: date, dates: /planning/model/date-range): boolean`:
+  `date` is neither before `dates.first` nor after `dates.last`.
+
+## Weekday
+
+One of:
+- `monday`
+- `tuesday`
+- `wednesday`
+- `thursday`
+- `friday`
+- `saturday`
+- `sunday`
+
+## Time of day
+
+Meaning:
+- A time of day, to the minute, in the association's timezone.
+
+Fields:
+- `hour: integer`, 0 to 23.
+- `minute: integer`, 0 to 59.
+
+## Hours
+
+Fields:
+- `start: /planning/model/time-of-day`
+- `end: /planning/model/time-of-day`
+
+Invariants:
+- [order] `start` is before `end`.
+
+## Slot
+
+Meaning:
+- A regular weekly opening of an association.
+
+Entity:
+- `association: /core/model/association`
+- `weekday: /planning/model/weekday`
+- `hours: /planning/model/hours`
+
+## Closure
+
+Meaning:
+- Days when an association is closed.
+
+Entity:
+- `association: /core/model/association`
+- `dates: /planning/model/date-range`
+- `label: /planning/model/label`
+
+## Label
+
+Meaning:
+- Why the association is closed; empty when not said.
+
+Subset of:
+- `string`
+
+Invariants:
+- [long] At most 200 characters (Unicode code points).
+- [line] No line break.
+
+## Planning period
+
+Meaning:
+- The dates the managers ask the members to fill.
+
+Fields:
+- `association: /core/model/association`
+- `dates: /planning/model/date-range`
+
+## Occurrence
+
+Meaning:
+- A slot on one date; not stored.
+
+Fields:
+- `association: /core/model/association`
+- `date: date`, in the association's timezone.
+- `hours: /planning/model/hours`
+
+Definitions:
+- [slot-of]
+  `slot-of(occurrence: /planning/model/occurrence, planning: /planning/model/planning): optional /planning/model/slot`:
+  the one of `planning.slots` with the association and the hours of `occurrence`,
+  on the weekday of its date; none when there is none.
+- [occurs]
+  `occurs(occurrence: /planning/model/occurrence, planning: /planning/model/planning): boolean`:
+  all of:
+  - `slot-of(occurrence, planning)` is not none;
+  - no `closure` of `planning.closures` has both
+    `occurrence.association` and `within(occurrence.date, closure.dates)`.
+
+## Preference
+
+Meaning:
+- What a member says of a slot; without one, they have said nothing.
+
+Fields:
+- `user: /core/model/user`
+- `slot: /planning/model/slot`
+- `value: one of preferred, possible, unavailable`
+
+## Absence
+
+Meaning:
+- Days when a member is away.
+
+Entity:
+- `association: /core/model/association`
+- `user: /core/model/user`
+- `dates: /planning/model/date-range`
+
+Definitions:
+- [covers]
+  `covers(absence: /planning/model/absence, registration: /planning/model/registration, planning: /planning/model/planning): boolean`:
+  all of:
+  - `registration` has the association and the user of `absence`;
+  - `within(registration.date, absence.dates)`;
+  - `active(registration, planning)`.
+
+## Note
+
+Meaning:
+- A member's standing instructions for the managers.
+
+Fields:
+- `association: /core/model/association`
+- `user: /core/model/user`
+- `text: /planning/model/note-text`
+
+## Note text
+
+Subset of:
+- `string`
+
+Invariants:
+- [trimmed] Neither empty nor starting or ending with a blank
+  character.
+- [line] No line break.
+- [long] At most 200 characters (Unicode code points).
+
+## Registration
+
+Meaning:
+- A member's commitment on an occurrence.
+
+Entity:
+- `association: /core/model/association`
+- `user: /core/model/user`, who may have left the association since.
+- `date: date`, in the association's timezone.
+- `hours: /planning/model/hours`
+- `status: /planning/model/status`
+- `created_at: time`
+
+Definitions:
+- [obsolete]
+  `obsolete(registration: /planning/model/registration, planning: /planning/model/planning): boolean`:
+  `registration` is not `cancelled`, and
+  `occurs(o, planning)` is `false`, `o` being the occurrence with its
+  association, date and hours.
+- [active]
+  `active(registration: /planning/model/registration, planning: /planning/model/planning): boolean`:
+  `registration` is neither `cancelled` nor obsolete.
+- [registration-count]
+  `registration-count(user: /core/model/user, association: /core/model/association, planning: /planning/model/planning): integer`:
+  how many of `planning.registrations` have `user` and `association`,
+  are active, and are dated within the dates of the association's
+  planning period; 0 without one.
+- [registration-name]
+  `registration-name(registration: /planning/model/registration, core: /core/model/core): /core/model/name`:
+  the `name` of the one of `core.memberships` with its user and association;
+  without one, `registration.user.display_name`.
+
+## Status
+
+One of:
+- `proposed`, asked of the member, not yet confirmed.
+- `confirmed`, the member is committed.
+- `cancelled`, withdrawn: the occurrence is free again.
+
+## ShareLink
+
+Meaning:
+- An association's read-only link to its Schedule. It does not expire.
+
+Fields:
+- `association: /core/model/association`
+- `token: string`, what the link holds.
+
+## Schedule
+
+Meaning:
+- What an association's Schedule holds between two dates; not stored.
+
+Fields:
+- `dates: /planning/model/date-range`
+- `occurrences: set of /planning/model/occurrence`
+- `obsolete: set of /planning/model/registration`, those that no longer
+  have an occurrence.
+- `closures: set of /planning/model/closure`
+- `closed_days: set of date`, the days that a closure leaves without
+  their occurrences.
+- `period: optional /planning/model/date-range`, the planning period.
+
+Definitions:
+- [schedule-of]
+  `schedule-of(association: /core/model/association, dates: /planning/model/date-range, planning: /planning/model/planning): /planning/model/schedule`:
+  - `dates`: `dates`;
+  - `occurrences`: each occurrence `<occurrence>` of `association` such
+    that `within(<occurrence>.date, dates)` and
+    `occurs(<occurrence>, planning)`;
+  - `obsolete`: each of `planning.registrations` of `association`,
+    `<registration>`, such that `within(<registration>.date, dates)` and
+    `obsolete(<registration>, planning)`;
+  - `closures`: each of `planning.closures` of `association` whose dates
+    share a date with `dates`;
+  - `closed_days`: each date of `dates` that is within the dates of a
+    closure of `association` and on the weekday of one of its slots;
+  - `period`: the dates of the planning period of `association`; none
+    without one.
+- [default-dates]
+  `default-dates(association: /core/model/association, planning: /planning/model/planning, now: time): /planning/model/date-range`:
+  whole weeks, from Monday to Sunday:
+  - the first is the week before that of `today(association, now)`;
+  - the last is the sixth, or, when it is later, the week after the one
+    that holds the last date of the planning period of `association`,
+    but never later than the 24th.
+- [more-dates]
+  `more-dates(dates: /planning/model/date-range): /planning/model/date-range`:
+  the first is `dates.first`; the last is 28 days after `dates.last`, but
+  never later than 167 days after `dates.first`.
+- [stands-for]
+  `stands-for(registration: /planning/model/registration, occurrence: /planning/model/occurrence, planning: /planning/model/planning): boolean`:
+  all of:
+  - `registration` has the association, the date and the hours of
+    `occurrence`;
+  - any of:
+    - `registration` is not `cancelled`;
+    - each of `planning.registrations` with them is `cancelled`, and none
+      has a later `created_at`.
