@@ -1,0 +1,35 @@
+# technical.md
+/technical/web-interface -> /planning/operations/add-slot/added
+# core/model.md
+/core/model/association -> /core/model/slug/derived-slug
+/core/model/accesslink/single -> none
+/core/model/accesslink/token -> none
+/core/model/id/unique -> none
+/core/model/association/slug-format -> /core/model/slug/format
+/core/model/association/slug-unique -> /core/model/core/slug-unique
+/core/model/membership/distinct-names -> /core/model/core/distinct-names
+/core/model/membership/manager -> /core/model/core/manager
+/core/model/membership/single -> /core/model/core/membership-single
+/core/model/session/id -> /core/model/core/session-id
+/core/model/signincode/single -> /core/model/core/code-single
+/core/model/user/email -> /core/model/core/email, /core/model/email/lowercase
+/core/model/user/email-long -> /core/model/email/long
+# planning/model.md
+/planning/model/absence/member -> /planning/model/planning/absence-member
+/planning/model/absence/order -> /planning/model/date-range/order
+/planning/model/closure/label-line -> /planning/model/label/line
+/planning/model/closure/label-long -> /planning/model/label/long
+/planning/model/closure/order -> /planning/model/date-range/order
+/planning/model/note/member -> /planning/model/planning/note-member
+/planning/model/note/single -> /planning/model/planning/note-single
+/planning/model/note/text -> /planning/model/note-text/trimmed, /planning/model/note-text/line, /planning/model/note-text/long
+/planning/model/planning-period/order -> /planning/model/date-range/order
+/planning/model/planning-period/single -> /planning/model/planning/period-single
+/planning/model/preference/member -> /planning/model/planning/preference-member
+/planning/model/preference/single -> /planning/model/planning/preference-single
+/planning/model/registration/single -> /planning/model/planning/registration-single
+/planning/model/sharelink/single -> /planning/model/planning/link-single
+/planning/model/sharelink/token -> /planning/model/planning/link-token
+/planning/model/slot/order -> /planning/model/hours/order
+/planning/model/slot/single -> /planning/model/planning/slot-single
+/planning/model/time-zone -> /core/model/association/today
