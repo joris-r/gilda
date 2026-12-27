@@ -21,7 +21,7 @@ import {
 } from './helpers'
 
 const NAME = 'Jardin partagé'
-const SENT_AGAIN = 'A new code has been sent.'
+const SENT_AGAIN = 'We are sending you a new code.'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -96,7 +96,7 @@ async function chloeAdded(request: APIRequestContext) {
 }
 
 test.describe('Focus: the email and password steps of Sign in', () => {
-  // /core/ui/sign-in/email-focus
+  // /core/ui/page-sign-in/show
   for (const [how, path] of [
     ['without an email', '/'],
     ['with the email of its URL', '/?email=chloe%40example.org'],
@@ -108,8 +108,8 @@ test.describe('Focus: the email and password steps of Sign in', () => {
     })
   }
 
-  // /core/ui/sign-in/password-focus
-  // /core/ui/sign-in/email-focus
+  // /core/ui/page-sign-in/email-submit/password
+  // /core/ui/page-sign-in/change-click
   test('Password, then Email after "Change", and Password again', async ({ page, request }) => {
     const email = await createAccount(request, 'Alice')
     await open(page, '/')
@@ -126,8 +126,8 @@ test.describe('Focus: the email and password steps of Sign in', () => {
 })
 
 test.describe('Focus: the code step of Sign in', () => {
-  // /core/ui/sign-in/code-focus
-  // /core/ui/sign-in/email-focus
+  // /core/ui/page-sign-in/send-code/sent
+  // /core/ui/page-sign-in/change-click
   test('without a Display name: Code, also after a new one; Email after "Change"', async ({
     page,
     request,
@@ -146,7 +146,7 @@ test.describe('Focus: the code step of Sign in', () => {
     await expect(field(page, 'Email')).toBeFocused()
   })
 
-  // /core/ui/sign-in/code-focus
+  // /core/ui/page-sign-in/send-code/sent
   test('with a Display name: on it, then Code once a new code is sent', async ({ page }) => {
     const email = uniqueEmail('Bruno')
     await open(page, '/')
@@ -160,7 +160,7 @@ test.describe('Focus: the code step of Sign in', () => {
     await expect(field(page, 'Code')).toBeFocused()
   })
 
-  // /core/ui/sign-in/code-focus
+  // /core/ui/page-sign-in/send-code/sent
   test('asked from the password step: Code', async ({ page, request }) => {
     const email = await createAccount(request, 'Alice')
     await open(page, '/')
@@ -173,8 +173,9 @@ test.describe('Focus: the code step of Sign in', () => {
 })
 
 test.describe('Focus: the dialogs of the header', () => {
-  // /ui/forms/form-focus
-  // /ui/forms/focus
+  // /common/ui/general/form
+  // /common/ui/general/confirmation
+  // /core/ui/dialog-password/cancel
   test('with a password: their first field; Cancel on the deletion', async ({ page, request }) => {
     await signedIn(page, request)
     const menu = () => page.locator('header').getByRole('button', { name: 'Alice' }).click()
@@ -195,7 +196,7 @@ test.describe('Focus: the dialogs of the header', () => {
     await expect(button(dialog, 'Cancel')).toBeFocused()
   })
 
-  // /ui/forms/form-focus
+  // /common/ui/general/form
   test('"Set a password" offered after a code, then opened from the menu: New password', async ({
     page,
     request,
@@ -216,7 +217,7 @@ test.describe('Focus: the dialogs of the header', () => {
     await expect(field(dialog, 'New password')).toBeFocused()
   })
 
-  // /ui/forms/form-focus
+  // /common/ui/general/form
   test('"Change my password" offered after a code: New password', async ({ page, request }) => {
     const email = await createAccount(request, 'Alice')
     await open(page, '/')
@@ -231,8 +232,8 @@ test.describe('Focus: the dialogs of the header', () => {
     await expect(field(offered, 'New password')).toBeFocused()
   })
 
-  // /core/ui/header/password-focus
-  // /core/ui/header/code-focus
+  // /core/ui/dialog-password/focus
+  // /core/ui/dialog-password/send-code/sent
   test('without a password nor a recent code: "Send me a code", then Code', async ({
     page,
     request,
@@ -266,7 +267,7 @@ async function association(page: Page, request: APIRequestContext) {
 }
 
 test.describe('Focus: the dialogs of Association', () => {
-  // /ui/forms/form-focus
+  // /common/ui/general/form
   test('a form opens on its first field, and again when reopened', async ({ page, request }) => {
     const slug = await association(page, request)
     await open(page, `/association/${slug}/association`)
@@ -293,7 +294,7 @@ test.describe('Focus: the dialogs of Association', () => {
     }
   })
 
-  // /ui/forms/focus
+  // /common/ui/general/confirmation
   test('a confirmation asked from the edit dialog opens on Cancel', async ({ page, request }) => {
     const slug = await association(page, request)
     await open(page, `/association/${slug}/association`)
@@ -312,7 +313,7 @@ test.describe('Focus: the dialogs of Association', () => {
     }
   })
 
-  // /core/ui/association/delete-focus
+  // /core/ui/dialog-delete-the-association/focus
   test('"Delete the association" opens on the field of the name', async ({ page, request }) => {
     const slug = await association(page, request)
     await open(page, `/association/${slug}/association`)
@@ -333,7 +334,7 @@ test.describe('Focus: the dialogs of Slots', () => {
     await open(page, `/association/${slug}/slots`)
   }
 
-  // /ui/forms/form-focus
+  // /common/ui/general/form
   test('a form opens on its first field', async ({ page, request }) => {
     await openSlots(page, request)
 
@@ -350,7 +351,7 @@ test.describe('Focus: the dialogs of Slots', () => {
     }
   })
 
-  // /ui/forms/focus
+  // /common/ui/general/confirmation
   test('a confirmation opens on Cancel', async ({ page, request }) => {
     await openSlots(page, request)
     await opener(page, 'Create a share link').click()
@@ -372,8 +373,8 @@ test.describe('Focus: the dialogs of Slots', () => {
 })
 
 test.describe('Focus: the dialogs of My availability', () => {
-  // /ui/forms/form-focus
-  // /ui/forms/focus
+  // /common/ui/general/form
+  // /common/ui/general/confirmation
   test('a form opens on its first field, a confirmation on Cancel', async ({ page, request }) => {
     const slug = await association(page, request)
     await addAbsence(page.request, slug, inDays(40), inDays(41))
@@ -398,7 +399,7 @@ test.describe('Focus: the dialogs of My availability', () => {
     }
   })
 
-  // /ui/forms/focus
+  // /common/ui/general/confirmation
   test('the registrations of a new absence: "Keep them"', async ({ page, request }) => {
     const slug = await association(page, request)
     const thursday = nextThursday().iso
@@ -433,7 +434,7 @@ test.describe('Focus: the confirmations of the Occurrence menu', () => {
     return slug
   }
 
-  // /ui/forms/focus
+  // /common/ui/general/confirmation
   test('to a manager, cancelling and giving the slot: "Keep it"', async ({ page, request }) => {
     const slug = await thursdayTaken(page, request)
 
@@ -446,7 +447,7 @@ test.describe('Focus: the confirmations of the Occurrence menu', () => {
     }
   })
 
-  // /ui/forms/focus
+  // /common/ui/general/confirmation
   test('to a volunteer, taking the slot over: "Keep it"', async ({ page, request }) => {
     const slug = await thursdayTaken(page, request)
     const email = uniqueEmail('Bruno')

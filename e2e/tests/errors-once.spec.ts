@@ -55,7 +55,7 @@ async function codeStep(page: Page) {
   await datastarReady(page)
   await continueWith(page, email)
   await page.getByRole('button', { name: 'Send me a code' }).click()
-  await expect(page.getByText(`We sent a 6-digit code to ${email}.`)).toBeVisible()
+  await expect(page.getByLabel('Code', { exact: true })).toBeVisible()
   await page.getByLabel('Display name', { exact: true }).fill('Bruno')
   await page.getByLabel('Code', { exact: true }).fill('000000')
 }
@@ -204,7 +204,7 @@ const TRIGGERS: Trigger[] = [
 test.describe('Errors: a trigger sends its operation once', () => {
   for (const trigger of TRIGGERS) {
     for (const failure of FAILURES) {
-      // /ui/errors/once
+      // /common/ui/general/once
       test(`${trigger.name}, after a failure on the ${failure}`, async ({ page, request }) => {
         const path = await trigger.open(page, request)
         const sends = await failEverySend(page, path, failure)
@@ -216,7 +216,7 @@ test.describe('Errors: a trigger sends its operation once', () => {
     }
   }
 
-  // /ui/errors/once
+  // /common/ui/general/once
   test('Sign in, after a refusal', async ({ page, request }) => {
     let sends = 0
     page.on('request', (sent) => {
@@ -232,7 +232,7 @@ test.describe('Errors: a trigger sends its operation once', () => {
     expect(sends).toBe(1)
   })
 
-  // /ui/errors/once
+  // /common/ui/general/once
   test('Send me a code, after a failure on the network, opened before Continue ended', async ({
     page,
   }) => {
@@ -271,7 +271,7 @@ test.describe('Errors: a trigger sends its operation once', () => {
     await expectSends(page, sends)
   })
 
-  // /ui/errors/once
+  // /common/ui/general/once
   test('Sign in, triggered again after a failure, sends again', async ({ page, request }) => {
     await passwordStep(page, request)
     const sends = await failEverySend(page, /^\/sign-in$/, 'network')

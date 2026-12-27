@@ -380,7 +380,7 @@ test.describe('Scenarios', () => {
   })
 
   // /scenarios/a-password-is-chosen
-  // /core/ui/header/save
+  // /core/ui/dialog-password/submit
   test('a password is chosen', async ({ page, request }) => {
     const chloe = uniqueEmail('Chloe')
     const password = 'battery staple'
@@ -431,7 +431,7 @@ test.describe('Scenarios', () => {
   })
 
   // /scenarios/a-password-set-later
-  // /core/ui/header/save
+  // /core/ui/dialog-password/submit
   test('a password set later', async ({ page, request }) => {
     const alice = uniqueEmail('Alice')
     const password = 'battery staple'

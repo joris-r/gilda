@@ -101,7 +101,8 @@ def migrated(url: str) -> dict[str, Any]:
     return asyncio.run(read())
 
 
-# /core/operations/migrate-accounts/unverified
+# /core/migrations/accounts/replaced
+# /core/migrations/accounts/unverified
 # /core/model/user/verified-password
 def test_an_unconfirmed_user_loses_their_password(scratch_database: str) -> None:
     state = migrated(scratch_database)
@@ -113,7 +114,7 @@ def test_an_unconfirmed_user_loses_their_password(scratch_database: str) -> None
     }
 
 
-# /core/operations/migrate-accounts/tokens
+# /core/migrations/accounts/tokens
 def test_the_pending_confirmations_and_resets_are_erased(scratch_database: str) -> None:
     state = migrated(scratch_database)
 
@@ -121,7 +122,7 @@ def test_the_pending_confirmations_and_resets_are_erased(scratch_database: str) 
     assert len(state["users"]) == 3
 
 
-# /core/operations/migrate-accounts/sessions
+# /core/migrations/accounts/sessions
 # /core/model/session/verified-user
 def test_the_sessions_of_unconfirmed_users_are_deleted(scratch_database: str) -> None:
     state = migrated(scratch_database)

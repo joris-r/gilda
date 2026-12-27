@@ -66,7 +66,7 @@ async function noErrorWhileLeaving(page: Page, seen: { shown: boolean }) {
 }
 
 test.describe('Errors: a success that leads to another page shows no generic error', () => {
-  // /ui/errors/generic
+  // /common/ui/general/failed
   test('Sign in, which reloads the page', async ({ page, request }) => {
     const email = await createAccount(request)
     await page.goto('/')
@@ -84,7 +84,7 @@ test.describe('Errors: a success that leads to another page shows no generic err
     await expect(page.locator('header').getByText('My associations')).toBeVisible()
   })
 
-  // /ui/errors/generic
+  // /common/ui/general/failed
   test('Create association', async ({ page, request }) => {
     await signedIn(page, request)
     const slug = uniqueSlug()

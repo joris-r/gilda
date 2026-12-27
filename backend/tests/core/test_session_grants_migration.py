@@ -58,7 +58,7 @@ def migrated(scratch_database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator
         yield server
 
 
-# /core/operations/migrate-session-grants/existing
+# /core/migrations/session-grants/existing
 def test_each_stored_session_is_not_granted(migrated: Any) -> None:
     alice = browser(migrated, "session-1")
     assert signed_in_as(alice) == "Alice"

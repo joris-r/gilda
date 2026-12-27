@@ -103,7 +103,7 @@ class TestShareLink:
         assert share_link_shown(client, planning.slug) is None
 
     # /planning/ui/slots/share-link
-    # /planning/ui/slots/copy
+    # /planning/ui/page-slots/copy-click
     # /planning/ui/slots/revoke-link
     def test_shows_the_link_with_copy_and_its_delete_icon(
         self, client: Any, new_client: Callable[[], Any]
@@ -129,7 +129,7 @@ class TestShareLink:
 
         assert shows_the_schedule(token, new_client())
 
-    # /planning/model/sharelink/token
+    # /planning/model/planning/link-token
     def test_the_links_of_two_associations_differ(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -164,7 +164,7 @@ class TestShareLink:
         assert buttons_named(dialog.html, "Revoke")
 
     # /planning/ui/slots/share-link
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_in_french_it_is_lien_de_partage(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -222,7 +222,7 @@ class TestCreatingAShareLink:
 
     # /planning/operations/create-share-link/created
     # /planning/ui/shared-schedule/invalid
-    # /planning/model/sharelink/single
+    # /planning/model/planning/link-single
     def test_replaces_the_previous_link(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         previous = shared_token(planning)
@@ -268,7 +268,7 @@ class TestCreatingAShareLink:
         assert share_link_shown(client, planning.slug) is None
         assert "None" in share_section(client, planning.slug)
 
-    # /core/ui/access/action
+    # /api/general/signed-out
     def test_signed_out_leads_to_sign_in_and_creates_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -330,7 +330,7 @@ class TestRevokingTheShareLink:
 
         assert shows_the_schedule(token, new_client())
 
-    # /core/ui/access/action
+    # /api/general/signed-out
     def test_signed_out_leads_to_sign_in_and_revokes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -377,7 +377,7 @@ def shared_entries(as_client: Any, token: str) -> Any:
 
 class TestSharedSchedule:
     # /planning/ui/shared-schedule/shown
-    # /planning/ui/shared-schedule/status
+    # /planning/ui/page-shared-schedule/status
     # /planning/operations/get-shared-schedule/schedule
     def test_signed_out_shows_the_schedule_as_a_member_sees_it(
         self, client: Any, new_client: Callable[[], Any]
@@ -482,7 +482,7 @@ class TestSharedSchedule:
         assert button_after_every(main, "More weeks", "section")
 
     # /planning/ui/shared-schedule/shown
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
@@ -498,7 +498,7 @@ class TestSharedSchedule:
 
 
 class TestSharedScheduleHeader:
-    # /core/ui/header/shared
+    # /core/ui/component-header/shared
     def test_signed_in_or_not_it_shows_the_name_alone_without_tabs(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -510,7 +510,7 @@ class TestSharedScheduleHeader:
             assert header_tabs(page) == []
             assert header_path(page) == [NAME]
 
-    # /core/ui/header/shared
+    # /core/ui/component-header/shared
     def test_shows_the_association_name_leading_nowhere_and_the_language_selector(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -524,7 +524,7 @@ class TestSharedScheduleHeader:
         assert "English" in text_of(header)
         assert "Français" in text_of(header)
 
-    # /core/ui/header/shared
+    # /core/ui/component-header/shared
     def test_signed_in_it_shows_the_same_without_the_users_menu(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -543,8 +543,8 @@ class TestSharedScheduleHeader:
 
 
 class TestSharedScheduleHeaderName:
-    # /core/ui/header/name
-    # /core/ui/header/shared
+    # /core/ui/component-header/brand
+    # /core/ui/component-header/shared
     def test_a_valid_link_shows_the_association_name_not_gilda(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -556,7 +556,7 @@ class TestSharedScheduleHeaderName:
             assert header_path(page) == [NAME]
             assert "Gilda" not in text_of(part(page, "header"))
 
-    # /core/ui/header/name
+    # /core/ui/component-header/brand
     # /planning/ui/shared-schedule/invalid
     def test_an_invalid_link_shows_gilda_signed_in_or_not(
         self, client: Any, new_client: Callable[[], Any]
@@ -571,7 +571,7 @@ class TestSharedScheduleHeaderName:
 
 class TestSharedScheduleNoLongerValid:
     # /planning/ui/shared-schedule/invalid
-    # /planning/ui/shared-schedule/status
+    # /planning/ui/page-shared-schedule/status
     # /planning/operations/get-shared-schedule/unknown
     @pytest.mark.parametrize("token", ["unknown-token", "Hq3v"])
     def test_an_unknown_link_says_so(self, client: Any, token: str) -> None:
@@ -592,7 +592,7 @@ class TestSharedScheduleNoLongerValid:
         assert not shows_the_schedule(previous, new_client())
 
     # /planning/ui/shared-schedule/invalid
-    # /planning/ui/shared-schedule/status
+    # /planning/ui/page-shared-schedule/status
     # /planning/operations/revoke-share-link/revoked
     def test_a_revoked_link_says_so(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
@@ -607,7 +607,7 @@ class TestSharedScheduleNoLongerValid:
         assert NAME not in html.unescape(page)
 
     # /planning/ui/shared-schedule/invalid
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any) -> None:
         client.cookies.set("language", "fr")
 
@@ -652,7 +652,7 @@ class TestSharedMoreWeeks:
 
     # /planning/operations/get-shared-schedule/schedule
     # /planning/operations/get-schedule/long
-    # /ui/errors/generic
+    # /common/ui/general/failed
     def test_shown_weeks_holding_more_than_168_dates_are_refused(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -682,7 +682,7 @@ class TestSharedMoreWeeks:
         assert f"/association/{planning.slug}" not in html.unescape(patched(response))
 
     # /planning/ui/shared-schedule/shown
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
@@ -697,7 +697,7 @@ class TestSharedMoreWeeks:
         assert headings and all(h.startswith("Semaine ") for h in headings)
         assert "Plus de semaines" in text
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     @pytest.mark.parametrize(
         "body",
         [
@@ -765,7 +765,7 @@ class TestSharedMoreWeeks:
         assert not headings_of(schedule_entries(patched(response)))
 
     # /planning/ui/shared-schedule/gone
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_the_message_of_a_gone_link_follows_the_language(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -788,7 +788,7 @@ class TestSharedWeeksAgain:
     NOW = datetime(2026, 11, 8, 23, 30, tzinfo=UTC)
     FIRST, LAST = "2026-11-02", "2026-12-13"
 
-    # /planning/ui/shared-schedule/new-day
+    # /planning/ui/page-shared-schedule/new-day
     # /planning/operations/get-shared-schedule/schedule
     def test_shows_the_same_weeks_as_they_now_are(
         self, client: Any, new_client: Callable[[], Any]
@@ -809,8 +809,8 @@ class TestSharedWeeksAgain:
         # Raw: no URL of the association leaks, in an attribute either.
         assert f"/association/{planning.slug}" not in response.text
 
-    # /planning/ui/shared-schedule/new-day
-    # /planning/ui/schedule/new-day
+    # /planning/ui/page-shared-schedule/new-day
+    # /planning/ui/page-schedule/new-day
     def test_keeps_the_weeks_added_and_follows_the_new_today(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -827,7 +827,7 @@ class TestSharedWeeksAgain:
         buttons = parse(response.text).elements("button", hidden=True)
         assert [button.text for button in buttons] == ["More weeks"]
 
-    # /planning/ui/shared-schedule/new-day
+    # /planning/ui/page-shared-schedule/new-day
     # /planning/ui/shared-schedule/gone
     @pytest.mark.parametrize("how", ["revoked", "replaced", "unknown"])
     def test_a_link_that_is_gone_is_refused_as_unknown(
@@ -848,8 +848,8 @@ class TestSharedWeeksAgain:
         # Raw: no part of the schedule leaks, in an attribute either.
         assert "Week" not in response.text
 
-    # /planning/ui/shared-schedule/new-day
-    # /planning/operations/get-schedule/reversed
+    # /planning/ui/page-shared-schedule/new-day
+    # /planning/model/date-range/order
     def test_reversed_dates_fail_without_saying_it_is_gone(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -863,7 +863,7 @@ class TestSharedWeeksAgain:
         # Raw: no part of the schedule leaks, in an attribute either.
         assert "Week" not in response.text
 
-    # /planning/ui/shared-schedule/new-day
+    # /planning/ui/page-shared-schedule/new-day
     # /planning/operations/get-shared-schedule/schedule
     # /planning/operations/get-schedule/long
     def test_more_than_168_dates_fail_without_saying_it_is_gone(
@@ -881,7 +881,7 @@ class TestSharedWeeksAgain:
 
 
 class TestSharedClosedDays:
-    # /planning/ui/schedule/closed-days
+    # /planning/ui/component-weeks/day
     # /planning/ui/shared-schedule/shown
     def test_a_closed_day_shows_as_a_member_sees_it(
         self, client: Any, new_client: Callable[[], Any]

@@ -81,7 +81,7 @@ def filled(planning: Planning) -> tuple[dict[str, Any], str, str]:
     return slot, shared_token(planning), day
 
 
-# /planning/operations/delete-association/planning
+# /planning/operations/delete-association/deleted
 # /core/operations/delete-association/deleted
 def test_everything_the_association_holds_is_erased(
     client: Any, new_client: Callable[[], Any]
@@ -96,7 +96,7 @@ def test_everything_the_association_holds_is_erased(
 
 
 # /planning/ui/shared-schedule/invalid
-# /planning/operations/delete-association/planning
+# /planning/operations/delete-association/deleted
 def test_the_share_link_no_longer_shows_the_schedule(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -111,7 +111,7 @@ def test_the_share_link_no_longer_shows_the_schedule(
     assert "Week" not in text_of(response.text, hidden=True)
 
 
-# /core/operations/delete-association/silent
+# /core/operations/delete-association/deleted
 def test_another_association_of_its_members_keeps_what_it_holds(
     client: Any, new_client: Callable[[], Any]
 ) -> None:

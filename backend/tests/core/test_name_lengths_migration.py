@@ -55,7 +55,7 @@ def names_after_migrating(
     return asyncio.run(read())
 
 
-# /core/operations/migrate-name-lengths/cut
+# /core/migrations/name-lengths/cut
 # /core/model/name/long
 def test_cuts_the_stored_names_to_100_characters(
     scratch_database: str,  # noqa: F811
@@ -70,7 +70,7 @@ def test_cuts_the_stored_names_to_100_characters(
     assert display_names == ["y" * 100, "y" * 100, "Chloé", "\U0001f600" * 100]
 
 
-# /core/operations/migrate-name-lengths/cut
+# /core/migrations/name-lengths/cut
 # /core/model/name/trimmed
 # /core/model/name/long
 def test_trims_a_cut_name_again(

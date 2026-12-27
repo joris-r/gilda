@@ -90,20 +90,6 @@ def client(new_client: Callable[[], Any]) -> Any:
     return new_client()
 
 
-def legacy_access_link(email: str) -> str:
-    """Stores an AccessLink for the user with `email`, as one sent before sign-in codes, and
-    returns its token: no operation creates one any more."""
-    token = uuid.uuid4().hex + uuid.uuid4().hex
-    run_sql(
-        "INSERT INTO access_link (id, user_id, token)"
-        " VALUES (CAST(:id AS uuid), CAST(:user_id AS uuid), :token)",
-        id=str(uuid.uuid4()),
-        user_id=user_id_of(email),
-        token=token,
-    )
-    return token
-
-
 def patched(response: Any) -> str:
     """The events of an action's response, each `datastar-patch-elements` one with the HTML it
     patches in, rebuilt from its `data: elements` lines as the browser does, after its other
@@ -485,11 +471,12 @@ def names_listed(client: Any) -> list[str]:
     return [association.name for association in my_associations_listed(client)]
 
 
-def email_of_length(length: int) -> str:
-    """A valid address of `length` characters: a one-letter local part, then a domain of labels of
+def email_of_length(length: int, local: str = "a") -> str:
+    """A valid address of `length` characters: the local part `local`, then a domain of labels of
     at most 60 letters."""
-    domain = "".join("." if index % 61 == 60 else "b" for index in range(length - 2))
-    return f"a@{domain}"
+    size = length - len(local) - 1
+    domain = "".join("." if index % 61 == 60 else "b" for index in range(size))
+    return f"{local}@{domain}"
 
 
 def change_display_name(client: Any, display_name: str) -> Any:

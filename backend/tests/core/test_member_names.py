@@ -1,3 +1,4 @@
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -5,13 +6,14 @@ from tests.core.conftest import (
     add_member,
     change_role,
     create_association,
+    member_line,
     members_roles,
     remove_member,
-    run_sql_rows,
     shown_text,
     sign_up,
     unique_email,
     unique_slug,
+    user_id_of,
 )
 from tests.core.test_association_screen import (
     add_on_screen,
@@ -33,26 +35,22 @@ def names_shown(client: Any, association: dict[str, Any]) -> list[str]:
     return list(members_roles(client, association["slug"]))
 
 
-def local_names(association: dict[str, Any]) -> list[str | None]:
-    """The stored local names of the association's memberships, ordered by user, which no screen
-    shows apart from the member name."""
-    rows = run_sql_rows(
-        "SELECT m.local_name FROM membership m JOIN user_account u ON u.id = m.user_id"
-        " WHERE m.association_id = :association ORDER BY u.display_name, m.local_name NULLS FIRST",
-        association=association["id"],
-    )
-    return [row[0] for row in rows]
-
-
-def assert_distinct_names(association: dict[str, Any]) -> None:
-    """Checks /core/model/membership/distinct-names on the association's memberships."""
-    rows = run_sql_rows(
-        "SELECT lower(coalesce(m.local_name, u.display_name)) FROM membership m"
-        " JOIN user_account u ON u.id = m.user_id WHERE m.association_id = :association",
-        association=association["id"],
-    )
-    names = [row[0] for row in rows]
+def assert_distinct_names(client: Any, association: dict[str, Any]) -> None:
+    """Checks /core/model/core/distinct-names on the members that Association shows to
+    `client`: the first five."""
+    names = [name.casefold() for name in names_shown(client, association)]
+    assert names
     assert len(names) == len(set(names)), names
+
+
+def offers_display_name(client: Any, association: dict[str, Any], display_name: str) -> bool:
+    """Whether "My name here" offers `client`'s user, displayed as `display_name`, to use that
+    name: it does when their name in the association is another."""
+    page = association_page(client, association["slug"])
+    dialog = dialog_named(page, f"My name in {association['name']}")
+    offered = [b.text for b in dialog.elements("button") if b.text.startswith("Use my")]
+    assert offered in ([], [f"Use my display name ({display_name})"]), offered
+    return bool(offered)
 
 
 def joined(new_client: Callable[[], Any], display_name: str) -> str:
@@ -62,44 +60,56 @@ def joined(new_client: Callable[[], Any], display_name: str) -> str:
     return email
 
 
-class TestSuffixes:
-    # /core/operations/general/suffixes
-    # /core/operations/add-member/suffixes
+class TestFreeName:
+    # /core/operations/add-member/free-name
     # /core/operations/add-member/new-user
-    # /core/model/membership/distinct-names
-    def test_two_members_with_the_same_name_get_one_and_two(self, client: Any) -> None:
+    # /core/model/core/distinct-names
+    def test_a_member_added_with_a_name_taken_gets_two_and_the_other_keeps_theirs(
+        self, client: Any
+    ) -> None:
         association = managed(client)
-        add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
+        first = unique_email("Chloe")
+        add_member(client, association["slug"], "Chloé", first)
 
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
 
-        assert names_shown(client, association) == ["Alice", "Chloé-1", "Chloé-2"]
-        assert_distinct_names(association)
+        assert names_shown(client, association) == ["Alice", "Chloé", "Chloé-2"]
+        assert member_line(client, association["slug"], first).startswith("Chloé not joined yet")
+        assert_distinct_names(client, association)
 
-    # /core/operations/add-member/suffixes
-    # /core/model/membership/distinct-names
+    # /core/operations/add-member/free-name
+    # /core/model/name/same-name
+    # /core/model/core/distinct-names
     def test_names_are_the_same_ignoring_case_and_keep_their_own(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
 
         add_member(client, association["slug"], "CHLOÉ", unique_email("Chloe"))
 
-        assert names_shown(client, association) == ["Alice", "Chloé-1", "CHLOÉ-2"]
-        assert_distinct_names(association)
+        assert names_shown(client, association) == ["Alice", "Chloé", "CHLOÉ-2"]
+        assert_distinct_names(client, association)
 
-    # /core/operations/add-member/suffixes
-    def test_a_name_that_is_not_the_same_is_not_suffixed(self, client: Any) -> None:
+    # /core/operations/add-member/free-name
+    # /core/model/name/same-name
+    def test_a_name_that_is_not_the_same_is_kept(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
 
         add_member(client, association["slug"], "Chloé B.", unique_email("Chloe"))
-        add_member(client, association["slug"], "Chloé D.", unique_email("Chloe"))
+        add_member(client, association["slug"], "Chloe", unique_email("Chloe"))
 
-        assert names_shown(client, association) == ["Alice", "Chloé", "Chloé B.", "Chloé D."]
-        assert local_names(association) == [None, None, None, None]
+        assert sorted(names_shown(client, association)) == ["Alice", "Chloe", "Chloé", "Chloé B."]
 
-    # /core/operations/general/suffixes
-    # /core/operations/add-member/suffixes
+    # /core/operations/add-member/free-name
+    def test_a_name_beside_the_same_one_with_a_number_is_kept(self, client: Any) -> None:
+        association = managed(client)
+        add_member(client, association["slug"], "Dana-1", unique_email("Dana"))
+
+        add_member(client, association["slug"], "Dana", unique_email("Dana"))
+
+        assert names_shown(client, association) == ["Alice", "Dana", "Dana-1"]
+
+    # /core/operations/add-member/free-name
     def test_a_third_member_gets_the_next_number(self, client: Any) -> None:
         association = managed(client)
         slug = association["slug"]
@@ -108,48 +118,49 @@ class TestSuffixes:
 
         add_member(client, slug, "Chloé", unique_email("Chloe"))
 
-        assert names_shown(client, association) == ["Alice", "Chloé-1", "Chloé-2", "Chloé-3"]
-        assert_distinct_names(association)
+        assert names_shown(client, association) == ["Alice", "Chloé", "Chloé-2", "Chloé-3"]
+        assert_distinct_names(client, association)
 
-    # /core/operations/general/suffixes
-    # /core/operations/add-member/suffixes
-    # /core/model/membership/distinct-names
+    # /core/operations/add-member/free-name
+    # /core/model/core/distinct-names
     def test_the_smallest_number_not_taken_is_used(self, client: Any) -> None:
         association = managed(client)
         slug = association["slug"]
-        add_member(client, slug, "Chloé", unique_email("Chloe"))
-        add_member(client, slug, "Chloé", unique_email("Chloe"))
-        first = _id_of_member_named(client, association, "Chloé-1")
-        assert " is removed." in shown_text(remove_member(client, slug, first))
+        for name in ("Chloé", "Chloé-2", "Chloé-3"):
+            add_member(client, slug, name, unique_email("Chloe"))
+        second = _id_of_member_named(client, association, "Chloé-2")
+        assert " is removed." in shown_text(remove_member(client, slug, second))
 
         add_member(client, slug, "Chloé", unique_email("Chloe"))
 
-        assert names_shown(client, association) == ["Alice", "Chloé-1", "Chloé-2"]
-        assert_distinct_names(association)
+        assert names_shown(client, association) == ["Alice", "Chloé", "Chloé-2", "Chloé-3"]
+        assert_distinct_names(client, association)
 
-    # /core/operations/general/suffixes
-    def test_a_long_name_is_cut_to_fit_the_suffix(self, client: Any) -> None:
+    # /core/operations/add-member/free-name
+    # /core/model/name/long
+    def test_a_long_name_is_cut_to_fit_the_number(self, client: Any) -> None:
         association = managed(client)
         name = "x" * 100
 
         add_member(client, association["slug"], name, unique_email("Long"))
         add_member(client, association["slug"], name, unique_email("Long"))
 
-        assert names_shown(client, association) == ["Alice", "x" * 98 + "-1", "x" * 98 + "-2"]
+        assert set(names_shown(client, association)) == {"Alice", name, "x" * 98 + "-2"}
 
-    # /core/operations/general/suffixes
-    def test_a_cut_name_is_trimmed_before_its_suffix(self, client: Any) -> None:
+    # /core/operations/add-member/free-name
+    # /core/model/name/trim
+    def test_a_cut_name_is_trimmed_before_its_number(self, client: Any) -> None:
         association = managed(client)
         name = "x" * 97 + " yz"
 
         add_member(client, association["slug"], name, unique_email("Long"))
         add_member(client, association["slug"], name, unique_email("Long"))
 
-        assert names_shown(client, association) == ["Alice", "x" * 97 + "-1", "x" * 97 + "-2"]
+        assert set(names_shown(client, association)) == {"Alice", name, "x" * 97 + "-2"}
 
-    # /core/operations/add-member/suffixes
-    # /core/model/membership/distinct-names
-    def test_a_name_shared_in_another_association_is_not_suffixed(self, client: Any) -> None:
+    # /core/operations/add-member/free-name
+    # /core/model/core/distinct-names
+    def test_a_name_taken_in_another_association_is_kept(self, client: Any) -> None:
         association = managed(client)
         other = create_association(client, "Repair Café", unique_slug())
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
@@ -161,22 +172,20 @@ class TestSuffixes:
 
 
 def _id_of_member_named(client: Any, association: dict[str, Any], name: str) -> str:
-    """The user id of the member that Association shows as `name`, read from the database."""
-    rows = run_sql_rows(
-        "SELECT u.id FROM membership m JOIN user_account u ON u.id = m.user_id"
-        " WHERE m.association_id = :association"
-        " AND coalesce(m.local_name, u.display_name) = :name",
-        association=association["id"],
-        name=name,
-    )
-    assert len(rows) == 1, rows
-    return str(rows[0][0])
+    """The user id of the member that Association shows as `name`, letter for letter."""
+    shown = lines(association_page(client, association["slug"]))
+    found = [line for line in shown if line.startswith(f"{name} ")]
+    assert len(found) == 1, f"{name} in {shown}"
+    email = re.search(r"\S+@\S+", found[0])
+    assert email, found
+    return user_id_of(email.group(0))
 
 
 class TestAddingAnExistingUser:
     # /core/operations/add-member/existing-user
-    # /core/ui/association/list
-    def test_the_display_name_given_becomes_the_local_name(
+    # /core/ui/page-association/member
+    # /core/model/membership/is-member
+    def test_the_display_name_given_becomes_their_name_there(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         association = managed(client)
@@ -198,7 +207,7 @@ class TestAddingAnExistingUser:
         assert names_shown(client, association) == ["Alice", "Brunette"]
 
     # /core/operations/add-member/existing-user
-    def test_the_display_name_itself_leaves_no_local_name(
+    def test_their_own_display_name_can_be_given(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         association = managed(client)
@@ -207,10 +216,9 @@ class TestAddingAnExistingUser:
         shown_text(add_on_screen(client, association["slug"], " Bruno ", email))
 
         assert names_shown(client, association) == ["Alice", "Bruno"]
-        assert local_names(association) == [None, None]
 
     # /core/operations/add-member/existing-user
-    def test_the_display_name_in_other_letters_is_a_local_name(
+    def test_the_display_name_in_other_letters_is_kept_as_given(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         association = managed(client)
@@ -219,11 +227,10 @@ class TestAddingAnExistingUser:
         shown_text(add_on_screen(client, association["slug"], "BRUNO", email))
 
         assert names_shown(client, association) == ["Alice", "BRUNO"]
-        assert local_names(association) == [None, "BRUNO"]
 
     # /core/operations/add-member/existing-user
-    # /core/operations/add-member/suffixes
-    # /core/model/membership/distinct-names
+    # /core/operations/add-member/free-name
+    # /core/model/core/distinct-names
     def test_two_users_of_the_same_display_name_are_told_apart(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -235,12 +242,11 @@ class TestAddingAnExistingUser:
         shown_text(add_on_screen(client, slug, "Bruno", first))
         shown_text(add_on_screen(client, slug, "Bruno", second))
 
-        assert names_shown(client, association) == ["Alice", "Bruno-1", "Bruno-2"]
-        assert_distinct_names(association)
+        assert names_shown(client, association) == ["Alice", "Bruno", "Bruno-2"]
+        assert_distinct_names(client, association)
 
-    # /core/operations/general/suffixes
-    # /core/operations/add-member/suffixes
-    def test_a_variant_of_the_display_name_as_member_name_makes_the_name_taken(
+    # /core/operations/add-member/free-name
+    def test_the_display_name_of_a_member_named_otherwise_is_not_taken(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         association = managed(client)
@@ -249,25 +255,12 @@ class TestAddingAnExistingUser:
 
         shown_text(add_on_screen(client, slug, "Bruno", joined(new_client, "Bruno")))
 
-        assert names_shown(client, association) == ["Alice", "Bruno-1", "Bruno-2"]
-        assert_distinct_names(association)
-
-    # /core/operations/general/suffixes
-    def test_a_variant_is_ignored_when_the_new_member_name_is_another(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        association = managed(client)
-        slug = association["slug"]
-        shown_text(add_on_screen(client, slug, "Bruno-2", joined(new_client, "Bruno")))
-
-        shown_text(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
-
-        assert names_shown(client, association) == ["Alice", "Brunette", "Bruno-2"]
+        assert names_shown(client, association) == ["Alice", "Bruno", "Bruno-2"]
 
 
 class TestAssociationScreen:
-    # /core/ui/association/list
-    # /ui/name-order/names
+    # /core/ui/page-association/members
+    # /core/model/name/sort-key
     def test_lists_managers_first_then_by_member_name(self, client: Any) -> None:
         association = managed(client)
         slug = association["slug"]
@@ -276,9 +269,9 @@ class TestAssociationScreen:
         add_member(client, slug, "Bruno", unique_email("Bruno"))
         add_member(client, slug, "Chloé", unique_email("Chloe"))
 
-        assert names_shown(client, association) == ["Alice", "Zoé", "Bruno-1", "Bruno-2", "Chloé"]
+        assert names_shown(client, association) == ["Alice", "Zoé", "Bruno", "Bruno-2", "Chloé"]
 
-    # /core/ui/association/list
+    # /core/ui/page-association/member
     def test_shows_the_member_name_with_the_email_and_the_role(self, client: Any) -> None:
         association = managed(client)
         email = unique_email("Chloe")
@@ -291,8 +284,7 @@ class TestAssociationScreen:
         assert "volunteer" in line.lower()
         assert len(lines(association_page(client, association["slug"]))) == 3
 
-    # /core/ui/association/edit
-    # /core/ui/association/names
+    # /core/ui/dialog-member/title
     def test_the_edit_dialog_is_titled_with_the_member_name(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
@@ -301,10 +293,9 @@ class TestAssociationScreen:
         page = association_page(client, association["slug"])
 
         assert "Chloé-2" in dialog_named(page, "Chloé-2").text
-        assert "Chloé-1" in dialog_named(page, "Chloé-1").text
+        assert "Chloé" in dialog_named(page, "Chloé").text
 
-    # /core/ui/association/names
-    # /core/ui/association/added
+    # /core/ui/dialog-add-a-member/submit/new-user
     def test_the_message_of_an_added_member_has_the_member_name_after_the_operation(
         self, client: Any
     ) -> None:
@@ -317,8 +308,7 @@ class TestAssociationScreen:
 
         assert "Chloé-2 added." in text
 
-    # /core/ui/association/names
-    # /core/ui/association/already
+    # /core/ui/dialog-add-a-member/submit/already
     def test_the_already_a_member_message_has_the_member_name_of_the_existing_member(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -332,10 +322,9 @@ class TestAssociationScreen:
         assert "Bruno the gardener is already a member." in text
         assert "added." not in text
 
-    # /core/ui/association/names
-    # /core/ui/association/changed
-    # /core/ui/association/invite
-    # /core/ui/association/removed
+    # /core/ui/dialog-invite-a-member/question
+    # /core/ui/dialog-member/submit/changed
+    # /core/ui/dialog-remove-a-member/confirm-click/removed
     def test_the_other_messages_and_questions_have_the_member_name(self, client: Any) -> None:
         association = managed(client)
         slug = association["slug"]
@@ -350,13 +339,13 @@ class TestAssociationScreen:
         assert "Chloé-2 is now manager." in shown_text(change_role(client, slug, chloe, "manager"))
         assert "Chloé-2 is removed." in shown_text(remove_member(client, slug, chloe))
 
-    # /core/ui/association/names
-    def test_a_removal_message_has_the_member_name_as_it_was_before(self, client: Any) -> None:
+    # /core/ui/dialog-remove-a-member/confirm-click/removed
+    def test_a_removal_leaves_the_name_of_the_others(self, client: Any) -> None:
         association = managed(client)
         slug = association["slug"]
         add_member(client, slug, "Chloé", unique_email("Chloe"))
         add_member(client, slug, "Chloé", unique_email("Chloe"))
-        chloe = _id_of_member_named(client, association, "Chloé-1")
+        chloe = _id_of_member_named(client, association, "Chloé")
 
-        assert "Chloé-1 is removed." in shown_text(remove_member(client, slug, chloe))
+        assert "Chloé is removed." in shown_text(remove_member(client, slug, chloe))
         assert names_shown(client, association) == ["Alice", "Chloé-2"]

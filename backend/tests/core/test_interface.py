@@ -7,7 +7,6 @@ from tests.core.conftest import (
     SIGN_IN_TITLE,
     create_association,
     heading,
-    legacy_access_link,
     names_listed,
     sign_up,
     signed_in_as,
@@ -32,8 +31,8 @@ UNKNOWN_ID = "00000000-0000-4000-8000-000000000000"
 
 
 class TestHeader:
-    # /core/ui/header/location
-    # /core/ui/header/menu
+    # /core/ui/component-header/home
+    # /core/ui/component-header/menu
     def test_signed_in_shows_my_associations_the_user_and_sign_out(self, client: Any) -> None:
         sign_up(client, "Alice")
 
@@ -43,8 +42,9 @@ class TestHeader:
         assert "Alice" in text_of(part(page, "header"))
         assert "Sign out" in user_menu_entries(page)
 
-    # /core/ui/header/location
-    # /core/ui/header/title
+    # /core/ui/component-header/path
+    # /core/ui/component-header/home
+    # /core/ui/component-header/home-click
     def test_header_location_shows_my_associations_in_place_of_a_title(self, client: Any) -> None:
         sign_up(client, "Alice")
 
@@ -54,7 +54,8 @@ class TestHeader:
         assert header_path_links(page) == {"My associations": "/"}
         assert "My associations" not in text_of(part(page, "main"))
 
-    # /core/ui/header/name
+    # /core/ui/component-header/brand
+    # /core/ui/component-header/home-click
     @pytest.mark.parametrize("path", ["/", "/association/new", "/access"])
     def test_signed_out_shows_the_name_next_to_the_logo_leading_home(
         self, client: Any, path: str
@@ -65,7 +66,7 @@ class TestHeader:
         assert heading(response) == SIGN_IN_TITLE
         assert ("Gilda", "/") in header_links(response.text)
 
-    # /core/ui/header/name
+    # /core/ui/component-header/brand
     def test_not_found_shows_the_name_signed_in_or_not(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -76,8 +77,11 @@ class TestHeader:
             assert response.status_code == 404
             assert ("Gilda", "/") in header_links(response.text)
 
-    # /core/ui/header/name
-    # /core/ui/header/location
+    # /core/ui/component-header/brand
+    # /core/ui/component-header/path
+    # /core/ui/component-header/home
+    # /core/ui/component-header/name
+    # /core/ui/component-header/new
     @pytest.mark.parametrize(
         ("screen", "path"),
         [
@@ -103,7 +107,7 @@ class TestHeader:
         assert header_path(response.text) == path
         assert "Gilda" not in text_of(part(response.text, "header"))
 
-    # /core/ui/header/tabs
+    # /core/ui/component-header/tabs
     def test_my_associations_shows_no_tabs(self, client: Any) -> None:
         sign_up(client, "Alice")
 
@@ -112,13 +116,11 @@ class TestHeader:
         assert header_tabs(page) == []
         assert header_path(page) == ["My associations"]
 
-    # /core/ui/header/menu
+    # /core/ui/component-header/menu
     def test_the_menu_has_the_language_selector_delete_my_account_and_sign_out(
         self, client: Any
     ) -> None:
-        email = unique_email("Alice")
-        sign_up(client, "Alice", email)
-        legacy_access_link(email)
+        sign_up(client, "Alice")
 
         page = client.get("/").text
 
@@ -128,9 +130,9 @@ class TestHeader:
         assert "sign-in link" not in text_of(page, hidden=True)
         assert not any("sign-in link" in entry for entry in user_menu_entries(page))
 
-    # /core/ui/header/location
-    # /core/ui/header/menu
-    # /core/ui/header/language
+    # /core/ui/component-header/home
+    # /core/ui/component-header/menu
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any) -> None:
         email = unique_email("Alice")
         sign_up(client, "Alice", email)
@@ -142,7 +144,7 @@ class TestHeader:
         assert "Se déconnecter" in user_menu_entries(page)
         assert "Supprimer mon compte" in user_menu_entries(page)
 
-    # /core/ui/header/menu
+    # /core/ui/component-header/menu
     def test_escapes_the_display_name(self, client: Any) -> None:
         sign_up(client, "<b>Alice</b>", unique_email("Alice"))
 
@@ -152,7 +154,8 @@ class TestHeader:
         assert "<b>Alice</b>" not in page
         assert "&lt;b&gt;Alice&lt;/b&gt;" in page
 
-    # /core/ui/header/sign-out
+    # /core/ui/component-header/sign-out
+    # /core/ui/component-header/sign-out-click
     # /core/operations/sign-out/signed-out
     def test_sign_out_leads_to_sign_in(self, client: Any, new_client: Callable[[], Any]) -> None:
         sign_up(client, "Alice")
@@ -169,7 +172,7 @@ class TestHeader:
 
 
 class TestNotFound:
-    # /ui/not-found/status
+    # /ui/page-not-found/status
     # /ui/not-found/shown
     @pytest.mark.parametrize(
         "path",
@@ -198,7 +201,7 @@ class TestNotFound:
         assert response.headers["content-type"].startswith("text/html")
         assert heading_of(response.text) == "Page not found"
 
-    # /ui/not-found/status
+    # /ui/page-not-found/status
     # /ui/not-found/shown
     @pytest.mark.parametrize(
         "path",
@@ -241,16 +244,16 @@ class TestNotFound:
 
         assert "/" in [link.get("href") for link in links_named(page, "Back to the home page")]
 
-    # /core/ui/header/signed-out
+    # /core/ui/component-header/language
     def test_has_the_signed_out_header(self, client: Any) -> None:
         page = client.get("/nothing-here").text
 
         assert "English" in text_of(part(page, "header"))
         assert "Français" in text_of(part(page, "header"))
 
-    # /ui/not-found/status
+    # /ui/page-not-found/status
     # /ui/not-found/shown
-    # /ui/not-found/header
+    # /ui/page-not-found/header
     def test_signed_in_shows_the_same_and_stays_signed_in(self, client: Any) -> None:
         sign_up(client, "Alice")
 
@@ -262,21 +265,21 @@ class TestNotFound:
         assert signed_in_as(client) == "Alice"
 
     # /ui/not-found/shown
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any) -> None:
         client.cookies.set("language", "fr")
 
         assert heading_of(client.get("/nothing-here").text) == "Page introuvable"
 
     # /ui/not-found/shown
-    # /ui/language/default
+    # /common/ui/general/language
     def test_follows_the_browser_language(self, client: Any) -> None:
         page = client.get("/nothing-here", headers={"Accept-Language": "fr"}).text
 
         assert heading_of(page) == "Page introuvable"
         assert links_named(page, "Retour à la page d'accueil")
 
-    # /ui/not-found/status
+    # /ui/page-not-found/status
     # /ui/not-found/shown
     @pytest.mark.parametrize(
         ("method", "path"),
@@ -337,7 +340,7 @@ class TestNotFound:
         assert response.headers["content-type"].startswith("text/html")
         assert heading_of(response.text) == "Page not found"
 
-    # /ui/not-found/status
+    # /ui/page-not-found/status
     def test_a_former_json_api_creation_creates_nothing(self, client: Any) -> None:
         sign_up(client, "Alice")
         slug = unique_slug()
@@ -347,7 +350,7 @@ class TestNotFound:
         assert response.status_code == 404
         assert names_listed(client) == []
 
-    # /ui/not-found/status
+    # /ui/page-not-found/status
     def test_a_former_json_api_write_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -367,7 +370,7 @@ class TestNotFound:
 
 
 class TestNoJavaScript:
-    # /ui/no-javascript/notice
+    # /common/ui/general/no-javascript
     @pytest.mark.parametrize(
         ("language", "notice"),
         [
@@ -393,7 +396,7 @@ class TestNoJavaScript:
         assert text_of(part(response.text, "noscript")) == notice
         assert noscript_before_header(response.text)
 
-    # /ui/no-javascript/notice
+    # /common/ui/general/no-javascript
     def test_a_signed_in_page_has_the_notice_above_the_header(self, client: Any) -> None:
         sign_up(client, "Alice")
 

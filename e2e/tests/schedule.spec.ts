@@ -66,7 +66,7 @@ test.describe('Schedule', () => {
     ['Slots', '/slots'],
     ['Association', '/association'],
   ]) {
-    // /core/ui/header/tabs
+    // /core/ui/component-header/tabs
     test(`the "${tab}" tab leads to its screen, and "Schedule" back`, async ({ page, request }) => {
       const slug = await openSchedule(page, request)
       const tabs = page.locator('header nav').filter({ visible: true })
@@ -128,7 +128,7 @@ test.describe('Schedule', () => {
     await expect(day.getByRole('listitem')).toHaveText('Alice')
   })
 
-  // /ui/errors/generic
+  // /common/ui/general/failed
   test('"More weeks" when the server fails: the generic error', async ({ page, request }) => {
     await openSchedule(page, request)
     await page.route('**/weeks', (route) => route.fulfill({ status: 500, body: 'failure' }))
@@ -158,7 +158,7 @@ test.describe('Schedule: opening at today', () => {
     return line!.y - (header!.y + header!.height)
   }
 
-  // /planning/ui/schedule/scroll-today
+  // /planning/ui/page-schedule/scroll-today
   test('it opens scrolled so that the Today line is at the top, below the header', async ({
     page,
     request,
@@ -169,7 +169,7 @@ test.describe('Schedule: opening at today', () => {
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
   })
 
-  // /planning/ui/schedule/scroll-today
+  // /planning/ui/page-schedule/scroll-today
   test('without a Today line, it opens at its top', async ({ page, request }) => {
     await signedIn(page, request)
     const slug = await createAssociation(page.request)
@@ -204,7 +204,7 @@ test.describe('Schedule menu', () => {
     await expect(page.getByRole('button', { name: 'Sign up' })).toBeHidden()
   })
 
-  // /planning/ui/occurrence-menu/escape
+  // /common/ui/general/close
   test('Escape closes the menu', async ({ page, request }) => {
     await openSchedule(page, request)
     await dayGroup(page, 2).getByRole('listitem').click()
@@ -215,7 +215,7 @@ test.describe('Schedule menu', () => {
     await expect(menuTitle(page, 2)).toBeHidden()
   })
 
-  // /planning/ui/occurrence-menu/sign-up
+  // /planning/ui/dialog-occurrence-menu/register-click
   // /planning/ui/occurrence-menu/closes
   // /planning/operations/register/self
   test('"Sign up" closes the menu and the occurrence shows the user', async ({ page, request }) => {
@@ -244,7 +244,7 @@ test.describe('Schedule menu', () => {
     await expect(weekHeadings(page)).toHaveCount(10)
   })
 
-  // /ui/errors/generic
+  // /common/ui/general/failed
   test('"Sign up" when the server fails: the generic error, and the menu stays', async ({
     page,
     request,
@@ -260,7 +260,7 @@ test.describe('Schedule menu', () => {
     await expect(dayGroup(page, 2).getByRole('listitem')).toHaveText('')
   })
 
-  // /planning/ui/occurrence-menu/cancel
+  // /planning/ui/dialog-occurrence-menu/cancel
   // /planning/ui/occurrence-menu/cancel-registration
   test('"Cancel registration…" asks first; "Keep it" changes nothing', async ({
     page,
@@ -405,7 +405,7 @@ test.describe('Schedule menu: taking over a slot', () => {
 })
 
 test.describe("Schedule menu: the manager's part", () => {
-  // /planning/ui/occurrence-menu/propose
+  // /planning/ui/dialog-occurrence-menu/register-click
   // /planning/operations/register/proposed
   // /planning/ui/schedule/occurrence
   // /planning/ui/occurrence-menu/closes
@@ -425,7 +425,7 @@ test.describe("Schedule menu: the manager's part", () => {
     await expect(dayGroup(page, 2).getByRole('listitem')).toHaveText(/^\s*Bruno\s*\?\s*$/)
   })
 
-  // /ui/errors/generic
+  // /common/ui/general/failed
   test('proposing when the server fails: the generic error, and the menu stays', async ({
     page,
     request,
@@ -442,8 +442,8 @@ test.describe("Schedule menu: the manager's part", () => {
   })
 
   // /planning/ui/occurrence-menu/icon
-  // /planning/ui/occurrence-menu/note
-  // /planning/ui/occurrence-menu/absent
+  // /planning/ui/dialog-occurrence-menu/note
+  // /planning/ui/dialog-occurrence-menu/absent
   test('hovering an icon shows its text', async ({ page, request }) => {
     await openManagersSchedule(page, request)
     await dayGroup(page, 2).getByRole('listitem').click()
@@ -458,7 +458,7 @@ test.describe("Schedule menu: the manager's part", () => {
   })
 
   // /planning/ui/occurrence-menu/icon
-  // /planning/ui/occurrence-menu/note
+  // /planning/ui/dialog-occurrence-menu/note
   test('clicking an icon shows its text under the names, and proposes nothing', async ({
     page,
     request,
@@ -488,7 +488,7 @@ test.describe("Schedule menu: the manager's part", () => {
   })
 
   // /planning/ui/occurrence-menu/icon
-  // /planning/ui/occurrence-menu/absent
+  // /planning/ui/dialog-occurrence-menu/absent
   test('clicking another icon shows its text in place of the one shown', async ({
     page,
     request,
@@ -522,7 +522,7 @@ test.describe("Schedule menu: the manager's part", () => {
 })
 
 test.describe('Schedule menu: the Occurrence menu of a manager', () => {
-  // /planning/ui/occurrence-menu/note
+  // /planning/ui/dialog-occurrence-menu/note
   test('the note icon is named "Note" and its description is the note', async ({
     page,
     request,
@@ -536,7 +536,7 @@ test.describe('Schedule menu: the Occurrence menu of a manager', () => {
     await expect(icon).toHaveAccessibleDescription(NOTE)
   })
 
-  // /planning/ui/occurrence-menu/taken-names
+  // /planning/ui/dialog-occurrence-menu/names
   test('a taken occurrence offers the names of the other members', async ({ page, request }) => {
     await openManagersSchedule(page, request)
     await dayGroup(page, 1).getByRole('listitem').click()
@@ -717,7 +717,7 @@ async function holdMenuLoads(page: Page) {
 
 test.describe('Schedule menu: its load', () => {
   // /planning/ui/schedule/opens
-  // /planning/ui/schedule/load
+  // /planning/ui/dialog-occurrence-menu/show
   // /planning/ui/schedule/load-shown
   test('the menu opens at once with its title; the rest shows when the load ends', async ({
     page,
@@ -796,7 +796,7 @@ test.describe('Schedule menu: its load', () => {
     await expect(page.getByRole('button', { name: 'Sign up' })).toBeHidden()
   })
 
-  // /planning/ui/schedule/load-signed-out
+  // /api/general/signed-out
   test('signed out meanwhile, it leads to Sign in', async ({ page, request }) => {
     await openSchedule(page, request)
     const other = await page.context().newPage()
@@ -814,7 +814,7 @@ test.describe('Schedule menu: its load', () => {
 })
 
 test.describe('Schedule menu: taken', () => {
-  // /planning/ui/schedule/taken
+  // /planning/ui/page-schedule/new-day
   // /planning/ui/occurrence-menu/taken
   test('after "Someone took this slot in the meantime." the Schedule shows who took it, the menu staying open', async ({
     page,
@@ -1001,7 +1001,7 @@ async function openScheduleWithClock(page: Page, request: APIRequestContext) {
 }
 
 test.describe('Schedule: once today changes', () => {
-  // /planning/ui/schedule/new-day
+  // /planning/ui/page-schedule/new-day
   test('it shows what changed elsewhere without a reload, an open menu staying open', async ({
     page,
     request,
@@ -1025,7 +1025,7 @@ test.describe('Schedule: once today changes', () => {
     ).toBe(true)
   })
 
-  // /planning/ui/schedule/new-day
+  // /planning/ui/page-schedule/new-day
   test('it keeps the weeks shown, More weeks included', async ({ page, request }) => {
     const slug = await openScheduleWithClock(page, request)
     await page.getByRole('button', { name: 'More weeks' }).click()
@@ -1038,7 +1038,7 @@ test.describe('Schedule: once today changes', () => {
     await expect(weekHeadings(page)).toHaveCount(10)
   })
 
-  // /planning/ui/schedule/new-day
+  // /planning/ui/page-schedule/new-day
   test('a screen hidden then shown again after the change shows it within a minute', async ({
     page,
     request,
@@ -1054,7 +1054,7 @@ test.describe('Schedule: once today changes', () => {
     await expect(dayGroup(page, 3).getByRole('listitem')).toHaveText('Alice')
   })
 
-  // /planning/ui/schedule/new-day-signed-out
+  // /api/general/signed-out
   test('signed out meanwhile, it leads to Sign in', async ({ page, request }) => {
     await openScheduleWithClock(page, request)
     const other = await page.context().newPage()

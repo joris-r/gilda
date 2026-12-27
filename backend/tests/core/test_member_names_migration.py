@@ -10,6 +10,8 @@ from tests.core.test_association_slug_migration import (
 )
 
 BEFORE_MEMBER_NAMES = "5e8a1c3d7f92"
+MEMBER_NAMES = "8e2c5a7d1b36"
+"""The migration that gives members a local name; a later one replaces it."""
 
 
 def _row_id(prefix: int, index: int) -> str:
@@ -18,8 +20,8 @@ def _row_id(prefix: int, index: int) -> str:
 
 def names_after_migrating(url: str, associations: list[list[str]]) -> list[list[str]]:
     """Stores, before members had a local name, one association per list of `associations`, each
-    name of the list a member of it with that display name, all of them distinct users; migrates
-    to the head, and reads each association's member names back, sorted, from the database,
+    name of the list a member of it with that display name, all of them distinct users; runs
+    that migration, and reads each association's member names back, sorted, from the database,
     which no application serves, so no screen shows them."""
     upgrade(url, BEFORE_MEMBER_NAMES)
     statements = []
@@ -42,7 +44,7 @@ def names_after_migrating(url: str, associations: list[list[str]]) -> list[list[
                 " 'volunteer')"
             )
     asyncio.run(execute(url, statements))
-    upgrade(url, "head")
+    upgrade(url, MEMBER_NAMES)
 
     async def read() -> list[list[str]]:
         engine = create_async_engine(url)
@@ -64,8 +66,7 @@ def names_after_migrating(url: str, associations: list[list[str]]) -> list[list[
     return asyncio.run(read())
 
 
-# /core/operations/migrate-member-names/existing
-# /core/operations/general/suffixes
+# /core/migrations/member-names/existing
 def test_members_who_share_a_name_get_one_two_and_the_others_keep_theirs(
     scratch_database: str,  # noqa: F811
 ) -> None:
@@ -74,7 +75,7 @@ def test_members_who_share_a_name_get_one_two_and_the_others_keep_theirs(
     assert names == [["Alice", "Bruno", "Chloé-1", "Chloé-2", "Chloé-3"]]
 
 
-# /core/operations/migrate-member-names/existing
+# /core/migrations/member-names/existing
 def test_names_are_the_same_ignoring_case_and_keep_their_own(
     scratch_database: str,  # noqa: F811
 ) -> None:
@@ -83,8 +84,7 @@ def test_names_are_the_same_ignoring_case_and_keep_their_own(
     assert sorted(names) == ["CHLOÉ-1", "Chloé-2"] or sorted(names) == ["CHLOÉ-2", "Chloé-1"]
 
 
-# /core/operations/migrate-member-names/existing
-# /core/operations/general/suffixes
+# /core/migrations/member-names/existing
 def test_a_number_taken_by_a_display_name_is_skipped(
     scratch_database: str,  # noqa: F811
 ) -> None:
@@ -93,7 +93,7 @@ def test_a_number_taken_by_a_display_name_is_skipped(
     assert names == [["Bruno-1", "Bruno-2", "Bruno-3"]]
 
 
-# /core/operations/migrate-member-names/existing
+# /core/migrations/member-names/existing
 def test_each_association_is_settled_alone(
     scratch_database: str,  # noqa: F811
 ) -> None:
@@ -104,8 +104,7 @@ def test_each_association_is_settled_alone(
     assert names == [["Chloé-1", "Chloé-2"], ["Chloé", "Zoé"], ["Chloé"]]
 
 
-# /core/operations/migrate-member-names/existing
-# /core/operations/general/suffixes
+# /core/migrations/member-names/existing
 def test_a_long_name_is_cut_to_fit_its_suffix(
     scratch_database: str,  # noqa: F811
 ) -> None:
@@ -114,8 +113,7 @@ def test_a_long_name_is_cut_to_fit_its_suffix(
     assert names == ["x" * 98 + "-1", "x" * 98 + "-2"]
 
 
-# /core/operations/migrate-member-names/existing
-# /core/operations/general/suffixes
+# /core/migrations/member-names/existing
 def test_a_cut_name_is_trimmed_before_its_suffix(
     scratch_database: str,  # noqa: F811
 ) -> None:
@@ -124,7 +122,7 @@ def test_a_cut_name_is_trimmed_before_its_suffix(
     assert names == ["x" * 97 + "-1", "x" * 97 + "-2"]
 
 
-# /core/operations/migrate-member-names/existing
+# /core/migrations/member-names/existing
 def test_members_whose_names_are_not_shared_get_no_local_name(
     scratch_database: str,  # noqa: F811
 ) -> None:

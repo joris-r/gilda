@@ -49,8 +49,8 @@ def labels_after_migrating(url: str, labels: list[str | None]) -> list[str | Non
     return asyncio.run(read())
 
 
-# /planning/operations/migrate-closure-label-lines/existing
-# /planning/model/closure/label-line
+# /planning/migrations/closure-label-lines/existing
+# /planning/model/label/line
 def test_joins_the_lines_of_a_label_with_one_space(
     scratch_database: str,  # noqa: F811
 ) -> None:

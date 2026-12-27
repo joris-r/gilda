@@ -8,15 +8,14 @@ import pytest
 from tests.conftest import clock
 from tests.core.conftest import (
     PASSWORD,
-    create_association,
     leaves,
     redirect_of,
+    shown_text,
     sign_in,
     sign_up,
     signed_in_as,
     signs_in_by_code,
     unique_email,
-    unique_slug,
 )
 from tests.core.test_session_in_flight import stored
 
@@ -40,9 +39,11 @@ def account(new_client: Callable[[], Any], name: str = "Alice") -> str:
 
 
 class TestSharedSignIn:
-    # /core/operations/sign-in/new-session
-    # /core/operations/general/shared-expiry
-    # /core/ui/sign-in/sign-in
+    # /core/operations/sign-in/signed-in
+    # /core/operations/use-session/ended
+    # /core/ui/page-sign-in/password-submit
+    # /core/model/session/ended
+    # /core/operations/use-session/used
     def test_a_shared_sign_in_ends_6_hours_after_it(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -57,8 +58,9 @@ class TestSharedSignIn:
         assert signed_in_as(client) is None
         assert not stored(session_id)
 
-    # /core/operations/sign-in/new-session
-    # /core/ui/sign-in/sign-in
+    # /core/operations/sign-in/signed-in
+    # /core/ui/page-sign-in/password-submit
+    # /core/model/session/ended
     def test_a_sign_in_not_shared_lasts_past_6_hours(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -69,10 +71,10 @@ class TestSharedSignIn:
 
         assert signed_in_as(client) == "Alice"
 
-    # /core/operations/sign-in-by-code/signed-in
-    # /core/operations/sign-in/new-session
-    # /core/operations/general/shared-expiry
-    # /core/ui/sign-in/code-sign-in
+    # /core/operations/sign-in-by-code/existing
+    # /core/model/session/ended
+    # /core/operations/use-session/ended
+    # /core/ui/page-sign-in/code-submit
     def test_a_shared_sign_in_by_code_ends_6_hours_after_it(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -87,9 +89,8 @@ class TestSharedSignIn:
         assert signed_in_as(client) is None
         assert not stored(session_id)
 
-    # /core/operations/sign-in-by-code/signed-in
-    # /core/operations/sign-in/new-session
-    # /core/ui/sign-in/code-sign-in
+    # /core/operations/sign-in-by-code/existing
+    # /core/ui/page-sign-in/code-submit
     def test_a_sign_in_by_code_not_shared_lasts_past_6_hours(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -100,8 +101,8 @@ class TestSharedSignIn:
 
         assert signed_in_as(client) == "Alice"
 
-    # /core/operations/sign-in/new-session
-    # /core/operations/general/shared-expiry
+    # /core/operations/sign-in/signed-in
+    # /core/operations/use-session/ended
     def test_a_new_shared_sign_in_counts_its_6_hours_from_itself(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -116,8 +117,8 @@ class TestSharedSignIn:
 
         assert signed_in_as(client) is None
 
-    # /core/operations/sign-in/new-session
-    # /core/operations/general/shared-expiry
+    # /core/operations/sign-in/signed-in
+    # /core/operations/use-session/ended
     def test_a_sign_in_not_shared_replaces_a_shared_session(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -132,27 +133,25 @@ class TestSharedSignIn:
 
 
 class TestSharedExpiry:
-    # /core/operations/general/shared-expiry
+    # /core/operations/use-session/ended
     def test_a_change_of_the_session_keeps_its_end(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         email = account(new_client)
-        assert leaves(sign_in(client, email, shared=True))
-        association = create_association(client)
-        clock.shift(timedelta(hours=3))
-        new_slug = unique_slug()
-        response = client.post(
-            f"/association/{association['slug']}/identifier",
-            json={"slug": new_slug},
-            headers={"X-Tab": "tab-1"},
-        )
-        assert redirect_of(response) == f"/association/{new_slug}/association"
+        assert leaves(signs_in_by_code(client, email, shared=True))
+        clock.shift(timedelta(minutes=10))
+        # It ends the session's grant.
+        response = client.post("/set-password", json={"password": "battery staple"})
+        assert "Your password is set." in shown_text(response)
+        clock.shift(timedelta(hours=5, minutes=49))
+        assert signed_in_as(client) == "Alice"
 
-        clock.shift(timedelta(hours=3, minutes=1))
+        clock.shift(timedelta(minutes=1))
 
         assert signed_in_as(client) is None
 
-    # /core/operations/general/shared-expiry
+    # /core/operations/use-session/ended
+    # /core/operations/use-session/used
     def test_ends_only_the_shared_session(self, client: Any, new_client: Callable[[], Any]) -> None:
         email = unique_email("Alice")
         kept = new_client()
@@ -166,3 +165,16 @@ class TestSharedExpiry:
         assert signed_in_as(client) is None
         assert signed_in_as(kept) == "Alice"
         assert signed_in_as(bruno) == "Bruno"
+
+
+class TestUnknownSession:
+    # /core/operations/use-session/unknown
+    # /api/use-session/unknown
+    def test_a_session_id_that_no_session_has_is_signed_out(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        sign_up(new_client(), "Alice")
+        client.cookies.set("session", "0123456789abcdef" * 4)
+
+        assert signed_in_as(client) is None
+        assert redirect_of(client.post("/display-name", json={"displayName": "Alicia"})) == "/"

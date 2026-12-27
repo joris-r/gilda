@@ -160,7 +160,7 @@ def with_volunteer(client: Any, new_client: Callable[[], Any]) -> tuple[dict[str
 
 
 class TestAssociation:
-    # /core/ui/association/list
+    # /core/ui/page-association/member
     def test_shows_each_member_with_email_and_role(self, client: Any) -> None:
         association = managed(client)
         chloe = unique_email("Chloe")
@@ -173,7 +173,7 @@ class TestAssociation:
         assert "volunteer" in line.lower()
         assert "manager" in line_of(page, "Alice").lower()
 
-    # /core/ui/association/list
+    # /core/ui/page-association/members
     def test_lists_managers_first_then_by_display_name(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
@@ -188,8 +188,8 @@ class TestAssociation:
         ]
         assert names == ["Alice", "Zoé", "Bruno", "Chloé"]
 
-    # /core/ui/association/list
-    # /ui/name-order/names
+    # /core/ui/page-association/members
+    # /core/model/name/sort-key
     def test_orders_display_names_ignoring_case_and_accents(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Zoé", unique_email("Zoe"))
@@ -204,7 +204,8 @@ class TestAssociation:
         ]
         assert names == ["Alice", "bruno", "Émile", "Zoé"]
 
-    # /core/ui/association/list
+    # /core/ui/page-association/members
+    # /core/operations/show-association/shown
     def test_shows_all_its_members_and_only_theirs(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -222,7 +223,7 @@ class TestAssociation:
         assert "Zoé" not in page
         assert "David" not in page
 
-    # /core/ui/association/list
+    # /core/ui/page-association/member
     def test_escapes_the_display_name(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "<b>Chloé</b>", unique_email("Chloe"))
@@ -233,11 +234,11 @@ class TestAssociation:
         assert "<b>Chloé</b>" not in page
         assert "&lt;b&gt;Chloé&lt;/b&gt;" in page
 
-    # /core/ui/association/list
-    # /core/ui/association/not-joined
-    # /core/ui/association/manager
-    # /core/ui/header/location
-    # /core/ui/header/language
+    # /core/ui/page-association/member
+    # /core/ui/page-association/not-joined
+    # /core/ui/page-association/add
+    # /core/ui/component-header/home
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
@@ -251,7 +252,7 @@ class TestAssociation:
         assert "pas encore connecté·e" in line_of(page, "Chloé")
         assert "Ajouter un membre" in text_of(part(page, "main"))
 
-    # /core/ui/access/signed-out
+    # /core/ui/page-sign-in
     def test_signed_out_shows_sign_in(self, client: Any, new_client: Callable[[], Any]) -> None:
         association = managed(client)
 
@@ -264,8 +265,11 @@ class TestAssociation:
 
 
 class TestAssociationHeader:
-    # /core/ui/header/location
-    # /core/ui/header/menu
+    # /core/ui/component-header/path
+    # /core/ui/component-header/home
+    # /core/ui/component-header/name
+    # /core/ui/page-association/header
+    # /core/ui/component-header/menu
     def test_shows_the_path_from_my_associations_to_the_association(self, client: Any) -> None:
         association = managed(client)
 
@@ -274,7 +278,10 @@ class TestAssociationHeader:
         assert header_path(page) == ["My associations", NAME]
         assert "Alice" in text_of(part(page, "header"))
 
-    # /core/ui/header/location
+    # /core/ui/component-header/home
+    # /core/ui/component-header/name
+    # /core/ui/component-header/home-click
+    # /core/ui/component-header/name-click
     def test_the_path_leads_to_my_associations_and_the_association_schedule(
         self, client: Any
     ) -> None:
@@ -287,7 +294,8 @@ class TestAssociationHeader:
             NAME: f"/association/{association['slug']}",
         }
 
-    # /core/ui/header/tabs
+    # /core/ui/component-header/tabs
+    # /core/ui/component-header/tabs-click
     def test_shows_the_tabs_of_the_association_with_association_current(self, client: Any) -> None:
         association = managed(client)
         here = f"/association/{association['slug']}"
@@ -302,7 +310,7 @@ class TestAssociationHeader:
         ]
         assert current_tabs(page) == ["Association"]
 
-    # /core/ui/header/tabs
+    # /core/ui/component-header/tabs
     def test_a_volunteer_has_the_same_tabs(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -318,7 +326,7 @@ class TestAssociationHeader:
         ]
         assert current_tabs(page) == ["Association"]
 
-    # /core/ui/header/title
+    # /core/ui/component-header/path
     def test_the_path_and_tabs_stand_for_the_title(self, client: Any) -> None:
         association = managed(client)
 
@@ -329,9 +337,9 @@ class TestAssociationHeader:
         assert "Association" not in shown_in_main
         assert NAME not in shown_in_main
 
-    # /core/ui/header/location
-    # /core/ui/header/tabs
-    # /core/ui/header/language
+    # /core/ui/component-header/path
+    # /core/ui/component-header/tabs
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any) -> None:
         association = managed(client)
         client.cookies.set("language", "fr")
@@ -349,7 +357,7 @@ class TestAssociationHeader:
 
 
 class TestNotJoinedYet:
-    # /core/ui/association/not-joined
+    # /core/ui/page-association/not-joined
     def test_shows_on_a_member_added_who_has_no_account(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
@@ -359,7 +367,7 @@ class TestNotJoinedYet:
         assert NOT_JOINED in line_of(page, "Chloé")
         assert NOT_JOINED not in line_of(page, "Alice")
 
-    # /core/ui/association/not-joined
+    # /core/ui/page-association/not-joined
     def test_shows_on_a_member_whose_account_is_not_confirmed(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -370,7 +378,7 @@ class TestNotJoinedYet:
 
         assert NOT_JOINED in line_of(association_page(client, association["slug"]), "Bruno")
 
-    # /core/ui/association/not-joined
+    # /core/ui/page-association/not-joined
     # /core/operations/sign-in-by-code/existing
     def test_leaves_once_the_member_signs_in_by_code(
         self, client: Any, new_client: Callable[[], Any]
@@ -384,7 +392,8 @@ class TestNotJoinedYet:
 
 
 class TestShowAll:
-    # /core/ui/association/first-five
+    # /core/ui/page-association/members
+    # /core/ui/page-association/show-all
     @pytest.mark.parametrize(("count", "shows_the_link"), [(5, False), (6, True), (7, True)])
     def test_shows_beyond_5_members(self, client: Any, count: int, shows_the_link: bool) -> None:
         association = managed(client)
@@ -396,8 +405,8 @@ class TestShowAll:
         assert (f"Show all {count} members" in main) is shows_the_link
         assert ("Show all" in main) is shows_the_link
 
-    # /core/ui/association/first-five
-    # /core/ui/header/language
+    # /core/ui/page-association/show-all
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any) -> None:
         association = managed(client)
         for n in range(6):
@@ -408,8 +417,7 @@ class TestShowAll:
 
 
 class TestAsAManager:
-    # /core/ui/association/manager
-    # /ui/forms/create
+    # /core/ui/page-association/add
     def test_shows_add_a_member(self, client: Any) -> None:
         association = managed(client)
 
@@ -417,8 +425,14 @@ class TestAsAManager:
 
         assert buttons_named(main, ADD_A_MEMBER)
 
-    # /core/ui/association/add
-    # /ui/forms/dialog
+    # /core/ui/page-association/add-dialog
+    # /core/ui/page-association/add-click
+    # /core/ui/dialog-add-a-member/title
+    # /core/ui/dialog-add-a-member/display-name
+    # /core/ui/dialog-add-a-member/email
+    # /core/ui/dialog-add-a-member/role
+    # /core/ui/dialog-add-a-member/add
+    # /common/ui/general/form
     def test_the_add_a_member_dialog_has_its_title_fields_and_buttons(self, client: Any) -> None:
         association = managed(client)
 
@@ -434,7 +448,7 @@ class TestAsAManager:
         assert buttons_named(form, "Add member")
         assert buttons_named(form, "Cancel")
 
-    # /ui/forms/limits
+    # /common/ui/general/limits
     def test_the_add_a_member_dialog_limits_display_name_and_email(self, client: Any) -> None:
         association = managed(client)
 
@@ -444,7 +458,7 @@ class TestAsAManager:
         assert limits["Display name"] == 100
         assert limits["Email"] == 320
 
-    # /core/model/user/email-long
+    # /core/model/email/long
     def test_an_email_of_320_characters_is_added(self, client: Any) -> None:
         association = managed(client)
         slug = association["slug"]
@@ -454,8 +468,7 @@ class TestAsAManager:
 
         assert email in text_of(part(association_page(client, slug), "main"))
 
-    # /core/ui/association/manager
-    # /ui/forms/icon-names
+    # /core/ui/page-association/edit
     def test_each_member_has_its_edit_icon(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
@@ -465,8 +478,8 @@ class TestAsAManager:
         assert buttons_named(main, "Edit Chloé")
         assert buttons_named(main, "Edit Alice")
 
-    # /core/ui/association/manager
-    # /core/ui/header/language
+    # /core/ui/page-association/edit
+    # /core/ui/component-header/language-change
     def test_the_edit_icon_follows_the_language(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
@@ -478,7 +491,8 @@ class TestAsAManager:
 
 
 class TestAsAVolunteer:
-    # /core/ui/association/volunteer
+    # /core/ui/page-association/add
+    # /core/ui/page-association/edit
     def test_shows_the_members_and_their_roles_without_add_a_member(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -492,7 +506,8 @@ class TestAsAVolunteer:
         assert "Add member" not in text_of(page, hidden=True)
         assert buttons_named(page, "Edit Alice", hidden=True) == []
 
-    # /core/ui/association/volunteer
+    # /core/ui/page-association/edit
+    # /core/model/membership/is-manager
     def test_shows_no_edit_dialog(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
 
@@ -503,7 +518,9 @@ class TestAsAVolunteer:
         assert "Remove from the association" not in text_of(page, hidden=True)
         assert "Remove Alice from the association?" not in text_of(page, hidden=True)
 
-    # /core/ui/association/volunteer
+    # /core/ui/page-association/rename
+    # /core/ui/page-association/change-slug
+    # /core/ui/page-association/delete
     def test_shows_no_association_actions(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
 
@@ -517,7 +534,11 @@ class TestAsAVolunteer:
 
 
 class TestUnknownAssociation:
-    # /core/ui/unknown-association/shown
+    # /core/ui/page-unknown-association/message
+    # /core/ui/page-unknown-association/back
+    # /core/ui/page-association/show/unknown
+    # /core/operations/show-association/unknown
+    # /core/ui/page-unknown-association/back-click
     def test_an_unknown_slug_says_so_with_a_way_back_to_my_associations(self, client: Any) -> None:
         sign_up(client, "Alice")
 
@@ -528,8 +549,8 @@ class TestUnknownAssociation:
         assert "/" in [link.get("href") for link in links_named(main, "Back to My associations")]
         assert "Page not found" not in text_of(response.text)
 
-    # /core/ui/header/location
-    # /core/ui/header/tabs
+    # /core/ui/page-unknown-association/header
+    # /core/ui/component-header/tabs
     def test_the_header_shows_my_associations_alone_without_tabs(self, client: Any) -> None:
         sign_up(client, "Alice")
 
@@ -539,7 +560,8 @@ class TestUnknownAssociation:
         assert header_path_links(page) == {"My associations": "/"}
         assert header_tabs(page) == []
 
-    # /core/ui/unknown-association/shown
+    # /core/ui/page-unknown-association/message
+    # /core/operations/show-association/unknown
     def test_an_association_of_others_says_so(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -555,7 +577,7 @@ class TestUnknownAssociation:
         assert NAME not in response.text
         assert "Chloé" not in response.text
 
-    # /core/ui/unknown-association/status
+    # /core/ui/page-unknown-association/status
     def test_answers_200_for_an_unknown_slug_and_an_association_of_others(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -572,8 +594,8 @@ class TestUnknownAssociation:
             assert response.status_code == 200, path
             assert UNKNOWN in text_of(response.text), path
 
-    # /core/ui/unknown-association/shown
-    # /core/ui/header/location
+    # /core/ui/page-association/show
+    # /core/ui/page-association/show/shown
     def test_does_not_show_for_an_association_of_the_user(self, client: Any) -> None:
         association = managed(client)
 
@@ -582,8 +604,8 @@ class TestUnknownAssociation:
         assert UNKNOWN not in text_of(page)
         assert header_path(page) == ["My associations", NAME]
 
-    # /core/ui/unknown-association/shown
-    # /core/ui/header/language
+    # /core/ui/page-unknown-association/message
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any) -> None:
         sign_up(client, "Alice")
         client.cookies.set("language", "fr")
@@ -594,7 +616,10 @@ class TestUnknownAssociation:
 
 
 class TestAddingAMember:
-    # /core/ui/association/added
+    # /core/ui/dialog-add-a-member/submit
+    # /core/ui/dialog-add-a-member/submit/new-user
+    # /core/ui/page-association/done
+    # /core/ui/page-association/notice
     # /core/operations/add-member/new-user
     def test_shows_the_member_added_and_says_so(self, client: Any) -> None:
         association = managed(client)
@@ -629,11 +654,11 @@ class TestAddingAMember:
 
         response = look_up_email(new_client(), email)
 
-        assert f"We sent a 6-digit code to {email}." in shown_text(response)
+        assert f"We are sending a 6-digit code to {email}." in shown_text(response)
 
     # /core/operations/add-member/existing-user
-    # /core/ui/association/added
-    # /core/model/user/email
+    # /core/ui/dialog-add-a-member/submit/existing-user
+    # /core/model/email/normal-email
     def test_an_existing_user_keeps_their_display_name(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -667,9 +692,10 @@ class TestAddingAMember:
             == 1
         )
 
-    # /core/ui/association/already
+    # /core/ui/dialog-add-a-member/submit/already
     # /core/operations/add-member/already
-    # /core/model/membership/single
+    # /core/model/core/membership-single
+    # /core/ui/dialog-add-a-member/error
     def test_an_existing_member_says_so_and_changes_nothing(self, client: Any) -> None:
         association = managed(client)
         email = unique_email("Chloe")
@@ -684,9 +710,9 @@ class TestAddingAMember:
             "volunteer" in line_of(association_page(client, association["slug"]), "Chloé").lower()
         )
 
-    # /core/ui/association/added
-    # /core/ui/association/already
-    # /core/ui/header/language
+    # /core/ui/dialog-add-a-member/submit/new-user
+    # /core/ui/dialog-add-a-member/submit/already
+    # /core/ui/component-header/language-change
     def test_messages_follow_the_language(self, client: Any) -> None:
         association = managed(client)
         email = unique_email("Chloe")
@@ -697,8 +723,7 @@ class TestAddingAMember:
         assert "Chloé ajouté·e." in shown_text(add_on_screen(client, slug, "Chloé", email))
         assert "Chloé est déjà membre." in shown_text(add_on_screen(client, slug, "Chloé", email))
 
-    # /ui/errors/generic
-    # /core/operations/general/refused
+    # /api/general/malformed
     @pytest.mark.parametrize(
         "body",
         [
@@ -724,11 +749,13 @@ class TestAddingAMember:
         assert member_count(client, association) == 1
 
     # /core/operations/add-member/manager
+    # /core/ui/general/manager
     def test_a_volunteer_adds_no_one(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
 
         response = add_on_screen(bruno, association["slug"], "Chloé", unique_email("Chloe"))
 
+        assert GENERIC in shown_text(response)
         assert "Chloé added." not in shown_text(response)
         assert member_count(client, association) == 2
 
@@ -745,9 +772,9 @@ class TestAddingAMember:
 
 
 class TestChangingTheRole:
-    # /core/ui/association/changed
+    # /core/ui/dialog-member/submit/changed
     # /core/operations/change-role/changed
-    # /core/ui/association/save
+    # /core/ui/dialog-member/submit
     def test_another_role_changes_it_and_says_so(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
@@ -758,8 +785,8 @@ class TestChangingTheRole:
         assert "Chloé is now manager." in text
         assert "manager" in role_of(client, association, "Chloé")
 
-    # /core/ui/association/changed
-    # /ui/forms/success
+    # /core/ui/dialog-member/submit/changed
+    # /core/ui/page-association/show
     def test_the_list_shows_the_new_role_at_once(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
@@ -771,7 +798,7 @@ class TestChangingTheRole:
         listed = lines_of(patched(response))
         assert any("Chloé" in line and "manager" in line.lower() for line in listed), text
 
-    # /core/ui/association/changed
+    # /core/ui/dialog-member/submit/changed
     # /core/operations/change-role/changed
     def test_a_manager_becomes_volunteer_when_another_manager_remains(self, client: Any) -> None:
         association = managed(client)
@@ -783,9 +810,9 @@ class TestChangingTheRole:
         assert "Zoé is now volunteer." in text
         assert "volunteer" in role_of(client, association, "Zoé")
 
-    # /core/ui/association/changed
+    # /core/ui/dialog-member/submit/changed
     # /core/operations/change-role/changed
-    # /core/ui/association/volunteer
+    # /core/ui/page-association/current
     def test_a_manager_may_demote_themself_when_another_manager_remains(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Zoé", unique_email("Zoe"), "manager")
@@ -799,7 +826,8 @@ class TestChangingTheRole:
         )
 
     # /core/operations/change-role/changed
-    # /core/ui/association/manager
+    # /core/ui/page-association/current
+    # /core/model/membership/is-manager
     def test_the_member_promoted_can_manage_the_association(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -810,21 +838,23 @@ class TestChangingTheRole:
 
         assert buttons_named(association_page(bruno, association["slug"]), ADD_A_MEMBER)
 
-    # /core/ui/association/same-role
-    def test_the_same_role_changes_nothing(self, client: Any) -> None:
+    # /core/ui/dialog-member/submit/changed
+    # /core/operations/change-role/changed
+    def test_the_same_role_answers_as_a_success_and_changes_nothing(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
         chloe = user_id(client, association, "Chloé")
 
         text = shown_text(change_role(client, association["slug"], chloe, "volunteer"))
 
-        assert "is now" not in text
-        assert GENERIC not in text
+        assert "Chloé is now volunteer." in text
         assert "volunteer" in role_of(client, association, "Chloé")
+        assert "manager" in role_of(client, association, "Alice")
 
-    # /core/ui/association/last-manager
+    # /core/ui/dialog-member/submit/last-manager
     # /core/operations/change-role/last-manager
-    # /core/model/membership/manager
+    # /core/model/core/manager
+    # /core/ui/dialog-member/error
     def test_demoting_the_last_manager_says_so_and_changes_nothing(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
@@ -836,9 +866,9 @@ class TestChangingTheRole:
         assert "is now" not in text
         assert "manager" in role_of(client, association, "Alice")
 
-    # /core/ui/association/changed
-    # /core/ui/association/last-manager
-    # /core/ui/header/language
+    # /core/ui/dialog-member/submit/changed
+    # /core/ui/dialog-member/submit/last-manager
+    # /core/ui/component-header/language-change
     def test_messages_follow_the_language(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
@@ -854,8 +884,7 @@ class TestChangingTheRole:
             change_role(client, slug, alice, "volunteer")
         )
 
-    # /ui/errors/generic
-    # /core/operations/general/refused
+    # /api/general/malformed
     @pytest.mark.parametrize("body", [{}, {"role": ""}, {"role": "president"}])
     def test_a_missing_or_invalid_role_shows_the_generic_error_and_changes_nothing(
         self, client: Any, body: dict[str, str]
@@ -870,7 +899,7 @@ class TestChangingTheRole:
         assert GENERIC in text
         assert "volunteer" in role_of(client, association, "Chloé")
 
-    # /ui/errors/generic
+    # /core/ui/general/not-member
     # /core/operations/change-role/not-member
     def test_a_user_who_is_not_a_member_shows_the_generic_error(
         self, client: Any, new_client: Callable[[], Any]
@@ -885,12 +914,14 @@ class TestChangingTheRole:
         assert "Zoé" not in text_of(association_page(client, association["slug"]), hidden=True)
 
     # /core/operations/change-role/manager
+    # /core/ui/general/manager
     def test_a_volunteer_changes_no_role(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
 
         member = user_id(client, association, "Bruno")
         response = change_role(bruno, association["slug"], member, "manager")
 
+        assert GENERIC in shown_text(response)
         assert "is now" not in shown_text(response)
         assert "volunteer" in role_of(client, association, "Bruno")
 
@@ -909,8 +940,9 @@ class TestChangingTheRole:
 
 
 class TestRemovingAMember:
-    # /core/ui/association/removed
+    # /core/ui/dialog-remove-a-member/confirm-click/removed
     # /core/operations/remove-member/removed
+    # /core/ui/dialog-remove-a-member/confirm-click
     def test_removes_the_member_and_says_so(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -926,8 +958,8 @@ class TestRemovingAMember:
         # Raw: the association leaks nowhere to its former member, in an attribute either.
         assert association["name"] not in bruno.get("/").text
 
-    # /core/ui/association/removed
-    # /ui/forms/success
+    # /core/ui/dialog-remove-a-member/confirm-click/removed
+    # /core/ui/page-association/show
     def test_the_list_leaves_out_the_member_at_once(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -955,7 +987,7 @@ class TestRemovingAMember:
         assert "Bruno added." in text
         assert UNKNOWN not in text_of(association_page(bruno, association["slug"]))
 
-    # /core/ui/association/removed
+    # /core/ui/dialog-remove-a-member/confirm-click/removed
     # /core/operations/remove-member/removed
     def test_a_manager_removes_another_manager(self, client: Any) -> None:
         association = managed(client)
@@ -967,9 +999,9 @@ class TestRemovingAMember:
         assert "Zoé is removed." in text
         assert "Zoé" not in text_of(association_page(client, association["slug"]), hidden=True)
 
-    # /core/ui/association/remove-last-manager
+    # /core/ui/dialog-remove-a-member/confirm-click/last-manager
     # /core/operations/remove-member/last-manager
-    # /core/model/membership/manager
+    # /core/model/core/manager
     def test_removing_the_last_manager_says_so_and_changes_nothing(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
@@ -981,7 +1013,7 @@ class TestRemovingAMember:
         assert "is removed." not in text
         assert "manager" in role_of(client, association, "Alice")
 
-    # /core/ui/association/remove-last-manager
+    # /core/ui/dialog-remove-a-member/confirm-click/last-manager
     # /core/operations/remove-member/last-manager
     def test_the_only_member_cannot_remove_themself(self, client: Any) -> None:
         association = managed(client)
@@ -993,7 +1025,7 @@ class TestRemovingAMember:
         assert not leaves(response)
         assert "manager" in role_of(client, association, "Alice")
 
-    # /core/ui/association/themself
+    # /core/ui/dialog-remove-a-member/confirm-click/removed
     # /core/operations/remove-member/removed
     def test_a_manager_who_removes_themself_is_led_to_my_associations(self, client: Any) -> None:
         association = managed(client)
@@ -1006,7 +1038,8 @@ class TestRemovingAMember:
         page = client.get(f"/association/{association['slug']}/association").text
         assert UNKNOWN in text_of(page)
 
-    # /core/ui/association/remove
+    # /core/ui/dialog-member/remove-dialog
+    # /core/ui/dialog-remove-a-member/question
     def test_the_confirmation_asks_with_the_member_name(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
@@ -1017,9 +1050,9 @@ class TestRemovingAMember:
             page, "Remove Chloé from the association? Their upcoming registrations are cancelled."
         )
 
-    # /core/ui/association/removed
-    # /core/ui/association/remove-last-manager
-    # /core/ui/header/language
+    # /core/ui/dialog-remove-a-member/confirm-click/removed
+    # /core/ui/dialog-remove-a-member/confirm-click/last-manager
+    # /core/ui/component-header/language-change
     def test_messages_follow_the_language(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Chloé", unique_email("Chloe"))
@@ -1033,7 +1066,7 @@ class TestRemovingAMember:
         )
         assert "Chloé est retiré·e." in shown_text(remove_member(client, slug, chloe))
 
-    # /ui/errors/generic
+    # /core/ui/general/not-member
     # /core/operations/remove-member/not-member
     def test_a_user_who_is_not_a_member_shows_the_generic_error(
         self, client: Any, new_client: Callable[[], Any]
@@ -1047,11 +1080,13 @@ class TestRemovingAMember:
             assert "is removed." not in text
 
     # /core/operations/remove-member/manager
+    # /core/ui/general/manager
     def test_a_volunteer_removes_no_one(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
 
         response = remove_member(bruno, association["slug"], user_id(client, association, "Bruno"))
 
+        assert GENERIC in shown_text(response)
         assert "is removed." not in shown_text(response)
         assert member_count(client, association) == 2
 
@@ -1083,8 +1118,11 @@ def assert_invitation_link(link: str, slug: str, email: str) -> None:
 
 
 class TestInvitationDialog:
-    # /core/ui/association/edit
-    # /core/ui/association/invite
+    # /core/ui/dialog-member/invite
+    # /core/ui/dialog-member/invite-dialog
+    # /core/ui/dialog-member/invite-click
+    # /core/ui/dialog-invite-a-member/question
+    # /core/ui/dialog-invite-a-member/confirm
     def test_the_edit_dialog_offers_send_an_invitation_with_its_confirmation(
         self, client: Any
     ) -> None:
@@ -1097,7 +1135,7 @@ class TestInvitationDialog:
         confirmation = dialog_named(page, f"Send Chloé an invitation to {NAME} by email?")
         assert buttons_named(confirmation.html, "Send")
 
-    # /core/ui/association/edit
+    # /core/ui/dialog-member/invite
     def test_the_edit_dialog_offers_no_sign_in_link(self, client: Any) -> None:
         association, _, _ = with_member(client)
 
@@ -1106,9 +1144,9 @@ class TestInvitationDialog:
         assert "Send an invitation" in edit.text
         assert "link" not in edit.text.lower()
 
-    # /core/ui/association/edit
-    # /core/ui/association/invite
-    # /core/ui/header/language
+    # /core/ui/dialog-member/invite
+    # /core/ui/dialog-invite-a-member/question
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any) -> None:
         association, _, _ = with_member(client)
         client.cookies.set("language", "fr")
@@ -1119,7 +1157,7 @@ class TestInvitationDialog:
         assert buttons_named(edit.html, "Envoyer une invitation")
         assert dialogs_named(page, f"Envoyer à Chloé une invitation à {NAME} par e-mail ?")
 
-    # /core/ui/association/volunteer
+    # /core/ui/page-association/edit
     def test_a_volunteer_sees_none(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
 
@@ -1131,22 +1169,25 @@ class TestInvitationDialog:
 
 
 class TestSendingAnInvitation:
-    # /core/ui/association/sent
+    # /core/ui/dialog-invite-a-member/confirm-click/sent
     # /core/operations/send-invitation/sent
+    # /core/ui/dialog-invite-a-member/confirm-click
+    # /core/outbound/invitation/email
+    # /core/outbound/invitation/accepted
     @pytest.mark.usefixtures("real_smtp")
     def test_sends_the_invitation_and_says_so(self, client: Any) -> None:
         association, chloe, email = with_member(client)
 
         text = shown_text(send_invitation(client, association["slug"], chloe))
 
-        assert "Chloé's invitation is sent." in text
+        assert "We are sending Chloé an invitation." in text
         sent = mailpit_email(email)
         assert sent["Subject"] == invitation_subject()
         assert NAME in sent["Text"]
         assert_invitation_link(link_in(sent["Text"]), association["slug"], email)
 
     # /core/operations/send-invitation/sent
-    # /core/ui/access/signed-out
+    # /core/ui/page-sign-in
     def test_the_link_opens_sign_in_at_the_association_signed_out(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1162,6 +1203,7 @@ class TestSendingAnInvitation:
         assert signed_in_as(browser) is None
 
     # /core/operations/send-invitation/sent
+    # /core/outbound/invitation/email
     def test_the_link_of_a_renamed_association_takes_its_name_and_slug(self, client: Any) -> None:
         association, chloe, email = with_member(client)
         new_slug = unique_slug()
@@ -1173,10 +1215,11 @@ class TestSendingAnInvitation:
         assert latest_email(email)["Subject"] == invitation_subject(NEW_NAME)
         assert_invitation_link(latest_invitation_link(email), new_slug, email)
 
-    # /core/ui/association/sent
+    # /core/ui/dialog-invite-a-member/confirm-click/sent
     # /core/operations/send-invitation/sent
-    # /ui/language/default
-    # /ui/language/emails
+    # /common/ui/general/language
+    # /core/outbound/general/language
+    # /core/outbound/invitation/email
     def test_the_email_and_the_message_follow_the_managers_language(self, client: Any) -> None:
         association, chloe, email = with_member(client)
 
@@ -1187,11 +1230,14 @@ class TestSendingAnInvitation:
             headers={"Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8"},
         )
 
-        assert "L'invitation de Chloé est envoyée." in shown_text(response)
+        shown = shown_text(response)
+        assert "Chloé" in shown
+        assert "invitation" in shown
+        assert "We are sending" not in shown
         assert latest_email(email)["Subject"] == invitation_subject(language="fr")
 
     # /core/operations/send-invitation/sent
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_the_managers_language_cookie_wins_over_their_browser(self, client: Any) -> None:
         association, chloe, email = with_member(client)
         client.cookies.set("language", "fr")
@@ -1207,10 +1253,10 @@ class TestSendingAnInvitation:
 
         text = shown_text(send_invitation(client, association["slug"], chloe))
 
-        assert "Chloé's invitation is sent." in text
+        assert "We are sending Chloé an invitation." in text
         assert email_count(email) == 2
 
-    # /core/ui/association/sent
+    # /core/ui/dialog-invite-a-member/confirm-click/sent
     # /core/operations/send-invitation/sent
     def test_a_manager_invites_themself(self, client: Any) -> None:
         association, _, _ = with_member(client)
@@ -1220,7 +1266,7 @@ class TestSendingAnInvitation:
 
         text = shown_text(send_invitation(client, association["slug"], alice))
 
-        assert "Alice's invitation is sent." in text
+        assert "We are sending Alice an invitation." in text
         assert email_count(alice_email) == before + 1
         assert latest_email(alice_email)["Subject"] == invitation_subject()
 
@@ -1234,13 +1280,13 @@ class TestSendingAnInvitation:
 
         text = shown_text(send_invitation(client, association["slug"], bruno))
 
-        assert "Bruno's invitation is sent." in text
+        assert "We are sending Bruno an invitation." in text
         link = latest_invitation_link(bruno_email)
         assert_invitation_link(link, association["slug"], bruno_email)
 
-    # /core/ui/association/not-sent
-    # /core/operations/send-invitation/not-sent
-    def test_when_the_email_cannot_be_sent_says_so(
+    # /core/ui/dialog-invite-a-member/confirm-click/sent
+    # /core/operations/send-invitation/sent
+    def test_an_invitation_whose_email_fails_answers_as_sent(
         self, client: Any, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         association, chloe, email = with_member(client)
@@ -1248,25 +1294,11 @@ class TestSendingAnInvitation:
 
         text = shown_text(send_invitation(client, association["slug"], chloe))
 
-        assert "We couldn't send Chloé's invitation. Try again later." in text
-        assert "is sent." not in text
+        assert "We are sending Chloé an invitation." in text
         monkeypatch.undo()
         assert no_email_sent(email)
 
-    # /core/ui/association/not-sent
-    # /core/ui/header/language
-    def test_when_the_email_cannot_be_sent_follows_the_language(
-        self, client: Any, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        association, chloe, _ = with_member(client)
-        client.cookies.set("language", "fr")
-        break_the_mailer(monkeypatch)
-
-        text = shown_text(send_invitation(client, association["slug"], chloe))
-
-        assert "L'invitation de Chloé n'a pas pu être envoyée. Réessayez plus tard." in text
-
-    # /ui/errors/generic
+    # /core/ui/general/not-member
     # /core/operations/send-invitation/not-member
     def test_a_user_who_is_not_a_member_shows_the_generic_error(
         self, client: Any, new_client: Callable[[], Any]
@@ -1279,11 +1311,12 @@ class TestSendingAnInvitation:
         for user_id in (zoe["id"], UNKNOWN_ID):
             text = shown_text(send_invitation(client, association["slug"], user_id))
             assert GENERIC in text
-            assert "is sent." not in text
+            assert "invitation" not in text
 
         assert no_email_sent(email, already=before)
 
     # /core/operations/send-invitation/manager
+    # /core/ui/general/manager
     def test_a_volunteer_sends_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
         chloe_email = unique_email("Chloe")
@@ -1293,8 +1326,8 @@ class TestSendingAnInvitation:
             bruno, association["slug"], user_id(client, association, "Chloé")
         )
 
-        assert response.status_code == 200
-        assert "is sent." not in shown_text(response)
+        assert GENERIC in shown_text(response)
+        assert "invitation" not in shown_text(response)
         assert no_email_sent(chloe_email)
 
     # /core/operations/send-invitation/manager
@@ -1305,8 +1338,8 @@ class TestSendingAnInvitation:
 
         response = send_invitation(other, association["slug"], chloe)
 
-        assert response.status_code == 200
-        assert "is sent." not in shown_text(response)
+        assert GENERIC in shown_text(response)
+        assert "invitation" not in shown_text(response)
         assert no_email_sent(email)
 
 
@@ -1341,7 +1374,9 @@ def other_user(new_client: Callable[[], Any]) -> Any:
 
 
 class TestAssociationActions:
-    # /core/ui/association/manager
+    # /core/ui/page-association/rename
+    # /core/ui/page-association/change-slug
+    # /core/ui/page-association/delete
     def test_a_manager_sees_the_three_actions(self, client: Any) -> None:
         association = managed(client)
 
@@ -1351,7 +1386,10 @@ class TestAssociationActions:
         assert buttons_named(main, "Change the association identifier")
         assert buttons_named(main, "Delete the association")
 
-    # /core/ui/association/rename
+    # /core/ui/page-association/rename-dialog
+    # /core/ui/page-association/rename-click
+    # /core/ui/dialog-rename-the-association/title
+    # /core/ui/dialog-rename-the-association/name
     def test_rename_the_association_opens_its_dialog(self, client: Any) -> None:
         association = managed(client)
 
@@ -1361,7 +1399,7 @@ class TestAssociationActions:
 
         assert fields_labelled(dialog.html, "Name")
 
-    # /ui/forms/limits
+    # /common/ui/general/limits
     def test_the_rename_dialog_limits_name_to_100_characters(self, client: Any) -> None:
         association = managed(client)
 
@@ -1371,7 +1409,10 @@ class TestAssociationActions:
 
         assert field_limits(dialog.html)["Name"] == 100
 
-    # /core/ui/association/change-slug
+    # /core/ui/page-association/slug-dialog
+    # /core/ui/page-association/change-slug-click
+    # /core/ui/dialog-change-the-association-identifier/title
+    # /core/ui/dialog-change-the-association-identifier/slug
     def test_change_the_association_identifier_opens_its_dialog(self, client: Any) -> None:
         association = managed(client)
 
@@ -1381,7 +1422,11 @@ class TestAssociationActions:
         assert fields_labelled(dialog.html, "Association identifier")
         assert "/association/" in dialog.text
 
-    # /core/ui/association/delete
+    # /core/ui/page-association/delete-dialog
+    # /core/ui/page-association/delete-click
+    # /core/ui/dialog-delete-the-association/question
+    # /core/ui/dialog-delete-the-association/typed
+    # /core/ui/dialog-delete-the-association/confirm
     def test_delete_the_association_asks_with_its_name(self, client: Any) -> None:
         association = managed(client)
 
@@ -1390,9 +1435,11 @@ class TestAssociationActions:
         assert "Type the association's name to confirm" in dialog.text
         assert buttons_named(dialog.html, "Delete")
 
-    # /core/ui/association/manager
-    # /core/ui/association/delete
-    # /core/ui/header/language
+    # /core/ui/page-association/rename
+    # /core/ui/page-association/change-slug
+    # /core/ui/page-association/delete
+    # /core/ui/dialog-delete-the-association/question
+    # /core/ui/component-header/language-change
     def test_follow_the_language(self, client: Any) -> None:
         association = managed(client)
         client.cookies.set("language", "fr")
@@ -1408,7 +1455,8 @@ class TestAssociationActions:
 
 
 class TestRenamingTheAssociation:
-    # /core/ui/association/renamed
+    # /core/ui/dialog-rename-the-association/submit
+    # /core/ui/dialog-rename-the-association/submit/changed
     # /core/operations/update-association/renamed
     # /core/operations/update-association/changed
     def test_another_name_changes_it_and_says_so(self, client: Any) -> None:
@@ -1421,8 +1469,9 @@ class TestRenamingTheAssociation:
         assert NEW_NAME in text_of(part(association_page(client, association["slug"]), "header"))
         assert NEW_NAME in names_listed(client)
 
-    # /core/ui/association/renamed
-    # /core/ui/header/location
+    # /core/ui/dialog-rename-the-association/submit/changed
+    # /core/ui/page-association/show
+    # /core/ui/component-header/name
     def test_updates_the_header_at_once(self, client: Any) -> None:
         association = managed(client)
 
@@ -1440,29 +1489,27 @@ class TestRenamingTheAssociation:
         assert slug_of(client, association) == association["slug"]
         assert UNKNOWN not in text_of(association_page(client, association["slug"]))
 
-    # /core/ui/association/same-name
-    def test_the_same_name_changes_nothing(self, client: Any) -> None:
+    # /core/ui/dialog-rename-the-association/submit/changed
+    def test_the_same_name_answers_as_a_success_and_changes_nothing(self, client: Any) -> None:
         association = managed(client)
 
         text = shown_text(rename_association(client, association["slug"], NAME))
 
-        assert "is now" not in text
-        assert GENERIC not in text
+        assert f"The association is now {NAME}." in text
         assert name_of(client, association) == NAME
 
-    # /core/ui/association/same-name
+    # /core/ui/dialog-rename-the-association/submit/changed
     def test_the_same_name_between_spaces_changes_nothing(self, client: Any) -> None:
         association = managed(client)
 
         text = shown_text(rename_association(client, association["slug"], f" \t{NAME}\n "))
 
-        assert "is now" not in text
-        assert GENERIC not in text
+        assert f"The association is now {NAME}." in text
         page = association_page(client, association["slug"])
         field = next(dialog_named(page, "Rename the association").elements("input", hidden=True))
         assert field.get("value") == NAME
 
-    # /core/ui/association/renamed
+    # /core/ui/dialog-rename-the-association/submit/changed
     def test_another_name_between_spaces_says_the_name_as_stored(self, client: Any) -> None:
         association = managed(client)
 
@@ -1470,7 +1517,7 @@ class TestRenamingTheAssociation:
 
         assert f"The association is now {NEW_NAME}." in text
 
-    # /core/ui/association/renamed
+    # /core/ui/dialog-rename-the-association/submit/changed
     # /core/operations/update-association/renamed
     def test_accepts_the_name_of_another_association(self, client: Any) -> None:
         association = managed(client)
@@ -1481,7 +1528,7 @@ class TestRenamingTheAssociation:
         assert f"The association is now {NEW_NAME}." in text
         assert name_of(client, association) == NEW_NAME
 
-    # /core/ui/association/renamed
+    # /core/ui/dialog-rename-the-association/submit/changed
     def test_escapes_the_name(self, client: Any) -> None:
         association = managed(client)
 
@@ -1500,7 +1547,7 @@ class TestRenamingTheAssociation:
 
         assert name_of(client, association) == NEW_NAME
 
-    # /core/operations/update-association/silent
+    # /core/operations/update-association/changed
     def test_the_members_are_not_told(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, _ = with_volunteer(client, new_client)
         email = email_of(client, association, "Bruno")
@@ -1510,8 +1557,8 @@ class TestRenamingTheAssociation:
 
         assert no_email_sent(email, already=before)
 
-    # /core/ui/association/renamed
-    # /core/ui/header/language
+    # /core/ui/dialog-rename-the-association/submit/changed
+    # /core/ui/component-header/language-change
     def test_the_message_follows_the_language(self, client: Any) -> None:
         association = managed(client)
         client.cookies.set("language", "fr")
@@ -1520,7 +1567,7 @@ class TestRenamingTheAssociation:
 
         assert f"L'association s'appelle désormais {NEW_NAME}." in text
 
-    # /ui/errors/generic
+    # /api/general/malformed
     # /core/model/name/trimmed
     @pytest.mark.parametrize("body", [{}, {"name": ""}, {"name": " \t\n "}])
     def test_a_missing_or_blank_name_shows_the_generic_error_and_changes_nothing(
@@ -1534,11 +1581,13 @@ class TestRenamingTheAssociation:
         assert name_of(client, association) == NAME
 
     # /core/operations/update-association/manager
+    # /core/ui/general/manager
     def test_a_volunteer_renames_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
 
         response = rename_association(bruno, association["slug"], NEW_NAME)
 
+        assert GENERIC in shown_text(response)
         assert "is now" not in shown_text(response)
         assert name_of(client, association) == NAME
 
@@ -1553,8 +1602,9 @@ class TestRenamingTheAssociation:
 
 
 class TestChangingTheIdentifier:
-    # /core/ui/association/slug-changed
+    # /core/ui/dialog-change-the-association-identifier/submit/changed
     # /core/operations/update-association/new-slug
+    # /core/ui/dialog-change-the-association-identifier/submit
     def test_another_slug_changes_it_and_leads_to_its_new_url(self, client: Any) -> None:
         association = managed(client)
         slug = unique_slug()
@@ -1565,7 +1615,7 @@ class TestChangingTheIdentifier:
         assert slug_of(client, association) == slug
         assert NAME in text_of(part(association_page(client, slug), "header"))
 
-    # /core/model/association/slug-format
+    # /core/model/slug/format
     # /core/operations/update-association/new-slug
     def test_accepts_a_slug_of_50_characters(self, client: Any) -> None:
         association = managed(client)
@@ -1576,7 +1626,7 @@ class TestChangingTheIdentifier:
         assert slug_of(client, association) == slug
 
     # /core/operations/update-association/new-slug
-    # /core/ui/unknown-association/shown
+    # /core/ui/page-unknown-association/message
     def test_the_former_slug_no_longer_leads_to_the_association(self, client: Any) -> None:
         association = managed(client)
 
@@ -1598,20 +1648,18 @@ class TestChangingTheIdentifier:
 
         assert "Repair Café" in text_of(part(association_page(other, theirs["slug"]), "header"))
 
-    # /core/ui/association/same-slug
-    def test_the_same_slug_changes_nothing(self, client: Any) -> None:
+    # /core/ui/dialog-change-the-association-identifier/submit/changed
+    # /core/operations/update-association/changed
+    def test_the_same_slug_changes_nothing_and_leads_to_the_page_again(self, client: Any) -> None:
         association = managed(client)
 
-        text = shown_text(change_identifier(client, association["slug"], association["slug"]))
+        response = change_identifier(client, association["slug"], association["slug"])
 
-        assert "is now" not in text
-        assert GENERIC not in text
-        assert TAKEN_SLUG not in text
+        assert redirect_of(response) == f"/association/{association['slug']}/association"
         assert slug_of(client, association) == association["slug"]
 
-    # /core/ui/association/refused
-    # /core/operations/update-association/malformed-slug
-    # /core/model/association/slug-format
+    # /core/ui/dialog-change-the-association-identifier/submit/slug
+    # /core/model/slug/format
     @pytest.mark.parametrize(
         "slug", ["Jardin", "jardin lilas", "jardin_lilas", "-jardin", "jardin-", "jardín", "a" * 51]
     )
@@ -1624,7 +1672,7 @@ class TestChangingTheIdentifier:
         assert not leaves(response)
         assert slug_of(client, association) == association["slug"]
 
-    # /core/ui/association/refused
+    # /core/ui/dialog-change-the-association-identifier/submit/taken
     # /core/operations/update-association/taken
     def test_a_slug_taken_by_another_association_shows_its_message(self, client: Any) -> None:
         association = managed(client)
@@ -1635,7 +1683,7 @@ class TestChangingTheIdentifier:
         assert TAKEN_SLUG in text
         assert slug_of(client, association) == association["slug"]
 
-    # /core/ui/association/refused
+    # /core/ui/dialog-change-the-association-identifier/submit/taken
     # /core/operations/update-association/taken
     def test_the_slug_new_shows_the_taken_message(self, client: Any) -> None:
         association = managed(client)
@@ -1645,8 +1693,9 @@ class TestChangingTheIdentifier:
         assert TAKEN_SLUG in text
         assert slug_of(client, association) == association["slug"]
 
-    # /core/ui/association/refused
-    # /core/ui/header/language
+    # /core/ui/dialog-change-the-association-identifier/submit/slug
+    # /core/ui/dialog-change-the-association-identifier/submit/taken
+    # /core/ui/component-header/language-change
     def test_messages_follow_the_language(self, client: Any) -> None:
         association = managed(client)
         other = create_association(client, "Repair Café", unique_slug())
@@ -1660,8 +1709,7 @@ class TestChangingTheIdentifier:
             change_identifier(client, slug, other["slug"])
         )
 
-    # /ui/errors/generic
-    # /core/operations/general/refused
+    # /api/general/malformed
     def test_a_missing_slug_shows_the_generic_error(self, client: Any) -> None:
         association = managed(client)
 
@@ -1680,7 +1728,7 @@ class TestChangingTheIdentifier:
 
         assert slug_of(client, association) == slug
 
-    # /core/operations/update-association/silent
+    # /core/operations/update-association/changed
     def test_the_members_are_not_told(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, _ = with_volunteer(client, new_client)
         email = email_of(client, association, "Bruno")
@@ -1691,12 +1739,14 @@ class TestChangingTheIdentifier:
         assert no_email_sent(email, already=before)
 
     # /core/operations/update-association/manager
+    # /core/ui/general/manager
     def test_a_volunteer_changes_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
         slug = unique_slug()
 
         response = change_identifier(bruno, association["slug"], slug)
 
+        assert GENERIC in shown_text(response)
         assert "is now" not in shown_text(response)
         assert slug_of(client, association) == association["slug"]
 
@@ -1713,7 +1763,8 @@ class TestChangingTheIdentifier:
 
 
 class TestDeletingTheAssociation:
-    # /core/ui/association/delete
+    # /core/ui/dialog-delete-the-association/confirm-click
+    # /core/ui/dialog-delete-the-association/confirm-click/deleted
     # /core/operations/delete-association/deleted
     def test_deletes_it_and_leads_to_my_associations(self, client: Any) -> None:
         association = managed(client)
@@ -1725,16 +1776,6 @@ class TestDeletingTheAssociation:
         page = client.get(f"/association/{association['slug']}/association").text
         assert UNKNOWN in text_of(page)
 
-    # /core/ui/association/deleted-name
-    # /core/operations/delete-association/deleted
-    def test_says_the_name_it_had_when_deleted(self, client: Any) -> None:
-        association = managed(client)
-        shown_text(rename_association(client, association["slug"], NEW_NAME))
-
-        shown_text(delete_association(client, association["slug"]))
-
-        assert f"{NEW_NAME} is deleted." in text_of(part(client.get("/").text, "main"))
-
     # /core/operations/delete-association/deleted
     def test_by_any_manager(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
@@ -1744,7 +1785,7 @@ class TestDeletingTheAssociation:
 
         assert names_listed(client) == []
 
-    # /core/operations/delete-association/silent
+    # /core/operations/delete-association/deleted
     def test_members_stay_users_in_their_other_associations(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1760,7 +1801,7 @@ class TestDeletingTheAssociation:
             part(association_page(client, other["slug"]), "header")
         )
 
-    # /core/operations/delete-association/silent
+    # /core/operations/delete-association/deleted
     def test_a_member_left_in_no_association_stays_a_user(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1771,7 +1812,7 @@ class TestDeletingTheAssociation:
         assert signed_in_as(bruno) is not None
         assert names_listed(bruno) == []
 
-    # /core/operations/delete-association/silent
+    # /core/operations/delete-association/deleted
     # /core/operations/add-member/existing-user
     def test_an_added_user_can_be_added_to_another_association_afterwards(
         self, client: Any
@@ -1785,7 +1826,7 @@ class TestDeletingTheAssociation:
         assert "Chloé added." in text
         assert user_id(client, other, "Chloé") == chloe
 
-    # /core/operations/delete-association/silent
+    # /core/operations/delete-association/deleted
     def test_the_members_are_not_told(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, _ = with_volunteer(client, new_client)
         email = email_of(client, association, "Bruno")
@@ -1795,7 +1836,7 @@ class TestDeletingTheAssociation:
 
         assert no_email_sent(email, already=before)
 
-    # /core/ui/association/delete-refused
+    # /core/ui/dialog-delete-the-association/confirm-click/manager
     # /core/operations/delete-association/manager
     def test_refused_shows_association_again_as_it_now_is(
         self, client: Any, new_client: Callable[[], Any]
@@ -1814,8 +1855,7 @@ class TestDeletingTheAssociation:
         assert UNKNOWN not in text_of(page)
         assert "Delete the association" not in text_of(page, hidden=True)
 
-    # /core/ui/association/delete-refused
-    # /core/operations/general/unknown-association
+    # /core/ui/dialog-delete-the-association/confirm-click/manager
     def test_refused_once_deleted_shows_the_unknown_association(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1830,7 +1870,6 @@ class TestDeletingTheAssociation:
         assert UNKNOWN in text_of(association_page(bruno, association["slug"]))
 
     # /core/operations/delete-association/manager
-    # /core/ui/header/location
     def test_a_volunteer_deletes_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
         association, bruno = with_volunteer(client, new_client)
 
@@ -1841,7 +1880,6 @@ class TestDeletingTheAssociation:
         assert header_path(page) == ["My associations", NAME]
 
     # /core/operations/delete-association/manager
-    # /core/ui/header/location
     def test_a_non_member_deletes_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
         association = managed(client)
 

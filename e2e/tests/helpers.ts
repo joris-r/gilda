@@ -189,7 +189,7 @@ export async function signInByCode(page: Page, email: string) {
   await datastarReady(page)
   const before = await emailCount(email)
   await continueWith(page, email)
-  await expect(page.getByText(`We sent a 6-digit code to ${email}.`)).toBeVisible()
+  await expect(page.getByLabel('Code', { exact: true })).toBeVisible()
   await page.getByLabel('Code', { exact: true }).fill(await newCode(email, before))
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.locator('header').getByText('My associations')).toBeVisible()

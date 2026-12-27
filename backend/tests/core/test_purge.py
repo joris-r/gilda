@@ -18,6 +18,7 @@ from tests.core.conftest import (
     signed_in_as,
     unique_email,
 )
+from tests.core.test_session_in_flight import stored
 
 # A purge deletes the rows of every email: run long before the time of any other test, it finds
 # only those of this one. For the same reason, one test runs it once.
@@ -59,6 +60,7 @@ def rows_of(table: str, emails: list[str]) -> list[str]:
 # /core/operations/purge/codes
 # /core/operations/purge/code-sends
 # /core/operations/purge/password-failures
+# /core/operations/purge/sessions
 def test_deletes_what_no_longer_counts_and_nothing_else(
     server: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -70,7 +72,15 @@ def test_deletes_what_no_longer_counts_and_nothing_else(
     older_failure, quarter_old_failure, recent_failure = failures
     browser = new_client()
     signed_in = new_client()
+    not_shared, shared_6_hours, shared_less = new_client(), new_client(), new_client()
 
+    at(timedelta(hours=7))
+    dora = unique_email("Dora")
+    sign_up(not_shared, "Dora", dora)
+    at(timedelta(hours=6))
+    assert leaves(sign_in(shared_6_hours, dora, shared=True))
+    at(timedelta(hours=6) - SECOND)
+    assert leaves(sign_in(shared_less, dora, shared=True))
     at(timedelta(hours=2))
     sign_up(signed_in, "Ada", older_failure)
     sign_up(new_client(), "Bea", quarter_old_failure)
@@ -115,6 +125,8 @@ def test_deletes_what_no_longer_counts_and_nothing_else(
     assert rows_of("sign_in_code", codes) == sorted([live, spent])
     assert rows_of("sign_in_code_send", sends) == sorted([hour_old_send, recent_send])
     assert rows_of("password_failure", failures) == sorted([quarter_old_failure, recent_failure])
+    sessions = [b.cookies["session"] for b in (not_shared, shared_6_hours, shared_less)]
+    assert [stored(session_id) for session_id in sessions] == [True, False, True]
     assert signed_in_as(signed_in) == "Ada"
     assert leaves(sign_in(new_client(), older_failure))
     assert leaves(sign_in_by_code(visitor, live, live_code, "Live"))

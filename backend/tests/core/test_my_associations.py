@@ -92,7 +92,7 @@ class TestMyAssociations:
         assert "volunteer" in line_of(page, "Repair Café Belleville").lower()
 
     # /home/ui/my-associations/list
-    # /ui/name-order/names
+    # /core/model/name/sort-key
     def test_lists_the_associations_by_name_ignoring_case_and_accents(self, client: Any) -> None:
         sign_up(client, "Alice")
         for name in ("zèbre", "Émile", "atelier", "Boulangerie"):
@@ -101,7 +101,7 @@ class TestMyAssociations:
         assert names_listed(client) == ["atelier", "Boulangerie", "Émile", "zèbre"]
 
     # /home/ui/my-associations/list
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_roles_follow_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         alice = sign_up(client, "Alice")
         create_association(client, NAME)
@@ -158,7 +158,7 @@ class TestMyAssociations:
             assert links[SCHEDULE_LINK] == f"/association/{association['slug']}"
 
     # /home/ui/my-associations/list
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_the_schedule_link_follows_the_language(self, client: Any) -> None:
         sign_up(client, "Alice")
         association = create_association(client, NAME, unique_slug())
@@ -170,7 +170,7 @@ class TestMyAssociations:
         links = {a.text: a.get("href") for a in item.elements("a")}
         assert links[SCHEDULE_LINK_FR] == f"/association/{association['slug']}"
 
-    # /home/ui/my-associations/none
+    # /home/ui/page-my-associations/none
     def test_with_no_association_shows_the_message(self, client: Any) -> None:
         sign_up(client, "Alice")
 
@@ -178,7 +178,7 @@ class TestMyAssociations:
 
         assert "You are not a member of any association yet." in text_of(part(page, "main"))
 
-    # /home/ui/my-associations/none
+    # /home/ui/page-my-associations/none
     # /home/ui/my-associations/list
     def test_with_an_association_does_not_show_the_message(self, client: Any) -> None:
         sign_up(client, "Alice")
@@ -189,9 +189,9 @@ class TestMyAssociations:
         assert names_listed(client) == [NAME]
         assert "You are not a member of any association yet." not in text_of(page)
 
-    # /home/ui/my-associations/none
+    # /home/ui/page-my-associations/none
     # /home/ui/my-associations/new
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_the_message_and_new_association_follow_the_language(self, client: Any) -> None:
         sign_up(client, "Alice")
         client.cookies.set("language", "fr")
@@ -226,7 +226,9 @@ class TestMyAssociations:
 
 
 class TestNewAssociationScreen:
-    # /core/ui/new-association/form
+    # /core/ui/page-new-association/name
+    # /core/ui/page-new-association/slug
+    # /core/ui/page-new-association/create
     def test_shows_the_form(self, client: Any) -> None:
         sign_up(client, "Alice")
 
@@ -237,7 +239,7 @@ class TestNewAssociationScreen:
         assert "/association/" in text_of(page)
         assert buttons_named(page, "Create association")
 
-    # /ui/forms/limits
+    # /common/ui/general/limits
     def test_the_form_limits_name_to_100_characters(self, client: Any) -> None:
         sign_up(client, "Alice")
 
@@ -245,7 +247,8 @@ class TestNewAssociationScreen:
 
         assert field_limits(page)["Name"] == 100
 
-    # /core/ui/new-association/cancel
+    # /core/ui/page-new-association/cancel-click
+    # /core/ui/page-new-association/cancel
     def test_cancel_leads_to_my_associations(self, client: Any) -> None:
         sign_up(client, "Alice")
 
@@ -253,8 +256,11 @@ class TestNewAssociationScreen:
 
         assert "/" in [link.get("href") for link in links_named(page, "Cancel")]
 
-    # /core/ui/header/location
-    # /core/ui/header/menu
+    # /core/ui/component-header/path
+    # /core/ui/component-header/home
+    # /core/ui/component-header/new
+    # /core/ui/page-new-association/header
+    # /core/ui/component-header/menu
     def test_header_location_leads_to_my_associations_then_names_the_screen(
         self, client: Any
     ) -> None:
@@ -266,7 +272,7 @@ class TestNewAssociationScreen:
         assert header_path_links(page) == {"My associations": "/"}
         assert "Alice" in text_of(part(page, "header"))
 
-    # /core/ui/header/tabs
+    # /core/ui/component-header/tabs
     def test_shows_no_tabs(self, client: Any) -> None:
         sign_up(client, "Alice")
 
@@ -275,8 +281,7 @@ class TestNewAssociationScreen:
         assert header_tabs(page) == []
         assert header_path(page) == ["My associations", "New association"]
 
-    # /core/ui/header/title
-    # /core/ui/new-association/form
+    # /core/ui/component-header/path
     def test_has_no_title_in_the_page(self, client: Any) -> None:
         sign_up(client, "Alice")
 
@@ -285,9 +290,9 @@ class TestNewAssociationScreen:
         assert "New association" in text_of(part(page, "header"))
         assert "New association" not in text_of(part(page, "main"))
 
-    # /core/ui/header/location
-    # /core/ui/new-association/form
-    # /core/ui/header/language
+    # /core/ui/component-header/home
+    # /core/ui/component-header/new
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any) -> None:
         sign_up(client, "Alice")
         client.cookies.set("language", "fr")
@@ -297,7 +302,7 @@ class TestNewAssociationScreen:
         assert "Mes associations" in text_of(part(page, "header"))
         assert "Nouvelle association" in text_of(part(page, "header"))
 
-    # /core/ui/access/signed-out
+    # /core/ui/page-sign-in
     def test_signed_out_shows_sign_in(self, client: Any) -> None:
         response = client.get("/association/new")
 
@@ -307,7 +312,7 @@ class TestNewAssociationScreen:
 
 class TestCreating:
     # /core/operations/create-association/created
-    # /core/ui/new-association/create
+    # /core/ui/page-new-association/submit
     def test_makes_the_user_its_manager(self, client: Any) -> None:
         sign_up(client, "Alice")
         slug = unique_slug()
@@ -319,7 +324,7 @@ class TestCreating:
         assert f"/association/{slug}" in [link.get("href") for link in links]
         assert "manager" in line_of(my_associations(client), NAME).lower()
 
-    # /core/ui/new-association/created
+    # /core/ui/page-new-association/submit/created
     def test_leads_to_the_new_associations_schedule(self, client: Any) -> None:
         sign_up(client, "Alice")
         slug = unique_slug()
@@ -328,9 +333,9 @@ class TestCreating:
 
         assert redirect_of(response) == f"/association/{slug}"
 
-    # /core/ui/new-association/malformed
-    # /core/operations/create-association/malformed-slug
-    # /core/model/association/slug-format
+    # /core/ui/page-new-association/submit/slug
+    # /core/model/slug/format
+    # /core/ui/page-new-association/error
     @pytest.mark.parametrize(
         "slug",
         ["Jardin", "jardin lilas", "jardin_lilas", "-jardin", "jardin-", "jardín", "a" * 51],
@@ -344,7 +349,7 @@ class TestCreating:
         assert not leaves(response)
         assert names_listed(client) == []
 
-    # /core/model/association/slug-format
+    # /core/model/slug/format
     @pytest.mark.parametrize("slug", ["a", "7", "2-jardins", "jardin-des-lilas"])
     def test_a_well_formed_slug_is_not_refused_as_malformed(self, client: Any, slug: str) -> None:
         sign_up(client, "Alice")
@@ -355,7 +360,7 @@ class TestCreating:
         assert MALFORMED_EN not in shown_text(response)
         assert redirect_of(response) == f"/association/{slug}" or TAKEN_EN in shown_text(response)
 
-    # /core/model/association/slug-format
+    # /core/model/slug/format
     # /core/operations/create-association/created
     def test_accepts_a_slug_of_50_characters(self, client: Any) -> None:
         sign_up(client, "Alice")
@@ -379,7 +384,7 @@ class TestCreating:
         assert redirect_of(response) == f"/association/{slug}"
         assert names_listed(client) == ["Repair Café"]
 
-    # /core/ui/new-association/taken
+    # /core/ui/page-new-association/submit/taken
     # /core/operations/create-association/taken
     def test_a_taken_slug_shows_its_message(
         self, client: Any, new_client: Callable[[], Any]
@@ -396,7 +401,7 @@ class TestCreating:
         assert not leaves(response)
         assert names_listed(other) == []
 
-    # /core/ui/new-association/taken
+    # /core/ui/page-new-association/submit/taken
     # /core/operations/create-association/taken
     def test_the_slug_new_shows_the_taken_message(self, client: Any) -> None:
         sign_up(client, "Alice")
@@ -404,9 +409,9 @@ class TestCreating:
         assert TAKEN_EN in shown_text(create_on_screen(client, NAME, "new"))
         assert names_listed(client) == []
 
-    # /core/ui/new-association/malformed
-    # /core/ui/new-association/taken
-    # /core/ui/header/language
+    # /core/ui/page-new-association/submit/slug
+    # /core/ui/page-new-association/submit/taken
+    # /core/ui/component-header/language-change
     def test_messages_follow_the_language(self, client: Any) -> None:
         sign_up(client, "Alice")
         slug = unique_slug()
@@ -417,8 +422,8 @@ class TestCreating:
         assert TAKEN_FR in shown_text(create_on_screen(client, NAME, slug))
 
     # /core/model/name/trimmed
-    # /core/model/association/slug-format
-    # /core/operations/general/refused
+    # /core/model/slug/format
+    # /api/general/malformed
     @pytest.mark.parametrize(
         "body",
         [
@@ -442,7 +447,7 @@ class TestCreating:
         assert not leaves(response)
         assert names_listed(client) == ["Repair Café Belleville"]
 
-    # /ui/errors/generic
+    # /api/general/malformed
     # /core/model/name/trimmed
     @pytest.mark.parametrize("name", ["", " \t\n "])
     def test_an_empty_or_blank_name_shows_the_generic_error_message(

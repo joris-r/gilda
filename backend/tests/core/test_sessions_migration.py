@@ -83,7 +83,7 @@ def browser(server: Any, session_id: str) -> Any:
     return client
 
 
-# /core/operations/migrate-sessions/existing
+# /core/migrations/sessions/existing
 def test_each_session_is_kept_not_shared(migrated: tuple[Any, StoppedClock]) -> None:
     server, clock = migrated
     alice = browser(server, "session-1")

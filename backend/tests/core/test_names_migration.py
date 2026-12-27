@@ -63,9 +63,9 @@ def names_after_migrating(
     return asyncio.run(read())
 
 
-# /core/operations/migrate-names/trimmed
-# /core/operations/migrate-names/blank-association
-# /core/operations/migrate-names/blank-user
+# /core/migrations/names/trimmed
+# /core/migrations/names/blank-association
+# /core/migrations/names/blank-user
 # /core/model/name/trimmed
 def test_trims_the_stored_names_and_replaces_the_blank_ones(
     scratch_database: str,  # noqa: F811
@@ -84,10 +84,10 @@ def test_trims_the_stored_names_and_replaces_the_blank_ones(
     assert display_names == ["Bruno", "Chloé", "Jane Doe", "Jane Doe", "Jane Doe"]
 
 
-# /core/operations/migrate-invisible-names/again
-# /core/operations/migrate-names/trimmed
-# /core/operations/migrate-names/blank-association
-# /core/operations/migrate-names/blank-user
+# /core/migrations/invisible-names/again
+# /core/migrations/names/trimmed
+# /core/migrations/names/blank-association
+# /core/migrations/names/blank-user
 # /core/model/name/trimmed
 def test_trims_the_invisible_ends_of_the_stored_names_and_replaces_the_blank_ones(
     scratch_database: str,  # noqa: F811

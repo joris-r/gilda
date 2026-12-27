@@ -103,7 +103,7 @@ def thursdays_on_now(client: Any, new_client: Callable[[], Any]) -> Iterator[Pla
 
 class TestScheduleHeader:
     # /core/ui/header/location
-    # /core/ui/header/menu
+    # /core/ui/component-header/menu
     def test_shows_the_path_from_my_associations_to_the_association(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -130,7 +130,7 @@ class TestScheduleHeader:
         assert NAME not in main
         assert "My availability" not in main
 
-    # /core/ui/header/tabs
+    # /core/ui/component-header/tabs
     def test_shows_the_tabs_with_schedule_current(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -147,8 +147,8 @@ class TestScheduleHeader:
             ]
             assert current_tabs(page) == ["Schedule"]
 
-    # /core/ui/header/tabs
-    # /core/ui/header/language
+    # /core/ui/component-header/tabs
+    # /core/ui/component-header/language-change
     def test_the_tabs_follow_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         client.cookies.set("language", "fr")
@@ -163,7 +163,7 @@ class TestScheduleHeader:
         ]
         assert current_tabs(page) == ["Planning"]
 
-    # /core/ui/access/signed-out
+    # /core/ui/page-sign-in
     def test_signed_out_shows_sign_in(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
@@ -216,7 +216,7 @@ class TestUnknownAssociation:
         assert UNKNOWN in text_of(response.text)
 
     # /core/ui/unknown-association/shown
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any) -> None:
         sign_up(client, "Alice")
         client.cookies.set("language", "fr")
@@ -227,7 +227,7 @@ class TestUnknownAssociation:
 
 
 class TestDefaultWeeks:
-    # /planning/operations/get-schedule/default
+    # /planning/model/schedule/default-dates
     # /planning/ui/schedule/weeks
     def test_without_a_period_six_weeks_from_the_week_before_todays(
         self, thursdays_on_now: Planning
@@ -239,7 +239,7 @@ class TestDefaultWeeks:
         assert weeks[0] == ("Week 45", ["Thu 5 Nov []"])
         assert weeks[-1] == ("Week 50", ["Thu 10 Dec []"])
 
-    # /planning/operations/get-schedule/default
+    # /planning/model/schedule/default-dates
     # /planning/ui/schedule/weeks
     def test_each_week_shows_every_occurrence_of_its_days(
         self, client: Any, new_client: Callable[[], Any]
@@ -266,7 +266,7 @@ class TestDefaultWeeks:
         )
         assert [len(days) for _, days in weeks] == [7] * 6
 
-    # /planning/operations/get-schedule/default
+    # /planning/model/schedule/default-dates
     def test_the_last_day_is_the_sunday_of_the_sixth_week(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -292,7 +292,7 @@ class TestDefaultWeeks:
             ],
         )
 
-    # /planning/operations/get-schedule/default
+    # /planning/model/schedule/default-dates
     # /planning/ui/schedule/weeks
     @pytest.mark.parametrize(
         ("last", "weeks"),
@@ -320,7 +320,7 @@ class TestDefaultWeeks:
 
         assert headings_of(entries) == weeks
 
-    # /planning/operations/get-schedule/default
+    # /planning/model/schedule/default-dates
     # /planning/ui/schedule/weeks
     @pytest.mark.parametrize(
         ("last", "count"),
@@ -341,7 +341,7 @@ class TestDefaultWeeks:
         # Weeks 45 to 53 of 2026, then those of 2027.
         assert headings[-1] == f"Week {count - 9}"
 
-    # /planning/operations/get-schedule/default
+    # /planning/model/schedule/default-dates
     def test_a_past_period_leaves_six_weeks(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -354,7 +354,7 @@ class TestDefaultWeeks:
 
         assert headings_of(entries) == WEEKS_OPENED
 
-    # /planning/operations/get-schedule/default
+    # /planning/model/schedule/default-dates
     def test_a_manager_sees_the_same_weeks(self, thursdays_on_now: Planning) -> None:
         manager = schedule_shown(thursdays_on_now.alice_client, thursdays_on_now.slug)
         volunteer = schedule_shown(thursdays_on_now.bruno_client, thursdays_on_now.slug)
@@ -363,9 +363,9 @@ class TestDefaultWeeks:
 
 
 class TestToday:
-    # /planning/model/time-zone
-    # /planning/ui/schedule/today
-    # /planning/operations/get-schedule/default
+    # /core/model/association/today
+    # /planning/ui/component-weeks/today-line
+    # /planning/model/schedule/default-dates
     # /core/model/association/timezone
     @pytest.mark.parametrize(
         ("now", "line", "first_week"),
@@ -403,7 +403,7 @@ class TestToday:
 
 
 class TestTodayAndPeriodLines:
-    # /planning/ui/schedule/today
+    # /planning/ui/component-weeks/today-line
     def test_the_today_line_separates_the_past_weeks_from_the_current_week(
         self, thursdays_on_now: Planning
     ) -> None:
@@ -415,7 +415,7 @@ class TestTodayAndPeriodLines:
             *WEEKS_OPENED[1:],
         ]
 
-    # /planning/ui/schedule/today
+    # /planning/ui/component-weeks/today-line
     def test_the_today_line_shows_today_without_time_travel(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -541,9 +541,9 @@ class TestTodayAndPeriodLines:
         for entries in (without, past):
             assert [e for e in entries if isinstance(e, str)] == ["Today · Monday 9 November 2026"]
 
-    # /planning/ui/schedule/today
+    # /planning/ui/component-weeks/today-line
     # /planning/ui/schedule/period-lines
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_follow_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
@@ -578,7 +578,7 @@ class TestColumns:
         weeks = [entry for entry in entries if isinstance(entry, tuple)]
         assert weeks[1] == ("Week 46", ["Thu 12 Nov [] []", "Sat 14 Nov []"])
 
-    # /planning/ui/schedule/closed
+    # /planning/ui/component-weeks/closed
     def test_a_weekday_closed_in_one_week_keeps_its_column(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -593,7 +593,7 @@ class TestColumns:
         weeks = [entry for entry in entries if isinstance(entry, tuple)]
         assert weeks[1] == ("Week 46", ["Thu 12 Nov []", "Sat 14 Nov Closed Fête"])
 
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_day_labels_follow_the_language(self, thursdays_on_now: Planning) -> None:
         thursdays_on_now.bruno_client.cookies.set("language", "fr")
 
@@ -685,8 +685,8 @@ class TestOccurrences:
         assert day_shown(planning.chloe_client, planning.slug, thursday) == "[~~Bruno~~]"
 
     # /planning/ui/schedule/occurrence
-    # /planning/operations/get-schedule/registration
-    # /planning/operations/get-schedule/result
+    # /planning/model/schedule/stands-for
+    # /planning/model/schedule/schedule-of
     def test_shows_the_latest_cancelled_registration_when_none_other(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -705,7 +705,7 @@ class TestOccurrences:
         assert day_shown(client, planning.slug, thursday) == "[~~Chloé~~]"
 
     # /planning/ui/schedule/occurrence
-    # /planning/operations/get-schedule/registration
+    # /planning/model/schedule/stands-for
     def test_shows_a_new_registration_over_a_cancelled_one(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -734,7 +734,7 @@ class TestOccurrences:
         assert items(day_shown(client, planning.slug, thursday)) == ["[Bruno]", "[]"]
 
     # /planning/operations/get-schedule/order
-    # /planning/operations/get-schedule/default
+    # /planning/model/schedule/default-dates
     # /planning/ui/schedule/obsolete
     def test_occurrences_and_obsolete_registrations_come_by_date_then_start(
         self, client: Any, new_client: Callable[[], Any]
@@ -857,7 +857,7 @@ class TestNoOpenings:
         assert EMPTY not in text_of(part(page, "main"))
 
     # /planning/ui/schedule/empty
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         client.cookies.set("language", "fr")
@@ -878,7 +878,7 @@ class TestNoOpenings:
         assert entries == []
 
     # /planning/ui/schedule/empty
-    # /planning/ui/schedule/closed-days
+    # /planning/ui/component-weeks/day
     def test_with_only_closed_days_says_so_above_the_weeks_that_hold_one(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -919,7 +919,7 @@ class TestNoOpenings:
         assert EMPTY not in text_of(part(page, "main"))
 
     # /planning/ui/schedule/empty
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_with_only_closed_days_follows_the_language(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -935,7 +935,7 @@ class TestNoOpenings:
 
 
 class TestClosures:
-    # /planning/ui/schedule/closed
+    # /planning/ui/component-weeks/closed
     def test_a_day_covered_by_a_closure_shows_closed_and_its_label(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -950,7 +950,7 @@ class TestClosures:
         assert day_in(entries, saturday) == "Closed Fête du quartier"
         assert day_in(entries, day_of_week("saturday", 2)) == "[]"
 
-    # /planning/ui/schedule/closed
+    # /planning/ui/component-weeks/closed
     def test_a_day_under_several_closures_shows_their_labels_by_first_date(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -970,7 +970,7 @@ class TestClosures:
         assert day_in(entries, day_of_week("thursday", 2)) == "Closed Travaux"
         assert day_in(entries, day_of_week("saturday", 3)) == "[]"
 
-    # /planning/ui/schedule/closed
+    # /planning/ui/component-weeks/closed
     # /planning/operations/add-closure/added
     def test_a_closure_without_a_label_shows_closed(
         self, client: Any, new_client: Callable[[], Any]
@@ -982,7 +982,7 @@ class TestClosures:
 
         assert day_shown(planning.bruno_client, planning.slug, thursday) == "Closed"
 
-    # /planning/ui/schedule/closed
+    # /planning/ui/component-weeks/closed
     def test_covers_each_day_from_its_first_to_its_last(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1003,8 +1003,8 @@ class TestClosures:
             ]
         ] == ["[]", "Closed Fête", "Closed Fête", "[]"]
 
-    # /planning/ui/schedule/closed
-    # /planning/operations/get-schedule/closures
+    # /planning/ui/component-weeks/closed
+    # /planning/model/schedule/schedule-of
     def test_a_closure_that_started_before_the_shown_weeks_shows_on_its_shown_days(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1019,7 +1019,7 @@ class TestClosures:
         assert day_in(entries, day_of_week("thursday", -1)) == "Closed Travaux"
         assert day_in(entries, day_of_week("thursday", 0)) == "[]"
 
-    # /planning/ui/schedule/closed
+    # /planning/ui/component-weeks/closed
     # /planning/ui/schedule/obsolete
     # /planning/model/registration
     def test_the_closure_hides_the_registration_held_on_it(
@@ -1035,8 +1035,8 @@ class TestClosures:
             "Closed Fête du quartier [Bruno obsolete]"
         )
 
-    # /planning/ui/schedule/closed
-    # /core/ui/header/language
+    # /planning/ui/component-weeks/closed
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
@@ -1051,8 +1051,8 @@ class TestClosures:
 
 
 class TestClosedDays:
-    # /planning/operations/get-schedule/closed-days
-    # /planning/ui/schedule/closed-days
+    # /planning/model/schedule/schedule-of
+    # /planning/ui/component-weeks/day
     def test_a_closed_day_shows_though_no_occurrence_falls_on_its_weekday(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1070,8 +1070,8 @@ class TestClosedDays:
         assert day_in(entries, "2026-11-05") == "[]"
         assert day_in(entries, "2026-11-12") == "Closed Vacances"
 
-    # /planning/operations/get-schedule/closed-days
-    # /planning/ui/schedule/closed-days
+    # /planning/model/schedule/schedule-of
+    # /planning/ui/component-weeks/day
     def test_a_date_that_is_not_on_a_slots_weekday_is_not_a_closed_day(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1086,8 +1086,8 @@ class TestClosedDays:
         days = [text for entry in entries if isinstance(entry, tuple) for text in entry[1]]
         assert all(text.startswith("Thu ") for text in days), days
 
-    # /planning/operations/get-schedule/closed-days
-    # /planning/ui/schedule/closed-days
+    # /planning/model/schedule/schedule-of
+    # /planning/ui/component-weeks/day
     def test_a_closure_after_the_shown_weeks_shows_once_they_are_added(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1105,8 +1105,8 @@ class TestClosedDays:
         assert "Closed" not in str(before)
         assert day_in(more, "2026-12-19") == "Closed Fêtes"
 
-    # /planning/ui/schedule/closed-days
-    # /planning/operations/get-schedule/closed-days
+    # /planning/ui/component-weeks/day
+    # /planning/model/schedule/schedule-of
     def test_the_weeks_added_show_the_closed_days_of_the_whole_range(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1122,8 +1122,8 @@ class TestClosedDays:
         assert day_in(entries, "2026-11-07") == "Closed Vacances"
         assert day_in(entries, "2026-12-19") == "[]"
 
-    # /planning/ui/schedule/closed-days
-    # /core/ui/header/language
+    # /planning/ui/component-weeks/day
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
@@ -1145,8 +1145,8 @@ class TestWeeksAgain:
 
     FIRST, LAST = "2026-11-02", "2026-12-13"
 
-    # /planning/ui/schedule/new-day
-    # /planning/operations/get-schedule/range
+    # /planning/ui/page-schedule/new-day
+    # /planning/operations/get-schedule/schedule
     def test_shows_the_same_weeks_as_they_now_are(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
         planning.registered(planning.chloe_client, planning.chloe, "2026-11-12", "10:00", "13:00")
@@ -1159,7 +1159,7 @@ class TestWeeksAgain:
         assert day_in(entries, "2026-11-12") == "[Chloé]"
         assert "Today · Monday 9 November 2026" in entries
 
-    # /planning/ui/schedule/new-day
+    # /planning/ui/page-schedule/new-day
     def test_keeps_the_weeks_added_by_more_weeks(self, thursdays_on_now: Planning) -> None:
         response = weeks_again(
             thursdays_on_now.bruno_client, thursdays_on_now.slug, self.FIRST, "2027-01-10"
@@ -1169,8 +1169,8 @@ class TestWeeksAgain:
         assert len(headings_of(schedule_entries(response.text))) == 10
         assert buttons_named(response.text, "More weeks", hidden=True)
 
-    # /planning/ui/schedule/new-day
-    # /planning/model/time-zone
+    # /planning/ui/page-schedule/new-day
+    # /core/model/association/today
     def test_follows_the_new_today(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
         before = weeks_again(planning.bruno_client, planning.slug, self.FIRST, self.LAST).text
@@ -1185,7 +1185,7 @@ class TestWeeksAgain:
         assert not opens_menu(after, "2026-11-12")
         assert opens_menu(after, "2026-11-19")
 
-    # /planning/ui/schedule/new-day
+    # /planning/ui/page-schedule/new-day
     def test_a_volunteer_and_a_manager_get_the_same_weeks(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
 
@@ -1195,7 +1195,7 @@ class TestWeeksAgain:
         assert headings_of(schedule_entries(manager.text)) == WEEKS_OPENED
         assert schedule_entries(manager.text) == schedule_entries(volunteer.text)
 
-    # /planning/ui/schedule/new-day-signed-out
+    # /api/general/signed-out
     def test_signed_out_is_refused_as_such(
         self, thursdays_on_now: Planning, new_client: Callable[[], Any]
     ) -> None:
@@ -1218,7 +1218,7 @@ class TestWeeksAgain:
         assert "Week" not in response.text
 
     # /planning/ui/schedule/new-day-failed
-    # /planning/operations/get-schedule/reversed
+    # /planning/model/date-range/order
     def test_reversed_dates_are_refused_otherwise(self, thursdays_on_now: Planning) -> None:
         response = weeks_again(
             thursdays_on_now.bruno_client, thursdays_on_now.slug, self.LAST, self.FIRST
@@ -1229,9 +1229,9 @@ class TestWeeksAgain:
         # Raw: no part of the schedule leaks, in an attribute either.
         assert "Week" not in response.text
 
-    # /planning/ui/schedule/new-day
+    # /planning/ui/page-schedule/new-day
     # /planning/operations/get-schedule/long
-    # /planning/operations/get-schedule/range
+    # /planning/operations/get-schedule/schedule
     # /planning/ui/schedule/weeks
     def test_shows_168_dates_without_more_weeks(self, thursdays_on_now: Planning) -> None:
         response = weeks_again(
@@ -1350,7 +1350,7 @@ class TestObsoleteRegistrations:
         assert day_shown(client, planning.slug, thursday) == "[Bruno]"
 
     # /planning/ui/schedule/obsolete
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         slot = planning.add_slot("thursday", "10:00", "13:00")
@@ -1373,7 +1373,7 @@ class TestMoreWeeks:
         assert button_after_every(main, "More weeks", "section")
 
     # /planning/ui/schedule/weeks
-    # /planning/operations/get-schedule/default
+    # /planning/model/schedule/default-dates
     @pytest.mark.parametrize(
         ("last", "more"), [("2027-04-04", True), ("2027-04-11", False), ("2027-12-31", False)]
     )
@@ -1404,7 +1404,7 @@ class TestMoreWeeks:
 
     # /planning/ui/schedule/more
     # /planning/ui/schedule/weeks
-    # /planning/operations/get-schedule/range
+    # /planning/operations/get-schedule/schedule
     @pytest.mark.parametrize(
         ("last", "count", "more"),
         [("2027-03-14", 23, True), ("2027-03-21", 24, False), ("2027-03-28", 24, False)],
@@ -1424,7 +1424,7 @@ class TestMoreWeeks:
         assert bool(buttons_named(patched(response), "More weeks")) == more
 
     # /planning/operations/get-schedule/long
-    # /ui/errors/generic
+    # /common/ui/general/failed
     def test_shown_weeks_holding_more_than_168_dates_are_refused(
         self, thursdays_on_now: Planning
     ) -> None:
@@ -1438,7 +1438,7 @@ class TestMoreWeeks:
         assert "Week" not in text
 
     # /planning/ui/schedule/more
-    # /planning/operations/get-schedule/range
+    # /planning/operations/get-schedule/schedule
     def test_adds_the_four_weeks_that_follow(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
 
@@ -1456,7 +1456,7 @@ class TestMoreWeeks:
         assert len(buttons_named(patched(response), "More weeks")) == 1
 
     # /planning/ui/schedule/more
-    # /planning/operations/get-schedule/range
+    # /planning/operations/get-schedule/schedule
     def test_adds_four_more_each_time(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
 
@@ -1494,8 +1494,8 @@ class TestMoreWeeks:
         assert day_in(entries, late_thursday) == "[Bruno]"
         assert day_in(entries, late_saturday) == "Closed Fête"
 
-    # /planning/operations/get-schedule/reversed
-    # /ui/errors/generic
+    # /planning/model/date-range/order
+    # /common/ui/general/failed
     def test_shown_weeks_that_end_before_they_start_are_refused(
         self, thursdays_on_now: Planning
     ) -> None:
@@ -1509,7 +1509,7 @@ class TestMoreWeeks:
         assert "Week" not in text
 
     # /planning/ui/schedule/more
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_follows_the_language(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
         planning.bruno_client.cookies.set("language", "fr")
@@ -1520,7 +1520,7 @@ class TestMoreWeeks:
         assert headings_of(schedule_entries(patched(response)))[-1] == "Semaine 1"
         assert "Plus de semaines" in text
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     @pytest.mark.parametrize(
         "body",
         [
@@ -1542,7 +1542,7 @@ class TestMoreWeeks:
         assert "Week" not in text
 
     # /planning/operations/get-schedule/member
-    # /ui/errors/generic
+    # /common/ui/general/failed
     def test_a_non_member_sees_none_of_the_weeks(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1560,7 +1560,7 @@ class TestMoreWeeks:
         assert "Bruno" not in response.text
         assert "Week" not in response.text
 
-    # /core/ui/access/action
+    # /api/general/signed-out
     def test_signed_out_leads_to_sign_in(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
@@ -1576,7 +1576,7 @@ class TestMoreWeeks:
 class TestOwnOccurrences:
     """Which occurrences and obsolete registrations stand out as the user's."""
 
-    # /planning/ui/schedule/own
+    # /planning/ui/component-weeks/own
     def test_the_users_registration_stands_out_to_them_alone(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1595,7 +1595,7 @@ class TestOwnOccurrences:
         assert own_shown(client, planning.slug, bruno_day) == []
         assert own_shown(client, planning.slug, chloe_day) == []
 
-    # /planning/ui/schedule/own
+    # /planning/ui/component-weeks/own
     def test_a_registration_proposed_to_the_user_stands_out_to_them(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1608,7 +1608,7 @@ class TestOwnOccurrences:
         assert day_shown(client, planning.slug, thursday) == "[Bruno ?]"
         assert own_shown(client, planning.slug, thursday) == []
 
-    # /planning/ui/schedule/own
+    # /planning/ui/component-weeks/own
     def test_the_users_cancelled_registration_does_not_stand_out(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1625,7 +1625,7 @@ class TestOwnOccurrences:
         assert own_shown(planning.bruno_client, planning.slug, thursday) == []
         assert own_shown(planning.bruno_client, planning.slug, other) == ["Bruno"]
 
-    # /planning/ui/schedule/own
+    # /planning/ui/component-weeks/own
     def test_the_users_obsolete_registration_stands_out_to_them(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1639,7 +1639,7 @@ class TestOwnOccurrences:
         assert day_shown(planning.chloe_client, planning.slug, thursday) == "[Bruno obsolete]"
         assert own_shown(planning.chloe_client, planning.slug, thursday) == []
 
-    # /planning/ui/schedule/own
+    # /planning/ui/component-weeks/own
     def test_the_users_past_registration_stands_out_to_them(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1656,7 +1656,7 @@ class TestOwnOccurrences:
         assert own_in(page, "2026-11-12") == ["Bruno"]
         assert own_shown(planning.chloe_client, planning.slug, "2026-11-12") == []
 
-    # /planning/ui/schedule/own
+    # /planning/ui/component-weeks/own
     # /planning/ui/schedule/more
     def test_in_the_weeks_more_weeks_adds(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
@@ -1669,8 +1669,8 @@ class TestOwnOccurrences:
         assert day_in(schedule_entries(patched(chloe)), "2026-12-17") == "[Bruno]"
         assert own_in(patched(chloe), "2026-12-17") == []
 
-    # /planning/ui/schedule/own
-    # /planning/ui/schedule/new-day
+    # /planning/ui/component-weeks/own
+    # /planning/ui/page-schedule/new-day
     def test_in_the_weeks_shown_again(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
         planning.registered(planning.bruno_client, planning.bruno, "2026-11-12", "10:00", "13:00")
@@ -1683,7 +1683,7 @@ class TestOwnOccurrences:
         assert day_in(schedule_entries(chloe.text), "2026-11-12") == "[Bruno]"
         assert own_in(chloe.text, "2026-11-12") == []
 
-    # /planning/ui/schedule/own
+    # /planning/ui/component-weeks/own
     # /planning/ui/occurrence-menu/closes
     def test_an_occurrence_the_user_signs_up_for_stands_out_at_once(
         self, client: Any, new_client: Callable[[], Any]
@@ -1734,7 +1734,7 @@ def absent(text: str) -> tuple[str, str]:
 class TestOwnAbsent:
     """The absence icon on the user's own occurrences that one of their absences covers."""
 
-    # /planning/ui/schedule/own-absent
+    # /planning/ui/component-weeks/own-absent
     def test_the_users_occurrence_an_absence_covers_has_the_absence_icon(
         self, thursdays_on_now: Planning
     ) -> None:
@@ -1749,7 +1749,7 @@ class TestOwnAbsent:
         assert marked_shown(bruno, slug, "2026-11-19") == [("Bruno", [])]
         assert own_shown(bruno, slug, "2026-11-12") == ["Bruno"]
 
-    # /planning/ui/schedule/own-absent
+    # /planning/ui/component-weeks/own-absent
     def test_a_proposed_registration_on_a_single_day_absence(
         self, thursdays_on_now: Planning
     ) -> None:
@@ -1761,7 +1761,7 @@ class TestOwnAbsent:
 
         assert marked == [("Bruno ?", [absent("Absent Thu 26 Nov 2026")])]
 
-    # /planning/ui/schedule/own-absent
+    # /planning/ui/component-weeks/own-absent
     def test_only_the_user_sees_it_on_their_own(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
         add_absence(planning.bruno_client, planning, "2026-11-12", "2026-11-12")
@@ -1777,7 +1777,7 @@ class TestOwnAbsent:
         icon = absent("Absent Thu 12 Nov 2026")
         assert marked_shown(planning.bruno_client, slug, "2026-11-12") == [("Bruno", [icon])]
 
-    # /planning/ui/schedule/own-absent
+    # /planning/ui/component-weeks/own-absent
     def test_not_on_a_cancelled_or_obsolete_registration(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
         add_absence(planning.bruno_client, planning, "2026-11-12", "2026-11-19")
@@ -1796,7 +1796,7 @@ class TestOwnAbsent:
             ("Bruno obsolete", []),
         ]
 
-    # /planning/ui/schedule/own-absent
+    # /planning/ui/component-weeks/own-absent
     def test_not_for_an_absence_in_another_association(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
         other = create_association(planning.bruno_client, "Repair Café Belleville")
@@ -1807,7 +1807,7 @@ class TestOwnAbsent:
 
         assert marked == [("Bruno", [])]
 
-    # /planning/ui/schedule/own-absent
+    # /planning/ui/component-weeks/own-absent
     # /planning/ui/schedule/more
     def test_in_the_weeks_more_weeks_adds(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
@@ -1820,8 +1820,8 @@ class TestOwnAbsent:
             ("Bruno", [absent("Absent Thu 17 Dec 2026")])
         ]
 
-    # /planning/ui/schedule/own-absent
-    # /planning/ui/schedule/new-day
+    # /planning/ui/component-weeks/own-absent
+    # /planning/ui/page-schedule/new-day
     def test_in_the_weeks_shown_again(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
         add_absence(planning.bruno_client, planning, "2026-11-12", "2026-11-12")
@@ -1834,8 +1834,8 @@ class TestOwnAbsent:
             ("Bruno", [absent("Absent Thu 12 Nov 2026")])
         ]
 
-    # /planning/ui/schedule/own-absent
-    # /core/ui/header/language
+    # /planning/ui/component-weeks/own-absent
+    # /core/ui/component-header/language-change
     def test_in_french(self, thursdays_on_now: Planning) -> None:
         planning = thursdays_on_now
         add_absence(planning.bruno_client, planning, "2026-11-10", "2026-11-12")

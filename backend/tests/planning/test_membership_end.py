@@ -84,8 +84,8 @@ def rejoin(planning: Planning) -> None:
     assert added["user_id"] == planning.bruno["id"]
 
 
-# /planning/operations/remove-member/planning
-# /planning/operations/delete-account/planning
+# /planning/operations/remove-member/removed
+# /planning/operations/delete-account/deleted
 @ENDINGS
 def test_upcoming_registrations_become_cancelled(
     client: Any, new_client: Callable[[], Any], end: Callable[[Planning], None]
@@ -104,8 +104,8 @@ def test_upcoming_registrations_become_cancelled(
         assert registration_on(planning, day) == "[~~Bruno~~]"
 
 
-# /planning/operations/remove-member/planning
-# /planning/operations/delete-account/planning
+# /planning/operations/remove-member/removed
+# /planning/operations/delete-account/deleted
 @ENDINGS
 def test_a_registration_today_becomes_cancelled(
     client: Any, new_client: Callable[[], Any], end: Callable[[Planning], None]
@@ -123,7 +123,7 @@ def test_a_registration_today_becomes_cancelled(
     assert registration_on(planning, today.isoformat()) == "[~~Bruno~~]"
 
 
-# /planning/operations/remove-member/planning
+# /planning/operations/remove-member/removed
 # /planning/operations/register/self
 def test_the_freed_occurrence_can_be_registered_again(
     client: Any, new_client: Callable[[], Any]
@@ -138,8 +138,8 @@ def test_the_freed_occurrence_can_be_registered_again(
     planning.registered(planning.chloe_client, planning.chloe, day, *THURSDAY)
 
 
-# /planning/operations/remove-member/planning
-# /planning/operations/delete-account/planning
+# /planning/operations/remove-member/removed
+# /planning/operations/delete-account/deleted
 @ENDINGS
 def test_past_registrations_stay_with_the_display_name(
     client: Any, new_client: Callable[[], Any], end: Callable[[Planning], None]
@@ -156,7 +156,7 @@ def test_past_registrations_stay_with_the_display_name(
     assert registration_on(planning, past_day) == "[Bruno]"
 
 
-# /planning/operations/remove-member/planning
+# /planning/operations/remove-member/removed
 def test_registrations_of_other_members_and_associations_stay(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -181,7 +181,7 @@ def chosen(planning: Planning, as_client: Any, slot: dict[str, Any], value: str)
     assert "Something went wrong" not in text, text
 
 
-# /planning/operations/remove-member/planning
+# /planning/operations/remove-member/removed
 def test_preferences_absences_and_note_are_deleted(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -203,7 +203,7 @@ def test_preferences_absences_and_note_are_deleted(
     assert note == "Note for the managers None"
 
 
-# /planning/operations/delete-account/planning
+# /planning/operations/delete-account/deleted
 def test_account_deletion_deletes_preferences_absences_and_note(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -224,7 +224,7 @@ def test_account_deletion_deletes_preferences_absences_and_note(
     assert preferences_stored(manager, planning.slug) == set()
 
 
-# /planning/operations/remove-member/planning
+# /planning/operations/remove-member/removed
 def test_preferences_of_the_other_members_stay(client: Any, new_client: Callable[[], Any]) -> None:
     planning = Planning(client, new_client)
     slot = planning.add_slot("thursday", *THURSDAY)

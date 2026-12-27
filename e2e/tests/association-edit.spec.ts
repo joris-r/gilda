@@ -73,8 +73,14 @@ async function ask(page: Page, displayName: string, action: string, question: st
 }
 
 test.describe('Association: the edit dialog', () => {
-  // /core/ui/association/edit
-  // /ui/forms/dialog
+  // /core/ui/page-association/edit-click
+  // /core/ui/dialog-member/title
+  // /core/ui/dialog-member/email
+  // /core/ui/dialog-member/role
+  // /core/ui/dialog-member/save
+  // /core/ui/dialog-member/invite
+  // /core/ui/dialog-member/remove
+  // /common/ui/general/form
   test('the edit icon opens it, with the email, the role and its actions', async ({
     page,
     request,
@@ -93,7 +99,7 @@ test.describe('Association: the edit dialog', () => {
     await expect(dialog).not.toContainText(/sign-in link/i)
   })
 
-  // /core/ui/association/edit
+  // /core/ui/dialog-member/role
   test("a manager's dialog shows Manager", async ({ page, request }) => {
     await openAssociation(page, request)
 
@@ -101,7 +107,7 @@ test.describe('Association: the edit dialog', () => {
   })
 
   for (const way of ['Cancel', 'the close button', 'Escape']) {
-    // /ui/forms/close
+    // /common/ui/general/close
     test(`${way} closes it, changing nothing`, async ({ page, request }) => {
       await openAssociation(page, request)
       const dialog = await openEdit(page, 'Chloé')
@@ -118,7 +124,7 @@ test.describe('Association: the edit dialog', () => {
     })
   }
 
-  // /ui/forms/close
+  // /common/ui/general/close
   test('reopened after a Cancel, it shows the role again', async ({ page, request }) => {
     await openAssociation(page, request)
     const dialog = await openEdit(page, 'Chloé')
@@ -130,7 +136,7 @@ test.describe('Association: the edit dialog', () => {
 })
 
 test.describe('Association: changing the role', () => {
-  // /core/ui/association/changed
+  // /core/ui/dialog-member/submit/changed
   // /core/operations/change-role/changed
   test('Save with another role closes the dialog, says so and shows the role', async ({
     page,
@@ -148,20 +154,8 @@ test.describe('Association: changing the role', () => {
     await expect(role(await openEdit(page, 'Chloé'))).toHaveValue('manager')
   })
 
-  // /core/ui/association/same-role
-  test('Save with the same role closes the dialog and says nothing', async ({ page, request }) => {
-    await openAssociation(page, request)
-
-    const dialog = await openEdit(page, 'Chloé')
-    await dialog.getByRole('button', { name: 'Save' }).click()
-
-    await expect(dialog).toBeHidden()
-    await expect(page.getByText(/is now/)).toHaveCount(0)
-    await expect(line(page, 'Chloé')).toContainText(/volunteer/i)
-  })
-
-  // /core/ui/association/last-manager
-  // /ui/forms/failure
+  // /core/ui/dialog-member/submit/last-manager
+  // /common/ui/general/failure
   // /core/operations/change-role/last-manager
   test('demoting the last manager: the dialog stays open, with its message', async ({
     page,
@@ -180,9 +174,9 @@ test.describe('Association: changing the role', () => {
     await expect(line(page, 'Alice')).toContainText(/manager/i)
   })
 
-  // /ui/forms/failure
-  // /ui/errors/generic
-  // /ui/errors/kept
+  // /common/ui/general/failure
+  // /common/ui/general/failed
+  // /common/ui/general/kept
   test('when the server fails: the generic error in the dialog', async ({ page, request }) => {
     await openAssociation(page, request)
     await page.route('**/role', (route) => route.fulfill({ status: 500, body: 'failure' }))
@@ -197,9 +191,13 @@ test.describe('Association: changing the role', () => {
 })
 
 test.describe('Association: Remove from the association', () => {
-  // /core/ui/association/removed
+  // /core/ui/dialog-remove-a-member/confirm-click/removed
   // /core/operations/remove-member/removed
-  // /ui/forms/nested
+  // /core/ui/dialog-member/confirmed
+  // /core/ui/page-association/member-dialog
+  // /core/ui/dialog-member/remove
+  // /core/ui/dialog-member/remove-click
+  // /core/ui/dialog-remove-a-member/confirm
   test('confirming removes the member and says so', async ({ page, request }) => {
     await openAssociation(page, request)
 
@@ -214,7 +212,7 @@ test.describe('Association: Remove from the association', () => {
     await expect(line(page, 'Chloé')).toHaveCount(0)
   })
 
-  // /ui/forms/cancel
+  // /common/ui/general/close
   test('Cancel of the confirmation changes nothing', async ({ page, request }) => {
     await openAssociation(page, request)
 
@@ -227,9 +225,13 @@ test.describe('Association: Remove from the association', () => {
     await expect(line(page, 'Chloé')).toBeVisible()
   })
 
-  // /core/ui/association/remove-last-manager
+  // /core/ui/dialog-remove-a-member/confirm-click/last-manager
   // /core/operations/remove-member/last-manager
-  test('removing the last manager says so and changes nothing', async ({ page, request }) => {
+  // /common/ui/general/failure
+  test('removing the last manager: the confirmation stays open, with its message', async ({
+    page,
+    request,
+  }) => {
     await openAssociation(page, request)
 
     const confirmation = await askToRemove(
@@ -239,13 +241,14 @@ test.describe('Association: Remove from the association', () => {
     )
     await confirmation.getByRole('button', { name: 'Remove' }).click()
 
-    await expect(page.getByText(LAST_MANAGER).filter({ visible: true })).toBeVisible()
+    await expect(confirmation.getByText(LAST_MANAGER)).toBeVisible()
+    await expect(confirmation).toBeVisible()
     await page.reload()
     await datastarReady(page)
     await expect(line(page, 'Alice')).toContainText(/manager/i)
   })
 
-  // /core/ui/association/themself
+  // /core/ui/dialog-remove-a-member/confirm-click/removed
   // /core/operations/remove-member/removed
   test('a manager who removes themself is led to My associations', async ({ page, request }) => {
     await openAssociation(page, request, [['Zoé', 'manager']])
@@ -262,8 +265,9 @@ test.describe('Association: Remove from the association', () => {
     await expect(page.locator('main')).not.toContainText('Jardin partagé')
   })
 
-  // /ui/forms/failure
-  // /ui/errors/generic
+  // /common/ui/general/failure
+  // /common/ui/general/failed
+  // /core/ui/dialog-remove-a-member/error
   test('when the server fails: the generic error in the confirmation', async ({
     page,
     request,
@@ -280,7 +284,7 @@ test.describe('Association: Remove from the association', () => {
 })
 
 test.describe('Association: a confirmation asked from the edit dialog', () => {
-  // /ui/forms/fresh
+  // /common/ui/general/failure
   test('cancelled after a failed try, leaves no generic error in the form', async ({
     page,
     request,
@@ -300,10 +304,11 @@ test.describe('Association: a confirmation asked from the edit dialog', () => {
 })
 
 test.describe('Association: Send an invitation', () => {
-  // /core/ui/association/invite
-  // /core/ui/association/sent
+  // /core/ui/dialog-member/invite-click
+  // /core/ui/dialog-invite-a-member/question
+  // /core/ui/dialog-invite-a-member/confirm-click/sent
   // /core/operations/send-invitation/sent
-  // /ui/forms/nested
+  // /core/ui/dialog-member/confirmed
   test('confirming sends the invitation and says so', async ({ page, request }) => {
     const chloe = await openAssociation(page, request)
     const before = await emailCount(chloe)
@@ -311,12 +316,12 @@ test.describe('Association: Send an invitation', () => {
     const confirmation = await ask(page, 'Chloé', 'Send an invitation', INVITE_CHLOE)
     await confirmation.getByRole('button', { name: 'Send', exact: true }).click()
 
-    await expect(page.getByText("Chloé's invitation is sent.")).toBeVisible()
+    await expect(page.getByText('We are sending Chloé an invitation.')).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect.poll(() => emailCount(chloe)).toBe(before + 1)
   })
 
-  // /ui/forms/cancel
+  // /common/ui/general/close
   test('Cancel of the confirmation changes nothing', async ({ page, request }) => {
     const chloe = await openAssociation(page, request)
     const before = await emailCount(chloe)
@@ -331,8 +336,9 @@ test.describe('Association: Send an invitation', () => {
     expect(await emailCount(chloe)).toBe(before)
   })
 
-  // /ui/forms/failure
-  // /ui/errors/generic
+  // /common/ui/general/failure
+  // /common/ui/general/failed
+  // /core/ui/dialog-invite-a-member/error
   test('when the server fails: the generic error in the confirmation', async ({
     page,
     request,

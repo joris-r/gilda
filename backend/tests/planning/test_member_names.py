@@ -76,7 +76,7 @@ def test_a_cancelled_registration_shows_the_member_name_struck(
 
 # /planning/model/registration
 # /planning/ui/schedule/occurrence
-# /planning/operations/remove-member/planning
+# /planning/operations/remove-member/removed
 def test_a_former_members_registration_shows_their_display_name(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -91,7 +91,7 @@ def test_a_former_members_registration_shows_their_display_name(
     assert day_shown(planning.chloe_client, planning.slug, day) == "[~~Bruno~~]"
 
 
-# /planning/operations/remove-member/planning
+# /planning/operations/remove-member/removed
 # /planning/model/registration
 def test_the_other_registrations_of_a_removed_member_stay_with_their_display_name(
     client: Any, new_client: Callable[[], Any]
@@ -117,8 +117,8 @@ def test_a_free_occurrence_offers_the_member_names(
     assert offered == ["Alice", "Bruno-1", "Bruno-2", "Chloé"]
 
 
-# /planning/ui/occurrence-menu/order
-# /planning/ui/occurrence-menu/count
+# /planning/ui/dialog-occurrence-menu/order
+# /planning/ui/dialog-occurrence-menu/name
 def test_equal_members_are_ordered_by_member_name(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -138,7 +138,7 @@ def test_equal_members_are_ordered_by_member_name(
     ]
 
 
-# /planning/ui/occurrence-menu/taken-names
+# /planning/ui/dialog-occurrence-menu/names
 def test_a_taken_occurrence_offers_the_member_names_but_the_registered_one(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -164,8 +164,7 @@ def test_the_move_question_names_the_members_by_member_name(
     assert dialogs_named(menu, "Give this slot to Bruno-1 instead of Bruno-2?")
 
 
-# /planning/ui/members-preferences/grid
-# /planning/ui/members-preferences/preferences-order
+# /planning/ui/component-members-preferences/grid
 def test_preference_rows_are_labelled_with_the_member_name_in_the_members_order(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -182,7 +181,7 @@ def test_preference_rows_are_labelled_with_the_member_name_in_the_members_order(
     assert len(columns) == 1
 
 
-# /home/ui/association-summary/registration
+# /home/ui/page-my-associations/registration
 # /planning/model/registration
 def test_my_associations_shows_the_member_name_of_each_registration(
     client: Any, new_client: Callable[[], Any]

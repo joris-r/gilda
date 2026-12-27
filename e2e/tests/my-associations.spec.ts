@@ -57,9 +57,10 @@ function jardin(page: Page) {
 
 test.describe('My associations', () => {
   // /home/ui/my-associations/new
-  // /core/ui/new-association/cancel
-  // /core/ui/header/title
-  // /home/ui/my-associations/none
+  // /core/ui/page-new-association/cancel-click
+  // /core/ui/component-header/path
+  // /core/ui/component-header/new
+  // /home/ui/page-my-associations/none
   test('New association leads to its screen, and Cancel back', async ({ page, request }) => {
     await signedIn(page, request)
 
@@ -74,7 +75,8 @@ test.describe('My associations', () => {
     await expect(page.getByText('You are not a member of any association yet.')).toBeVisible()
   })
 
-  // /core/ui/header/location
+  // /core/ui/component-header/home
+  // /core/ui/component-header/home-click
   test("the header's My associations leads back from New association", async ({
     page,
     request,
@@ -110,7 +112,7 @@ test.describe('My associations', () => {
 test.describe('Registrations summary', () => {
   // /home/ui/association-summary/acknowledge
   // /home/ui/association-summary/obsolete
-  // /home/ui/association-summary/schedule-link
+  // /home/ui/page-my-associations/registration-click
   // /home/operations/list-my-associations/obsolete
   test('OK cancels the obsolete registration, which no longer shows', async ({ page, request }) => {
     const slug = await withAssociation(page, request)
@@ -129,7 +131,7 @@ test.describe('Registrations summary', () => {
     await expect(page).toHaveURL(/\/$/)
   })
 
-  // /ui/errors/generic
+  // /common/ui/general/failed
   test('when the server fails, OK shows the generic error message', async ({ page, request }) => {
     const slug = await withAssociation(page, request)
     const thursday = nextThursday().iso
@@ -186,8 +188,8 @@ test.describe('Registrations summary: to the Schedule', () => {
     return line!.y - (header!.y + header!.height)
   }
 
-  // /home/ui/association-summary/schedule-link
-  // /planning/ui/schedule/arrive
+  // /home/ui/page-my-associations/registration-click
+  // /planning/ui/page-schedule/arrive
   test('a registration leads to the Schedule, scrolled to its occurrence', async ({
     page,
     request,
@@ -208,8 +210,8 @@ test.describe('Registrations summary: to the Schedule', () => {
     await expect(occurrenceOn(page, far.day, '14–16')).toBeInViewport()
   })
 
-  // /home/ui/association-summary/schedule-link
-  // /planning/ui/schedule/arrive
+  // /home/ui/page-my-associations/registration-click
+  // /planning/ui/page-schedule/arrive
   test('an obsolete registration leads to the Schedule, scrolled to it', async ({
     page,
     request,
@@ -244,8 +246,8 @@ test.describe('Registrations summary: to the Schedule', () => {
   }
 
   // /home/ui/association-summary/no-registration
-  // /home/ui/association-summary/choose
-  // /planning/ui/schedule/period
+  // /home/ui/page-my-associations/choose-click
+  // /planning/ui/page-schedule/period
   test('Choose your slots leads to the Schedule, scrolled to the Planning start line', async ({
     page,
     request,
@@ -264,7 +266,7 @@ test.describe('Registrations summary: to the Schedule', () => {
       .toBeLessThanOrEqual(1)
   })
 
-  // /planning/ui/schedule/period
+  // /planning/ui/page-schedule/period
   test('with the Planning start line out of the shown weeks, it opens at the Today line', async ({
     page,
     request,
@@ -284,7 +286,7 @@ test.describe('Registrations summary: to the Schedule', () => {
     await expect.poll(async () => Math.abs(await todayBelowHeader(page))).toBeLessThanOrEqual(1)
   })
 
-  // /planning/ui/schedule/period
+  // /planning/ui/page-schedule/period
   test('with the planning period cleared since, it opens at the Today line', async ({
     page,
     request,
@@ -307,7 +309,7 @@ test.describe('Registrations summary: to the Schedule', () => {
     await expect.poll(async () => Math.abs(await todayBelowHeader(page))).toBeLessThanOrEqual(1)
   })
 
-  // /planning/ui/schedule/arrive
+  // /planning/ui/page-schedule/arrive
   test('with nothing left at that slot, it opens at the Today line', async ({ page, request }) => {
     const slug = await withAssociation(page, request)
     const far = thursday(4)
@@ -336,8 +338,8 @@ test.describe('New association', () => {
     await datastarReady(page)
   })
 
-  // /core/ui/new-association/follows
-  // /core/model/association
+  // /core/ui/page-new-association/slug
+  // /core/model/slug/derived-slug
   test('Association identifier follows Name', async ({ page }) => {
     const examples = [
       ['Jardin partagé des Lilas', 'jardin-partage-des-lilas'],
@@ -355,7 +357,7 @@ test.describe('New association', () => {
     }
   })
 
-  // /core/ui/new-association/follows
+  // /core/ui/page-new-association/slug
   test('once edited, Association identifier no longer follows Name', async ({ page }) => {
     await nameField(page).fill('Jardin')
     await identifierField(page).fill('mon-jardin')
@@ -365,7 +367,7 @@ test.describe('New association', () => {
     await expect(identifierField(page)).toHaveValue('mon-jardin')
   })
 
-  // /core/ui/new-association/enabled
+  // /core/ui/page-new-association/create
   test('Create association is enabled only when Name is not blank and Association identifier not empty', async ({
     page,
   }) => {
@@ -393,7 +395,7 @@ test.describe('New association', () => {
     await expect(createButton(page)).toBeEnabled()
   })
 
-  // /core/ui/new-association/created
+  // /core/ui/page-new-association/submit/created
   // /core/operations/create-association/created
   // /home/ui/my-associations/list
   test("creating leads to the new association's Schedule, and My associations lists it as manager", async ({
@@ -412,8 +414,8 @@ test.describe('New association', () => {
     await expect(line).toContainText(/manager/i)
   })
 
-  // /core/ui/new-association/malformed
-  // /ui/errors/kept
+  // /core/ui/page-new-association/submit/slug
+  // /common/ui/general/kept
   test('a malformed slug shows its message, and what was typed stays', async ({ page }) => {
     await nameField(page).fill('Jardin')
     await identifierField(page).fill('Not A Slug')
@@ -425,7 +427,7 @@ test.describe('New association', () => {
     await expect(identifierField(page)).toHaveValue('Not A Slug')
   })
 
-  // /core/ui/new-association/taken
+  // /core/ui/page-new-association/submit/taken
   test('a taken slug shows its message', async ({ page }) => {
     await nameField(page).fill('Jardin')
     await identifierField(page).fill('new')
@@ -435,8 +437,8 @@ test.describe('New association', () => {
     await expect(page).toHaveURL(/\/association\/new$/)
   })
 
-  // /ui/errors/generic
-  // /ui/errors/kept
+  // /common/ui/general/failed
+  // /common/ui/general/kept
   test('when the server fails: the generic error message, and what was typed stays', async ({
     page,
   }) => {

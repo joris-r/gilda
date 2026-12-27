@@ -31,28 +31,29 @@ def assert_is_event_stream(response: Any) -> None:
 
 
 class TestSignIn:
-    # /core/ui/sign-in/title
+    # /core/ui/page-sign-in/title
     def test_is_titled_sign_in_or_create_an_account(self, client: Any) -> None:
         response = client.get("/")
 
         assert response.status_code == 200, response.text
         assert heading(response) == "Sign in or create an account"
 
-    # /core/ui/sign-in/wrong
+    # /core/ui/page-sign-in/error
     def test_shows_no_wrong_password_message_until_submitted(self, client: Any) -> None:
         response = client.get("/")
 
         assert heading(response) == SIGN_IN_TITLE
         assert WRONG_EN not in text_of(response.text)
 
-    # /core/ui/header/signed-out
+    # /core/ui/component-header/language
+    # /core/ui/page-sign-in/header
     def test_signed_out_header_has_the_language_selector(self, client: Any) -> None:
         header = text_of(part(client.get("/").text, "header"))
 
         assert "English" in header
         assert "Français" in header
 
-    # /core/ui/sign-in/wrong
+    # /core/ui/page-sign-in/password-submit/wrong
     # /core/operations/sign-in/wrong
     def test_wrong_password_shows_the_message(
         self, client: Any, new_client: Callable[[], Any]
@@ -66,17 +67,17 @@ class TestSignIn:
         assert WRONG_EN in shown_text(response)
         assert heading(client.get("/")) == SIGN_IN_TITLE
 
-    # /core/ui/sign-in/wrong
-    # /core/operations/sign-in/wrong
+    # /core/ui/page-sign-in/password-submit/no-account
+    # /core/operations/sign-in/no-account
     def test_unknown_email_shows_the_same_message(self, client: Any) -> None:
         response = sign_in(client, unique_email("Nobody"))
 
         assert_is_event_stream(response)
         assert WRONG_EN in shown_text(response)
 
-    # /core/ui/sign-in/signed-in
+    # /core/ui/page-sign-in/password-submit/signed-in
     # /core/operations/sign-in/signed-in
-    # /core/ui/sign-in/sign-in
+    # /core/ui/page-sign-in/password-submit
     # /core/operations/general/empty
     def test_success_signs_in_and_leads_to_slash(
         self, client: Any, new_client: Callable[[], Any]
@@ -90,7 +91,7 @@ class TestSignIn:
         assert WRONG_EN not in shown_text(response)
         assert heading(client.get("/")) == "My associations"
 
-    # /core/model/session/id
+    # /core/model/core/session-id
     def test_two_browsers_signed_in_as_one_user_get_different_session_ids(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -104,7 +105,7 @@ class TestSignIn:
         assert signed_in_as(other) == "Alice"
         assert signed_in_as(client) == "Alice"
 
-    # /core/operations/sign-in/new-session
+    # /core/operations/sign-in/signed-in
     def test_a_new_session_id_replaces_the_previous_one(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -119,7 +120,7 @@ class TestSignIn:
         stale.cookies.set("session", previous)
         assert heading(stale.get("/")) == SIGN_IN_TITLE
 
-    # /core/operations/sign-in/new-session
+    # /core/operations/sign-in/signed-in
     def test_replaces_a_session_id_planted_in_the_browser(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -137,7 +138,7 @@ class TestSignIn:
         assert signed_in_as(client) == "Alice"
         assert signed_in_as(attacker) is None
 
-    # /core/operations/sign-in/new-session
+    # /core/operations/sign-in/signed-in
     def test_replaces_the_id_of_an_existing_session(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -156,7 +157,8 @@ class TestSignIn:
         assert signed_in_as(attacker) is None
 
     # /core/operations/sign-in/signed-in
-    # /core/model/user/email
+    # /core/model/email/normal-email
+    # /core/model/email/lowercase
     def test_ignores_the_case_of_the_email(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -168,8 +170,8 @@ class TestSignIn:
         assert WRONG_EN not in shown_text(response)
         assert signed_in_as(client) == "Alice"
 
-    # /core/ui/sign-in/wrong
-    # /core/operations/sign-in/wrong
+    # /core/ui/page-sign-in/password-submit/no-account
+    # /core/operations/sign-in/no-account
     def test_a_member_added_without_a_password_shows_the_same_message(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -186,8 +188,9 @@ class TestSignIn:
 
 
 class TestLeadsToSignIn:
-    # /core/ui/access/leads
-    # /core/ui/header/sign-out
+    # /api/general/signed-out
+    # /core/ui/component-header/sign-out
+    # /core/ui/component-header/sign-out-click
     def test_sign_out_leads_to_slash_signed_out(self, client: Any) -> None:
         sign_up(client, "Alice")
 

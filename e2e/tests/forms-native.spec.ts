@@ -35,7 +35,7 @@ test.describe('Forms: no native send', () => {
   test.describe('scripts disabled', () => {
     test.use({ javaScriptEnabled: false })
 
-    // /ui/forms/native
+    // /common/ui/general/native
     test('sending a form does nothing', async ({ page }) => {
       await page.goto('/')
       await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
@@ -44,7 +44,7 @@ test.describe('Forms: no native send', () => {
     })
   })
 
-  // /ui/forms/native
+  // /common/ui/general/native
   test('before Datastar starts, sending a form does nothing, and nothing is sent once it starts', async ({
     page,
   }) => {
@@ -74,7 +74,7 @@ test.describe('Forms: no native send', () => {
   })
 
   for (const by of ['Enter', 'button'] as const) {
-    // /ui/forms/native
+    // /common/ui/general/native
     test(`when Datastar never starts, sending a form by ${by} does nothing`, async ({ page }) => {
       await page.route('**/static/datastar.js', (route) => route.abort())
       await page.goto('/')

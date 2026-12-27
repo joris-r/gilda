@@ -49,8 +49,8 @@ def labels_after_migrating(url: str, labels: list[str | None]) -> list[str | Non
     return asyncio.run(read())
 
 
-# /planning/operations/migrate-closure-labels/cut
-# /planning/model/closure/label-long
+# /planning/migrations/closure-labels/cut
+# /planning/model/label/long
 def test_cuts_the_closure_labels_to_200_characters(
     scratch_database: str,  # noqa: F811
 ) -> None:

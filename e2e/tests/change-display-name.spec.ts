@@ -17,8 +17,10 @@ async function openDialog(page: Page, name = 'Alice') {
 }
 
 test.describe('Header: Change my name', () => {
-  // /core/ui/header/menu
-  // /core/ui/header/change-name
+  // /core/ui/component-header/menu
+  // /core/ui/component-header/name-entry-click
+  // /core/ui/dialog-change-my-name/name
+  // /core/ui/dialog-change-my-name/save
   test('the dialog holds the display name; Save is enabled only when it is not blank', async ({
     page,
     request,
@@ -35,8 +37,8 @@ test.describe('Header: Change my name', () => {
     await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 
-  // /core/ui/header/change-name
-  // /core/ui/header/changed
+  // /core/ui/dialog-change-my-name/submit/changed
+  // /core/ui/component-header/name-done
   // /core/operations/change-display-name/changed
   test('Save with another name closes the dialog, shows the name and says so', async ({
     page,
@@ -54,23 +56,20 @@ test.describe('Header: Change my name', () => {
     await expect(menuButton(page, 'Alice')).toHaveCount(0)
   })
 
-  // /core/ui/header/change-name
-  test('Save with the same name closes the dialog and changes nothing', async ({
-    page,
-    request,
-  }) => {
+  // /core/ui/dialog-change-my-name/submit/same
+  // /core/ui/component-header/name-done
+  test('Save with the same name closes the dialog and says so', async ({ page, request }) => {
     await signedIn(page, request)
     const dialog = await openDialog(page)
 
-    await dialog.getByLabel('Display name', { exact: true }).fill(' Alice ')
     await dialog.getByRole('button', { name: 'Save' }).click()
 
     await expect(dialog).toBeHidden()
-    await expect(page.getByText('You are now')).toHaveCount(0)
+    await expect(page.getByText('You are now Alice.')).toBeVisible()
     await expect(menuButton(page, 'Alice')).toBeVisible()
   })
 
-  // /core/ui/header/taken
+  // /core/ui/dialog-change-my-name/submit/taken
   // /core/operations/change-display-name/taken
   test('a name another member has stays in the dialog with the association it answers', async ({
     page,
@@ -88,9 +87,7 @@ test.describe('Header: Change my name', () => {
 
     await expect(
       dialog
-        .getByText(
-          'Another member of Jardin partagé already has this name, or one too close to it.',
-        )
+        .getByText('Another member of Jardin partagé already has this name.')
         .filter({ visible: true }),
     ).toBeVisible()
     await expect(dialog).toBeVisible()

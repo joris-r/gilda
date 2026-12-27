@@ -9,7 +9,7 @@ ENGLISH = "Sign in"
 
 
 class TestLanguage:
-    # /ui/language/default
+    # /common/ui/general/language
     @pytest.mark.parametrize(
         ("header", "expected"),
         [
@@ -33,14 +33,14 @@ class TestLanguage:
         assert (FRENCH in page) == (expected == FRENCH)
         assert (FRENCH in hidden) == (expected == FRENCH)
 
-    # /ui/language/default
+    # /common/ui/general/language
     def test_opens_in_english_without_a_browser_preference(self, client: Any) -> None:
         raw = client.get("/").text
 
         assert ENGLISH in text_of(raw)
         assert FRENCH not in text_of(raw, hidden=True)
 
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     @pytest.mark.parametrize(
         ("cookie", "header", "expected"),
         [
@@ -61,7 +61,7 @@ class TestLanguage:
         assert (FRENCH in page) == (expected == FRENCH)
         assert (FRENCH in hidden) == (expected == FRENCH)
 
-    # /ui/language/default
+    # /common/ui/general/language
     def test_an_unknown_cookie_value_falls_back_to_the_browser(self, client: Any) -> None:
         client.cookies.set("language", "de")
 

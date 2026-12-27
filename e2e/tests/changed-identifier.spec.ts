@@ -2,7 +2,6 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import {
   addMember,
   addSlot,
-  createAccount,
   createAssociation,
   propose,
   signUpFor,
@@ -75,8 +74,11 @@ function main(page: Page) {
 }
 
 test.describe('Changed identifier: Association', () => {
-  // /ui/changed-identifier/actions
-  test('Add a member from a screen opened before the change adds the member', async ({
+  const UNKNOWN = 'This association does not exist or you are not a member.'
+
+  // /api/general/ids
+  // /core/ui/general/manager
+  test('Add a member from a screen opened before the change is refused, and the screen reloaded is unknown', async ({
     page,
     request,
   }) => {
@@ -90,134 +92,32 @@ test.describe('Changed identifier: Association', () => {
     await dialog.getByLabel('Email', { exact: true }).fill(uniqueEmail('Bruno'))
     await dialog.getByRole('button', { name: 'Add member' }).click()
 
-    await expect(page.getByText('Bruno added.')).toBeVisible()
-    await expect(main(page).getByText(GENERIC).filter({ visible: true })).toHaveCount(0)
+    await expect(dialog.getByText(GENERIC)).toBeVisible()
+    await page.reload()
+    await datastarReady(page)
+    await expect(page.getByText(UNKNOWN)).toBeVisible()
   })
 
-  // /ui/changed-identifier/actions
-  test('Rename from a screen opened before the change renames the association', async ({
-    page,
-    request,
-  }) => {
-    const { slug, open } = await openScreen(page, request, '/association', 'Association')
-    await open()
-    await changeIdentifierElsewhere(page, slug)
-
-    await page.getByRole('button', { name: 'Rename the association', exact: true }).click()
-    const dialog = page.getByRole('dialog', { name: 'Rename the association', exact: true })
-    await dialog.getByLabel('Name', { exact: true }).fill('Les Lilas')
-    await dialog.getByRole('button', { name: 'Save' }).click()
-
-    await expect(page.getByText('The association is now Les Lilas.')).toBeVisible()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-  })
-
-  // /ui/changed-identifier/actions
-  test('Save with another identifier from a screen opened before the change moves to its URL', async ({
-    page,
-    request,
-  }) => {
-    const { slug, open } = await openScreen(page, request, '/association', 'Association')
-    await open()
-    await changeIdentifierElsewhere(page, slug)
-    const next = uniqueSlug()
-
-    await page
-      .getByRole('button', { name: 'Change the association identifier', exact: true })
-      .click()
-    const dialog = page.getByRole('dialog', {
-      name: 'Change the association identifier',
-      exact: true,
-    })
-    await dialog.getByLabel('Association identifier').fill(next)
-    await dialog.getByRole('button', { name: 'Save' }).click()
-
-    await expect(page).toHaveURL(new RegExp(`/association/${next}/association$`))
-    await expect(page.getByText(`The association identifier is now ${next}.`)).toBeVisible()
-  })
-
-  // /ui/changed-identifier/actions
-  // /core/ui/association/same-slug
-  test('Save with the current identifier from a screen opened before the change closes the dialog and says nothing', async ({
+  // /api/general/ids
+  // /core/ui/dialog-delete-the-association/confirm-click/manager
+  test('Delete from a screen opened before the change leads to the same URL, unknown, and deletes nothing', async ({
     page,
     request,
   }) => {
     const { slug, open } = await openScreen(page, request, '/association', 'Association')
     await open()
     const current = await changeIdentifierElsewhere(page, slug)
-
-    await page
-      .getByRole('button', { name: 'Change the association identifier', exact: true })
-      .click()
-    const dialog = page.getByRole('dialog', {
-      name: 'Change the association identifier',
-      exact: true,
-    })
-    await dialog.getByLabel('Association identifier').fill(current)
-    await dialog.getByRole('button', { name: 'Save' }).click()
-
-    await expect(dialog).toBeHidden()
-    await expect(page.getByText(/is now/)).toHaveCount(0)
-    await expect(main(page).getByText(GENERIC).filter({ visible: true })).toHaveCount(0)
-  })
-
-  // /ui/changed-identifier/actions
-  test('Delete from a screen opened before the change deletes the association and leads to My associations', async ({
-    page,
-    request,
-  }) => {
-    const { slug, open } = await openScreen(page, request, '/association', 'Association')
-    await open()
-    await changeIdentifierElsewhere(page, slug)
 
     await page.getByRole('button', { name: 'Delete the association', exact: true }).click()
     const confirmation = page.getByRole('dialog', { name: /^Delete Jardin partagé\?/ })
     await confirmation.getByLabel("Type the association's name to confirm").fill(NAME)
     await confirmation.getByRole('button', { name: 'Delete', exact: true }).click()
 
-    await expect(page).toHaveURL(/\/$/)
-    await expect(page.getByText(`${NAME} is deleted.`)).toBeVisible()
-  })
-
-  // /ui/changed-identifier/actions
-  // /core/ui/association/delete-refused
-  test('a refused Delete from a screen opened before the change shows Association at its current URL', async ({
-    page,
-    request,
-    browser,
-  }) => {
-    const { slug, open } = await openScreen(page, request, '/association', 'Association')
-    const bruno = uniqueEmail('Bruno')
-    await addMember(page.request, slug, 'Bruno', bruno, 'manager')
-    const brunoContext = await browser.newContext()
-    const brunoPage = await brunoContext.newPage()
-    await createAccount(brunoContext.request, 'Bruno', bruno)
-    await brunoPage.goto(`/association/${slug}/association`)
-    await datastarReady(brunoPage)
-    await expect(
-      brunoPage.getByRole('button', { name: 'Delete the association', exact: true }),
-    ).toBeVisible()
-    const brunoId = await userIdOf(page.request, slug, 'Bruno')
-    await page.request.post(`/association/${slug}/association/members/${brunoId}/role`, {
-      headers: DATASTAR,
-      data: { role: 'volunteer' },
-    })
-    await open()
-    const current = await changeIdentifierElsewhere(page, slug)
-
-    await brunoPage.getByRole('button', { name: 'Delete the association', exact: true }).click()
-    const confirmation = brunoPage.getByRole('dialog', { name: /^Delete Jardin partagé\?/ })
-    await confirmation.getByLabel("Type the association's name to confirm").fill(NAME)
-    await confirmation.getByRole('button', { name: 'Delete', exact: true }).click()
-
-    await expect(brunoPage).toHaveURL(new RegExp(`/association/${current}/association$`))
-    await expect(
-      brunoPage.getByRole('button', { name: 'Delete the association', exact: true }),
-    ).toHaveCount(0)
-    await expect(
-      brunoPage.getByText('This association does not exist or you are not a member.'),
-    ).toHaveCount(0)
-    await brunoContext.close()
+    await expect(page.getByText(UNKNOWN)).toBeVisible()
+    await expect(page).toHaveURL(new RegExp(`/association/${slug}/association$`))
+    await page.goto(`/association/${current}/association`)
+    await datastarReady(page)
+    await expect(page.locator('header').getByRole('link', { name: NAME })).toBeVisible()
   })
 })
 
@@ -359,81 +259,6 @@ test.describe('Changed identifier: My associations', () => {
 
     await expect(jardin(page)).not.toContainText('this slot no longer takes place.')
     await expect(jardin(page).getByRole('button', { name: 'OK', exact: true })).toHaveCount(0)
-  })
-})
-
-test.describe('Changed identifier: Association, the edit dialog', () => {
-  /** Alice opens Association, where Chloé volunteers, then another tab changes the identifier. */
-  async function openAssociation(page: Page, request: APIRequestContext) {
-    const { slug, open } = await openScreen(page, request, '/association', 'Association')
-    await addMember(page.request, slug, 'Chloé', uniqueEmail('Chloe'))
-    await open()
-    await changeIdentifierElsewhere(page, slug)
-  }
-
-  async function openEdit(page: Page) {
-    await page.getByRole('button', { name: 'Edit Chloé', exact: true }).click()
-    const dialog = page.getByRole('dialog', { name: 'Chloé', exact: true })
-    await expect(dialog).toBeVisible()
-    return dialog
-  }
-
-  async function confirm(page: Page, action: string, question: string, button: string) {
-    const dialog = await openEdit(page)
-    await dialog.getByRole('button', { name: action, exact: true }).click()
-    const confirmation = page.getByRole('dialog', { name: question, exact: true })
-    await confirmation.getByRole('button', { name: button, exact: true }).click()
-  }
-
-  // /ui/changed-identifier/actions
-  test('Save with another role from a screen opened before the change changes the role', async ({
-    page,
-    request,
-  }) => {
-    await openAssociation(page, request)
-
-    const dialog = await openEdit(page)
-    await dialog.getByRole('combobox', { name: /^Role/ }).selectOption({ label: 'Manager' })
-    await dialog.getByRole('button', { name: 'Save' }).click()
-
-    await expect(page.getByText('Chloé is now manager.')).toBeVisible()
-    await expect(main(page).getByText(GENERIC).filter({ visible: true })).toHaveCount(0)
-  })
-
-  // /ui/changed-identifier/actions
-  test('Remove from a screen opened before the change removes the member', async ({
-    page,
-    request,
-  }) => {
-    await openAssociation(page, request)
-
-    await confirm(
-      page,
-      'Remove from the association',
-      'Remove Chloé from the association? Their upcoming registrations are cancelled.',
-      'Remove',
-    )
-
-    await expect(page.getByText('Chloé is removed.')).toBeVisible()
-    await expect(main(page).getByRole('listitem').filter({ hasText: 'Chloé' })).toHaveCount(0)
-  })
-
-  // /ui/changed-identifier/actions
-  test('Send an invitation from a screen opened before the change sends it', async ({
-    page,
-    request,
-  }) => {
-    await openAssociation(page, request)
-
-    await confirm(
-      page,
-      'Send an invitation',
-      `Send Chloé an invitation to ${NAME} by email?`,
-      'Send',
-    )
-
-    await expect(page.getByText("Chloé's invitation is sent.")).toBeVisible()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 })
 

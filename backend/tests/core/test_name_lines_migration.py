@@ -10,6 +10,8 @@ from tests.core.test_association_slug_migration import (
 )
 
 BEFORE_LINES = "8e2c5a7d1b36"
+LINES = "3c7e9a1d5b84"
+"""The migration that joins the lines of the names; a later one replaces the local names."""
 
 
 def _row_id(prefix: int, index: int) -> str:
@@ -29,7 +31,7 @@ def after_migrating(
 ) -> tuple[list[str], list[tuple[str, str | None]]]:
     """Stores, before names were one line, the associations named `associations`, and one
     member of the first of them for each `(display name, local name)` of `members`, each a user
-    of its own; migrates to the head, and reads back from the database, which no application
+    of its own; runs that migration, and reads back from the database, which no application
     serves, so no screen shows them: the association names, and the display name and local name
     of each member, in order."""
     upgrade(url, BEFORE_LINES)
@@ -49,7 +51,7 @@ def after_migrating(
             f" {_sql(local_name)})"
         )
     asyncio.run(execute(url, statements))
-    upgrade(url, "head")
+    upgrade(url, LINES)
 
     async def read() -> tuple[list[str], list[tuple[str, str | None]]]:
         engine = create_async_engine(url)
@@ -69,7 +71,7 @@ def after_migrating(
     return asyncio.run(read())
 
 
-# /core/operations/migrate-name-lines/existing
+# /core/migrations/name-lines/existing
 # /core/model/name/line
 def test_joins_the_lines_of_a_name_with_one_space(
     scratch_database: str,  # noqa: F811
@@ -96,7 +98,7 @@ def test_joins_the_lines_of_a_name_with_one_space(
     assert members == [("Jane Doe", None), ("Jane Roe", "Janie R"), ("Chloé", None)]
 
 
-# /core/operations/migrate-name-lines/existing
+# /core/migrations/name-lines/existing
 def test_a_local_name_that_becomes_the_display_name_is_cleared(
     scratch_database: str,  # noqa: F811
 ) -> None:
@@ -109,8 +111,7 @@ def test_a_local_name_that_becomes_the_display_name_is_cleared(
     assert members == [("A B", None), ("A C", None), ("A D", "a d"), ("Alice", "Alicia")]
 
 
-# /core/operations/migrate-name-lines/existing
-# /core/operations/general/suffixes
+# /core/migrations/name-lines/existing
 def test_members_who_come_to_share_a_member_name_get_suffixes(
     scratch_database: str,  # noqa: F811
 ) -> None:

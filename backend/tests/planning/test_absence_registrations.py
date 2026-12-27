@@ -171,7 +171,7 @@ class TestAddingAnAbsence:
         assert offered(response) == [label(1), label(2, "08:00", "09:00"), label(2)]
 
     # /planning/ui/my-availability/absence-registrations
-    # /ui/forms/confirmation
+    # /common/ui/general/confirmation
     def test_the_confirmation_asks_with_yes_cancel_them_and_keep_them(
         self, planning: Planning
     ) -> None:
@@ -259,7 +259,7 @@ class TestAddingAnAbsence:
         assert absences_listed(response) == ["Fri 6 Nov 2026 – Sun 8 Nov 2026"]
 
     # /planning/ui/my-availability/absence-registrations
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     def test_in_french(self, planning: Planning) -> None:
         bruno_signs_up(planning, 1)
         bruno_signs_up(planning, 3)
@@ -278,7 +278,7 @@ class TestAddingAnAbsence:
 
 class TestEditingAnAbsence:
     # /planning/operations/edit-absence/edited
-    # /planning/ui/my-availability/edit-absence-registrations
+    # /planning/ui/page-my-availability/ask
     def test_lists_only_the_registrations_it_did_not_cover_before(self, planning: Planning) -> None:
         for offset in (1, 3, 5, 6):
             bruno_signs_up(planning, offset)
@@ -313,7 +313,7 @@ class TestEditingAnAbsence:
         assert offered(response) == [label(4)]
 
     # /planning/operations/edit-absence/edited
-    # /planning/ui/my-availability/edit-absence-registrations
+    # /planning/ui/page-my-availability/ask
     # /planning/ui/my-availability/absences
     @pytest.mark.parametrize(("first", "last"), [(1, 2), (2, 2), (4, 4)])
     def test_covering_no_new_registration_offers_nothing(
@@ -339,7 +339,7 @@ class TestEditingAnAbsence:
 
         assert offered(response) == [label(3)]
 
-    # /planning/ui/my-availability/edit-absence-registrations
+    # /planning/ui/page-my-availability/ask
     def test_asks_as_adding_does(self, planning: Planning) -> None:
         bruno_signs_up(planning, 3)
         absence_id, _ = adds(planning, planning.bruno_client, 1, 2)
@@ -355,7 +355,7 @@ class TestEditingAnAbsence:
 
 
 class TestCancellingThem:
-    # /planning/operations/cancel-absence-registrations/cancelled
+    # /planning/operations/cancel-registrations/cancelled
     # /planning/ui/my-availability/absence-registrations
     def test_cancels_the_registrations_listed(self, planning: Planning) -> None:
         confirmed = bruno_signs_up(planning, 1)
@@ -373,7 +373,7 @@ class TestCancellingThem:
         assert shows(planning, 2) == "[~~Bruno~~]"
         assert shows(planning, 5) == "[Bruno]"
 
-    # /planning/operations/cancel-absence-registrations/cancelled
+    # /planning/operations/cancel-registrations/cancelled
     def test_cancels_only_the_registrations_given(self, planning: Planning) -> None:
         first = bruno_signs_up(planning, 1)
         absence_id, _ = adds(planning, planning.bruno_client, 1, 3)
@@ -385,7 +385,7 @@ class TestCancellingThem:
         assert shows(planning, 1) == "[~~Bruno~~]"
         assert shows(planning, 2) == "[Bruno]"
 
-    # /planning/operations/cancel-absence-registrations/cancelled
+    # /planning/operations/cancel-registrations/cancelled
     def test_a_registration_given_that_the_absence_no_longer_covers_stays(
         self, planning: Planning
     ) -> None:
@@ -402,7 +402,7 @@ class TestCancellingThem:
         assert shows(planning, 1) == "[~~Bruno~~]"
         assert shows(planning, 2) == "[Bruno]"
 
-    # /planning/operations/cancel-absence-registrations/cancelled
+    # /planning/operations/cancel-registrations/cancelled
     def test_a_registration_given_dated_before_today_stays(self, planning: Planning) -> None:
         first = bruno_signs_up(planning, 1)
         second = bruno_signs_up(planning, 2)
@@ -418,7 +418,7 @@ class TestCancellingThem:
         assert shows(planning, 1) == "[Bruno]"
         assert shows(planning, 2) == "[~~Bruno~~]"
 
-    # /planning/operations/cancel-absence-registrations/cancelled
+    # /planning/operations/cancel-registrations/cancelled
     def test_a_registration_given_already_cancelled_stays_cancelled(
         self, planning: Planning
     ) -> None:
@@ -435,7 +435,7 @@ class TestCancellingThem:
         assert shows(planning, 1) == "[~~Bruno~~]"
         assert shows(planning, 2) == "[~~Bruno~~]"
 
-    # /planning/operations/cancel-absence-registrations/member
+    # /planning/operations/cancel-registrations/member
     def test_a_non_member_cancels_nothing(
         self, planning: Planning, new_client: Callable[[], Any]
     ) -> None:
@@ -449,7 +449,7 @@ class TestCancellingThem:
         assert shows(planning, 1) == "[Bruno]"
 
     # /planning/operations/cancel-absence-registrations/unknown
-    # /ui/errors/generic
+    # /common/ui/general/failed
     def test_another_members_absence_is_refused(self, planning: Planning) -> None:
         registration = bruno_signs_up(planning, 1)
         absence_id, _ = adds(planning, planning.bruno_client, 1, 2)
@@ -461,7 +461,7 @@ class TestCancellingThem:
         assert shows(planning, 1) == "[Bruno]"
 
     # /planning/operations/cancel-absence-registrations/unknown
-    # /ui/errors/generic
+    # /common/ui/general/failed
     def test_an_absence_of_another_association_is_refused(self, planning: Planning) -> None:
         registration = bruno_signs_up(planning, 1)
         other = create_association(planning.bruno_client, "Repair Café Belleville")
@@ -475,7 +475,7 @@ class TestCancellingThem:
         assert shows(planning, 1) == "[Bruno]"
 
     # /planning/operations/cancel-absence-registrations/unknown
-    # /ui/errors/generic
+    # /common/ui/general/failed
     def test_an_unknown_absence_is_refused(self, planning: Planning) -> None:
         registration = bruno_signs_up(planning, 1)
 
@@ -486,8 +486,8 @@ class TestCancellingThem:
         assert GENERIC in shown_text(response)
         assert shows(planning, 1) == "[Bruno]"
 
-    # /planning/operations/cancel-absence-registrations/not-own
-    # /ui/errors/generic
+    # /planning/operations/cancel-registrations/not-own
+    # /common/ui/general/failed
     def test_another_members_registration_is_refused_and_cancels_nothing(
         self, planning: Planning
     ) -> None:
@@ -505,8 +505,8 @@ class TestCancellingThem:
         assert shows(planning, 1) == "[Bruno]"
         assert shows(planning, 2) == "[Chloé]"
 
-    # /planning/operations/cancel-absence-registrations/not-own
-    # /ui/errors/generic
+    # /planning/operations/cancel-registrations/not-own
+    # /common/ui/general/failed
     def test_a_registration_that_does_not_exist_is_refused_and_cancels_nothing(
         self, planning: Planning
     ) -> None:
@@ -520,8 +520,8 @@ class TestCancellingThem:
         assert GENERIC in shown_text(response)
         assert shows(planning, 1) == "[Bruno]"
 
-    # /planning/operations/cancel-absence-registrations/not-own
-    # /ui/errors/generic
+    # /planning/operations/cancel-registrations/not-own
+    # /common/ui/general/failed
     def test_a_registration_of_another_association_is_refused_and_cancels_nothing(
         self, planning: Planning
     ) -> None:

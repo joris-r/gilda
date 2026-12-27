@@ -28,7 +28,7 @@ test.describe('No JavaScript', () => {
   test.describe('scripts disabled', () => {
     test.use({ javaScriptEnabled: false })
 
-    // /ui/no-javascript/notice
+    // /common/ui/general/no-javascript
     test('the notice shows above the header', async ({ page }) => {
       await page.goto('/nothing-here')
 
@@ -72,7 +72,7 @@ test.describe('No JavaScript', () => {
   })
 
   for (const path of ['/', '/nothing-here']) {
-    // /ui/no-javascript/not-started
+    // /common/ui/general/not-started
     test(`when the Datastar script fails to download, the notice shows above the header of ${path}`, async ({
       page,
     }) => {
@@ -83,7 +83,7 @@ test.describe('No JavaScript', () => {
     })
   }
 
-  // /ui/no-javascript/not-started
+  // /common/ui/general/not-started
   test('when the Datastar script fails to download, the notice shows on a signed-in page', async ({
     page,
   }) => {
@@ -95,7 +95,7 @@ test.describe('No JavaScript', () => {
     await aboveTheHeader(page, paragraphOf(page, NOT_STARTED))
   })
 
-  // /ui/no-javascript/not-started
+  // /common/ui/general/not-started
   test('when the Datastar script fails to run, the notice shows', async ({ page }) => {
     await page.route('**/static/datastar.js', (route) =>
       route.fulfill({ contentType: 'text/javascript', body: 'throw new Error("broken")' }),
@@ -105,7 +105,7 @@ test.describe('No JavaScript', () => {
     await expect(paragraphOf(page, NOT_STARTED)).toBeVisible()
   })
 
-  // /ui/no-javascript/not-started
+  // /common/ui/general/not-started
   test('the notice is in the interface language', async ({ page }) => {
     await page
       .context()

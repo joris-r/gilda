@@ -53,8 +53,8 @@ def at_the_same_time(*requests: Callable[[], Any]) -> list[Any]:
 
 
 class TestOneAtATime:
-    # /core/operations/general/one-at-a-time
-    # /core/operations/add-member/suffixes
+    # /core/model/core/distinct-names
+    # /core/operations/add-member/free-name
     def test_two_members_added_at_the_same_time_with_one_name_are_told_apart(
         self, client: Any, slow_reads: None
     ) -> None:
@@ -66,10 +66,10 @@ class TestOneAtATime:
         )
 
         assert all(" added." in shown_text(answer) for answer in answers)
-        assert set(names_shown(client, association)) == {"Alice", "Dana-1", "Dana-2"}
-        assert_distinct_names(association)
+        assert set(names_shown(client, association)) == {"Alice", "Dana", "Dana-2"}
+        assert_distinct_names(client, association)
 
-    # /core/operations/general/one-at-a-time
+    # /core/model/core/distinct-names
     # /core/operations/set-local-name/taken
     def test_one_free_local_name_chosen_at_the_same_time_goes_to_one_member_only(
         self, client: Any, new_client: Callable[[], Any], slow_reads: None
@@ -86,11 +86,11 @@ class TestOneAtATime:
             lambda: set_local_name(chloe, association["slug"], "Dana"),
         )
 
-        assert_distinct_names(association)
+        assert_distinct_names(client, association)
         texts = [shown_text(answer) for answer in answers]
         assert sum("You are Dana here." in text for text in texts) == 1
 
-    # /core/operations/general/one-at-a-time
+    # /core/model/core/distinct-names
     # /core/operations/change-display-name/taken
     def test_a_display_name_changed_while_the_user_is_added_elsewhere_keeps_names_distinct(
         self, client: Any, new_client: Callable[[], Any], slow_reads: None
@@ -107,6 +107,6 @@ class TestOneAtATime:
             adding(client, association["slug"], "Bob", bob_email),
         )
 
-        assert_distinct_names(association)
-        assert_distinct_names(other)
+        assert_distinct_names(client, association)
+        assert_distinct_names(client, other)
         assert "Bob" in names_shown(client, association)

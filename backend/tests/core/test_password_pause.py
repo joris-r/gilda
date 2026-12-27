@@ -55,8 +55,8 @@ def sign_in_together(server: Any, email: str, passwords: list[str]) -> list[http
 class TestPasswordPause:
     # /core/operations/sign-in/paused
     # /core/operations/sign-in/wrong
-    # /core/ui/sign-in/paused
-    # /core/operations/general/refused
+    # /core/ui/page-sign-in/password-submit/paused
+    # /core/model/passwordfailure/paused
     def test_ten_wrong_passwords_pause_sign_in_for_15_minutes(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -88,6 +88,7 @@ class TestPasswordPause:
 
     # /core/operations/sign-in/paused
     # /core/operations/sign-in/wrong
+    # /core/model/passwordfailure/paused
     def test_nine_wrong_passwords_do_not_pause(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -103,7 +104,7 @@ class TestPasswordPause:
         assert signed_in_as(client) == "Alice"
 
     # /core/operations/sign-in/long-password
-    # /core/ui/sign-in/wrong
+    # /core/ui/page-sign-in/password-submit/long-password
     def test_a_password_of_129_characters_is_refused_and_counts_as_no_wrong_password(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -135,7 +136,7 @@ class TestPasswordPause:
         assert PAUSED in shown_text(response)
         assert signed_in_as(client) is None
 
-    # /core/operations/sign-in/wrong
+    # /core/operations/sign-in/no-account
     # /core/operations/sign-in/paused
     def test_an_email_without_a_password_never_pauses(
         self, client: Any, new_client: Callable[[], Any]

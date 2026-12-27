@@ -34,7 +34,7 @@ function line(page: Page, text: string) {
 }
 
 test.describe('Association', () => {
-  // /core/ui/header/location
+  // /core/ui/component-header/name-click
   test("the header's association name leads to its Schedule", async ({ page, request }) => {
     const slug = await openAssociation(page, request)
 
@@ -43,8 +43,9 @@ test.describe('Association', () => {
     await expect(page).toHaveURL(new RegExp(`/association/${slug}$`))
   })
 
-  // /core/ui/association/first-five
-  // /core/ui/association/list
+  // /core/ui/page-association/members
+  // /core/ui/page-association/show-all
+  // /core/ui/page-association/show-all-click
   test('"Show all 7 members" shows the others', async ({ page, request }) => {
     await openAssociation(page, request)
     for (const name of ['Bruno', 'Chloé', 'David', 'Emma', 'Fanny', 'Gaël']) {
@@ -70,10 +71,11 @@ test.describe('Association', () => {
 })
 
 test.describe('Add a member', () => {
-  // /core/ui/association/added
-  // /core/ui/association/not-joined
+  // /core/ui/dialog-add-a-member/submit/new-user
+  // /core/ui/page-association/not-joined
   // /core/operations/add-member/new-user
-  // /ui/forms/success
+  // /core/ui/page-association/done
+  // /core/ui/page-association/show
   test('adding closes the dialog, says so and shows the member', async ({ page, request }) => {
     await openAssociation(page, request)
     const email = uniqueEmail('Chloe')
@@ -88,9 +90,9 @@ test.describe('Add a member', () => {
     await expect(line(page, email)).toContainText(/manager/i)
   })
 
-  // /core/ui/association/already
-  // /ui/forms/failure
-  // /ui/errors/kept
+  // /core/ui/dialog-add-a-member/submit/already
+  // /common/ui/general/failure
+  // /common/ui/general/kept
   test('an existing member: the dialog stays open, with its message', async ({ page, request }) => {
     await openAssociation(page, request)
     const email = uniqueEmail('Chloe')
@@ -107,7 +109,7 @@ test.describe('Add a member', () => {
   })
 
   for (const way of ['Cancel', 'the close button', 'Escape']) {
-    // /ui/forms/close
+    // /common/ui/general/close
     test(`${way} closes it, changing nothing`, async ({ page, request }) => {
       await openAssociation(page, request)
       const email = uniqueEmail('Chloe')
@@ -124,9 +126,9 @@ test.describe('Add a member', () => {
     })
   }
 
-  // /ui/forms/failure
-  // /ui/errors/generic
-  // /ui/errors/kept
+  // /common/ui/general/failure
+  // /common/ui/general/failed
+  // /common/ui/general/kept
   test('when the server fails: the generic error in the dialog, and what was typed stays', async ({
     page,
     request,

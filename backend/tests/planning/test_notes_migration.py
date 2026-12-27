@@ -53,7 +53,7 @@ def notes_after_migrating(url: str, notes: list[str]) -> list[str | None]:
     return asyncio.run(read())
 
 
-# /planning/operations/migrate-notes/existing
+# /planning/migrations/notes/existing
 # /planning/model/note/text
 def test_trims_the_notes_and_deletes_the_empty_ones(
     scratch_database: str,  # noqa: F811
@@ -84,7 +84,7 @@ def test_trims_the_notes_and_deletes_the_empty_ones(
     ]
 
 
-# /planning/operations/migrate-notes/existing
+# /planning/migrations/notes/existing
 # /planning/model/note/text
 def test_joins_the_lines_of_a_note_with_one_space(
     scratch_database: str,  # noqa: F811
@@ -107,7 +107,7 @@ def test_joins_the_lines_of_a_note_with_one_space(
     ]
 
 
-# /planning/operations/migrate-notes/existing
+# /planning/migrations/notes/existing
 # /planning/model/note/text
 def test_cuts_the_notes_to_200_characters_and_trims_again(
     scratch_database: str,  # noqa: F811

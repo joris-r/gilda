@@ -84,7 +84,7 @@ test.describe('Shared schedule', () => {
     await expect(dayGroup(visitor, 1).getByRole('listitem')).toHaveText('Alice')
   })
 
-  // /ui/errors/generic
+  // /common/ui/general/failed
   test('"More weeks" when the server fails: the generic error', async ({
     page,
     request,
@@ -100,8 +100,8 @@ test.describe('Shared schedule', () => {
     await expect(weekHeadings(visitor)).toHaveCount(6)
   })
 
-  // /core/ui/header/shared
-  // /core/ui/header/language
+  // /core/ui/component-header/shared
+  // /core/ui/component-header/language-change
   test('the language selector switches it to French', async ({ page, request, browser }) => {
     const link = await shareSchedule(page, request)
     const visitor = await openSignedOut(link, browser)
@@ -151,8 +151,8 @@ async function revokeLink(page: Page) {
 const INVALID = 'This link is no longer valid.'
 
 test.describe('Shared schedule: once today changes', () => {
-  // /planning/ui/shared-schedule/new-day
-  // /planning/ui/schedule/new-day
+  // /planning/ui/page-shared-schedule/new-day
+  // /planning/ui/page-schedule/new-day
   test('it shows what changed elsewhere without a reload, with the weeks shown', async ({
     page,
     request,
@@ -179,7 +179,7 @@ test.describe('Shared schedule: once today changes', () => {
     ).toBe(true)
   })
 
-  // /planning/ui/shared-schedule/new-day
+  // /planning/ui/page-shared-schedule/new-day
   test('when it fails, it stays as it was, with no message', async ({ page, request, browser }) => {
     const link = await shareSchedule(page, request)
     const slug = /\/association\/([^/]+)\/slots/.exec(page.url())![1]
@@ -208,7 +208,7 @@ test.describe('Shared schedule: once today changes', () => {
   })
 
   // /planning/ui/shared-schedule/gone
-  // /planning/ui/shared-schedule/new-day
+  // /planning/ui/page-shared-schedule/new-day
   test('a link revoked meanwhile shows as no longer valid', async ({ page, request, browser }) => {
     const link = await shareSchedule(page, request)
     const visitor = await openSignedOutWithClock(link, browser)

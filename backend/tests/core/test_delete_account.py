@@ -1,4 +1,3 @@
-import html
 from collections.abc import Callable
 from typing import Any
 
@@ -6,7 +5,6 @@ from tests.core.conftest import (
     add_member,
     create_association,
     leaves,
-    legacy_access_link,
     member_line,
     members_roles,
     names_listed,
@@ -36,7 +34,9 @@ def delete_account(client: Any) -> Any:
 # Delete my account
 
 
-# /core/ui/header/delete
+# /core/operations/delete-account/deleted
+# /core/ui/dialog-delete-my-account/confirm-click
+# /core/ui/dialog-delete-my-account/confirm-click/deleted
 def test_delete_my_account_leads_to_sign_in(client: Any) -> None:
     sign_up(client, "Alice")
 
@@ -46,7 +46,7 @@ def test_delete_my_account_leads_to_sign_in(client: Any) -> None:
     assert signed_in_as(client) is None
 
 
-# /core/ui/access/action
+# /api/general/signed-out
 def test_delete_my_account_when_already_signed_out_leads_to_sign_in(client: Any) -> None:
     response = delete_account(client)
 
@@ -54,7 +54,24 @@ def test_delete_my_account_when_already_signed_out_leads_to_sign_in(client: Any)
     assert signed_in_as(client) is None
 
 
+# /core/ui/dialog-password/send-code/email
+def test_asking_for_a_code_once_the_account_was_deleted_elsewhere_leads_to_sign_in(
+    client: Any, new_client: Callable[[], Any]
+) -> None:
+    email = unique_email("Alice")
+    sign_up(client, "Alice", email)
+    other = new_client()
+    assert leaves(sign_in(other, email))
+    delete_account(client)
+
+    response = other.post("/set-password/send-code", json={"again": False})
+
+    assert redirect_of(response) == "/"
+    assert signed_in_as(other) is None
+
+
 # /core/operations/delete-account/deleted
+# /core/model/core/live-account
 def test_signs_out_every_session_of_the_user(client: Any, new_client: Callable[[], Any]) -> None:
     email = unique_email("Alice")
     sign_up(client, "Alice", email)
@@ -68,7 +85,7 @@ def test_signs_out_every_session_of_the_user(client: Any, new_client: Callable[[
 
 
 # /core/operations/delete-account/deleted
-# /core/ui/sign-in/wrong
+# /core/operations/sign-in/no-account
 def test_the_password_no_longer_signs_in(client: Any, new_client: Callable[[], Any]) -> None:
     email = unique_email("Alice")
     sign_up(client, "Alice", email)
@@ -111,26 +128,6 @@ def test_the_password_failures_of_the_user_are_deleted(
 
 
 # /core/operations/delete-account/deleted
-# /core/operations/look-up-access-link/unknown
-def test_the_access_link_no_longer_gives_the_email(
-    client: Any, new_client: Callable[[], Any]
-) -> None:
-    email = unique_email("Alice")
-    sign_up(client, "Alice", email)
-    token = legacy_access_link(email)
-
-    delete_account(client)
-
-    response = new_client().get(f"/access?token={token}")
-    assert response.status_code == 200
-    assert "Sign-in links are replaced by codes sent by email." in text_of(
-        part(response.text, "main")
-    )
-    # Raw: the email leaks nowhere, in an attribute either.
-    assert email not in html.unescape(part(response.text, "main"))
-
-
-# /core/operations/delete-account/deleted
 # /core/operations/sign-in-by-code/invalid
 def test_a_pending_sign_in_code_no_longer_works(client: Any, new_client: Callable[[], Any]) -> None:
     email = unique_email("Alice")
@@ -159,12 +156,13 @@ def test_the_codes_sent_to_the_email_no_longer_count(
     delete_account(client)
 
     response = send_code(other, email)
-    assert f"We sent a 6-digit code to {email}." in shown_text(response)
+    assert f"We are sending a 6-digit code to {email}." in shown_text(response)
     assert "Too many codes" not in shown_text(response)
 
 
 # /core/operations/delete-account/deleted
 # /core/operations/sign-in-by-code/created
+# /core/model/user/deleted
 def test_the_email_can_be_used_by_a_new_account(client: Any, new_client: Callable[[], Any]) -> None:
     email = unique_email("Alice")
     old = sign_up(client, "Alice", email)
@@ -179,7 +177,7 @@ def test_the_email_can_be_used_by_a_new_account(client: Any, new_client: Callabl
 
 # /core/operations/delete-account/deleted
 # /core/operations/add-member/new-user
-# /core/ui/association/not-joined
+# /core/ui/page-association/not-joined
 def test_the_email_can_be_added_as_a_new_member(client: Any, new_client: Callable[[], Any]) -> None:
     email = unique_email("Bruno")
     bruno = new_client()
@@ -197,6 +195,7 @@ def test_the_email_can_be_added_as_a_new_member(client: Any, new_client: Callabl
 
 
 # /core/operations/delete-account/deleted
+# /core/model/core/live-account
 def test_ends_every_membership(client: Any, new_client: Callable[[], Any]) -> None:
     sign_up(client, "Alice")
     first = create_association(client, "Jardin partagé des Lilas")
@@ -214,7 +213,8 @@ def test_ends_every_membership(client: Any, new_client: Callable[[], Any]) -> No
 
 
 # /core/operations/delete-account/last-manager
-# /core/ui/association/manager
+# /core/ui/page-association/add
+# /core/model/core/manager
 def test_the_remaining_members_become_managers_when_the_only_manager_leaves(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -251,7 +251,7 @@ def test_roles_are_kept_when_another_manager_remains(
 
 
 # /core/operations/delete-account/deleted
-# /core/ui/header/delete
+# /core/ui/dialog-delete-my-account/confirm-click/deleted
 def test_the_only_member_of_an_association_can_delete_their_account(
     client: Any, new_client: Callable[[], Any]
 ) -> None:

@@ -98,7 +98,7 @@ def other_user(new_client: Callable[[], Any]) -> Any:
 
 
 class TestMyPreferences:
-    # /planning/ui/my-availability/preferences
+    # /planning/ui/page-my-availability/preferences
     def test_lists_each_slot_with_its_selector(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -111,7 +111,7 @@ class TestMyPreferences:
             ("Saturday 10:00–13:00", "—"),
         ]
 
-    # /planning/ui/my-availability/preferences
+    # /planning/ui/page-my-availability/preferences
     def test_slots_are_listed_by_weekday_then_start(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -128,7 +128,7 @@ class TestMyPreferences:
             "Saturday 10:00–13:00",
         ]
 
-    # /planning/ui/my-availability/preferences
+    # /planning/ui/page-my-availability/preferences
     def test_the_selector_offers_none_preferred_possible_and_unavailable(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -142,8 +142,8 @@ class TestMyPreferences:
             "Unavailable",
         ]
 
-    # /planning/ui/my-availability/preferences
-    # /planning/ui/my-availability/own
+    # /planning/ui/page-my-availability/preferences
+    # /planning/operations/show-availability/shown
     def test_each_selector_shows_the_members_own_preference(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -163,8 +163,8 @@ class TestMyPreferences:
             ("Saturday 10:00–13:00", "Unavailable"),
         ]
 
-    # /planning/ui/my-availability/preferences
-    # /planning/ui/my-availability/own
+    # /planning/ui/page-my-availability/preferences
+    # /planning/operations/show-availability/shown
     def test_a_manager_sees_their_own_preferences_too(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -183,7 +183,7 @@ class TestMyPreferences:
 
         assert text_of(section_of(page, "My preferences")) == "My preferences None"
 
-    # /planning/ui/my-availability/preferences
+    # /planning/ui/page-my-availability/preferences
     def test_shows_only_the_slots_of_its_association(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -194,8 +194,8 @@ class TestMyPreferences:
 
         assert preferences_shown(client, planning.slug) == [("Thursday 10:00–13:00", "—")]
 
-    # /core/ui/header/language
-    # /planning/ui/my-availability/preferences
+    # /core/ui/component-header/language-change
+    # /planning/ui/page-my-availability/preferences
     # /planning/ui/my-availability/french
     def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
@@ -209,7 +209,7 @@ class TestMyPreferences:
         labels = selector_labels(planning.bruno_client, planning.slug, "Mes préférences")
         assert labels == ["—", "Préféré", "Possible", "Indisponible"]
 
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     # /planning/ui/my-availability/none
     # /planning/ui/my-availability/french
     def test_without_a_slot_shows_none_in_french(
@@ -222,7 +222,7 @@ class TestMyPreferences:
 
         assert text_of(section_of(page, "Mes préférences")) == "Mes préférences Aucun"
 
-    # /core/ui/access/signed-out
+    # /core/ui/page-sign-in
     def test_signed_out_shows_sign_in(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
@@ -236,7 +236,7 @@ class TestMyPreferences:
 
 class TestMyAvailabilityHeader:
     # /core/ui/header/location
-    # /core/ui/header/menu
+    # /core/ui/component-header/menu
     def test_shows_the_path_from_my_associations_to_the_association(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -251,7 +251,7 @@ class TestMyAvailabilityHeader:
         }
         assert "Bruno" in text_of(part(page, "header"))
 
-    # /core/ui/header/tabs
+    # /core/ui/component-header/tabs
     def test_shows_the_tabs_with_my_availability_current(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -280,8 +280,8 @@ class TestMyAvailabilityHeader:
         assert "My availability" not in main
         assert NAME not in main
 
-    # /core/ui/header/tabs
-    # /core/ui/header/language
+    # /core/ui/component-header/tabs
+    # /core/ui/component-header/language-change
     def test_in_french_the_tab_is_mes_disponibilites(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -333,7 +333,7 @@ class TestUnknownAssociation:
         assert response.status_code == 200
         assert UNKNOWN in text_of(response.text)
 
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     # /core/ui/unknown-association/shown
     def test_follows_the_language(self, client: Any) -> None:
         sign_up(client, "Alice")
@@ -345,7 +345,7 @@ class TestUnknownAssociation:
 
 
 class TestChoosingAPreference:
-    # /planning/ui/my-availability/set
+    # /planning/ui/component-preference/choice-change
     # /planning/operations/set-preference/set
     @pytest.mark.parametrize(
         ("value", "label"),
@@ -374,8 +374,8 @@ class TestChoosingAPreference:
 
         assert stored(planning) == {("Bruno", THU, "unavailable")}
 
-    # /planning/ui/my-availability/set
-    # /planning/operations/delete-preference/deleted
+    # /planning/ui/component-preference/choice-change
+    # /planning/operations/set-preference/deleted
     def test_none_deletes_it(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         thursday = planning.add_slot("thursday", "10:00", "13:00")
@@ -388,7 +388,7 @@ class TestChoosingAPreference:
         ]
         assert stored(planning) == set()
 
-    # /planning/operations/delete-preference/deleted
+    # /planning/operations/set-preference/deleted
     def test_none_without_a_preference_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -399,7 +399,7 @@ class TestChoosingAPreference:
 
         assert stored(planning) == set()
 
-    # /planning/ui/my-availability/own
+    # /planning/operations/show-availability/shown
     # /planning/operations/set-preference/set
     def test_sets_only_the_members_own_preference_on_that_slot(
         self, client: Any, new_client: Callable[[], Any]
@@ -419,7 +419,7 @@ class TestChoosingAPreference:
             planning.bruno_client, planning.slug
         )
 
-    # /planning/ui/my-availability/own
+    # /planning/operations/show-availability/shown
     # /planning/operations/set-preference/set
     def test_a_manager_sets_their_own(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
@@ -429,7 +429,7 @@ class TestChoosingAPreference:
 
         assert stored(planning) == {("Alice", THU, "possible")}
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /core/operations/general/refused
     @pytest.mark.parametrize("body", [{"value": "maybe"}, {"value": None}, {}])
     def test_a_missing_or_invalid_value_shows_the_generic_error_and_changes_nothing(
@@ -446,7 +446,7 @@ class TestChoosingAPreference:
         assert GENERIC in shown_text(response)
         assert stored(planning) == {("Bruno", THU, "preferred")}
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/set-preference/unknown
     def test_an_unknown_slot_shows_the_generic_error(
         self, client: Any, new_client: Callable[[], Any]
@@ -459,7 +459,7 @@ class TestChoosingAPreference:
         assert GENERIC in text
         assert stored(planning) == set()
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/set-preference/unknown
     def test_a_slot_of_another_association_shows_the_generic_error_and_sets_nothing(
         self, client: Any, new_client: Callable[[], Any]
@@ -482,7 +482,7 @@ class TestChoosingAPreference:
 
         assert stored(planning) == set()
 
-    # /planning/operations/delete-preference/member
+    # /planning/operations/set-preference/member
     def test_a_non_member_deletes_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         thursday = planning.add_slot("thursday", "10:00", "13:00")
@@ -587,7 +587,7 @@ class TestAbsences:
         assert "None" in availability_section(planning.bruno_client, planning.slug, "Absences")
 
     # /planning/ui/my-availability/absences
-    # /planning/ui/my-availability/own
+    # /planning/operations/show-availability/shown
     def test_lists_only_the_members_own(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         add_absence(planning.bruno_client, planning, "2037-11-09", "2037-11-15")
@@ -598,7 +598,7 @@ class TestAbsences:
         assert absences_shown(client, planning.slug) == []
 
     # /planning/ui/my-availability/absences
-    # /planning/ui/my-availability/own
+    # /planning/operations/show-availability/shown
     def test_a_manager_sees_their_own(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         add_absence(client, planning, "2037-11-09", "2037-11-15")
@@ -640,7 +640,7 @@ class TestAbsences:
         assert shown_lines[1] == NOV
         assert shown_lines[0].startswith(f"{week_ago:%a} {week_ago.day} {week_ago:%b %Y} – ")
 
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     # /planning/ui/my-availability/absences
     # /planning/ui/my-availability/french
     def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
@@ -652,7 +652,7 @@ class TestAbsences:
         main = text_of(part(availability_page(client, planning.slug), "main"))
         assert "Ajouter une absence" in main
 
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     # /planning/ui/my-availability/none
     def test_without_an_absence_shows_none_in_french(
         self, client: Any, new_client: Callable[[], Any]
@@ -665,7 +665,7 @@ class TestAbsences:
 
 class TestAbsencesDialogs:
     # /planning/ui/my-availability/add-absence
-    # /planning/ui/my-availability/own
+    # /planning/operations/show-availability/shown
     # /ui/forms/create
     @pytest.mark.parametrize("who", ["manager", "volunteer"])
     def test_shows_add_an_absence(
@@ -679,7 +679,7 @@ class TestAbsencesDialogs:
         assert buttons_named(section, "+ Add an absence")
 
     # /planning/ui/my-availability/add-absence
-    # /ui/forms/dialog
+    # /common/ui/general/form
     def test_the_add_an_absence_dialog_has_its_title_fields_and_buttons(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -696,7 +696,7 @@ class TestAbsencesDialogs:
 
     # /planning/ui/my-availability/edit-absence
     # /planning/ui/my-availability/delete-absence
-    # /planning/ui/my-availability/own
+    # /planning/operations/show-availability/shown
     # /ui/forms/icon-names
     @pytest.mark.parametrize("who", ["manager", "volunteer"])
     def test_each_absence_has_its_edit_and_delete_icons(
@@ -725,7 +725,7 @@ class TestAbsencesDialogs:
         assert buttons_named(form, "Save")
 
     # /planning/ui/my-availability/delete-absence
-    # /ui/forms/confirmation
+    # /common/ui/general/confirmation
     @pytest.mark.parametrize(
         ("first", "last", "question"),
         [
@@ -746,7 +746,7 @@ class TestAbsencesDialogs:
         dialog = dialog_opened_by(page, icon)
         assert buttons_named(dialog.html, "Delete")
 
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     # /planning/ui/my-availability/add-absence
     # /planning/ui/my-availability/delete-absence
     # /ui/forms/icon-names
@@ -794,7 +794,7 @@ class TestAddingAnAbsence:
         assert absences_stored(planning) == {(planning.alice["id"], "2037-11-09", "2037-11-09")}
 
     # /planning/operations/add-absence/added
-    # /planning/ui/my-availability/own
+    # /planning/operations/show-availability/shown
     def test_adds_only_the_members_own(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
@@ -804,7 +804,7 @@ class TestAddingAnAbsence:
         assert absences_stored(planning) == {(planning.chloe["id"], "2037-11-09", "2037-11-15")}
         assert absences_shown(planning.bruno_client, planning.slug) == []
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     @pytest.mark.parametrize(
         "body",
         [
@@ -826,7 +826,7 @@ class TestAddingAnAbsence:
         assert absences_stored(planning) == set()
 
     # /planning/operations/add-absence/member
-    # /planning/model/absence/member
+    # /planning/model/planning/absence-member
     def test_a_non_member_adds_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
@@ -834,9 +834,8 @@ class TestAddingAnAbsence:
 
         assert absences_stored(planning) == set()
 
-    # /planning/ui/my-availability/absence-order
-    # /planning/operations/add-absence/order
-    # /planning/model/absence/order
+    # /planning/ui/dialog-add-an-absence/submit/dates
+    # /planning/model/date-range/order
     def test_last_before_first_says_so_and_adds_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -850,8 +849,8 @@ class TestAddingAnAbsence:
         assert GENERIC not in text
         assert absences_stored(planning) == set()
 
-    # /planning/ui/my-availability/absence-order
-    # /planning/operations/add-absence/order
+    # /planning/ui/dialog-add-an-absence/submit/dates
+    # /planning/model/date-range/order
     def test_last_before_first_and_before_today_says_the_order_not_the_past(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -866,8 +865,8 @@ class TestAddingAnAbsence:
         assert PAST not in text
         assert absences_stored(planning) == set()
 
-    # /planning/ui/my-availability/absence-order
-    # /planning/operations/add-absence/order
+    # /planning/ui/dialog-add-an-absence/submit/dates
+    # /planning/model/date-range/order
     def test_one_day_is_not_a_reversed_range(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -880,7 +879,7 @@ class TestAddingAnAbsence:
         assert ORDER not in text
         assert absences_stored(planning) == {(planning.bruno["id"], "2037-11-15", "2037-11-15")}
 
-    # /planning/ui/my-availability/absence-past
+    # /planning/ui/dialog-add-an-absence/submit/past
     # /planning/operations/add-absence/past
     def test_last_before_today_says_so_and_adds_nothing(
         self, client: Any, new_client: Callable[[], Any]
@@ -915,7 +914,7 @@ class TestAddingAnAbsence:
         assert PAST not in text
         assert len(absences_shown(planning.bruno_client, planning.slug)) == 1
 
-    # /planning/ui/my-availability/absence-overlap
+    # /planning/ui/dialog-add-an-absence/submit/overlap
     # /planning/operations/add-absence/overlap
     @pytest.mark.parametrize(
         ("first", "last"),
@@ -939,7 +938,7 @@ class TestAddingAnAbsence:
         assert GENERIC not in text
         assert absences_stored(planning) == {(planning.bruno["id"], "2037-11-09", "2037-11-15")}
 
-    # /planning/ui/my-availability/absence-overlap
+    # /planning/ui/dialog-add-an-absence/submit/overlap
     # /planning/operations/add-absence/overlap
     def test_it_overlaps_one_of_several_absences(
         self, client: Any, new_client: Callable[[], Any]
@@ -991,7 +990,7 @@ class TestAddingAnAbsence:
         assert absences_shown(planning.bruno_client, planning.slug) == [NOV]
         assert absences_shown(planning.bruno_client, other["slug"]) == [NOV]
 
-    # /planning/operations/add-absence/order
+    # /planning/model/date-range/order
     # /planning/operations/add-absence/overlap
     def test_last_before_first_over_another_absence_says_the_order(
         self, client: Any, new_client: Callable[[], Any]
@@ -1101,7 +1100,7 @@ class TestEditingAnAbsence:
 
         assert absences_shown(bruno, planning.slug) == ["Mon 2 Nov 2037 – Tue 3 Nov 2037", NOV]
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     @pytest.mark.parametrize(
         "body",
         [
@@ -1121,7 +1120,7 @@ class TestEditingAnAbsence:
         assert GENERIC in text
         assert absences_shown(planning.bruno_client, planning.slug) == [NOV]
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/edit-absence/unknown
     @pytest.mark.parametrize("absence_id", [UNKNOWN_ID, "not-an-id"])
     def test_an_unknown_absence_shows_the_generic_error(
@@ -1134,7 +1133,7 @@ class TestEditingAnAbsence:
         assert GENERIC in shown_text(response)
         assert absences_stored(planning) == set()
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/edit-absence/unknown
     @pytest.mark.parametrize("who", ["manager", "volunteer"])
     def test_another_members_absence_shows_the_generic_error_and_changes_nothing(
@@ -1149,7 +1148,7 @@ class TestEditingAnAbsence:
         assert GENERIC in shown_text(response)
         assert absences_stored(planning) == {(planning.bruno["id"], "2037-11-09", "2037-11-15")}
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/edit-absence/unknown
     def test_an_absence_of_another_association_shows_the_generic_error_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
@@ -1173,9 +1172,8 @@ class TestEditingAnAbsence:
 
         assert absences_shown(planning.bruno_client, planning.slug) == [NOV]
 
-    # /planning/ui/my-availability/edit-absence-order
-    # /planning/operations/edit-absence/order
-    # /planning/model/absence/order
+    # /planning/ui/dialog-edit-the-absence/submit/dates
+    # /planning/model/date-range/order
     def test_last_before_first_says_so_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1192,8 +1190,8 @@ class TestEditingAnAbsence:
         assert GENERIC not in text
         assert absences_shown(planning.bruno_client, planning.slug) == [NOV]
 
-    # /planning/ui/my-availability/edit-absence-order
-    # /planning/operations/edit-absence/order
+    # /planning/ui/dialog-edit-the-absence/submit/dates
+    # /planning/model/date-range/order
     def test_last_before_first_and_before_today_says_the_order_not_the_past(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1211,7 +1209,7 @@ class TestEditingAnAbsence:
         assert PAST not in text
         assert absences_shown(planning.bruno_client, planning.slug) == [NOV]
 
-    # /planning/ui/my-availability/edit-absence-past
+    # /planning/ui/dialog-edit-the-absence/submit/past
     # /planning/operations/edit-absence/past
     def test_last_before_today_says_so_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
@@ -1252,7 +1250,7 @@ class TestEditingAnAbsence:
             (planning.bruno["id"], today.isoformat(), today.isoformat())
         }
 
-    # /planning/ui/my-availability/edit-absence-overlap
+    # /planning/ui/dialog-edit-the-absence/submit/overlap
     # /planning/operations/edit-absence/overlap
     @pytest.mark.parametrize(
         ("first", "last"),
@@ -1330,7 +1328,7 @@ class TestEditingAnAbsence:
         assert absences_shown(bruno, planning.slug) == [NOV]
         assert absences_shown(bruno, other["slug"]) == [NOV]
 
-    # /planning/operations/edit-absence/order
+    # /planning/model/date-range/order
     # /planning/operations/edit-absence/overlap
     def test_last_before_first_over_another_absence_says_the_order(
         self, client: Any, new_client: Callable[[], Any]
@@ -1437,7 +1435,7 @@ class TestDeletingAnAbsence:
         assert "None" in text
         assert "None" in availability_section(planning.bruno_client, planning.slug, "Absences")
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/delete-absence/unknown
     @pytest.mark.parametrize("absence_id", [UNKNOWN_ID, "not-an-id"])
     def test_an_unknown_absence_shows_the_generic_error(
@@ -1451,7 +1449,7 @@ class TestDeletingAnAbsence:
         assert GENERIC in text
         assert absences_shown(planning.bruno_client, planning.slug) == [NOV]
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/delete-absence/unknown
     @pytest.mark.parametrize("who", ["manager", "volunteer"])
     def test_another_members_absence_shows_the_generic_error_and_is_kept(
@@ -1466,7 +1464,7 @@ class TestDeletingAnAbsence:
         assert GENERIC in text
         assert absences_shown(planning.bruno_client, planning.slug) == [NOV]
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/delete-absence/unknown
     def test_an_absence_of_another_association_is_kept(
         self, client: Any, new_client: Callable[[], Any]
@@ -1496,22 +1494,22 @@ LINE_BREAKS = ["\n", "\r", "\r\n", "\x0b", "\x0c", "\x85", "\u2028", "\u2029"]
 
 
 class TestNoteForTheManagers:
-    # /planning/ui/my-availability/note
+    # /planning/ui/page-my-availability/note
     def test_shows_the_note(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         write_note(planning.bruno_client, planning, NOTE)
 
         assert note_shown(planning.bruno_client, planning.slug) == f"Note for the managers {NOTE}"
 
-    # /planning/ui/my-availability/note
+    # /planning/ui/page-my-availability/note
     # /planning/ui/my-availability/none
     def test_without_a_note_shows_none(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
         assert note_shown(planning.bruno_client, planning.slug) == "Note for the managers None"
 
-    # /planning/ui/my-availability/note
-    # /planning/ui/my-availability/own
+    # /planning/ui/page-my-availability/note
+    # /planning/operations/show-availability/shown
     def test_shows_only_the_members_own(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         write_note(planning.bruno_client, planning, NOTE)
@@ -1520,7 +1518,7 @@ class TestNoteForTheManagers:
         assert note_shown(planning.chloe_client, planning.slug) == "Note for the managers None"
         assert note_shown(client, planning.slug) == "Note for the managers Mornings only."
 
-    # /planning/ui/my-availability/note
+    # /planning/ui/page-my-availability/note
     def test_shows_only_the_note_of_its_association(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1530,7 +1528,7 @@ class TestNoteForTheManagers:
 
         assert note_shown(client, other["slug"]) == "Note for the managers None"
 
-    # /planning/ui/my-availability/note
+    # /planning/ui/page-my-availability/note
     def test_escapes_the_note(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         write_note(client, planning, "<b>Pairs</b>")
@@ -1541,7 +1539,7 @@ class TestNoteForTheManagers:
         assert "<b>Pairs</b>" not in page
         assert note_shown(client, planning.slug) == "Note for the managers <b>Pairs</b>"
 
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     # /planning/ui/my-availability/french
     # /planning/ui/my-availability/none
     def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
@@ -1555,7 +1553,7 @@ class TestNoteForTheManagers:
 
 class TestNoteDialog:
     # /planning/ui/my-availability/edit-note
-    # /planning/ui/my-availability/own
+    # /planning/operations/show-availability/shown
     # /ui/forms/icon-names
     @pytest.mark.parametrize("who", ["manager", "volunteer"])
     def test_has_its_edit_icon(self, client: Any, new_client: Callable[[], Any], who: str) -> None:
@@ -1567,7 +1565,7 @@ class TestNoteDialog:
         assert len(icons) == 1
 
     # /planning/ui/my-availability/edit-note
-    # /ui/forms/dialog
+    # /common/ui/general/form
     def test_the_dialog_is_note_for_the_managers_with_a_one_line_text_and_save(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1584,7 +1582,7 @@ class TestNoteDialog:
         assert buttons_named(form, "Save")
         assert buttons_named(form, "Cancel")
 
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     # /planning/ui/my-availability/french
     # /planning/ui/my-availability/edit-note
     def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
@@ -1598,7 +1596,7 @@ class TestNoteDialog:
         assert fields_labelled(form, "Texte")
 
     # /planning/ui/my-availability/delete-note
-    # /ui/forms/confirmation
+    # /common/ui/general/confirmation
     def test_the_delete_icon_asks_to_delete_the_note(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1674,7 +1672,7 @@ class TestSavingTheNote:
         assert stored_text == "Mornings  only."
 
     # /planning/operations/set-note/set
-    # /planning/model/note/single
+    # /planning/model/planning/note-single
     def test_replaces_the_previous_one(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         write_note(planning.bruno_client, planning, NOTE)
@@ -1687,7 +1685,7 @@ class TestSavingTheNote:
         assert notes_stored(planning)[planning.bruno["id"]] == "Mornings only."
 
     # /planning/operations/set-note/set
-    # /planning/ui/my-availability/own
+    # /planning/operations/show-availability/shown
     def test_saves_only_the_members_own(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
@@ -1699,8 +1697,8 @@ class TestSavingTheNote:
             planning.chloe["id"]: "",
         }
 
-    # /planning/operations/set-note/blank
-    # /planning/ui/my-availability/note-blank
+    # /planning/model/note-text/trimmed
+    # /planning/ui/dialog-note-for-the-managers/submit/text
     @pytest.mark.parametrize(
         "blank", ["", "   ", " \t\n  \n", "\u00a0\u200b\u2003\ufeff", "\u200c\u200d\u2060"]
     )
@@ -1716,8 +1714,8 @@ class TestSavingTheNote:
         assert GENERIC not in text
         assert notes_stored(planning)[planning.bruno["id"]] == NOTE
 
-    # /planning/operations/set-note/blank
-    # /planning/ui/my-availability/note-blank
+    # /planning/model/note-text/trimmed
+    # /planning/ui/dialog-note-for-the-managers/submit/text
     def test_a_blank_text_without_a_note_stores_none(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1729,8 +1727,8 @@ class TestSavingTheNote:
         assert notes_stored(planning)[planning.bruno["id"]] == ""
         assert note_shown(planning.bruno_client, planning.slug) == "Note for the managers None"
 
-    # /planning/operations/set-note/line
-    # /planning/ui/my-availability/note-line
+    # /planning/model/note-text/line
+    # /planning/ui/dialog-note-for-the-managers/submit/text
     @pytest.mark.parametrize("line_break", LINE_BREAKS)
     def test_a_line_break_inside_says_so_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any], line_break: str
@@ -1746,8 +1744,8 @@ class TestSavingTheNote:
         assert GENERIC not in text
         assert notes_stored(planning)[planning.bruno["id"]] == NOTE
 
-    # /planning/operations/set-note/line
-    # /planning/operations/set-note/long
+    # /planning/model/note-text/line
+    # /planning/model/note-text/long
     def test_a_line_break_inside_of_a_text_too_long_says_the_line_not_the_length(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1761,8 +1759,8 @@ class TestSavingTheNote:
         assert NOTE_LONG not in text
         assert notes_stored(planning)[planning.bruno["id"]] == ""
 
-    # /planning/operations/set-note/long
-    # /planning/ui/my-availability/note-long
+    # /planning/model/note-text/long
+    # /planning/ui/dialog-note-for-the-managers/submit/text
     def test_a_text_of_201_characters_says_so_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1775,7 +1773,7 @@ class TestSavingTheNote:
         assert GENERIC not in text
         assert notes_stored(planning)[planning.bruno["id"]] == NOTE
 
-    # /planning/operations/set-note/long
+    # /planning/model/note-text/long
     # /planning/operations/set-note/set
     def test_a_text_of_200_characters_is_saved(
         self, client: Any, new_client: Callable[[], Any]
@@ -1787,7 +1785,7 @@ class TestSavingTheNote:
         assert NOTE_LONG not in text
         assert notes_stored(planning)[planning.bruno["id"]] == "x" * 200
 
-    # /planning/operations/set-note/long
+    # /planning/model/note-text/long
     # /planning/operations/set-note/set
     def test_the_length_is_counted_after_trimming_and_in_code_points(
         self, client: Any, new_client: Callable[[], Any]
@@ -1800,7 +1798,7 @@ class TestSavingTheNote:
         assert NOTE_LONG not in text
         assert notes_stored(planning)[planning.bruno["id"]] == emojis
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /core/operations/general/refused
     @pytest.mark.parametrize("body", [{}, {"text": None}, {"text": 3}])
     def test_a_missing_or_invalid_text_shows_the_generic_error_and_changes_nothing(
@@ -1816,7 +1814,7 @@ class TestSavingTheNote:
         assert notes_stored(planning)[planning.bruno["id"]] == NOTE
 
     # /planning/operations/set-note/member
-    # /planning/model/note/member
+    # /planning/model/planning/note-member
     def test_a_non_member_saves_nothing(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
@@ -1845,7 +1843,7 @@ class TestDeletingTheNote:
         assert notes_stored(planning)[planning.bruno["id"]] == ""
 
     # /planning/operations/delete-note/deleted
-    # /planning/ui/my-availability/own
+    # /planning/operations/show-availability/shown
     def test_deletes_only_the_members_own(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         write_note(planning.bruno_client, planning, NOTE)

@@ -14,14 +14,14 @@ from tests.core.test_association_screen import add_on_screen, association_page
 from tests.core.test_member_names import (
     assert_distinct_names,
     joined,
-    local_names,
     managed,
     names_shown,
+    offers_display_name,
 )
-from tests.page import dialog_named, field_limits, parse
+from tests.page import buttons_named, dialog_named, dialog_opened_by, field_limits, parse
 
 GENERIC = "Something went wrong. Try again."
-TAKEN = "Another member already has this name here, or one too close to it."
+TAKEN = "Another member already has this name here."
 DIALOG = "My name in Jardin partagé des Lilas"
 
 
@@ -35,7 +35,7 @@ def with_bruno(client: Any) -> dict[str, Any]:
 
 class TestSetting:
     # /core/operations/set-local-name/set
-    # /core/ui/association/local-saved
+    # /core/ui/dialog-my-name-here/submit/set
     def test_a_name_given_becomes_the_member_name_and_says_so(self, client: Any) -> None:
         association = with_bruno(client)
 
@@ -43,7 +43,7 @@ class TestSetting:
 
         assert "You are Alicia here." in text
         assert names_shown(client, association) == ["Alicia", "Bruno", "Chloé"]
-        assert local_names(association) == ["Alicia", None, None]
+        assert_distinct_names(client, association)
 
     # /core/operations/set-local-name/set
     def test_the_other_members_keep_their_names_and_the_other_associations_theirs(
@@ -58,8 +58,9 @@ class TestSetting:
         assert "Bruno" in names_shown(client, association)
 
     # /core/operations/set-local-name/set
-    # /core/ui/association/local-saved
-    def test_none_given_leaves_no_local_name_and_says_the_display_name(self, client: Any) -> None:
+    # /core/ui/dialog-my-name-here/submit
+    # /core/ui/dialog-my-name-here/submit/set
+    def test_use_my_display_name_gives_it_back_and_says_so(self, client: Any) -> None:
         association = managed(client)
         shown_text(set_local_name(client, association["slug"], "Alicia"))
 
@@ -67,49 +68,27 @@ class TestSetting:
 
         assert "You are Alice here." in text
         assert names_shown(client, association) == ["Alice"]
-        assert local_names(association) == [None]
 
     # /core/operations/set-local-name/set
-    def test_the_display_name_given_letter_for_letter_leaves_no_local_name(
-        self, client: Any
-    ) -> None:
+    # /core/ui/dialog-my-name-here/use-display-name
+    def test_the_display_name_can_be_typed_again(self, client: Any) -> None:
         association = managed(client)
         shown_text(set_local_name(client, association["slug"], "Alicia"))
 
         shown_text(set_local_name(client, association["slug"], "Alice"))
 
         assert names_shown(client, association) == ["Alice"]
-        assert local_names(association) == [None]
+        assert not offers_display_name(client, association, "Alice")
 
     # /core/operations/set-local-name/set
-    def test_the_display_name_in_other_letters_is_a_local_name(self, client: Any) -> None:
+    # /core/ui/dialog-my-name-here/use-display-name
+    def test_the_display_name_in_other_letters_is_another_name(self, client: Any) -> None:
         association = managed(client)
 
         shown_text(set_local_name(client, association["slug"], "ALICE"))
 
         assert names_shown(client, association) == ["ALICE"]
-        assert local_names(association) == ["ALICE"]
-
-    # /core/operations/set-local-name/set
-    # /core/model/membership/distinct-names
-    def test_a_variant_of_the_own_display_name_is_allowed(self, client: Any) -> None:
-        association = managed(client)
-
-        shown_text(set_local_name(client, association["slug"], "Alice-2"))
-
-        assert names_shown(client, association) == ["Alice-2"]
-
-    # /core/operations/set-local-name/set
-    def test_a_variant_of_another_members_local_name_is_allowed(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        association = managed(client)
-        slug = association["slug"]
-        shown_text(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
-
-        shown_text(set_local_name(client, slug, "Brunette-3"))
-
-        assert names_shown(client, association) == ["Brunette-3", "Brunette"]
+        assert offers_display_name(client, association, "Alice")
 
     # /core/operations/set-local-name/set
     def test_the_same_name_in_another_association_is_allowed(self, client: Any) -> None:
@@ -120,7 +99,7 @@ class TestSetting:
 
         assert names_shown(client, other) == ["Bruno"]
         assert names_shown(client, association) == ["Alice", "Bruno", "Chloé"]
-        assert_distinct_names(association)
+        assert_distinct_names(client, association)
 
     # /core/operations/set-local-name/set
     def test_a_volunteer_sets_their_own_name(
@@ -140,89 +119,35 @@ class TestSetting:
 
 class TestSame:
     # /core/operations/set-local-name/same
-    def test_the_member_name_given_changes_nothing(self, client: Any) -> None:
-        association = managed(client)
-        shown_text(set_local_name(client, association["slug"], "Alicia"))
+    # /core/ui/dialog-my-name-here/submit/same
+    def test_the_name_they_have_changes_nothing_and_answers_as_a_success(self, client: Any) -> None:
+        association = with_bruno(client)
+        for name in ("Alice", "Alicia"):
+            shown_text(set_local_name(client, association["slug"], name))
 
-        response = set_local_name(client, association["slug"], "Alicia")
+            for same in (name, f" {name} "):
+                text = shown_text(set_local_name(client, association["slug"], same))
 
-        assert GENERIC not in shown_text(response)
-        assert names_shown(client, association) == ["Alicia"]
-        assert local_names(association) == ["Alicia"]
-
-    # /core/operations/set-local-name/same
-    def test_the_display_name_given_without_a_local_name_leaves_none(self, client: Any) -> None:
-        association = managed(client)
-
-        response = set_local_name(client, association["slug"], "Alice")
-
-        assert GENERIC not in shown_text(response)
-        assert local_names(association) == [None]
-
-    # /core/operations/set-local-name/same
-    def test_none_given_without_a_local_name_changes_nothing(self, client: Any) -> None:
-        association = managed(client)
-
-        response = set_local_name(client, association["slug"], None)
-
-        assert GENERIC not in shown_text(response)
-        assert local_names(association) == [None]
-
-    # /core/operations/set-local-name/same
-    def test_the_member_name_given_trimmed_changes_nothing(self, client: Any) -> None:
-        association = managed(client)
-        shown_text(set_local_name(client, association["slug"], "Alicia"))
-
-        response = set_local_name(client, association["slug"], " Alicia ")
-
-        assert GENERIC not in shown_text(response)
-        assert local_names(association) == ["Alicia"]
+                assert f"You are {name} here." in text, same
+                assert TAKEN not in text
+                assert names_shown(client, association) == [name, "Bruno", "Chloé"]
 
     # /core/operations/set-local-name/same
     # /core/operations/set-local-name/set
-    def test_a_member_name_in_other_letters_is_not_the_same(self, client: Any) -> None:
+    def test_their_name_in_other_letters_is_not_the_same(self, client: Any) -> None:
         association = managed(client)
         shown_text(set_local_name(client, association["slug"], "Alicia"))
 
-        shown_text(set_local_name(client, association["slug"], "ALICIA"))
+        text = shown_text(set_local_name(client, association["slug"], "ALICIA"))
 
+        assert "You are ALICIA here." in text
         assert names_shown(client, association) == ["ALICIA"]
-
-    # /core/operations/set-local-name/same
-    # /core/operations/set-local-name/set
-    def test_a_suffix_given_is_the_same_and_the_display_name_is_not(self, client: Any) -> None:
-        association = managed(client)
-        slug = association["slug"]
-        add_member(client, slug, "Alice", unique_email("Alice"))
-        assert names_shown(client, association)[0] == "Alice-1"
-
-        assert GENERIC not in shown_text(set_local_name(client, slug, "Alice-1"))
-        assert names_shown(client, association)[0] == "Alice-1"
-        assert TAKEN in shown_text(set_local_name(client, slug, "Alice-2"))
-        assert TAKEN in shown_text(set_local_name(client, slug, "Alice"))
-        assert names_shown(client, association) == ["Alice-1", "Alice-2"]
-
-
-class TestOwnName:
-    # /core/operations/set-local-name/taken
-    # /core/operations/set-local-name/set
-    def test_the_own_member_name_in_other_letters_is_not_taken(self, client: Any) -> None:
-        association = managed(client)
-        slug = association["slug"]
-        add_member(client, slug, "Alice", unique_email("Alice"))
-        assert names_shown(client, association) == ["Alice-1", "Alice-2"]
-
-        text = shown_text(set_local_name(client, slug, "alice-1"))
-
-        assert TAKEN not in text
-        assert "You are alice-1 here." in text
-        assert names_shown(client, association) == ["alice-1", "Alice-2"]
-        assert_distinct_names(association)
 
 
 class TestTaken:
     # /core/operations/set-local-name/taken
-    # /core/ui/association/local-taken
+    # /core/ui/dialog-my-name-here/submit/taken
+    # /core/ui/dialog-my-name-here/error
     def test_the_member_name_of_another_member_is_refused_and_changes_nothing(
         self, client: Any
     ) -> None:
@@ -233,16 +158,16 @@ class TestTaken:
         assert TAKEN in text
         assert "You are" not in text
         assert names_shown(client, association) == ["Alice", "Bruno", "Chloé"]
-        assert local_names(association) == [None, None, None]
 
     # /core/operations/set-local-name/taken
+    # /core/model/name/same-name
     def test_it_ignores_case_and_the_ends(self, client: Any) -> None:
         association = with_bruno(client)
 
         text = shown_text(set_local_name(client, association["slug"], " BRUNO "))
 
         assert TAKEN in text
-        assert local_names(association) == [None, None, None]
+        assert names_shown(client, association) == ["Alice", "Bruno", "Chloé"]
 
     # /core/operations/set-local-name/taken
     def test_the_member_name_of_another_member_who_has_a_local_name_is_refused(
@@ -258,30 +183,20 @@ class TestTaken:
         assert names_shown(client, association) == ["Alice", "Brunette"]
 
     # /core/operations/set-local-name/taken
-    def test_a_variant_of_another_members_display_name_is_refused(self, client: Any) -> None:
+    # /core/operations/set-local-name/set
+    def test_a_name_close_to_another_members_is_not_taken(self, client: Any) -> None:
         association = with_bruno(client)
 
-        for name in ["Bruno-2", "bruno-12", "BRUNO-007"]:
+        for name in ["Bruno-2", "bruno-12", "Bruno-007", "Brunoo", "Bruno-x", "Bruno 2"]:
             text = shown_text(set_local_name(client, association["slug"], name))
 
-            assert TAKEN in text, name
-        assert local_names(association) == [None, None, None]
+            assert TAKEN not in text, name
+            assert f"You are {name} here." in text, name
+            assert name in names_shown(client, association)
 
     # /core/operations/set-local-name/taken
-    def test_a_variant_of_the_display_name_of_a_member_who_has_a_local_name_is_refused(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        association = managed(client)
-        slug = association["slug"]
-        shown_text(add_on_screen(client, slug, "Brunette", joined(new_client, "Bruno")))
-
-        text = shown_text(set_local_name(client, slug, "Bruno-2"))
-
-        assert TAKEN in text
-        assert names_shown(client, association) == ["Alice", "Brunette"]
-
-    # /core/operations/set-local-name/taken
-    def test_the_display_name_of_a_member_who_has_a_local_name_is_refused(
+    # /core/operations/set-local-name/set
+    def test_the_display_name_of_a_member_named_otherwise_is_not_taken(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         association = managed(client)
@@ -290,37 +205,12 @@ class TestTaken:
 
         text = shown_text(set_local_name(client, slug, "Bruno"))
 
-        assert TAKEN in text
-        assert names_shown(client, association) == ["Alice", "Brunette"]
+        assert "You are Bruno here." in text
+        assert names_shown(client, association) == ["Bruno", "Brunette"]
 
     # /core/operations/set-local-name/taken
-    def test_none_given_is_refused_when_the_display_name_is_a_variant_of_another_members(
-        self, client: Any
-    ) -> None:
-        sign_up(client, "Bruno-2")
-        association = create_association(client, "Jardin partagé des Lilas", unique_slug())
-        slug = association["slug"]
-        add_member(client, slug, "Bruno", unique_email("Bruno"))
-        shown_text(set_local_name(client, slug, "Bruni"))
-
-        text = shown_text(set_local_name(client, slug, None))
-
-        assert TAKEN in text
-        assert names_shown(client, association) == ["Bruni", "Bruno"]
-
-    # /core/operations/set-local-name/taken
-    def test_a_name_that_is_not_a_variant_is_not_taken(self, client: Any) -> None:
-        association = with_bruno(client)
-
-        for name in ["Brunoo", "Bruno-x", "Bruno 2", "Bruno-"]:
-            text = shown_text(set_local_name(client, association["slug"], name))
-
-            assert TAKEN not in text, name
-            assert f"You are {name} here." in text, name
-
-    # /core/operations/set-local-name/taken
-    # /core/operations/set-local-name/set
-    def test_none_given_is_refused_when_the_display_name_is_another_members_name(
+    # /core/ui/dialog-my-name-here/submit
+    def test_use_my_display_name_is_refused_when_another_member_has_it(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         association = managed(client)
@@ -329,21 +219,6 @@ class TestTaken:
         shown_text(add_on_screen(client, slug, "Alice", joined(new_client, "Bruno")))
 
         text = shown_text(set_local_name(client, slug, None))
-
-        assert TAKEN in text
-        assert names_shown(client, association) == ["Alicia", "Alice"]
-        assert local_names(association) == ["Alicia", "Alice"]
-
-    # /core/operations/set-local-name/taken
-    def test_the_display_name_given_is_refused_when_it_is_another_members_name(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
-        association = managed(client)
-        slug = association["slug"]
-        shown_text(set_local_name(client, slug, "Alicia"))
-        shown_text(add_on_screen(client, slug, "Alice", joined(new_client, "Bruno")))
-
-        text = shown_text(set_local_name(client, slug, "Alice"))
 
         assert TAKEN in text
         assert names_shown(client, association) == ["Alicia", "Alice"]
@@ -351,7 +226,7 @@ class TestTaken:
 
 class TestRefused:
     # /core/operations/set-local-name/member
-    # /core/operations/general/member
+    # /core/ui/general/member
     def test_a_user_who_is_not_a_member_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -363,11 +238,10 @@ class TestRefused:
 
         assert GENERIC in text
         assert names_shown(client, association) == ["Alice"]
-        assert local_names(association) == [None]
 
 
 class TestScreen:
-    # /core/ui/association/own
+    # /core/ui/page-association/own
     def test_each_member_has_the_icon_on_their_own_line_only(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -383,7 +257,7 @@ class TestScreen:
             icons = _icons(page)
             assert icons == [own], icons
 
-    # /core/ui/association/own
+    # /core/ui/page-association/own
     def test_a_member_sees_the_icon_whatever_their_role(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -395,31 +269,48 @@ class TestScreen:
 
         assert _icons(association_page(bruno, association["slug"])) == ["Bruno"]
 
-    # /core/ui/association/local-name
-    # /ui/forms/limits
-    # /core/model/name/long
-    def test_the_dialog_has_its_text_and_the_member_name_in_name(self, client: Any) -> None:
+    # /core/ui/dialog-my-name-here/title
+    # /core/ui/dialog-my-name-here/hint
+    # /core/ui/dialog-my-name-here/name
+    # /core/ui/dialog-my-name-here/save
+    # /core/ui/dialog-my-name-here/use-display-name
+    # /common/ui/general/limits
+    # /core/ui/page-association/own-click
+    # /core/ui/page-association/name-dialog
+    def test_the_dialog_has_its_text_and_the_members_name(self, client: Any) -> None:
         association = with_bruno(client)
 
-        dialog = dialog_named(association_page(client, association["slug"]), DIALOG)
+        page = association_page(client, association["slug"])
+        [icon] = buttons_named(parse(page).first("main").html, "Change my name here")
 
+        dialog = dialog_opened_by(page, icon)
+
+        assert dialog.first("h2").text == DIALOG
         assert "Other members see this name here." in dialog.text
         assert field_limits(dialog.html)["Name"] == 100
         assert dialog.first("input").get("value") == "Alice"
+        assert [b.text for b in dialog.elements("button") if b.get("type") == "submit"] == ["Save"]
         assert "Use my display name" not in dialog.text
 
-    # /core/ui/association/local-name
-    def test_the_name_is_the_member_name_when_it_is_suffixed(self, client: Any) -> None:
+    # /core/ui/dialog-my-name-here/name
+    # /core/ui/dialog-my-name-here/use-display-name
+    def test_a_member_added_with_a_number_is_offered_their_display_name(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
         association = managed(client)
-        add_member(client, association["slug"], "Alice", unique_email("Alice"))
+        other, email = new_client(), unique_email("Alice")
+        sign_up(other, "Alice", email)
+        add_member(client, association["slug"], "Alice", email)
 
-        dialog = dialog_named(association_page(client, association["slug"]), DIALOG)
+        dialog = dialog_named(association_page(other, association["slug"]), DIALOG)
 
-        assert dialog.first("input").get("value") == "Alice-1"
-        assert "Use my display name (Alice)" in dialog.text
+        assert dialog.first("input").get("value") == "Alice-2"
+        assert offers_display_name(other, association, "Alice")
+        assert not offers_display_name(client, association, "Alice")
 
-    # /core/ui/association/local-name
-    def test_with_a_local_name_the_dialog_offers_the_display_name(self, client: Any) -> None:
+    # /core/ui/dialog-my-name-here/name
+    # /core/ui/dialog-my-name-here/use-display-name
+    def test_with_another_name_the_dialog_offers_the_display_name(self, client: Any) -> None:
         association = managed(client)
         shown_text(set_local_name(client, association["slug"], "Alicia"))
 

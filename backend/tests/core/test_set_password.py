@@ -11,7 +11,6 @@ from tests.core.conftest import (
     email_count,
     latest_code,
     leaves,
-    legacy_access_link,
     new_code,
     patched,
     shown_text,
@@ -46,8 +45,7 @@ PAUSED = "Too many wrong passwords. Sign in again with a code, or try again in 1
 SIGN_IN_PAUSED = "Too many wrong passwords. Sign in with a code, or try again in 15 minutes."
 WRONG_CODE = "Wrong code."
 INVALID = "This code is no longer valid. Send a new code."
-NEW_CODE_SENT = "A new code has been sent."
-NOT_SENT = "We couldn't send the code. Try again later."
+SENDING_ANOTHER = "We are sending you a new code."
 GRANT = timedelta(minutes=15)
 
 
@@ -56,7 +54,7 @@ def ask(email: str) -> str:
 
 
 def sent(email: str) -> str:
-    return f"We sent a 6-digit code to {email}. It is valid for 30 minutes."
+    return f"We are sending a 6-digit code to {email}. It is valid for 30 minutes."
 
 
 def too_many(email: str) -> str:
@@ -153,11 +151,12 @@ def assert_is_the_password_dialog(page: str, entry: str) -> None:
 
 
 class TestMenu:
-    # /core/ui/header/menu
+    # /core/ui/component-header/menu
+    # /core/ui/component-header/password-entry
+    # /core/ui/component-header/delete-entry
+    # /core/ui/component-header/sign-out
     def test_with_a_password_the_menu_offers_change_my_password(self, client: Any) -> None:
-        email = unique_email("Alice")
-        sign_up(client, "Alice", email)
-        legacy_access_link(email)
+        sign_up(client, "Alice")
 
         entries = user_menu_entries(client.get("/").text)
 
@@ -168,7 +167,8 @@ class TestMenu:
             "Sign out",
         ]
 
-    # /core/ui/header/menu
+    # /core/ui/component-header/menu
+    # /core/ui/component-header/password-entry
     def test_without_a_password_the_menu_offers_set_a_password(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -185,13 +185,18 @@ class TestMenu:
 
 
 class TestDialog:
-    # /core/ui/header/password
+    # /core/ui/component-header/password-click
+    # /core/ui/component-header/password
+    # /core/ui/dialog-password/title
+    # /core/ui/dialog-password/password
+    # /core/ui/dialog-password/save
     def test_change_my_password_opens_its_dialog(self, client: Any) -> None:
         sign_up(client, "Alice")
 
         assert_is_the_password_dialog(client.get("/").text, "Change my password")
 
-    # /core/ui/header/password
+    # /core/ui/component-header/password-click
+    # /core/ui/dialog-password/title
     def test_set_a_password_opens_its_dialog(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -199,8 +204,8 @@ class TestDialog:
 
         assert_is_the_password_dialog(chloe.get("/").text, "Set a password")
 
-    # /core/ui/header/password
-    # /core/ui/header/current
+    # /core/ui/dialog-password/proof
+    # /core/ui/dialog-password/current
     def test_not_granted_change_my_password_asks_for_the_current_password_first(
         self, client: Any
     ) -> None:
@@ -212,8 +217,8 @@ class TestDialog:
         fields = fields_labelled(dialog.html, "Current password")
         assert [field.get("type") for field in fields] == ["password"]
 
-    # /core/ui/header/password
-    # /core/ui/header/current
+    # /core/ui/dialog-password/proof
+    # /core/ui/dialog-password/current
     def test_granted_change_my_password_shows_no_proof(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -223,8 +228,9 @@ class TestDialog:
 
         assert labels_of(dialog.html) == ["New password"]
 
-    # /core/ui/header/password
-    # /core/ui/header/code
+    # /core/ui/dialog-password/proof
+    # /core/ui/dialog-password/ask
+    # /core/ui/dialog-password/send
     def test_not_granted_set_a_password_offers_to_send_a_code_first(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -237,8 +243,7 @@ class TestDialog:
         assert len(buttons_named(dialog.html, "Send me a code")) == 1
         assert labels_of(dialog.html) == ["New password"]
 
-    # /core/ui/header/password
-    # /core/ui/header/code
+    # /core/ui/dialog-password/proof
     def test_granted_set_a_password_shows_no_proof(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -252,9 +257,11 @@ class TestDialog:
 
 
 class TestSendCode:
-    # /core/ui/header/send-code
-    # /core/ui/header/code-sent
-    # /core/ui/header/code
+    # /core/ui/dialog-password/send-code
+    # /core/ui/dialog-password/send-code/sent
+    # /core/ui/dialog-password/sent
+    # /core/ui/dialog-password/code
+    # /core/ui/dialog-password/send-again
     # /core/operations/request-sign-in-code/sent
     def test_send_me_a_code_sends_one_to_the_users_email_and_shows_code(
         self, client: Any, new_client: Callable[[], Any]
@@ -271,22 +278,21 @@ class TestSendCode:
         assert "Code" in labels_of(fragment.html)
         assert len(buttons_named(fragment.html, "Send a new code")) == 1
         assert buttons_named(fragment.html, "Send me a code") == []
-        assert NEW_CODE_SENT not in page
+        assert SENDING_ANOTHER not in page
         assert email_count(chloe_email) == before + 1
 
-    # /core/ui/header/code-sent
-    def test_send_a_new_code_says_a_new_code_has_been_sent(
-        self, client: Any, new_client: Callable[[], Any]
-    ) -> None:
+    # /core/ui/dialog-password/send-code/sent
+    # /core/ui/dialog-password/resent
+    def test_send_a_new_code_says_so(self, client: Any, new_client: Callable[[], Any]) -> None:
         chloe, chloe_email = chloe_no_longer_granted(client, new_client)
         password_code(chloe, chloe_email)
 
         response = send_password_code(chloe, again=True)
 
         assert sent(chloe_email) in shown_text(response)
-        assert NEW_CODE_SENT in shown_text(response)
+        assert SENDING_ANOTHER in shown_text(response)
 
-    # /core/ui/header/code-too-many
+    # /core/ui/dialog-password/send-code/too-many
     # /core/operations/request-sign-in-code/too-many
     def test_a_sixth_code_within_the_hour_is_refused(
         self, client: Any, new_client: Callable[[], Any]
@@ -301,9 +307,9 @@ class TestSendCode:
         assert too_many(chloe_email) in shown_text(response)
         assert email_count(chloe_email) == before
 
-    # /core/ui/header/code-not-sent
-    # /core/operations/request-sign-in-code/not-sent
-    def test_a_code_that_cannot_be_sent_shows_the_message(
+    # /core/ui/dialog-password/send-code/sent
+    # /core/operations/request-sign-in-code/sent
+    def test_a_code_whose_email_fails_answers_as_sent(
         self, client: Any, new_client: Callable[[], Any], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         chloe, chloe_email = chloe_no_longer_granted(client, new_client)
@@ -311,13 +317,15 @@ class TestSendCode:
 
         response = send_password_code(chloe)
 
-        assert NOT_SENT in shown_text(response)
-        assert sent(chloe_email) not in shown_text(response)
+        assert sent(chloe_email) in shown_text(response)
+        assert "Code" in labels_of(patched(response))
 
 
 class TestSetPassword:
-    # /core/operations/set-password/set
-    # /core/ui/header/set
+    # /core/operations/set-password/proved
+    # /core/ui/dialog-password/submit
+    # /core/ui/dialog-password/submit/proved
+    # /core/ui/component-header/password-done
     def test_changes_the_password_and_signs_out_only_the_users_other_sessions(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -338,9 +346,9 @@ class TestSetPassword:
         assert not signs_in(new_client, email, PASSWORD)
         assert signs_in(new_client, bruno_email, PASSWORD)
 
-    # /core/operations/set-password/set
+    # /core/ui/dialog-password/submit/granted
     # /core/operations/set-password/granted
-    # /core/ui/header/set
+    # /core/ui/component-header/password-done
     def test_a_user_without_a_password_sets_one_and_the_menu_then_offers_to_change_it(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -361,7 +369,7 @@ class TestSetPassword:
             "New password",
         ]
 
-    # /core/operations/set-password/set
+    # /core/operations/set-password/proved
     def test_a_password_of_8_characters_is_set(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -373,7 +381,8 @@ class TestSetPassword:
         assert signs_in(new_client, email, "8 chars!")
 
     # /core/operations/set-password/short-password
-    # /core/ui/header/short
+    # /core/ui/dialog-password/submit/short-password
+    # /core/ui/dialog-password/error
     def test_a_password_of_7_characters_is_refused_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -409,7 +418,7 @@ class TestSetPassword:
         assert signs_in(new_client, email, NEW_PASSWORD)
 
     # /core/operations/set-password/long-password
-    # /core/ui/header/long
+    # /core/ui/dialog-password/submit/long-password
     def test_a_password_of_129_characters_is_refused_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -444,7 +453,7 @@ class TestSetPassword:
         assert signs_in(new_client, email, NEW_PASSWORD)
 
     # /core/operations/set-password/long-password
-    # /core/operations/set-password/set
+    # /core/operations/set-password/proved
     @pytest.mark.parametrize("password", ["x" * 128, "\U0001f600" * 128])
     def test_a_password_of_128_characters_is_set(
         self, client: Any, new_client: Callable[[], Any], password: str
@@ -460,7 +469,7 @@ class TestSetPassword:
 
 class TestCommonPassword:
     # /core/operations/set-password/common-password
-    # /core/ui/header/common
+    # /core/ui/dialog-password/submit/common-password
     @pytest.mark.parametrize(
         "password",
         [
@@ -499,7 +508,7 @@ class TestCommonPassword:
         assert signs_in(new_client, email, PASSWORD)
 
     # /core/operations/set-password/common-password
-    # /core/operations/set-password/set
+    # /core/operations/set-password/proved
     def test_a_password_that_only_contains_a_common_one_is_set(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -543,7 +552,8 @@ class TestCommonPassword:
 
 
 class TestGrant:
-    # /core/operations/sign-in-by-code/grant
+    # /core/operations/sign-in-by-code/existing
+    # /core/model/session/granted
     # /core/operations/set-password/granted
     def test_14_minutes_after_a_sign_in_by_code_no_proof_is_needed(
         self, client: Any, new_client: Callable[[], Any]
@@ -556,9 +566,10 @@ class TestGrant:
         assert SET in shown_text(response)
         assert signs_in(new_client, email, NEW_PASSWORD)
 
-    # /core/operations/sign-in-by-code/grant
+    # /core/operations/sign-in-by-code/existing
+    # /core/model/session/granted
     # /core/operations/set-password/no-proof
-    # /core/ui/header/no-proof
+    # /core/ui/dialog-password/submit/no-proof
     def test_15_minutes_after_a_sign_in_by_code_the_current_password_is_asked(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -585,7 +596,7 @@ class TestGrant:
         assert SET in shown_text(response)
         assert signs_in(new_client, email, NEW_PASSWORD)
 
-    # /core/operations/sign-in/new-session
+    # /core/operations/sign-in/signed-in
     # /core/operations/set-password/no-proof
     def test_a_session_opened_with_a_password_is_not_granted(
         self, client: Any, new_client: Callable[[], Any]
@@ -598,7 +609,7 @@ class TestGrant:
         assert CONFIRM in shown_text(response)
         assert signs_in(new_client, email, PASSWORD)
 
-    # /core/operations/set-password/set
+    # /core/operations/set-password/granted
     # /core/operations/set-password/no-proof
     def test_setting_a_password_ends_the_grant(
         self, client: Any, new_client: Callable[[], Any]
@@ -611,7 +622,7 @@ class TestGrant:
         assert CONFIRM in shown_text(response)
         assert signs_in(new_client, email, NEW_PASSWORD)
 
-    # /core/operations/sign-in-by-code/grant
+    # /core/operations/sign-in-by-code/existing
     # /core/operations/set-password/no-proof
     def test_the_grant_is_only_the_sessions_the_code_opened(
         self, client: Any, new_client: Callable[[], Any]
@@ -628,7 +639,6 @@ class TestGrant:
 
 class TestCurrentPassword:
     # /core/operations/set-password/no-proof
-    # /core/operations/general/refused
     def test_without_the_current_password_it_is_refused_and_counts_no_failure(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -656,7 +666,7 @@ class TestCurrentPassword:
         assert signs_in(new_client, email, PASSWORD)
 
     # /core/operations/set-password/wrong-password
-    # /core/ui/header/wrong-password
+    # /core/ui/dialog-password/submit/wrong-password
     def test_a_wrong_current_password_is_refused_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -674,8 +684,8 @@ class TestCurrentPassword:
 
     # /core/operations/set-password/paused
     # /core/operations/set-password/wrong-password
-    # /core/ui/header/paused
-    # /core/operations/general/refused
+    # /core/ui/dialog-password/submit/paused
+    # /core/model/passwordfailure/paused
     def test_ten_wrong_current_passwords_pause_the_change_for_15_minutes(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -763,7 +773,7 @@ class TestCurrentPassword:
 
 class TestCode:
     # /core/operations/set-password/no-proof
-    # /core/ui/header/no-proof
+    # /core/ui/dialog-password/submit/no-proof
     def test_without_a_code_it_is_refused_and_offers_to_send_one(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -778,7 +788,6 @@ class TestCode:
         assert "Set a password" in user_menu_entries(chloe.get("/").text)
 
     # /core/operations/set-password/proved
-    # /core/operations/set-password/set
     def test_the_code_sent_sets_the_password_and_is_deleted(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -797,7 +806,7 @@ class TestCode:
         assert INVALID in shown_text(sign_in_by_code(new_client(), chloe_email, code))
 
     # /core/operations/set-password/invalid
-    # /core/ui/header/invalid
+    # /core/ui/dialog-password/submit/invalid
     def test_without_a_code_sent_it_is_refused(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -820,7 +829,7 @@ class TestCode:
         assert not signs_in(new_client, chloe_email, NEW_PASSWORD)
 
     # /core/operations/set-password/wrong-code
-    # /core/ui/header/wrong-code
+    # /core/ui/dialog-password/submit/wrong-code
     def test_a_wrong_code_is_refused_and_four_wrong_codes_keep_the_code(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:

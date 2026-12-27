@@ -25,7 +25,7 @@ async function expectStillSignedIn(page: Page) {
 }
 
 test.describe('Header', () => {
-  // /core/ui/header/menu
+  // /core/ui/component-header/menu
   test('the display name opens the menu', async ({ page, request }) => {
     await signedIn(page, request)
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeHidden()
@@ -38,7 +38,7 @@ test.describe('Header', () => {
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
   })
 
-  // /core/ui/header/language
+  // /core/ui/component-header/language-change
   test('the language selector of the menu switches the language', async ({ page, request }) => {
     await signedIn(page, request)
 
@@ -50,7 +50,11 @@ test.describe('Header', () => {
 })
 
 test.describe('Delete my account', () => {
-  // /core/ui/header/delete
+  // /core/ui/component-header/delete
+  // /core/ui/component-header/delete-entry-click
+  // /core/ui/dialog-delete-my-account/question
+  // /core/ui/dialog-delete-my-account/confirm
+  // /core/ui/dialog-delete-my-account/confirm-click/deleted
   test('asks for confirmation, and confirming leads to Sign in', async ({ page, request }) => {
     await signedIn(page, request)
 
@@ -61,8 +65,9 @@ test.describe('Delete my account', () => {
     await datastarReady(page)
   })
 
-  // /ui/forms/failure
-  // /ui/errors/generic
+  // /common/ui/general/failure
+  // /common/ui/general/failed
+  // /core/ui/dialog-delete-my-account/error
   test('on failure, the dialog stays open with its message', async ({ page, request }) => {
     await signedIn(page, request)
     await page.route('**/delete-account', (route) => route.abort())
@@ -76,7 +81,7 @@ test.describe('Delete my account', () => {
 })
 
 test.describe('Forms: a confirmation', () => {
-  // /ui/forms/cancel
+  // /common/ui/general/close
   test('Cancel closes it, changing nothing', async ({ page, request }) => {
     await signedIn(page, request)
 
@@ -87,7 +92,7 @@ test.describe('Forms: a confirmation', () => {
     await expectStillSignedIn(page)
   })
 
-  // /ui/forms/cancel
+  // /common/ui/general/close
   test('Escape closes it, changing nothing', async ({ page, request }) => {
     await signedIn(page, request)
 
@@ -98,7 +103,7 @@ test.describe('Forms: a confirmation', () => {
     await expectStillSignedIn(page)
   })
 
-  // /ui/forms/cancel
+  // /common/ui/general/close
   test('Cancel after a failed try changes nothing, later either', async ({ page, request }) => {
     await signedIn(page, request)
     await watchActions(page)
@@ -118,8 +123,8 @@ test.describe('Forms: a confirmation', () => {
     await expectStillSignedIn(page)
   })
 
-  // /ui/forms/confirmation
-  // /core/ui/header/delete
+  // /common/ui/general/confirmation
+  // /core/ui/component-header/delete-entry-click
   test('it opens again after being closed', async ({ page, request }) => {
     await signedIn(page, request)
 
@@ -132,7 +137,7 @@ test.describe('Forms: a confirmation', () => {
 })
 
 test.describe('Forms: a confirmation opened again', () => {
-  // /ui/forms/fresh
+  // /core/ui/dialog-delete-my-account/error
   test('shows no message of a failed try after Cancel', async ({ page, request }) => {
     await signedIn(page, request)
     await page.route('**/delete-account', (route) => route.abort())

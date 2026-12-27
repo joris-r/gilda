@@ -148,7 +148,7 @@ class TestIds:
 
 
 class TestSlotsScreen:
-    # /planning/ui/slots/weekly-slots
+    # /planning/ui/page-slots/slots
     def test_lists_the_slots_with_their_day_and_times(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -161,7 +161,7 @@ class TestSlotsScreen:
             "Friday 18:30–20:15",
         ]
 
-    # /planning/ui/slots/weekly-slots
+    # /planning/ui/page-slots/slots
     def test_slots_are_listed_by_weekday_then_start(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -178,7 +178,7 @@ class TestSlotsScreen:
             "Saturday 10:00–13:00",
         ]
 
-    # /planning/ui/slots/weekly-slots
+    # /planning/ui/page-slots/slots
     def test_shows_only_the_slots_of_its_association(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -189,8 +189,8 @@ class TestSlotsScreen:
 
         assert slots_shown(client, planning.slug) == ["Thursday 10:00–13:00"]
 
-    # /core/ui/header/language
-    # /planning/ui/slots/weekly-slots
+    # /core/ui/component-header/language-change
+    # /planning/ui/page-slots/slots
     def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         planning.add_slot("thursday", "10:00", "13:00")
@@ -201,7 +201,7 @@ class TestSlotsScreen:
         assert "Créneaux hebdomadaires" in text_of(part(page, "main"))
         assert lines_of(section_of(page, "Créneaux hebdomadaires")) == ["Jeudi 10:00–13:00"]
 
-    # /core/ui/access/signed-out
+    # /core/ui/page-sign-in
     def test_signed_out_shows_sign_in(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
@@ -215,7 +215,7 @@ class TestSlotsScreen:
 
 class TestSlotsScreenHeader:
     # /core/ui/header/location
-    # /core/ui/header/menu
+    # /core/ui/component-header/menu
     def test_shows_the_path_from_my_associations_to_the_association(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -230,7 +230,7 @@ class TestSlotsScreenHeader:
         }
         assert "Alice" in text_of(part(page, "header"))
 
-    # /core/ui/header/tabs
+    # /core/ui/component-header/tabs
     def test_shows_the_tabs_with_slots_current(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -258,8 +258,8 @@ class TestSlotsScreenHeader:
         assert "Planning period" in main
         assert NAME not in main
 
-    # /core/ui/header/tabs
-    # /core/ui/header/language
+    # /core/ui/component-header/tabs
+    # /core/ui/component-header/language-change
     def test_in_french_the_tab_is_creneaux(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -282,7 +282,7 @@ class TestAsAManager:
         assert buttons_named(main, "+ Add a slot")
 
     # /planning/ui/slots/add-slot
-    # /ui/forms/dialog
+    # /common/ui/general/form
     def test_the_add_a_slot_dialog_has_its_title_fields_and_buttons(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -315,7 +315,7 @@ class TestAsAManager:
         assert len(buttons_named(main, "Edit the slot")) == 2
         assert len(buttons_named(main, "Delete the slot")) == 2
 
-    # /planning/ui/slots/edit-warning
+    # /planning/ui/dialog-edit-the-slot/warning
     def test_the_edit_dialog_warns_that_changing_the_day_or_times_makes_registrations_obsolete(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -338,7 +338,7 @@ class TestAsAManager:
         assert buttons_named(form, "Save")
 
     # /planning/ui/slots/delete-slot
-    # /ui/forms/confirmation
+    # /common/ui/general/confirmation
     def test_the_delete_icon_asks_with_the_slot(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -352,7 +352,7 @@ class TestAsAManager:
         dialog = dialog_opened_by(page, icon)
         assert buttons_named(dialog.html, "Delete")
 
-    # /planning/ui/slots/delete-slot-warning
+    # /planning/ui/dialog-delete-the-slot/warning
     def test_the_delete_question_goes_on_with_the_registrations_and_preferences_lost(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -363,7 +363,7 @@ class TestAsAManager:
 
         assert f"Delete the slot Thursday 10:00–13:00? {DELETE_SLOT_WARNING}" in questions
 
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     # /planning/ui/slots/add-slot
     # /planning/ui/slots/delete-slot
     # /ui/forms/icon-names
@@ -440,7 +440,7 @@ class TestUnknownAssociation:
 
         assert UNKNOWN in text_of(response.text)
 
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     # /core/ui/unknown-association/shown
     def test_follows_the_language(self, client: Any) -> None:
         sign_up(client, "Alice")
@@ -495,9 +495,9 @@ class TestAddingASlot:
 
         assert registration["id"]
 
-    # /planning/ui/slots/exists
+    # /planning/ui/dialog-add-a-slot/submit/exists
     # /planning/operations/add-slot/exists
-    # /planning/model/slot/single
+    # /planning/model/planning/slot-single
     def test_a_slot_the_association_already_has_says_so_and_adds_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -510,7 +510,7 @@ class TestAddingASlot:
         assert slots_shown(client, planning.slug) == ["Thursday 10:00–13:00"]
 
     # /planning/operations/add-slot/added
-    # /planning/model/slot/single
+    # /planning/model/planning/slot-single
     def test_the_same_slot_as_another_associations_is_added(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -523,8 +523,8 @@ class TestAddingASlot:
         assert EXISTS not in text
         assert slots_shown(client, planning.slug) == ["Thursday 10:00–13:00"]
 
-    # /core/ui/header/language
-    # /planning/ui/slots/exists
+    # /core/ui/component-header/language-change
+    # /planning/ui/dialog-add-a-slot/submit/exists
     def test_the_message_follows_the_language(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -536,7 +536,7 @@ class TestAddingASlot:
 
         assert "Ce créneau existe déjà." in text
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     @pytest.mark.parametrize(
         "body",
         [
@@ -557,9 +557,8 @@ class TestAddingASlot:
         assert GENERIC in text
         assert slots_shown(client, planning.slug) == []
 
-    # /planning/ui/slots/order
-    # /planning/operations/add-slot/order
-    # /planning/model/slot/order
+    # /planning/ui/dialog-add-a-slot/submit/hours
+    # /planning/model/hours/order
     @pytest.mark.parametrize(("start", "end"), [("13:00", "10:00"), ("10:00", "10:00")])
     def test_a_slot_ending_at_or_before_its_start_says_so_and_adds_nothing(
         self, client: Any, new_client: Callable[[], Any], start: str, end: str
@@ -572,7 +571,7 @@ class TestAddingASlot:
         assert GENERIC not in text
         assert slots_shown(client, planning.slug) == []
 
-    # /planning/operations/add-slot/order
+    # /planning/model/hours/order
     def test_a_slot_ending_a_minute_after_its_start_is_added(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -583,9 +582,9 @@ class TestAddingASlot:
         assert SLOT_ORDER not in text
         assert slots_shown(client, planning.slug) == ["Thursday 10:00–10:01"]
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/add-slot/manager
-    # /planning/operations/add-slot/order
+    # /planning/model/hours/order
     def test_a_volunteer_with_times_out_of_order_adds_nothing_and_sees_the_generic_error(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -648,7 +647,7 @@ class TestEditingASlot:
         assert GENERIC not in text
         assert slots_shown(client, planning.slug) == ["Thursday 10:00–13:00"]
 
-    # /planning/ui/slots/edit-exists
+    # /planning/ui/dialog-edit-the-slot/submit/exists
     # /planning/operations/edit-slot/exists
     def test_as_another_slot_of_the_association_says_so_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
@@ -667,8 +666,8 @@ class TestEditingASlot:
             "Saturday 10:00–13:00",
         ]
 
-    # /core/ui/header/language
-    # /planning/ui/slots/edit-exists
+    # /core/ui/component-header/language-change
+    # /planning/ui/dialog-edit-the-slot/submit/exists
     def test_the_message_follows_the_language(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -683,7 +682,7 @@ class TestEditingASlot:
 
         assert "Ce créneau existe déjà." in text
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     @pytest.mark.parametrize(
         "body",
         [
@@ -704,9 +703,8 @@ class TestEditingASlot:
         assert GENERIC in text
         assert slots_shown(client, planning.slug) == ["Thursday 10:00–13:00"]
 
-    # /planning/ui/slots/edit-order
-    # /planning/operations/edit-slot/order
-    # /planning/model/slot/order
+    # /planning/ui/dialog-edit-the-slot/submit/hours
+    # /planning/model/hours/order
     @pytest.mark.parametrize(("start", "end"), [("13:00", "10:00"), ("10:00", "10:00")])
     def test_a_slot_ending_at_or_before_its_start_says_so_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any], start: str, end: str
@@ -720,9 +718,9 @@ class TestEditingASlot:
         assert GENERIC not in text
         assert slots_shown(client, planning.slug) == ["Thursday 10:00–13:00"]
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/edit-slot/unknown
-    # /planning/operations/edit-slot/order
+    # /planning/model/hours/order
     def test_an_unknown_slot_with_times_out_of_order_shows_the_generic_error(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -733,7 +731,7 @@ class TestEditingASlot:
         assert GENERIC in text
         assert SLOT_ORDER not in text
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/edit-slot/unknown
     @pytest.mark.parametrize("slot_id", [UNKNOWN_ID, "not-an-id"])
     def test_an_unknown_slot_shows_the_generic_error(
@@ -746,7 +744,7 @@ class TestEditingASlot:
         assert GENERIC in text
         assert slots_shown(client, planning.slug) == []
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/edit-slot/unknown
     def test_a_slot_of_another_association_shows_the_generic_error_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
@@ -812,7 +810,7 @@ class TestDeletingASlot:
         assert EXISTS not in text
         assert slots_shown(client, planning.slug) == ["Thursday 10:00–13:00"]
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/delete-slot/unknown
     @pytest.mark.parametrize("slot_id", [UNKNOWN_ID, "not-an-id"])
     def test_an_unknown_slot_shows_the_generic_error(
@@ -890,7 +888,7 @@ def dialog_titled(page: str, title: str) -> str:
 
 
 class TestPlanningPeriod:
-    # /planning/ui/slots/period
+    # /planning/ui/page-slots/period
     def test_shows_the_period_from_its_first_to_its_last_date(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -899,7 +897,7 @@ class TestPlanningPeriod:
 
         assert PERIOD_SHOWN in period_shown(client, planning.slug)
 
-    # /planning/ui/slots/period
+    # /planning/ui/page-slots/period
     def test_without_a_period_shows_none(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
@@ -908,7 +906,7 @@ class TestPlanningPeriod:
         assert "None" in shown_here
         assert "2026" not in shown_here
 
-    # /planning/ui/slots/period
+    # /planning/ui/page-slots/period
     def test_shows_the_period_of_its_association_only(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -918,8 +916,8 @@ class TestPlanningPeriod:
 
         assert "None" in period_shown(client, planning.slug)
 
-    # /core/ui/header/language
-    # /planning/ui/slots/period
+    # /core/ui/component-header/language-change
+    # /planning/ui/page-slots/period
     def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         with_period(planning)
@@ -956,7 +954,7 @@ class TestPlanningPeriodAsAManager:
         assert period_icons(client, planning.slug, "Clear the period")
 
     # /planning/ui/slots/edit-period
-    # /ui/forms/dialog
+    # /common/ui/general/form
     def test_the_edit_icon_opens_the_dialog_planning_period(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -971,7 +969,7 @@ class TestPlanningPeriodAsAManager:
         assert buttons_named(form, "Cancel")
 
     # /planning/ui/slots/clear-period
-    # /ui/forms/confirmation
+    # /common/ui/general/confirmation
     def test_the_delete_icon_asks_to_clear_the_planning_period(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1004,7 +1002,7 @@ class TestPlanningPeriodAsAVolunteer:
         assert buttons_named(page, "Clear the period", hidden=True) == []
         assert "Clear the planning period?" not in text_of(page, hidden=True)
 
-    # /planning/ui/slots/period
+    # /planning/ui/page-slots/period
     def test_without_a_period_shows_none(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
@@ -1029,7 +1027,7 @@ class TestSettingThePlanningPeriod:
         assert PERIOD_SHOWN in period_shown(planning.bruno_client, planning.slug)
 
     # /planning/operations/set-planning-period/set
-    # /planning/model/planning-period/single
+    # /planning/model/planning/period-single
     def test_replaces_the_previous_one(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         with_period(planning)
@@ -1051,7 +1049,7 @@ class TestSettingThePlanningPeriod:
 
     # /planning/operations/set-planning-period/set
     # /planning/model/registration
-    # /planning/ui/occurrence-menu/count
+    # /planning/ui/dialog-occurrence-menu/name
     def test_the_period_set_counts_the_registrations(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1065,7 +1063,7 @@ class TestSettingThePlanningPeriod:
         names = names_offered(client, planning.slug, day_of_week("thursday", 2))
         assert "Bruno (1)" in [text for text, _ in names]
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     @pytest.mark.parametrize(
         "body",
         [
@@ -1085,9 +1083,8 @@ class TestSettingThePlanningPeriod:
         assert GENERIC in text
         assert "None" in period_shown(client, planning.slug)
 
-    # /planning/ui/slots/period-order
-    # /planning/operations/set-planning-period/order
-    # /planning/model/planning-period/order
+    # /planning/ui/dialog-planning-period/submit/dates
+    # /planning/model/date-range/order
     def test_last_before_first_says_so_and_sets_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1100,9 +1097,9 @@ class TestSettingThePlanningPeriod:
         assert GENERIC not in text
         assert PERIOD_SHOWN in period_shown(client, planning.slug)
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/set-planning-period/manager
-    # /planning/operations/set-planning-period/order
+    # /planning/model/date-range/order
     def test_a_volunteer_with_last_before_first_sets_nothing_and_sees_the_generic_error(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1189,9 +1186,7 @@ class TestClosures:
 
         assert closures_shown(client, planning.slug) == ["Sat 14 Nov 2037"]
 
-    # /planning/operations/add-closure/label-long
-    # /planning/operations/edit-closure/label-long
-    # /planning/model/closure/label-long
+    # /planning/model/label/long
     @pytest.mark.parametrize("label", ["x" * 200, "\U0001f600" * 200])
     def test_a_label_of_200_characters_is_stored_by_add_and_edit(
         self, client: Any, new_client: Callable[[], Any], label: str
@@ -1293,7 +1288,7 @@ class TestClosures:
         assert "<b>Fête</b>" not in page
         assert closures_shown(client, planning.slug) == ["Sat 14 Nov 2037 <b>Fête</b>"]
 
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     # /planning/ui/slots/closures
     def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
@@ -1316,7 +1311,7 @@ class TestClosuresAsAManager:
         assert buttons_named(main, "+ Add a closure")
 
     # /planning/ui/slots/add-closure
-    # /ui/forms/dialog
+    # /common/ui/general/form
     def test_the_add_a_closure_dialog_has_its_title_fields_and_buttons(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1346,7 +1341,7 @@ class TestClosuresAsAManager:
         assert len(buttons_named(section, "Edit the closure")) == 2
         assert len(buttons_named(section, "Delete the closure")) == 2
 
-    # /planning/ui/slots/closure-warning
+    # /planning/ui/dialog-add-a-closure/warning
     def test_the_add_dialog_warns_that_registrations_on_its_dates_become_obsolete(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1356,7 +1351,7 @@ class TestClosuresAsAManager:
 
         assert ADD_CLOSURE_WARNING in text_of(form)
 
-    # /planning/ui/slots/edit-closure-warning
+    # /planning/ui/dialog-edit-the-closure/warning
     def test_the_edit_dialog_warns_of_the_registrations_that_become_obsolete_or_stop_being(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1367,7 +1362,7 @@ class TestClosuresAsAManager:
 
         assert EDIT_CLOSURE_WARNING in text_of(form)
 
-    # /planning/ui/slots/delete-closure-warning
+    # /planning/ui/dialog-delete-the-closure/warning
     def test_the_delete_question_goes_on_with_the_registrations_that_may_stop_being_obsolete(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1394,7 +1389,7 @@ class TestClosuresAsAManager:
         assert buttons_named(form, "Save")
 
     # /planning/ui/slots/delete-closure
-    # /ui/forms/confirmation
+    # /common/ui/general/confirmation
     @pytest.mark.parametrize(
         ("first", "last", "label", "question"),
         [
@@ -1498,7 +1493,7 @@ class TestAddingAClosure:
         )
 
     # /planning/operations/add-closure/added
-    # /planning/ui/schedule/closed
+    # /planning/ui/component-weeks/closed
     def test_the_closure_added_closes_the_schedule_on_its_dates(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1513,7 +1508,7 @@ class TestAddingAClosure:
         shown_on = day_shown(planning.bruno_client, planning.slug, saturday)
         assert shown_on == "Closed Fête du quartier"
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     @pytest.mark.parametrize(
         "body",
         [
@@ -1533,9 +1528,8 @@ class TestAddingAClosure:
         assert GENERIC in text
         assert closures_shown(client, planning.slug) == []
 
-    # /planning/ui/slots/closure-order
-    # /planning/operations/add-closure/order
-    # /planning/model/closure/order
+    # /planning/ui/dialog-add-a-closure/submit/dates
+    # /planning/model/date-range/order
     def test_last_before_first_says_so_and_adds_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1548,7 +1542,7 @@ class TestAddingAClosure:
         assert GENERIC not in text
         assert closures_shown(client, planning.slug) == []
 
-    # /planning/operations/add-closure/order
+    # /planning/model/date-range/order
     # /planning/operations/add-closure/past
     def test_last_before_first_and_before_today_says_the_order_not_the_past(
         self, client: Any, new_client: Callable[[], Any]
@@ -1565,7 +1559,7 @@ class TestAddingAClosure:
         assert CLOSURE_PAST not in text
         assert closures_shown(client, planning.slug) == []
 
-    # /planning/operations/add-closure/order
+    # /planning/model/date-range/order
     # /planning/operations/add-closure/added
     def test_one_day_is_not_a_reversed_range(
         self, client: Any, new_client: Callable[[], Any]
@@ -1577,7 +1571,7 @@ class TestAddingAClosure:
         assert CLOSURE_ORDER not in text
         assert closures_shown(client, planning.slug) == ["Sat 14 Nov 2037"]
 
-    # /planning/ui/slots/closure-past
+    # /planning/ui/dialog-add-a-closure/submit/past
     # /planning/operations/add-closure/past
     @pytest.mark.parametrize("days_before_first", [0, 6])
     def test_last_before_today_says_so_and_adds_nothing(
@@ -1623,9 +1617,9 @@ class TestAddingAClosure:
         assert GENERIC not in text
         assert len(closures_shown(client, planning.slug)) == 2
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/add-closure/manager
-    # /planning/operations/add-closure/order
+    # /planning/model/date-range/order
     def test_a_volunteer_with_last_before_first_adds_nothing_and_sees_the_generic_error(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1639,7 +1633,7 @@ class TestAddingAClosure:
         assert CLOSURE_ORDER not in text
         assert closures_shown(client, planning.slug) == []
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/add-closure/manager
     # /planning/operations/add-closure/past
     def test_a_volunteer_with_last_before_today_adds_nothing_and_sees_the_generic_error(
@@ -1727,7 +1721,7 @@ class TestEditingAClosure:
             FETE,
         ]
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     @pytest.mark.parametrize(
         "body",
         [
@@ -1747,9 +1741,8 @@ class TestEditingAClosure:
         assert GENERIC in text
         assert closures_shown(client, planning.slug) == [FETE]
 
-    # /planning/ui/slots/edit-closure-order
-    # /planning/operations/edit-closure/order
-    # /planning/model/closure/order
+    # /planning/ui/dialog-edit-the-closure/submit/dates
+    # /planning/model/date-range/order
     def test_last_before_first_says_so_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1765,7 +1758,7 @@ class TestEditingAClosure:
         assert GENERIC not in text
         assert closures_shown(client, planning.slug) == [FETE]
 
-    # /planning/operations/edit-closure/order
+    # /planning/model/date-range/order
     # /planning/operations/edit-closure/past
     def test_last_before_first_and_before_today_says_the_order_not_the_past(
         self, client: Any, new_client: Callable[[], Any]
@@ -1783,7 +1776,7 @@ class TestEditingAClosure:
         assert CLOSURE_PAST not in text
         assert closures_shown(client, planning.slug) == [FETE]
 
-    # /planning/ui/slots/edit-closure-past
+    # /planning/ui/dialog-edit-the-closure/submit/past
     # /planning/operations/edit-closure/past
     def test_last_before_today_says_so_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
@@ -1852,9 +1845,9 @@ class TestEditingAClosure:
         assert GENERIC not in text
         assert len(closures_shown(client, planning.slug)) == 2
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/edit-closure/unknown
-    # /planning/operations/edit-closure/order
+    # /planning/model/date-range/order
     def test_an_unknown_closure_with_last_before_first_shows_the_generic_error(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1867,7 +1860,7 @@ class TestEditingAClosure:
         assert GENERIC in text
         assert CLOSURE_ORDER not in text
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/edit-closure/unknown
     @pytest.mark.parametrize("closure_id", [UNKNOWN_ID, "not-an-id"])
     def test_an_unknown_closure_shows_the_generic_error(
@@ -1882,7 +1875,7 @@ class TestEditingAClosure:
         assert GENERIC in text
         assert closures_shown(client, planning.slug) == []
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/edit-closure/unknown
     def test_a_closure_of_another_association_shows_the_generic_error_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
@@ -1952,7 +1945,7 @@ class TestDeletingAClosure:
         assert "None" in text
         assert "None" in slots_section(client, planning.slug, "Closures")
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/delete-closure/unknown
     @pytest.mark.parametrize("closure_id", [UNKNOWN_ID, "not-an-id"])
     def test_an_unknown_closure_shows_the_generic_error(
@@ -2020,7 +2013,7 @@ def stored(planning: Planning) -> set[tuple[str, str, str]]:
 
 
 class TestMembersPreferences:
-    # /planning/ui/members-preferences/grid
+    # /planning/ui/component-members-preferences/grid
     def test_one_row_per_member_and_one_column_per_slot(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2033,7 +2026,7 @@ class TestMembersPreferences:
             [("Alice", ["—", "—"]), ("Bruno", ["—", "—"]), ("Chloé", ["—", "—"])],
         )
 
-    # /planning/ui/members-preferences/grid
+    # /planning/ui/component-members-preferences/grid
     def test_each_selector_shows_the_members_preference_on_the_slot(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2051,8 +2044,8 @@ class TestMembersPreferences:
             ("Chloé", ["—", "Preferred"]),
         ]
 
-    # /planning/ui/members-preferences/grid
-    # /planning/ui/my-availability/preferences
+    # /planning/ui/component-members-preferences/grid
+    # /planning/ui/page-my-availability/preferences
     def test_the_selector_offers_none_preferred_possible_and_unavailable(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2068,7 +2061,7 @@ class TestMembersPreferences:
             "Unavailable",
         ]
 
-    # /planning/ui/members-preferences/preferences-order
+    # /planning/ui/component-members-preferences/grid
     def test_its_rows_follow_the_order_of_members(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2081,7 +2074,7 @@ class TestMembersPreferences:
 
         assert [name for name, _ in rows] == ["Alice", "Zoé", "anna", "Bruno", "Chloé"]
 
-    # /planning/ui/members-preferences/preferences-order
+    # /planning/ui/component-members-preferences/grid
     def test_its_columns_follow_the_order_of_slots(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2099,7 +2092,7 @@ class TestMembersPreferences:
         ]
 
     # /planning/ui/slots/preferences
-    # /planning/ui/members-preferences/preferences-none
+    # /planning/ui/component-members-preferences/none
     def test_without_a_slot_shows_none(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
@@ -2107,7 +2100,7 @@ class TestMembersPreferences:
 
         assert section == "Members' preferences None"
 
-    # /planning/ui/members-preferences/grid
+    # /planning/ui/component-members-preferences/grid
     def test_shows_only_the_members_and_slots_of_its_association(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2122,9 +2115,9 @@ class TestMembersPreferences:
             [("Alice", ["—"]), ("Bruno", ["—"]), ("Chloé", ["—"])],
         )
 
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     # /planning/ui/slots/preferences
-    # /planning/ui/members-preferences/grid
+    # /planning/ui/component-members-preferences/grid
     # /planning/ui/my-availability/french
     def test_follows_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
@@ -2139,9 +2132,9 @@ class TestMembersPreferences:
         assert "Préféré" in text_of(section)
         assert "Indisponible" in text_of(section)
 
-    # /core/ui/header/language
+    # /core/ui/component-header/language-change
     # /planning/ui/slots/preferences
-    # /planning/ui/members-preferences/preferences-none
+    # /planning/ui/component-members-preferences/none
     def test_without_a_slot_shows_none_in_french(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2172,7 +2165,7 @@ def chosen_mine(planning: Planning, as_client: Any, slot: dict[str, Any], value:
 
 
 class TestChoosingAMembersPreference:
-    # /planning/ui/members-preferences/set-preference
+    # /planning/ui/component-preference/choice-change
     # /planning/operations/set-preference/set
     @pytest.mark.parametrize(
         ("value", "label"),
@@ -2190,7 +2183,7 @@ class TestChoosingAMembersPreference:
         assert own_preference(planning.bruno_client, planning.slug) == label
 
     # /planning/operations/set-preference/set
-    # /planning/model/preference/single
+    # /planning/model/planning/preference-single
     def test_replaces_the_previous_one(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         thursday = planning.add_slot("thursday", "10:00", "13:00")
@@ -2200,9 +2193,8 @@ class TestChoosingAMembersPreference:
 
         assert stored(planning) == {("Bruno", THU, "unavailable")}
 
-    # /planning/ui/members-preferences/set-preference
-    # /planning/ui/my-availability/set
-    # /planning/operations/delete-preference/deleted
+    # /planning/ui/component-preference/choice-change
+    # /planning/operations/set-preference/deleted
     def test_none_deletes_it(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
         thursday = planning.add_slot("thursday", "10:00", "13:00")
@@ -2213,7 +2205,7 @@ class TestChoosingAMembersPreference:
         assert stored(planning) == set()
         assert own_preference(planning.bruno_client, planning.slug) == "—"
 
-    # /planning/operations/delete-preference/deleted
+    # /planning/operations/set-preference/deleted
     def test_none_without_a_preference_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2237,7 +2229,7 @@ class TestChoosingAMembersPreference:
 
         assert stored(planning) == {("Bruno", THU, "preferred"), ("Chloé", THU, "possible")}
 
-    # /planning/ui/members-preferences/set-preference
+    # /planning/ui/component-preference/choice-change
     # /planning/operations/set-preference/set
     def test_a_manager_sets_their_own(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
@@ -2247,7 +2239,7 @@ class TestChoosingAMembersPreference:
 
         assert stored(planning) == {("Alice", THU, "possible")}
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /core/operations/general/refused
     @pytest.mark.parametrize("body", [{"value": "maybe"}, {"value": None}, {}])
     def test_a_missing_or_invalid_value_shows_the_generic_error_and_changes_nothing(
@@ -2266,7 +2258,7 @@ class TestChoosingAMembersPreference:
         assert GENERIC in shown_text(response)
         assert stored(planning) == {("Bruno", THU, "preferred")}
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/set-preference/unknown
     def test_an_unknown_slot_shows_the_generic_error(
         self, client: Any, new_client: Callable[[], Any]
@@ -2281,7 +2273,7 @@ class TestChoosingAMembersPreference:
         assert GENERIC in shown_text(response)
         assert stored(planning) == set()
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/set-preference/unknown
     def test_a_slot_of_another_association_shows_the_generic_error_and_sets_nothing(
         self, client: Any, new_client: Callable[[], Any]
@@ -2298,9 +2290,9 @@ class TestChoosingAMembersPreference:
 
         assert preferences_stored(client, other["slug"]) == set()
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/set-preference/not-member
-    # /planning/model/preference/member
+    # /planning/model/planning/preference-member
     def test_a_user_who_is_not_a_member_shows_the_generic_error(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2316,8 +2308,8 @@ class TestChoosingAMembersPreference:
 
         assert stored(planning) == set()
 
-    # /ui/errors/generic
-    # /planning/operations/delete-preference/unknown
+    # /common/ui/general/failed
+    # /planning/operations/set-preference/unknown
     def test_none_on_a_slot_of_another_association_shows_the_generic_error_and_deletes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2336,8 +2328,8 @@ class TestChoosingAMembersPreference:
             ("Alice", "Sat 14:00–18:00", "preferred")
         }
 
-    # /ui/errors/generic
-    # /planning/operations/delete-preference/unknown
+    # /common/ui/general/failed
+    # /planning/operations/set-preference/unknown
     def test_none_on_an_unknown_slot_shows_the_generic_error(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2352,8 +2344,8 @@ class TestChoosingAMembersPreference:
         assert GENERIC in shown_text(response)
         assert stored(planning) == {("Bruno", THU, "preferred")}
 
-    # /ui/errors/generic
-    # /planning/operations/delete-preference/not-member
+    # /common/ui/general/failed
+    # /planning/operations/set-preference/not-member
     def test_none_for_a_user_who_is_not_a_member_shows_the_generic_error(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2368,9 +2360,8 @@ class TestChoosingAMembersPreference:
 
         assert stored(planning) == {("Bruno", THU, "preferred")}
 
-    # /ui/errors/generic
+    # /common/ui/general/failed
     # /planning/operations/set-preference/other
-    # /planning/operations/delete-preference/other
     def test_a_volunteer_sets_nothing_and_sees_the_generic_error(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:

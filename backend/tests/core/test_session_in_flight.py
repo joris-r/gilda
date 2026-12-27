@@ -12,29 +12,28 @@ from tests.conftest import DATASTAR
 from tests.core.conftest import (
     create_association,
     leaves,
+    names_listed,
     redirect_of,
     run_sql,
     shown_text,
     sign_in,
     sign_up,
     signed_in_as,
+    signs_in_by_code,
     unique_email,
     unique_slug,
+    user_id_of,
 )
 
 HELD_HEADER = "x-test-held"
 
 
 def hold(
-    server: Any,
-    client: Any,
-    path: str,
-    signals: dict[str, Any],
-    headers: dict[str, str] | None = None,
+    server: Any, client: Any, path: str, signals: dict[str, Any] | None = None
 ) -> Callable[[], httpx.Response]:
-    """Sends a POST of `client`'s browser that has loaded its session once this returns, and is
-    held there. The function returned lets it finish, gives the browser the cookies its
-    response sets, and returns that response."""
+    """Sends a request of `client`'s browser, the action `path` with `signals` or else the page
+    `path`, that has loaded its session once this returns, and is held there. The function returned
+    lets it finish, gives the browser the cookies its response sets, and returns that response."""
     loaded = asyncio.Event()
     release = asyncio.Event()
 
@@ -53,15 +52,12 @@ def hold(
             base_url=str(client.base_url),
             cookies=client.cookies,
         ) as browser:
+            if signals is None:
+                return await browser.get(path, headers={HELD_HEADER: "1"})
             return await browser.post(
                 path,
                 content=json.dumps(signals).encode(),
-                headers={
-                    "content-type": "application/json",
-                    HELD_HEADER: "1",
-                    **DATASTAR,
-                    **(headers or {}),
-                },
+                headers={"content-type": "application/json", HELD_HEADER: "1", **DATASTAR},
             )
 
     async def until_loaded() -> None:
@@ -94,33 +90,32 @@ def hold_unchanging(server: Any, client: Any) -> Callable[[], None]:
     def finished() -> None:
         response = finish()
         assert not leaves(response)
-        # /core/operations/sign-in/wrong
+        # /core/operations/sign-in/no-account
         assert "Wrong password." in shown_text(response)
 
     return finished
 
 
 def hold_changing(server: Any, client: Any) -> Callable[[], None]:
-    """Holds a request that changes its session: Change identifier, which keeps a notice for
-    its tab, on an association the signed-in user creates first. The function returned lets it
-    finish, and checks that it succeeded."""
-    association = create_association(client)
-    new_slug = unique_slug()
-    finish = hold(
-        server,
-        client,
-        f"/association/{association['slug']}/identifier",
-        {"slug": new_slug},
-        headers={"X-Tab": "tab-1"},
-    )
+    """Holds a request that may change its session: the first page opened after a sign-in by
+    code, which offers to set a password, once. The function returned lets it finish."""
+    finish = hold(server, client, "/")
 
     def finished() -> None:
-        assert redirect_of(finish()) == f"/association/{new_slug}/association"
+        assert finish().status_code == 200
 
     return finished
 
 
 HOLDERS = pytest.mark.parametrize("holder", [hold_unchanging, hold_changing])
+
+
+def opens_account(client: Any, name: str) -> str:
+    """Creates the account of `name` with a code on `client`, which has opened no page since;
+    returns its email."""
+    email = unique_email(name)
+    assert leaves(signs_in_by_code(client, email, name))
+    return email
 
 
 def stored(session_id: str) -> bool:
@@ -129,22 +124,24 @@ def stored(session_id: str) -> bool:
     return bool(count)
 
 
-def claim(client: Any, tab: str) -> str:
-    """What GET /notice gives the tab `tab`, as the page asks it; empty when it patches
-    nothing."""
-    response = client.get("/notice", headers={"X-Tab": tab})
-    assert response.status_code in (200, 204), response.text
-    return shown_text(response) if response.status_code == 200 else ""
+def deleted_user(user_id: str) -> str:
+    """The display name of a user whose account is deleted, then when it was, read from the
+    database: no screen shows them."""
+    return str(
+        run_sql(
+            "SELECT display_name || ', ' || deleted_at FROM user_account WHERE id = :id",
+            id=user_id,
+        )
+    )
 
 
 class TestStaysDeleted:
-    # /core/operations/general/stays-deleted
     # /core/operations/sign-out/signed-out
     @HOLDERS
     def test_sign_out_holds_while_a_request_of_the_session_is_in_flight(
         self, server: Any, client: Any, holder: Callable[[Any, Any], Callable[[], None]]
     ) -> None:
-        sign_up(client, "Alice")
+        opens_account(client, "Alice")
         session_id = client.cookies["session"]
         finish = holder(server, client)
 
@@ -154,8 +151,7 @@ class TestStaysDeleted:
         assert not stored(session_id)
         assert signed_in_as(client) is None
 
-    # /core/operations/general/stays-deleted
-    # /core/operations/sign-in/new-session
+    # /core/operations/sign-in/signed-in
     @HOLDERS
     def test_signing_in_holds_while_a_request_of_the_former_session_is_in_flight(
         self,
@@ -165,7 +161,7 @@ class TestStaysDeleted:
         holder: Callable[[Any, Any], Callable[[], None]],
     ) -> None:
         bob = sign_up(new_client(), "Bob")
-        sign_up(client, "Alice")
+        opens_account(client, "Alice")
         former = client.cookies["session"]
         finish = holder(server, client)
 
@@ -175,7 +171,6 @@ class TestStaysDeleted:
         assert not stored(former)
         assert signed_in_as(client) == "Bob"
 
-    # /core/operations/general/stays-deleted
     # /core/operations/delete-account/deleted
     def test_deleting_the_account_holds_while_a_request_of_its_session_is_in_flight(
         self, server: Any, client: Any
@@ -191,43 +186,61 @@ class TestStaysDeleted:
         assert signed_in_as(client) is None
 
 
-class TestNoticeWithRequestsInFlight:
-    # /ui/notices/led
-    def test_a_claimed_notice_stays_claimed_after_a_request_loaded_before_the_claim(
-        self, server: Any, client: Any
+class TestEndedMeanwhile:
+    # /core/operations/set-password/signed-out
+    # /core/ui/general/signed-out
+    def test_a_password_set_by_a_session_signed_out_meanwhile_is_not_set(
+        self, server: Any, client: Any, new_client: Callable[[], Any]
     ) -> None:
-        sign_up(client, "Alice")
-        association = create_association(client)
-        new_slug = unique_slug()
-        response = client.post(
-            f"/association/{association['slug']}/identifier",
-            json={"slug": new_slug},
-            headers={"X-Tab": "tab-1"},
-        )
-        assert redirect_of(response) == f"/association/{new_slug}/association"
-        finish = hold_unchanging(server, client)
+        email = opens_account(client, "Alice")
+        finish = hold(server, client, "/set-password", {"password": "battery staple"})
 
-        assert new_slug in claim(client, "tab-1")
-        finish()
+        assert client.post("/sign-out").status_code == 200
+        response = finish()
 
-        # Every screen of the tab, once it opens, claims the tab's notice so.
-        assert new_slug not in claim(client, "tab-1")
+        assert not leaves(sign_in(new_client(), email, "battery staple"))
+        assert redirect_of(response) == "/"
+        assert signed_in_as(client) is None
 
-    # /ui/notices/led
-    def test_a_notice_stays_kept_after_a_request_loaded_before_the_action(
-        self, server: Any, client: Any
+    # /core/operations/delete-account/signed-out
+    # /core/operations/change-display-name/signed-out
+    # /core/operations/create-association/signed-out
+    # /core/ui/general/signed-out
+    @pytest.mark.parametrize(
+        ("path", "signals"),
+        [
+            ("/delete-account", {}),
+            ("/display-name", {"displayName": "Alicia"}),
+            ("/association/new", {"name": "Jardin", "slug": None}),
+        ],
+        ids=["delete account", "change display name", "create association"],
+    )
+    def test_an_action_of_a_user_whose_account_was_deleted_meanwhile_changes_nothing(
+        self,
+        server: Any,
+        client: Any,
+        new_client: Callable[[], Any],
+        path: str,
+        signals: dict[str, Any],
     ) -> None:
-        sign_up(client, "Alice")
-        association = create_association(client)
-        new_slug = unique_slug()
-        finish = hold_unchanging(server, client)
+        email = unique_email("Alice")
+        sign_up(client, "Alice", email)
+        other = new_client()
+        assert leaves(sign_in(other, email))
+        user_id = user_id_of(email)
+        slug = unique_slug()
+        if "slug" in signals:
+            signals = signals | {"slug": slug}
+        finish = hold(server, other, path, signals)
 
-        response = client.post(
-            f"/association/{association['slug']}/identifier",
-            json={"slug": new_slug},
-            headers={"X-Tab": "tab-1"},
-        )
-        assert redirect_of(response) == f"/association/{new_slug}/association"
-        finish()
+        assert client.post("/delete-account").status_code == 200
+        deleted = deleted_user(user_id)
+        response = finish()
 
-        assert new_slug in claim(client, "tab-1")
+        assert redirect_of(response) == "/"
+        assert signed_in_as(other) is None
+        assert deleted.startswith("Alice, ")
+        assert deleted_user(user_id) == deleted
+        sign_up(client, "Bruno")
+        create_association(client, "Repair Café", slug)
+        assert names_listed(client) == ["Repair Café"]
