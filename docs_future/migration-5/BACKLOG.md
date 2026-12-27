@@ -11,8 +11,8 @@ code stay as they are until the landing.
    `core/migrations.md`.
 3. Planning and home operations: their `operations.md`, and
    `planning/migrations.md`.
-4. Shared and home UI: `ui.md`, `api.md` for what holds for every call,
-   `home/ui.md`.
+4. Shared and home UI: `common/ui.md`, in the new domain `common`,
+   `ui.md`, `api.md` for what holds for every call, `home/ui.md`.
 5. Core UI: `core/ui.md`, and the emails in `core/outbound.md`.
 6. Planning UI, first half: Slots, Members' preferences, My
    availability.
@@ -69,10 +69,10 @@ code stay as they are until the landing.
 
 ## Lessons
 
-- 5, 6, 7: each domain's `ui.md` gives its own `No answer: [failed]`, and
-  each case without a message of its own, the generic error, "Something
-  went wrong. Try again.", in ./error, as /home/ui/general/failed does.
-  `paths.txt` then adds the domain's path to that of `/ui/errors/generic`.
+- 5, 6, 7: /common/ui/general/failed answers every run that gets no answer:
+  no `ui.md` repeats it, and each section with such a run has ./error. A
+  case without a message of its own shows the same text there, by its own
+  line in its run: `common` answers no case.
 - 5, 6, 7: names are sorted by /core/model/name/sort-key.
 - 5, 6, 7: an event says itself that its success closes the dialog, shows
   the result and its message. A `View:` names each button that creates,
@@ -88,7 +88,12 @@ code stay as they are until the landing.
   signed out by Not found. Page Schedule opens at a date, start and end,
   or at the planning period.
 - 6, 7: a refresh that must fail silently has its own `No answer:`, in
-  place of the generic error of its domain.
+  place of /common/ui/general/failed.
+- 5: core may not cite planning or home: the header and New association go
+  to their pages by route, e.g. `/association/<slug>`.
+- 5: the case `signed-out` has the same answer in every run of core, Sign
+  out included, going to `/`: once, under `Outcomes:` of the anonymous section of
+  `core/ui.md`.
 - 5: a confirmation asked from the dialog of a member, once confirmed,
   also closes that dialog: it raises an event. `paths.txt` then gives
   `/ui/forms/nested` its new path, in place of `none`.
@@ -102,10 +107,10 @@ code stay as they are until the landing.
 - 5: the header's language selector writes the `language` cookie, for a
   year; no operation runs.
 - 8: `/ui/actions/cross-site` is now /api/general/cross-site, and
-  `/ui/forms/native`, /ui/general/native. The texts of the two notices of
-  `contents.md` are now in /ui/general/no-javascript and
-  /ui/general/not-started: their sections go. The threat on the session
-  cookie cites /api/general/cookie.
+  `/ui/forms/native`, /common/ui/general/native. The texts of the two
+  notices of `contents.md` are now in /common/ui/general/no-javascript and
+  /common/ui/general/not-started: their sections go. The threat on the
+  session cookie cites /api/general/cookie.
 - 5: `signed-out` of Set password, Delete account, Create association
   and Change display name is met only when the session or the account is
   deleted while the request runs: the same answer as an action signed
@@ -142,6 +147,9 @@ code stay as they are until the landing.
   member's in the association; a variant of it, e.g. `Dana-2` for `Dana`,
   and the display name of a member known by another name there are
   accepted. The refusal no longer reveals a display name.
+- 9: `recite --write` turns `/ui/errors/generic` into
+  /common/ui/general/failed, which covers only a run without an answer: a
+  test of a refusal then cites the outcome of its run instead.
 - 9: `used_at` of a session is today's `expires_at` minus 14 days: the
   stored sessions keep their end, without a migration.
 - 9: three entries of the project backlog are done: the shared rule
@@ -153,9 +161,11 @@ code stay as they are until the landing.
   preferences", which runs /planning/operations/show-members-preferences.
   My availability runs /planning/operations/show-availability.
 - 6: the messages of dates or hours in the wrong order go under
-  `Invalid:`, before `past`. A label too long or of several lines too.
+  `Invalid:`, before `past`. A label too long or of several lines
+  too, with the generic error: its field stays limited to its type.
 - 6: the messages of a note, under `Invalid:`, come in this order: empty,
-  several lines, too long.
+  several lines, too long. The last one lets its field take more than its
+  type allows, as /common/ui/general/limits says.
 - 6: "—" runs /planning/operations/set-preference with the value none.
 - 6: the question after an absence lists the registrations returned, by
   date, then start, and shows only when there are some; "Yes, cancel

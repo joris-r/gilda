@@ -1,15 +1,23 @@
 diff --git a/docs/README.md b/docs/README.md
-index e8f4be68b6db19c06affc9805a3dc28a3dd932ab..da61eebb027661984406dd069a938518567ee369 100644
+index e8f4be68b6db19c06affc9805a3dc28a3dd932ab..b383e01e1aafb6eff7b82dbc11f77909c8cf9c98 100644
 --- a/docs/README.md
 +++ b/docs/README.md
-@@ -26,7 +26,9 @@ Documents:
+@@ -13,6 +13,7 @@ Non-goals:
+ - One site, one time zone.
+ 
+ Depends on:
++- [/common](common/README.md): what every screen shares.
+ - [/core](core/README.md): accounts, sessions, associations and their
+   members.
+ - [/planning](planning/README.md): the schedule of an association and
+@@ -26,7 +27,9 @@ Documents:
  - [design.md](design.md): the look rules the mockups cannot show.
  - [_design/](_design/): mockups of the pages and components, checked by
    eye.
 -- [ui.md](ui.md): what every screen shares.
 +- [api.md](api.md): what holds for every request, and the work the server
 +  runs by itself.
-+- [ui.md](ui.md): what every page shares, and Not found.
++- [ui.md](ui.md): Not found.
  - [contents.md](contents.md): the authored text, the emails.
  - [scenarios.md](scenarios.md): typical use, and an attacker playing a
    threat.
@@ -89,6 +97,80 @@ index 0000000000000000000000000000000000000000..3d82ae1f89fd63a9cc89356af11cccf7
 +
 +Answers:
 +- [purged] Nothing.
+diff --git a/docs/common/README.md b/docs/common/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..6b7ab33d655d5f1b5687902b9ff52f89c6f99245
+--- /dev/null
++++ b/docs/common/README.md
+@@ -0,0 +1,4 @@
++# Common: index
++
++Documents:
++- [ui.md](ui.md): what every page and every dialog shares.
+diff --git a/docs/common/ui.md b/docs/common/ui.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..8a20dd8fa38ae2bc487bba8b8bef5e15aa79025e
+--- /dev/null
++++ b/docs/common/ui.md
+@@ -0,0 +1,45 @@
++# Common: ui
++
++Part:
++- /technical/page
++
++Rules:
++- [language] Every page is in the language of the `language` cookie;
++  without one, in French when the browser prefers French, in English
++  otherwise.
++- [icon] The browser tab's icon is `../_design/favicon.svg`.
++- [no-javascript] When the browser runs no scripts, every page shows,
++  above its header: "Gilda needs JavaScript to work. Please enable it in
++  your browser.", in French "Gilda a besoin de JavaScript pour
++  fonctionner. Veuillez l'activer dans votre navigateur."
++- [not-started] When the browser runs scripts, and Datastar has not
++  started once the page has finished loading, every page shows, above its
++  header, until Datastar starts: "Gilda could not start. Reload the page;
++  if this keeps happening, check that nothing in your browser blocks its
++  scripts.", in French "Gilda n'a pas pu démarrer. Rechargez la page ; si
++  cela se reproduit, vérifiez que rien dans votre navigateur ne bloque
++  ses scripts."
++- [native] Until Datastar has started, sending a form does nothing: the
++  page stays, what was typed stays, and no field reaches the URL.
++- [once] A run is sent once: after a refusal or without an answer, only a
++  trigger of its event firing again sends it again.
++- [limits] A text field takes no more characters than its type allows,
++  unless its section has its own message for a longer value.
++- [form] A dialog that holds a form has a title, then its fields, its
++  submit button, "Cancel" and a close button; it opens with the focus on
++  its first field, unless its section names another place.
++- [confirmation] A dialog that asks for a confirmation has its question,
++  its action button and "Cancel", or the button its section names in its
++  place; it opens with the focus on that last button, unless its section
++  names another place.
++- [close] "Cancel", or the button in its place, the close button and
++  Escape close a dialog, and change nothing.
++- [kept] After a refusal, or without an answer, what was typed stays.
++- [failure] After a refusal, or without an answer, a dialog stays open,
++  and the message shows in that dialog only.
++- [fresh] The message of a refusal, or of an answer that did not come,
++  leaves a dialog when its next try is sent.
++
++No answer:
++- [failed]
++  - ./error shows "Something went wrong. Try again."
+diff --git a/docs/core/README.md b/docs/core/README.md
+index 6a5164b7685e4107206881fd20839b96993dd0eb..c23cfb42d678d605edfe67c3978185e4d65b2185 100644
+--- a/docs/core/README.md
++++ b/docs/core/README.md
+@@ -1,5 +1,8 @@
+ # Core: index
+ 
++Depends on:
++- [/common](../common/README.md): what every screen shares.
++
+ Documents:
+ - [technical.md](technical.md): where its operations run.
+ - [model.md](model.md): users, their sign-in codes and sessions,
 diff --git a/docs/core/model.md b/docs/core/model.md
 index d2fd4f99b8711b20561b350c91295d6ea512c0ec..a50619a5998d412ce462c7828f6fdcdaa4111d67 100644
 --- a/docs/core/model.md
@@ -102,6 +184,18 @@ index d2fd4f99b8711b20561b350c91295d6ea512c0ec..a50619a5998d412ce462c7828f6fdcda
  
  ## User
  
+diff --git a/docs/home/README.md b/docs/home/README.md
+index 7e162e52ec3ff2b719081c94e1ee21e3ace72f39..8740ee8086ffb51ec47e37867cc3aea774655734 100644
+--- a/docs/home/README.md
++++ b/docs/home/README.md
+@@ -1,6 +1,7 @@
+ # Home: index
+ 
+ Depends on:
++- [/common](../common/README.md): what every screen shares.
+ - [/core](../core/README.md): accounts, sessions, associations and
+   their members.
+ - [/planning](../planning/README.md): the schedule of an association
 diff --git a/docs/home/operations.md b/docs/home/operations.md
 index caa5c88c85cb92c302eb69a34bedcca19bd5efd3..d33d96a344f0b76fac3d56bcd72b1033d41bbc89 100644
 --- a/docs/home/operations.md
@@ -116,10 +210,10 @@ index caa5c88c85cb92c302eb69a34bedcca19bd5efd3..d33d96a344f0b76fac3d56bcd72b1033
      `default-dates(<association>, planning, now)`;
    - [upcoming] the upcoming registrations of `user` in it, each
 diff --git a/docs/home/ui.md b/docs/home/ui.md
-index b5106b0e46b88c8ef651b3212f6c5abad5291258..e18ecb6806d18f790d97900f23856802783b12e2 100644
+index b5106b0e46b88c8ef651b3212f6c5abad5291258..0f76ebe75130d0d11bfde35b9a4bad26c7d3dffb 100644
 --- a/docs/home/ui.md
 +++ b/docs/home/ui.md
-@@ -1,69 +1,107 @@
+@@ -1,69 +1,103 @@
 -# Home: UI
 +# Home: ui
  
@@ -130,10 +224,6 @@ index b5106b0e46b88c8ef651b3212f6c5abad5291258..e18ecb6806d18f790d97900f23856802
 +Inputs:
 +- `user`: the user signed in in this browser.
 +- `now`: the time of the run.
-+
-+No answer:
-+- [failed]
-+  - ./error shows "Something went wrong. Try again."
 +
 +## Page My associations
  
@@ -276,7 +366,7 @@ index b5106b0e46b88c8ef651b3212f6c5abad5291258..e18ecb6806d18f790d97900f23856802
 +    period
 +
 +- [new-click] On click on ./new:
-+  - goes to `/association/new`
++  - goes to /core/ui/page-new-association
 +
 +- [acknowledge-click] On click on an ./acknowledge:
 +  - runs /planning/operations/change-registration with `association` from
@@ -290,55 +380,29 @@ index b5106b0e46b88c8ef651b3212f6c5abad5291258..e18ecb6806d18f790d97900f23856802
 +    - nothing: `status` is `cancelled`
 +  - [cancel]
 +    - ./error hidden
+diff --git a/docs/planning/README.md b/docs/planning/README.md
+index a408b9d6f8b8d7d0404b0d12cf08411658bdbf35..0c18adb46bcc20e28662fdd2a2baabca05df66a4 100644
+--- a/docs/planning/README.md
++++ b/docs/planning/README.md
+@@ -1,6 +1,7 @@
+ # Planning: index
+ 
+ Depends on:
++- [/common](../common/README.md): what every screen shares.
+ - [/core](../core/README.md): accounts, sessions, associations and
+   their members.
+ 
 diff --git a/docs/ui.md b/docs/ui.md
-index 79726b7968898a13590ad36a31c4f06b12976cf4..62db64a8a8355aa4843e12a038762fe320e05ee7 100644
+index 79726b7968898a13590ad36a31c4f06b12976cf4..348e3010ec518f641c7940622271da1ae14a8689 100644
 --- a/docs/ui.md
 +++ b/docs/ui.md
-@@ -1,127 +1,59 @@
+@@ -1,127 +1,22 @@
 -# Gilda: UI
--
--## Not found
 +# Gilda: ui
-+
+ 
+-## Not found
 +Part:
 +- /technical/page
-+
-+Rules:
-+- [language] Every page is in the language of the `language` cookie, set
-+  by the language selector; without one, in French when the browser
-+  prefers French, in English otherwise.
-+- [icon] The browser tab's icon is `_design/favicon.svg`.
-+- [no-javascript] When the browser runs no scripts, every page shows,
-+  above its header: "Gilda needs JavaScript to work. Please enable it in
-+  your browser.", in French "Gilda a besoin de JavaScript pour
-+  fonctionner. Veuillez l'activer dans votre navigateur."
-+- [not-started] When the browser runs scripts, and Datastar has not
-+  started once the page has finished loading, every page shows, above its
-+  header, until Datastar starts: "Gilda could not start. Reload the page;
-+  if this keeps happening, check that nothing in your browser blocks its
-+  scripts.", in French "Gilda n'a pas pu démarrer. Rechargez la page ; si
-+  cela se reproduit, vérifiez que rien dans votre navigateur ne bloque
-+  ses scripts."
-+- [native] Until Datastar has started, sending a form does nothing: the
-+  page stays, what was typed stays, and no field reaches the URL.
-+- [once] A run is sent once: after a refusal or without an answer, only a
-+  trigger of its event firing again sends it again.
-+- [limits] The fields Name, Display name, Label and Email take no more
-+  characters than their type allows.
-+- [form] A dialog that holds a form has a title, then its fields, its
-+  submit button, "Cancel" and a close button; it opens with the focus on
-+  its first field, unless its section names another place.
-+- [confirmation] A dialog that asks for a confirmation has its question,
-+  its action button and "Cancel", or the button its section names in its
-+  place; it opens with the focus on that last button, unless its section
-+  names another place.
-+- [close] "Cancel", or the button in its place, the close button and
-+  Escape close a dialog, and change nothing.
-+- [kept] After a refusal, or without an answer, what was typed stays.
-+- [failure] After a refusal, or without an answer, a dialog stays open,
-+  and the message shows in that dialog only.
-+- [fresh] The message of a refusal, or of an answer that did not come,
-+  leaves a dialog when its next try is sent.
 +
 +## Page Not found
  

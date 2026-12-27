@@ -111,7 +111,7 @@
 /ui/not-found/status -> /ui/page-not-found/status
 /ui/not-found/shown -> /ui/page-not-found/title, /ui/page-not-found/back, /ui/page-not-found/back-click
 /ui/not-found/header -> /ui/page-not-found/header
-/ui/language/default -> /ui/general/language
+/ui/language/default -> /common/ui/general/language
 /ui/language/emails -> none
 /ui/forms/create -> none
 /ui/forms/edit -> none
@@ -120,22 +120,22 @@
 /ui/forms/managers -> none
 /ui/forms/success -> none
 /ui/forms/nested -> none
-/ui/forms/limits -> /ui/general/limits, /api/general/malformed
-/ui/forms/dialog -> /ui/general/form
-/ui/forms/form-focus -> /ui/general/form
-/ui/forms/close -> /ui/general/close
-/ui/forms/cancel -> /ui/general/close
-/ui/forms/confirmation -> /ui/general/confirmation
-/ui/forms/focus -> /ui/general/confirmation
-/ui/forms/failure -> /ui/general/failure
-/ui/forms/fresh -> /ui/general/fresh, /ui/general/failure
-/ui/forms/native -> /ui/general/native
-/ui/errors/generic -> /home/ui/general/failed
-/ui/errors/kept -> /ui/general/kept
-/ui/errors/once -> /ui/general/once
-/ui/no-javascript/notice -> /ui/general/no-javascript
-/ui/no-javascript/not-started -> /ui/general/not-started
-/ui/no-javascript/absent -> /ui/general/no-javascript, /ui/general/not-started
+/ui/forms/limits -> /common/ui/general/limits, /api/general/malformed
+/ui/forms/dialog -> /common/ui/general/form
+/ui/forms/form-focus -> /common/ui/general/form
+/ui/forms/close -> /common/ui/general/close
+/ui/forms/cancel -> /common/ui/general/close
+/ui/forms/confirmation -> /common/ui/general/confirmation
+/ui/forms/focus -> /common/ui/general/confirmation
+/ui/forms/failure -> /common/ui/general/failure
+/ui/forms/fresh -> /common/ui/general/fresh, /common/ui/general/failure
+/ui/forms/native -> /common/ui/general/native
+/ui/errors/generic -> /common/ui/general/failed
+/ui/errors/kept -> /common/ui/general/kept
+/ui/errors/once -> /common/ui/general/once
+/ui/no-javascript/notice -> /common/ui/general/no-javascript
+/ui/no-javascript/not-started -> /common/ui/general/not-started
+/ui/no-javascript/absent -> /common/ui/general/no-javascript, /common/ui/general/not-started
 /ui/name-order/names -> /core/model/name/sort-key
 /ui/changed-identifier/actions -> none
 /ui/notices/led -> none
