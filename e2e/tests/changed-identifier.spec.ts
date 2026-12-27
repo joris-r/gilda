@@ -164,8 +164,10 @@ test.describe('Changed identifier: My associations', () => {
     return main(page).getByRole('listitem').filter({ hasText: NAME })
   }
 
-  // /ui/changed-identifier/actions
-  test('OK from a screen opened before the change cancels the obsolete registration', async ({
+  // /api/general/ids
+  // /home/ui/page-my-associations/error
+  // /home/ui/page-my-associations/acknowledge-click/member
+  test('OK from a screen opened before the change shows the generic error in the association', async ({
     page,
     request,
   }) => {
@@ -181,7 +183,6 @@ test.describe('Changed identifier: My associations', () => {
 
     await jardin(page).getByRole('button', { name: 'OK', exact: true }).click()
 
-    await expect(jardin(page)).not.toContainText('this slot no longer takes place.')
-    await expect(jardin(page).getByRole('button', { name: 'OK', exact: true })).toHaveCount(0)
+    await expect(jardin(page).getByText(GENERIC).filter({ visible: true })).toBeVisible()
   })
 })

@@ -25,6 +25,7 @@ What the software gets wrong today, against the specification or the user.
 - After a deploy, browsers keep the old CSS and JS: give static file URLs a content fingerprint.
 - Slots and closures: their dialogs say registrations become obsolete from today on, but past ones do too, and the Schedule then shows last week's as obsolete.
 - Specification: remove the shared rule `[one-at-a-time]` of core's operations and its uses in Add member, Set local name and Change display name; it comes from a test need, not from the functional specification.
+- Specification: make three statements of `docs/api.md` exact, `[cookie-set]`, `[compressed]` and `[request]` of Use session: the first page after a sign-in by code sets the cookie again, short answers and Not found are not compressed, and Not found does not check the session.
   
 ## Security
 

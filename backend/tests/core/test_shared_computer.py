@@ -39,6 +39,9 @@ def account(new_client: Callable[[], Any], name: str = "Alice") -> str:
 
 
 class TestSharedSignIn:
+    # /api/use-session/request
+    # /api/use-session/used
+    # /api/use-session/ended
     # /core/operations/sign-in/signed-in
     # /core/operations/use-session/ended
     # /core/ui/page-sign-in/password-submit

@@ -73,7 +73,9 @@ def new_association(client: Any) -> str:
 
 
 class TestMyAssociations:
-    # /home/ui/my-associations/list
+    # /home/ui/page-my-associations/association
+    # /home/ui/page-my-associations/name
+    # /home/ui/page-my-associations/role
     # /home/operations/list-my-associations/listed
     def test_shows_each_association_with_the_users_role(
         self, client: Any, new_client: Callable[[], Any]
@@ -91,7 +93,7 @@ class TestMyAssociations:
         assert "manager" in line_of(page, NAME).lower()
         assert "volunteer" in line_of(page, "Repair Café Belleville").lower()
 
-    # /home/ui/my-associations/list
+    # /home/ui/page-my-associations/associations
     # /core/model/name/sort-key
     def test_lists_the_associations_by_name_ignoring_case_and_accents(self, client: Any) -> None:
         sign_up(client, "Alice")
@@ -100,7 +102,7 @@ class TestMyAssociations:
 
         assert names_listed(client) == ["atelier", "Boulangerie", "Émile", "zèbre"]
 
-    # /home/ui/my-associations/list
+    # /home/ui/page-my-associations/role
     # /core/ui/component-header/language-change
     def test_roles_follow_the_language(self, client: Any, new_client: Callable[[], Any]) -> None:
         alice = sign_up(client, "Alice")
@@ -129,7 +131,8 @@ class TestMyAssociations:
         assert names_listed(client) == [NAME]
         assert "Repair Café Belleville" not in text_of(my_associations(client), hidden=True)
 
-    # /home/ui/my-associations/list
+    # /home/ui/page-my-associations/name
+    # /home/ui/page-my-associations/schedule-click
     def test_each_name_leads_to_the_associations_schedule(self, client: Any) -> None:
         sign_up(client, "Alice")
         slug = unique_slug()
@@ -139,7 +142,8 @@ class TestMyAssociations:
 
         assert f"/association/{slug}" in [link.get("href") for link in links_named(page, NAME)]
 
-    # /home/ui/my-associations/list
+    # /home/ui/page-my-associations/open-schedule
+    # /home/ui/page-my-associations/schedule-click
     def test_each_association_has_a_schedule_link_to_its_schedule(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -157,7 +161,7 @@ class TestMyAssociations:
             links = {a.text: a.get("href") for a in item.elements("a")}
             assert links[SCHEDULE_LINK] == f"/association/{association['slug']}"
 
-    # /home/ui/my-associations/list
+    # /home/ui/page-my-associations/open-schedule
     # /core/ui/component-header/language-change
     def test_the_schedule_link_follows_the_language(self, client: Any) -> None:
         sign_up(client, "Alice")
@@ -179,7 +183,7 @@ class TestMyAssociations:
         assert "You are not a member of any association yet." in text_of(part(page, "main"))
 
     # /home/ui/page-my-associations/none
-    # /home/ui/my-associations/list
+    # /home/ui/page-my-associations/association
     def test_with_an_association_does_not_show_the_message(self, client: Any) -> None:
         sign_up(client, "Alice")
         create_association(client, NAME)
@@ -190,7 +194,7 @@ class TestMyAssociations:
         assert "You are not a member of any association yet." not in text_of(page)
 
     # /home/ui/page-my-associations/none
-    # /home/ui/my-associations/new
+    # /home/ui/page-my-associations/new
     # /core/ui/component-header/language-change
     def test_the_message_and_new_association_follow_the_language(self, client: Any) -> None:
         sign_up(client, "Alice")
@@ -201,8 +205,8 @@ class TestMyAssociations:
         assert FR_NONE in page
         assert "Nouvelle association" in page
 
-    # /home/ui/my-associations/new
-    # /ui/forms/create
+    # /home/ui/page-my-associations/new
+    # /home/ui/page-my-associations/new-click
     @pytest.mark.parametrize("with_association", [False, True])
     def test_new_association_leads_to_its_screen(self, client: Any, with_association: bool) -> None:
         sign_up(client, "Alice")

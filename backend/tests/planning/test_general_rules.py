@@ -1075,6 +1075,8 @@ def noon_world(client: Any, new_client: Callable[[], Any]) -> World:
     return World(client, new_client)
 
 
+# /api/use-session/request
+# /api/use-session/ended
 # /core/operations/use-session/ended
 # /api/general/signed-out
 @pytest.mark.parametrize("action", _rows(lambda a: a.user))
@@ -1142,6 +1144,7 @@ def _cross_site_rows() -> list[Any]:
     return rows
 
 
+# /api/general/action
 # /api/general/cross-site
 @pytest.mark.parametrize(("action", "browser"), _cross_site_rows())
 def test_an_action_requested_from_another_site_is_refused_and_changes_nothing(

@@ -56,7 +56,7 @@ function jardin(page: Page) {
 }
 
 test.describe('My associations', () => {
-  // /home/ui/my-associations/new
+  // /home/ui/page-my-associations/new-click
   // /core/ui/page-new-association/cancel-click
   // /core/ui/component-header/path
   // /core/ui/component-header/new
@@ -90,7 +90,7 @@ test.describe('My associations', () => {
     await expect(page).toHaveURL(/\/$/)
   })
 
-  // /home/ui/my-associations/list
+  // /home/ui/page-my-associations/schedule-click
   test("a name leads to the association's Schedule", async ({ page, request }) => {
     await signedIn(page, request)
     const slug = uniqueSlug()
@@ -110,8 +110,7 @@ test.describe('My associations', () => {
 })
 
 test.describe('Registrations summary', () => {
-  // /home/ui/association-summary/acknowledge
-  // /home/ui/association-summary/obsolete
+  // /home/ui/page-my-associations/acknowledge-click/cancel
   // /home/ui/page-my-associations/registration-click
   // /home/operations/list-my-associations/obsolete
   test('OK cancels the obsolete registration, which no longer shows', async ({ page, request }) => {
@@ -132,19 +131,78 @@ test.describe('Registrations summary', () => {
   })
 
   // /common/ui/general/failed
-  test('when the server fails, OK shows the generic error message', async ({ page, request }) => {
+  // /home/ui/page-my-associations/error
+  // /home/ui/page-my-associations/acknowledge-click/cancel
+  test('when the server fails, OK shows the generic error below New association, until OK works', async ({
+    page,
+    request,
+  }) => {
     const slug = await withAssociation(page, request)
     const thursday = nextThursday().iso
     await signUpFor(page.request, slug, thursday, '10:00', '13:00')
     await addClosure(page.request, slug, thursday, thursday)
     await page.goto('/')
     await datastarReady(page)
+    const ok = jardin(page).getByRole('button', { name: 'OK', exact: true })
+    const error = page.locator('main').getByText(GENERIC).filter({ visible: true })
+    await expect(ok).toBeVisible()
+    await expect(error).toHaveCount(0)
     await page.route('**/summary/**', (route) => route.fulfill({ status: 500, body: 'failure' }))
 
-    await jardin(page).getByRole('button', { name: 'OK', exact: true }).click()
+    await ok.click()
 
-    await expect(page.locator('main').getByText(GENERIC).filter({ visible: true })).toBeVisible()
+    await expect(error).toHaveCount(1)
     await expect(jardin(page)).toContainText('this slot no longer takes place.')
+    const link = await page.getByRole('link', { name: 'New association' }).boundingBox()
+    const message = await error.boundingBox()
+    expect(message!.y).toBeGreaterThanOrEqual(link!.y + link!.height)
+
+    await page.unroute('**/summary/**')
+    await ok.click()
+
+    await expect(jardin(page)).not.toContainText('this slot no longer takes place.')
+    await expect(error).toHaveCount(0)
+  })
+
+  // /home/ui/page-my-associations/acknowledge-click/cancel
+  // /home/ui/page-my-associations/show/listed
+  test('the error of an OK refused in an association goes once OK works in another', async ({
+    page,
+    request,
+  }) => {
+    await signedIn(page, request)
+    const thursday = nextThursday().iso
+    for (const name of ['Jardin partagé', 'Repair Café']) {
+      const slug = await createAssociation(page.request, name)
+      await addSlot(page.request, slug, 'thursday', '10:00', '13:00')
+      await signUpFor(page.request, slug, thursday, '10:00', '13:00')
+      await addClosure(page.request, slug, thursday, thursday)
+    }
+    const okIn = (on: Page, name: string) =>
+      on
+        .locator('main')
+        .getByRole('listitem')
+        .filter({ hasText: name })
+        .getByRole('button', { name: 'OK', exact: true })
+    await page.goto('/')
+    await datastarReady(page)
+    // Another tab cancels it first, so that this one is refused.
+    const other = await page.context().newPage()
+    await other.goto('/')
+    await datastarReady(other)
+    await okIn(other, 'Jardin partagé').click()
+    await expect(okIn(other, 'Jardin partagé')).toHaveCount(0)
+    await other.close()
+    const error = jardin(page).getByText(GENERIC).filter({ visible: true })
+    await okIn(page, 'Jardin partagé').click()
+    await expect(error).toBeVisible()
+
+    await okIn(page, 'Repair Café').click()
+
+    await expect(okIn(page, 'Repair Café')).toHaveCount(0)
+    await expect(jardin(page)).toBeVisible()
+    await expect(error).toHaveCount(0)
+    await expect(okIn(page, 'Jardin partagé')).toHaveCount(0)
   })
 })
 
@@ -245,7 +303,6 @@ test.describe('Registrations summary: to the Schedule', () => {
     return line!.y - (header!.y + header!.height)
   }
 
-  // /home/ui/association-summary/no-registration
   // /home/ui/page-my-associations/choose-click
   // /planning/ui/page-schedule/period
   test('Choose your slots leads to the Schedule, scrolled to the Planning start line', async ({
@@ -397,7 +454,7 @@ test.describe('New association', () => {
 
   // /core/ui/page-new-association/submit/created
   // /core/operations/create-association/created
-  // /home/ui/my-associations/list
+  // /home/ui/page-my-associations/role
   test("creating leads to the new association's Schedule, and My associations lists it as manager", async ({
     page,
   }) => {

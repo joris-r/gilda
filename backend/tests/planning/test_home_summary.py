@@ -994,15 +994,54 @@ class TestOk:
         assert bruno_lines(planning) == [obsolete_line(5)]
 
     # /planning/operations/change-registration/member
-    def test_a_non_member_changes_nothing(
+    # /home/ui/page-my-associations/acknowledge-click/member
+    def test_a_non_member_is_shown_the_generic_error_and_changes_nothing(
         self, planning: Planning, new_client: Callable[[], Any]
     ) -> None:
         registration = confirmed(planning, 5)
         planning.add_closure(day(5), day(5))
 
-        ok_on_summary(other_user(new_client), planning.slug, registration["id"])
+        response = ok_on_summary(other_user(new_client), planning.slug, registration["id"])
 
+        assert GENERIC in shown_text(response)
         assert bruno_lines(planning) == [obsolete_line(5)]
+
+    # /planning/operations/change-registration/past
+    # /home/ui/page-my-associations/acknowledge-click/past
+    def test_a_registration_now_past_shows_the_generic_error_and_changes_nothing(
+        self, planning: Planning
+    ) -> None:
+        registration = confirmed(planning, 1)
+        planning.add_closure(day(1), day(1))
+        assert bruno_lines(planning) == [obsolete_line(1)]
+        clock.shift(timedelta(days=2))
+
+        text = shown_text(ok_on_summary(planning.bruno_client, planning.slug, registration["id"]))
+
+        assert GENERIC in text
+        # Seen again from the day before, it is not cancelled.
+        clock.shift(timedelta(days=-2))
+        assert bruno_lines(planning) == [obsolete_line(1)]
+
+    # /home/ui/page-my-associations/show
+    # /home/ui/page-my-associations/show/listed
+    # /home/ui/page-my-associations/current
+    def test_lists_every_association_again_as_it_is_now(self, planning: Planning) -> None:
+        registration = confirmed(planning, 5)
+        planning.add_closure(day(5), day(5))
+        create_association(planning.bruno_client, "Atelier vélo")
+        # Monday 9 November, at noon in Paris: the horizon is a week later.
+        before = entry(planning.bruno_client, "Atelier vélo").text
+        assert "No upcoming registration until Sun 6 Dec 2026." in before
+        clock.move_to(datetime(2026, 11, 9, 11, 0, tzinfo=UTC))
+
+        response = ok_on_summary(planning.bruno_client, planning.slug, registration["id"])
+
+        assert GENERIC not in shown_text(response)
+        again = listed(patched(response))
+        assert [item.name for item in again] == ["Atelier vélo", NAME]
+        for item in again:
+            assert "No upcoming registration until Sun 13 Dec 2026." in item.text
 
 
 AWAY = ": you're away that day."

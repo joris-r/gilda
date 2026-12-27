@@ -36,7 +36,8 @@ test.describe('No JavaScript', () => {
     })
   })
 
-  // /ui/no-javascript/absent
+  // /common/ui/general/no-javascript
+  // /common/ui/general/not-started
   test('with scripts running, no notice shows', async ({ page }) => {
     await page.goto('/nothing-here')
     await datastarReady(page)
@@ -49,7 +50,7 @@ test.describe('No JavaScript', () => {
     expect(shown).not.toContain(NOT_STARTED)
   })
 
-  // /ui/no-javascript/absent
+  // /common/ui/general/not-started
   test('while Datastar is late, before the page has loaded, no notice shows', async ({ page }) => {
     let release: () => void = () => {}
     const released = new Promise<void>((resolve) => (release = resolve))

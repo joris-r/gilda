@@ -1,12 +1,14 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import {
   PASSWORD,
   actionsEnded,
+  addClosure,
   addSlot,
   continueWith,
   createAccount,
   createAssociation,
   datastarReady,
+  signUpFor,
   signedIn,
   uniqueEmail,
   watchActions,
@@ -281,5 +283,174 @@ test.describe('Errors: a trigger sends its operation once', () => {
     await page.getByRole('button', { name: 'Sign in' }).click()
 
     await expectSends(page, sends, 2)
+  })
+})
+
+/** Holds each send of an action to a path matching `path` until `release`, which has the server
+ * answer those held and every later one; `fail`, instead, answers with a failure of the server. */
+async function holdSends(page: Page, path: RegExp) {
+  const sends = { count: 0 }
+  let end: (fails: boolean) => void = () => {}
+  const ended = new Promise<boolean>((resolve) => (end = resolve))
+  await page.route(
+    (url) => path.test(url.pathname),
+    async (route) => {
+      if (route.request().method() !== 'POST') return route.continue()
+      sends.count += 1
+      if (await ended) return route.fulfill({ status: 500, body: '' })
+      return route.continue()
+    },
+  )
+  return { sends, release: () => end(false), fail: () => end(true) }
+}
+
+/** A Thursday in the coming days, as the actions take it. */
+function nextThursday() {
+  const day = new Date()
+  day.setHours(12, 0, 0, 0)
+  day.setDate(day.getDate() + 10 - ((day.getDay() + 6) % 7))
+  const month = String(day.getMonth() + 1).padStart(2, '0')
+  return `${day.getFullYear()}-${month}-${String(day.getDate()).padStart(2, '0')}`
+}
+
+/** Each button whose click, or submit, sends a run: how to reach it, as its trigger above. */
+const BUTTONS: (Pick<Trigger, 'name' | 'open'> & { button: (page: Page) => Locator })[] = [
+  ...(
+    [
+      ['Sign in, on the password step', (page) => page.getByRole('button', { name: 'Sign in' })],
+      ['Continue', (page) => page.getByRole('button', { name: 'Continue' })],
+      ['Send me a code', (page) => page.getByRole('button', { name: 'Send me a code' })],
+      ['Sign in, on the code step', (page) => page.getByRole('button', { name: 'Sign in' })],
+      [
+        'Add an absence, in its dialog',
+        (page) =>
+          page
+            .getByRole('dialog', { name: 'Add an absence' })
+            .getByRole('button', { name: 'Add absence' }),
+      ],
+      [
+        'Delete my account, in its confirmation',
+        (page) => page.getByRole('dialog').getByRole('button', { name: 'Delete my account' }),
+      ],
+    ] as [string, (page: Page) => Locator][]
+  ).map(([name, button]) => {
+    const trigger = TRIGGERS.find((found) => found.name === name)
+    if (!trigger) throw new Error(`no trigger ${name}`)
+    return { name, open: trigger.open, button }
+  }),
+  {
+    name: 'OK, on My associations',
+    open: async (page, request) => {
+      const slug = await associationWithSlot(page, request)
+      await signUpFor(page.request, slug, nextThursday(), '10:00', '13:00')
+      await addClosure(page.request, slug, nextThursday(), nextThursday())
+      await page.goto('/')
+      await datastarReady(page)
+      return new RegExp(`^/association/${slug}/summary/`)
+    },
+    button: (page) => page.locator('main').getByRole('button', { name: 'OK', exact: true }),
+  },
+]
+
+test.describe('A button waits for the answer', () => {
+  for (const { name, open, button } of BUTTONS) {
+    // /common/ui/general/waiting
+    test(`${name} is disabled until the answer, a failure`, async ({ page, request }) => {
+      const path = await open(page, request)
+      const { sends, fail } = await holdSends(page, path)
+      await expect(button(page)).toBeEnabled()
+
+      await button(page).click()
+
+      await expect.poll(() => sends.count).toBe(1)
+      await expect(button(page)).toBeDisabled()
+      fail()
+      await expect(button(page)).toBeEnabled()
+      expect(sends.count).toBe(1)
+    })
+  }
+
+  // /common/ui/general/waiting
+  test('Sign in is disabled until a refusal, its form submitted by Enter', async ({
+    page,
+    request,
+  }) => {
+    await passwordStep(page, request, 'not the password')
+    const { sends, release } = await holdSends(page, /^\/sign-in$/)
+    const signIn = page.getByRole('button', { name: 'Sign in' })
+
+    await page.getByLabel('Password', { exact: true }).press('Enter')
+
+    await expect.poll(() => sends.count).toBe(1)
+    await expect(signIn).toBeDisabled()
+    release()
+    await expect(page.getByText('Wrong password.')).toBeVisible()
+    await expect(signIn).toBeEnabled()
+  })
+
+  // /common/ui/general/waiting
+  test('Send me a code, clicked twice before the answer, sends once', async ({ page }) => {
+    const email = uniqueEmail('Nobody')
+    await page.goto('/')
+    await datastarReady(page)
+    await continueWith(page, email)
+    await expect(page.getByText(`No account uses ${email} yet.`)).toBeVisible()
+    const { sends, release } = await holdSends(page, /^\/sign-in\/send-code$/)
+
+    await page.getByRole('button', { name: 'Send me a code' }).dblclick()
+
+    await expect.poll(() => sends.count).toBeGreaterThanOrEqual(1)
+    release()
+    await expect(page.getByLabel('Code', { exact: true })).toBeVisible()
+    expect(sends.count).toBe(1)
+  })
+})
+
+test.describe('The message of a failed try leaves a dialog at the next try', () => {
+  /** Opens "Change my password", its fields filled, the current password wrong. */
+  async function wrongCurrentPassword(page: Page, request: APIRequestContext) {
+    await signedIn(page, request)
+    await page.locator('header').getByRole('button', { name: 'Alice' }).click()
+    await page.getByRole('button', { name: 'Change my password' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Change my password' })
+    await dialog.getByLabel('Current password', { exact: true }).fill('not the password')
+    await dialog.getByLabel('New password', { exact: true }).fill('battery staple')
+    return dialog
+  }
+
+  // /common/ui/general/fresh
+  test('the message of a refusal', async ({ page, request }) => {
+    const dialog = await wrongCurrentPassword(page, request)
+    const save = dialog.getByRole('button', { name: 'Save' })
+    const message = dialog.getByText('Wrong password.').filter({ visible: true })
+    await save.click()
+    await expect(message).toBeVisible()
+    const { sends, release } = await holdSends(page, /^\/set-password$/)
+
+    await save.click()
+
+    await expect.poll(() => sends.count).toBe(1)
+    await expect(message).toHaveCount(0)
+    release()
+    await expect(message).toBeVisible()
+  })
+
+  // /common/ui/general/fresh
+  test('the message of an answer that did not come', async ({ page, request }) => {
+    const dialog = await wrongCurrentPassword(page, request)
+    const save = dialog.getByRole('button', { name: 'Save' })
+    const message = dialog.getByText('Something went wrong. Try again.').filter({ visible: true })
+    await page.route('**/set-password', (route) => route.abort())
+    await save.click()
+    await expect(message).toBeVisible()
+    await page.unroute('**/set-password')
+    const { sends, release } = await holdSends(page, /^\/set-password$/)
+
+    await save.click()
+
+    await expect.poll(() => sends.count).toBe(1)
+    await expect(message).toHaveCount(0)
+    release()
+    await expect(dialog.getByText('Wrong password.').filter({ visible: true })).toBeVisible()
   })
 })

@@ -31,6 +31,7 @@ UNKNOWN_ID = "00000000-0000-4000-8000-000000000000"
 
 
 class TestHeader:
+    # /home/ui/page-my-associations/header
     # /core/ui/component-header/home
     # /core/ui/component-header/menu
     def test_signed_in_shows_my_associations_the_user_and_sign_out(self, client: Any) -> None:
@@ -173,7 +174,7 @@ class TestHeader:
 
 class TestNotFound:
     # /ui/page-not-found/status
-    # /ui/not-found/shown
+    # /ui/page-not-found/title
     @pytest.mark.parametrize(
         "path",
         [
@@ -202,7 +203,7 @@ class TestNotFound:
         assert heading_of(response.text) == "Page not found"
 
     # /ui/page-not-found/status
-    # /ui/not-found/shown
+    # /ui/page-not-found/title
     @pytest.mark.parametrize(
         "path",
         [
@@ -238,7 +239,8 @@ class TestNotFound:
         assert response.status_code == 404
         assert heading_of(response.text) == "Page not found"
 
-    # /ui/not-found/shown
+    # /ui/page-not-found/back
+    # /ui/page-not-found/back-click
     def test_leads_to_the_home_page(self, client: Any) -> None:
         page = client.get("/nothing-here").text
 
@@ -252,7 +254,7 @@ class TestNotFound:
         assert "Français" in text_of(part(page, "header"))
 
     # /ui/page-not-found/status
-    # /ui/not-found/shown
+    # /ui/page-not-found/title
     # /ui/page-not-found/header
     def test_signed_in_shows_the_same_and_stays_signed_in(self, client: Any) -> None:
         sign_up(client, "Alice")
@@ -264,14 +266,15 @@ class TestNotFound:
         assert "Sign out" not in text_of(response.text, hidden=True)
         assert signed_in_as(client) == "Alice"
 
-    # /ui/not-found/shown
+    # /ui/page-not-found/title
     # /core/ui/component-header/language-change
     def test_follows_the_language(self, client: Any) -> None:
         client.cookies.set("language", "fr")
 
         assert heading_of(client.get("/nothing-here").text) == "Page introuvable"
 
-    # /ui/not-found/shown
+    # /ui/page-not-found/title
+    # /ui/page-not-found/back
     # /common/ui/general/language
     def test_follows_the_browser_language(self, client: Any) -> None:
         page = client.get("/nothing-here", headers={"Accept-Language": "fr"}).text
@@ -280,7 +283,7 @@ class TestNotFound:
         assert links_named(page, "Retour à la page d'accueil")
 
     # /ui/page-not-found/status
-    # /ui/not-found/shown
+    # /ui/page-not-found/title
     @pytest.mark.parametrize(
         ("method", "path"),
         [

@@ -217,6 +217,7 @@ class TestDialog:
         fields = fields_labelled(dialog.html, "Current password")
         assert [field.get("type") for field in fields] == ["password"]
 
+    # /api/use-session/used
     # /core/ui/dialog-password/proof
     # /core/ui/dialog-password/current
     def test_granted_change_my_password_shows_no_proof(
