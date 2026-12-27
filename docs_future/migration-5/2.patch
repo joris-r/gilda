@@ -198,7 +198,7 @@ index 0000000000000000000000000000000000000000..9aba1ee64d7bbdac60ba1d889c1bd87e
 +- [named] Effect: the `name` of each membership is its `local_name`, or
 +  its user's display name when it is none.
 diff --git a/docs/core/operations.md b/docs/core/operations.md
-index af50e40bd143350f145f046e4d616a3bc9eccbff..079b20cd95344684b66b4d310e23daf2e26f577e 100644
+index af50e40bd143350f145f046e4d616a3bc9eccbff..d752e5fb2124a78bffa746712854753292bacb2d 100644
 --- a/docs/core/operations.md
 +++ b/docs/core/operations.md
 @@ -1,241 +1,283 @@
@@ -692,7 +692,7 @@ index af50e40bd143350f145f046e4d616a3bc9eccbff..079b20cd95344684b66b4d310e23daf2
  
  ## Delete association
  
-@@ -269,40 +310,48 @@ Inputs:
+@@ -269,40 +310,47 @@ Inputs:
  - `association: /core/model/association`
  
  Cases:
@@ -705,7 +705,6 @@ index af50e40bd143350f145f046e4d616a3bc9eccbff..079b20cd95344684b66b4d310e23daf2
 +   `is-manager(user, association, core.memberships)`.
 +2. [deleted] Otherwise:
 +   - Effect: `association` and its memberships are deleted.
-+   - Result: `name: /core/model/name`, `association.name`.
  
  ## Add member
  
@@ -767,7 +766,7 @@ index af50e40bd143350f145f046e4d616a3bc9eccbff..079b20cd95344684b66b4d310e23daf2
  
  ## Change role
  
-@@ -310,16 +359,22 @@ Inputs:
+@@ -310,16 +358,21 @@ Inputs:
  - `user: /core/model/user`
  - `association: /core/model/association`
  - `member: /core/model/user`
@@ -794,11 +793,10 @@ index af50e40bd143350f145f046e4d616a3bc9eccbff..079b20cd95344684b66b4d310e23daf2
 +4. [changed] Otherwise:
 +   - Effect: the role of the membership of `member` in `association` is
 +     `role`.
-+   - Result: `membership: /core/model/membership`, that membership.
  
  ## Remove member
  
-@@ -329,13 +384,15 @@ Inputs:
+@@ -329,13 +382,15 @@ Inputs:
  - `member: /core/model/user`
  
  Cases:
@@ -821,7 +819,7 @@ index af50e40bd143350f145f046e4d616a3bc9eccbff..079b20cd95344684b66b4d310e23daf2
  
  ## Send invitation
  
-@@ -345,158 +402,52 @@ Inputs:
+@@ -345,158 +400,52 @@ Inputs:
  - `member: /core/model/user`
  
  Cases:

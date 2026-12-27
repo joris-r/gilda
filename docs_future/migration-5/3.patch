@@ -1,8 +1,8 @@
 diff --git a/docs/core/operations.md b/docs/core/operations.md
-index 079b20cd95344684b66b4d310e23daf2e26f577e..26918d39d5387360428056a33fef94ffd4be393c 100644
+index d752e5fb2124a78bffa746712854753292bacb2d..17d559b1f7b29dbc4332cd15d722b624edc9ae9b 100644
 --- a/docs/core/operations.md
 +++ b/docs/core/operations.md
-@@ -382,6 +382,7 @@ Inputs:
+@@ -380,6 +380,7 @@ Inputs:
  - `user: /core/model/user`
  - `association: /core/model/association`
  - `member: /core/model/user`

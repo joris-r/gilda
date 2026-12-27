@@ -14,10 +14,10 @@ index 901121ddb14cb0590a7a735ee876d05a7d3ca44e..8183bb68239b17a970e0e362e165ea69
    `stands-for(registration: /planning/model/registration, occurrence: /planning/model/occurrence, planning: /planning/model/planning): boolean`:
    all of:
 diff --git a/docs/planning/ui.md b/docs/planning/ui.md
-index 78d18ada539859b9adacee3454e28f0913419a20..3ade5898a5d5e7569639c0d45df13a42ff521708 100644
+index 78d18ada539859b9adacee3454e28f0913419a20..31ff3e35b050f974e6aa08dd3e39471aea883802 100644
 --- a/docs/planning/ui.md
 +++ b/docs/planning/ui.md
-@@ -684,232 +684,439 @@ Events:
+@@ -684,232 +684,442 @@ Events:
    - [deleted]
      - closes
  
@@ -422,8 +422,11 @@ index 78d18ada539859b9adacee3454e28f0913419a20..3ade5898a5d5e7569639c0d45df13a42
 +3. [error] Message; initially hidden.
 +4. [replace-dialog] Dialog Replace the registration, closed.
 +5. [cancel-dialog] Dialog Cancel the registration, closed.
++6. [close] Close button.
 +
 +Rules:
++- [outside] A click outside it closes it too, unless ./replace-dialog or
++  ./cancel-dialog is open.
 +- [order] ./names are sorted: first those without an `absence`, by
 +  `preference`, `preferred`, `possible`, none, `unavailable`; then those with
 +  one, whatever their `preference`; at the same place, by `count`, the fewest

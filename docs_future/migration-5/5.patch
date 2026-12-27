@@ -185,10 +185,10 @@ index 0000000000000000000000000000000000000000..4845457500dffda5844b0f5a8e7bd6b4
 +Answers:
 +- [accepted] The mail server takes it: nothing.
 diff --git a/docs/core/ui.md b/docs/core/ui.md
-index f0bd1de11ede0b39052883756337b5034a3d84a6..0176f3fcc95f941881f1121ce309eaa852ffcb33 100644
+index f0bd1de11ede0b39052883756337b5034a3d84a6..cd045d7d18c51960274891c23d147404d0269b00 100644
 --- a/docs/core/ui.md
 +++ b/docs/core/ui.md
-@@ -1,368 +1,759 @@
+@@ -1,368 +1,760 @@
 -# Core: UI
 +# Core: ui
  
@@ -894,6 +894,7 @@ index f0bd1de11ede0b39052883756337b5034a3d84a6..0176f3fcc95f941881f1121ce309eaa8
 +    - goes to Page Unknown association, at the same URL
 +  - [shown]
 +    - ./members show the members returned
++    - ./error hidden
 +
 +- [show-all-click] On click on ./show-all:
 +  - ./members show all the members
@@ -1159,7 +1160,7 @@ index f0bd1de11ede0b39052883756337b5034a3d84a6..0176f3fcc95f941881f1121ce309eaa8
 +
 +  Outcomes:
 +  - [manager]
-+    - goes to Page Association, `<slug>` being that of `association`
++    - goes to Page Association, at the same URL
 +  - [deleted]
 +    - goes to `/`
 +

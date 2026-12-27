@@ -100,27 +100,12 @@ code stay as they are until the landing.
 - /planning/ui/occurrence-menu/cancel-registration: today, "Cancel
   registration…" closes the menu; the menu will stay open behind the
   confirmation, as with the two others, and close on its success.
+- /common/ui/general/waiting: today, a button clicked twice before the
+  answer sends its action twice, e.g. a closure added twice, or two codes
+  sent; it will be disabled until the answer.
 
 ## Lessons
 
-- 8: the emails left `contents.md` for `core/contents.md`; only the notices
-  are left there. The threats cite /core/ui/page-unknown-association,
-  /core/ui/page-sign-in and /core/ui/page-sign-in/shared-password in place
-  of their earlier paths.
-- 8: `/ui/actions/cross-site` is now /api/general/cross-site, and
-  `/ui/forms/native`, /common/ui/general/native. The texts of the two
-  notices of `contents.md` are now in /common/ui/general/no-javascript and
-  /common/ui/general/not-started: their sections go. The threat on the
-  session cookie cites /api/general/cookie.
-- 8: `access-link-email` goes, and the old sign-in links of
-  `after-sign-out`. The tags cited under
-  `identifiers-and-security` are now under /technical/server, but
-  `cookie`, in `api.md`; `query-values` too, once under
-  `deployment-and-local-development`.
-- 8: the threat `impersonation`: a name is refused only when it is another
-  member's in the association; a variant of it, e.g. `Dana-2` for `Dana`,
-  and the display name of a member known by another name there are
-  accepted. The refusal no longer reveals a display name.
 - 9: `recite --write` turns `/ui/errors/generic` into
   /common/ui/general/failed, which covers only a run without an answer: a
   test of a refusal then cites the outcome of its run instead.
@@ -128,20 +113,5 @@ code stay as they are until the landing.
   stored sessions keep their end, without a migration.
 - 9: three entries of the project backlog are done: the shared rule
   `one-at-a-time`, "Drop AccessLink", "local name refactoring".
-- 8: the threats cite what replaces the paths of planning in `paths.txt`:
-  the longest Schedule is bounded by `long` and by
-  /planning/model/schedule/default-dates; a foreign `replacing` is left as it
-  is by /planning/operations/register/taken,
-  /planning/operations/register/self and
-  /planning/operations/register/proposed; the reads are guarded by
-  /planning/operations/show-slots/link,
-  /planning/operations/show-members-preferences/manager and
-  /planning/operations/show-occurrence/volunteer.
-- 8: the columns of a week of the Schedule, one per weekday that holds an
-  occurrence, an obsolete registration or a closed day, are now in
-  /planning/ui/component-weeks/day: the design no longer states them. The
-  mockup of the Occurrence menu shows it behind each of its confirmations,
-  the one of "Cancel registration…" included; that of a taken slot stays in
-  the menu.
 - 9: a request for weeks with a date missing or reversed is answered by
   /api/general/malformed.

@@ -14,6 +14,7 @@ When lists are empty, write "Nothing To Report".
 - Backend: send emails off the event loop (e.g. `anyio.to_thread`), so a slow mail server does not block every other request.
 - send a recal email the day before, activated in preferences (by F.) (needs an external scheduler: the idle app is stopped)
 - Planning period: email every member when a new period opens, with a link to the schedule. (by J.)
+- A member can leave an association by themselves: today only a manager can remove them, or they delete their account.
 - Audit the screens with a screen reader and the axe tool, and fix what it finds (e.g. a heading on every screen, occurrence labels that say a registration is cancelled).
 - Drop AccessLink (model, Look up access link, the email filled on Access link) once no old sign-in link is in use; Access link then shows only its notice.
   
@@ -22,11 +23,13 @@ When lists are empty, write "Nothing To Report".
 What the software gets wrong today, against the specification or the user.
 
 - After a deploy, browsers keep the old CSS and JS: give static file URLs a content fingerprint.
+- Slots and closures: their dialogs say registrations become obsolete from today on, but past ones do too, and the Schedule then shows last week's as obsolete.
 - Specification: remove the shared rule `[one-at-a-time]` of core's operations and its uses in Add member, Set local name and Change display name; it comes from a test need, not from the functional specification.
   
 ## Security
 
 - Request body size: cap it (the app sets no limit today; check the reverse proxy too), so a huge request is refused before it is read.
+- Account deletion: ask for the password, or a code by email without one, so a stolen session cannot delete the account.
 - Association deletion: archive first and erase after a delay, so a manager's mistake or a stolen session can be undone.
 
 
