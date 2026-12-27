@@ -341,3 +341,64 @@
 /planning/ui/my-availability/note-line -> /planning/ui/dialog-note-for-the-managers/submit/text
 /planning/ui/my-availability/note-long -> /planning/ui/dialog-note-for-the-managers/submit/text
 /planning/ui/my-availability/delete-note -> /planning/ui/dialog-delete-the-note/question, /planning/ui/dialog-delete-the-note/confirm-click
+/planning/ui/schedule/weeks -> /planning/ui/component-weeks/weeks, /planning/ui/component-weeks/week, /planning/ui/component-weeks/more
+/planning/ui/schedule/empty -> /planning/ui/component-weeks/empty, /planning/ui/component-weeks/weeks
+/planning/ui/schedule/today -> /planning/ui/component-weeks/today-line
+/planning/ui/schedule/own -> /planning/ui/component-weeks/own
+/planning/ui/schedule/own-absent -> /planning/ui/component-weeks/own-absent
+/planning/ui/schedule/scroll-today -> /planning/ui/page-schedule/scroll-today
+/planning/ui/schedule/arrive -> /planning/ui/page-schedule/arrive
+/planning/ui/schedule/period -> /planning/ui/page-schedule/period
+/planning/ui/schedule/period-lines -> /planning/ui/component-weeks/start-line, /planning/ui/component-weeks/end-line, /planning/ui/component-weeks/line-order
+/planning/ui/schedule/narrow-lines -> /planning/ui/component-weeks/narrow-lines, /planning/ui/component-weeks/narrow-order
+/planning/ui/schedule/occurrence -> /planning/ui/component-weeks/occurrence, /planning/ui/component-weeks/placed
+/planning/ui/schedule/obsolete -> /planning/ui/component-weeks/obsolete, /planning/ui/component-weeks/placed
+/planning/ui/schedule/closed -> /planning/ui/component-weeks/closed
+/planning/ui/schedule/closed-days -> /planning/ui/component-weeks/day
+/planning/ui/schedule/more -> /planning/ui/component-weeks/more-click, /planning/ui/page-schedule/more-weeks, /planning/model/schedule/more-dates
+/planning/ui/schedule/menu -> /planning/ui/component-weeks/occurrence-click, /planning/ui/page-schedule/open-menu
+/planning/ui/schedule/opens -> /planning/ui/dialog-occurrence-menu/title, /planning/ui/dialog-occurrence-menu/loading
+/planning/ui/schedule/latest -> none
+/planning/ui/schedule/load -> /planning/ui/dialog-occurrence-menu/show
+/planning/ui/schedule/load-signed-out -> /api/general/signed-out
+/planning/ui/schedule/menu-past -> /planning/ui/dialog-occurrence-menu/show/past, /planning/ui/page-schedule/new-day
+/planning/ui/schedule/load-failed -> /planning/ui/dialog-occurrence-menu/show/failed, /planning/ui/dialog-occurrence-menu/show/member, /planning/ui/dialog-occurrence-menu/show/no-occurrence
+/planning/ui/schedule/load-shown -> /planning/ui/dialog-occurrence-menu/show/volunteer, /planning/ui/dialog-occurrence-menu/show/manager
+/planning/ui/schedule/past -> /planning/ui/dialog-occurrence-menu/register-click/past, /planning/ui/dialog-occurrence-menu/confirm-click/past, /planning/ui/dialog-replace-the-registration/confirm-click/past, /planning/ui/dialog-cancel-the-registration/confirm-click/past, /planning/ui/dialog-occurrence-menu/show/past, /planning/ui/page-schedule/new-day
+/planning/ui/schedule/taken -> /planning/ui/page-schedule/new-day
+/planning/ui/schedule/new-day -> /planning/ui/page-schedule/new-day
+/planning/ui/schedule/new-day-signed-out -> /api/general/signed-out
+/planning/ui/schedule/new-day-failed -> /planning/ui/page-schedule/new-day/failed, /planning/ui/page-schedule/new-day/member
+/planning/ui/occurrence-menu/title -> /planning/ui/dialog-occurrence-menu/title
+/planning/ui/occurrence-menu/free -> /planning/ui/dialog-occurrence-menu/sign-up, /planning/ui/dialog-occurrence-menu/names
+/planning/ui/occurrence-menu/count -> /planning/ui/dialog-occurrence-menu/name
+/planning/ui/occurrence-menu/absent -> /planning/ui/dialog-occurrence-menu/absent
+/planning/ui/occurrence-menu/absent-day -> /planning/ui/dialog-occurrence-menu/absent
+/planning/ui/occurrence-menu/note -> /planning/ui/dialog-occurrence-menu/note
+/planning/ui/occurrence-menu/order -> /planning/ui/dialog-occurrence-menu/order
+/planning/ui/occurrence-menu/confirm -> /planning/ui/dialog-occurrence-menu/confirm
+/planning/ui/occurrence-menu/cancel -> /planning/ui/dialog-occurrence-menu/cancel
+/planning/ui/occurrence-menu/taken-names -> /planning/ui/dialog-occurrence-menu/names
+/planning/ui/occurrence-menu/take-over -> /planning/ui/dialog-occurrence-menu/take-over
+/planning/ui/occurrence-menu/sign-up -> /planning/ui/dialog-occurrence-menu/register-click
+/planning/ui/occurrence-menu/propose -> /planning/ui/dialog-occurrence-menu/register-click
+/planning/ui/occurrence-menu/move -> /planning/ui/dialog-occurrence-menu/move-click, /planning/ui/dialog-replace-the-registration/question, /planning/ui/dialog-replace-the-registration/confirm-click
+/planning/ui/occurrence-menu/move-messages -> /planning/ui/dialog-replace-the-registration/confirm-click/taken, /planning/ui/dialog-replace-the-registration/confirm-click/no-occurrence, /planning/ui/dialog-occurrence-menu/refused
+/planning/ui/occurrence-menu/take-over-ask -> /planning/ui/dialog-occurrence-menu/take-over-click, /planning/ui/dialog-replace-the-registration/question, /planning/ui/dialog-replace-the-registration/confirm-click
+/planning/ui/occurrence-menu/take-over-messages -> /planning/ui/dialog-replace-the-registration/confirm-click/taken, /planning/ui/dialog-replace-the-registration/confirm-click/no-occurrence, /planning/ui/dialog-occurrence-menu/refused
+/planning/ui/occurrence-menu/taken -> /planning/ui/dialog-occurrence-menu/register-click/taken, /planning/ui/dialog-replace-the-registration/confirm-click/taken
+/planning/ui/occurrence-menu/taken-menu -> /planning/ui/dialog-occurrence-menu/show, /planning/ui/dialog-occurrence-menu/refused
+/planning/ui/occurrence-menu/taken-past -> /planning/ui/dialog-occurrence-menu/show/past, /planning/ui/dialog-occurrence-menu/show/failed
+/planning/ui/occurrence-menu/taken-gone -> /planning/ui/dialog-replace-the-registration/confirm-click/taken, /planning/ui/dialog-occurrence-menu/refused
+/planning/ui/occurrence-menu/fresh -> /planning/ui/dialog-occurrence-menu/fresh, /common/ui/general/fresh
+/planning/ui/occurrence-menu/closes -> /planning/ui/dialog-occurrence-menu/register-click/self, /planning/ui/dialog-occurrence-menu/register-click/proposed, /planning/ui/dialog-occurrence-menu/confirm-click/confirm, /planning/ui/dialog-occurrence-menu/done, /planning/ui/page-schedule/again
+/planning/ui/occurrence-menu/icon -> /planning/ui/dialog-occurrence-menu/hover, /planning/ui/dialog-occurrence-menu/icon-click
+/planning/ui/occurrence-menu/icon-reset -> /planning/ui/dialog-occurrence-menu/text, /planning/ui/dialog-occurrence-menu/show/volunteer, /planning/ui/dialog-occurrence-menu/show/manager
+/planning/ui/occurrence-menu/escape -> /common/ui/general/close
+/planning/ui/occurrence-menu/confirm-registration -> /planning/ui/dialog-occurrence-menu/confirm-click
+/planning/ui/occurrence-menu/cancel-registration -> /planning/ui/dialog-occurrence-menu/cancel-click, /planning/ui/dialog-cancel-the-registration/question, /planning/ui/dialog-cancel-the-registration/confirm-click
+/planning/ui/shared-schedule/shown -> /planning/ui/page-shared-schedule/weeks, /planning/ui/page-shared-schedule/show/schedule, /planning/ui/page-shared-schedule/header, /planning/ui/component-weeks/occurrence-click
+/planning/ui/shared-schedule/new-day -> /planning/ui/page-shared-schedule/new-day
+/planning/ui/shared-schedule/invalid -> /planning/ui/page-shared-schedule/invalid, /planning/ui/page-shared-schedule/show/unknown
+/planning/ui/shared-schedule/gone -> /planning/ui/page-shared-schedule/more-weeks/unknown, /planning/ui/page-shared-schedule/new-day/unknown
+/planning/ui/shared-schedule/status -> /planning/ui/page-shared-schedule/status

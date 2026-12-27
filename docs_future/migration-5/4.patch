@@ -109,10 +109,10 @@ index 0000000000000000000000000000000000000000..6b7ab33d655d5f1b5687902b9ff52f89
 +- [ui.md](ui.md): what every page and every dialog shares.
 diff --git a/docs/common/ui.md b/docs/common/ui.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..8a20dd8fa38ae2bc487bba8b8bef5e15aa79025e
+index 0000000000000000000000000000000000000000..8a4c237a57eb25fe3b49cabb0ed5d7cdf866013a
 --- /dev/null
 +++ b/docs/common/ui.md
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,46 @@
 +# Common: ui
 +
 +Part:
@@ -151,7 +151,8 @@ index 0000000000000000000000000000000000000000..8a20dd8fa38ae2bc487bba8b8bef5e15
 +  Escape close a dialog, and change nothing.
 +- [kept] After a refusal, or without an answer, what was typed stays.
 +- [failure] After a refusal, or without an answer, a dialog stays open,
-+  and the message shows in that dialog only.
++  and the message shows in that dialog only, unless its section says
++  otherwise.
 +- [fresh] The message of a refusal, or of an answer that did not come,
 +  leaves a dialog when its next try is sent.
 +

@@ -89,44 +89,24 @@ code stay as they are until the landing.
   selector overlap, it keeps the last value chosen until the last answer;
   each answer will act at once, a success showing the value it saved, a
   failure the one saved last.
+- /planning/ui/occurrence-menu/taken-menu and
+  /planning/ui/occurrence-menu/taken-gone: today, when a slot was taken
+  meanwhile, the confirmation stays open with the message if the same
+  member still holds the slot; it will always close, the message showing in
+  the menu loaded again.
+- /planning/ui/schedule/past: today, "This day is past." shows in the
+  confirmation, which stays open; it will close, and the menu, loaded again,
+  show only its title and that message.
+- /planning/ui/occurrence-menu/cancel-registration: today, "Cancel
+  registration…" closes the menu; the menu will stay open behind the
+  confirmation, as with the two others, and close on its success.
 
 ## Lessons
 
-- 7: /common/ui/general/failed answers every run that gets no answer:
-  no `ui.md` repeats it, and each section with such a run has ./error. A
-  case without a message of its own shows the same text there, by its own
-  line in its run: `common` answers no case.
-- 7: names are sorted by /core/model/name/sort-key.
-- 7: an event says itself that its success closes the dialog, shows
-  the result and its message. A `View:` names each button that creates,
-  "+" then its name, or opens an edit or a delete by its action, e.g.
-  "Edit the period", and shows it to managers only, but a member's own
-  data on My availability. A form on its own page is opened by a link;
-  with nothing to enter, a button creates at once.
-  `paths.txt` then adds their new paths to those of `success`,
-  `create`, `edit`, `icon-names` and `managers` of `/ui/forms`, and gives
-  `delete` its own, in place of `none`: with one path alone, `recite` would
-  give the tests of planning that of core.
-- 7: the section is named Page Schedule, which patch 4 cites. It opens
-  at a date, start and end, or at the planning period.
-- 7: a page of an association gives it to /core/ui/component-header,
-  from the answer of its run on arrival; Shared schedule gives also
-  `signed_out` `true`, with a valid link. An unknown association goes to
-  /core/ui/page-unknown-association, at the same URL.
-- 7: a dialog raises `done` with its message, and one event of the page
-  shows it; the page runs its operation again on the outcomes of its
-  dialogs. A dialog opened from another closes both that way, as
-  /core/ui/dialog-member/confirmed.
-- 7: `signed-out` and the refusals `manager`, `member` and `not-member`
-  are answered once in /core/ui, for core alone: planning gives its own.
-- 7: "Save" with nothing changed runs its operation and answers its
-  success, as in core.
 - 8: the emails left `contents.md` for `core/contents.md`; only the notices
   are left there. The threats cite /core/ui/page-unknown-association,
   /core/ui/page-sign-in and /core/ui/page-sign-in/shared-password in place
   of their earlier paths.
-- 7: a refresh that must fail silently has its own `No answer:`, in
-  place of /common/ui/general/failed.
 - 8: `/ui/actions/cross-site` is now /api/general/cross-site, and
   `/ui/forms/native`, /common/ui/general/native. The texts of the two
   notices of `contents.md` are now in /common/ui/general/no-javascript and
@@ -148,24 +128,6 @@ code stay as they are until the landing.
   stored sessions keep their end, without a migration.
 - 9: three entries of the project backlog are done: the shared rule
   `one-at-a-time`, "Drop AccessLink", "local name refactoring".
-- 7: `association` is given from the slug of the URL; a slug of no
-  association is answered as `member`, or `manager`, by the first case.
-- 7: the Schedule shows the occurrences and the obsolete registrations by
-  date, then start. `absences` of /planning/operations/get-schedule gives
-  the absence icon. Shown weeks with a date missing, or whose last date is before
-  the first, are answered under `Invalid:`.
-- 7: the Occurrence menu runs /planning/operations/show-occurrence:
-  `occurs` is `false` for an obsolete registration, which offers neither
-  "Confirm" nor the names; the member of the registration is not among
-  the names; `no-occurrence` is answered by the generic error.
-  A `replacing` whose id names nothing is of its type:
-  /planning/operations/register takes it; one that is not an id is
-  refused, as today.
-- 7: the anonymous section of /planning/ui answers `manager`, `member`,
-  `other`, `unknown`, `not-member` and `not-own` with the generic error:
-  the script no longer reports one forgotten. The case `manager` of
-  /planning/operations/show-occurrence, a success, and `member` on the
-  arrival of a page need their own line.
 - 8: the threats cite what replaces the paths of planning in `paths.txt`:
   the longest Schedule is bounded by `long` and by
   /planning/model/schedule/default-dates; a foreign `replacing` is left as it
@@ -175,3 +137,11 @@ code stay as they are until the landing.
   /planning/operations/show-slots/link,
   /planning/operations/show-members-preferences/manager and
   /planning/operations/show-occurrence/volunteer.
+- 8: the columns of a week of the Schedule, one per weekday that holds an
+  occurrence, an obsolete registration or a closed day, are now in
+  /planning/ui/component-weeks/day: the design no longer states them. The
+  mockup of the Occurrence menu shows it behind each of its confirmations,
+  the one of "Cancel registration…" included; that of a taken slot stays in
+  the menu.
+- 9: a request for weeks with a date missing or reversed is answered by
+  /api/general/malformed.

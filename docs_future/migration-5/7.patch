@@ -1,0 +1,681 @@
+diff --git a/docs/planning/model.md b/docs/planning/model.md
+index 901121ddb14cb0590a7a735ee876d05a7d3ca44e..8183bb68239b17a970e0e362e165ea6900c653b4 100644
+--- a/docs/planning/model.md
++++ b/docs/planning/model.md
+@@ -279,6 +279,10 @@ Definitions:
+   - the last is the sixth, or, when it is later, the week after the one
+     that holds the last date of the planning period of `association`,
+     but never later than the 24th.
++- [more-dates]
++  `more-dates(dates: /planning/model/date-range): /planning/model/date-range`:
++  the first is `dates.first`; the last is 28 days after `dates.last`, but
++  never later than 167 days after `dates.first`.
+ - [stands-for]
+   `stands-for(registration: /planning/model/registration, occurrence: /planning/model/occurrence, planning: /planning/model/planning): boolean`:
+   all of:
+diff --git a/docs/planning/ui.md b/docs/planning/ui.md
+index 78d18ada539859b9adacee3454e28f0913419a20..3ade5898a5d5e7569639c0d45df13a42ff521708 100644
+--- a/docs/planning/ui.md
++++ b/docs/planning/ui.md
+@@ -684,232 +684,439 @@ Events:
+   - [deleted]
+     - closes
+ 
+-## Schedule
++## Page Schedule
+ 
+ Route:
+-- `/association/<slug>`
+-
+-Mockup:
+-- `../_design/schedule.html`
+-
+-Shows:
+-- [weeks] The weeks of /planning/operations/get-schedule/default, each
+-  titled "Week <number>", then "More weeks" while the Schedule holds
+-  fewer than 24 weeks, shown or not.
+-- [empty] With no occurrence and no obsolete registration in the shown
+-  weeks: "No openings in these weeks.", above the weeks that hold a
+-  closed day; the other weeks do not show, and the Today line shows
+-  only with the current week.
+-- [today] A line "Today · <date>" separates the past weeks from the
+-  current week.
+-- [own] An occurrence whose registration is the user's and not
+-  cancelled, or an obsolete registration of the user's, stands out
+-  from the others.
+-- [own-absent] Such an occurrence that one of the user's absences
+-  covers, as /planning/model/absence defines it, has an absence icon,
+-  whose text is as /planning/ui/occurrence-menu/absent gives it.
+-- [scroll-today] On opening, the window is scrolled so that the Today
+-  line is at its top, below the header; without a Today line, the
+-  Schedule opens at its top.
+-- [arrive] Opened at an address naming a date, start and end, its form
+-  left free, it is scrolled instead so that the occurrence, or the
+-  obsolete registration, with that date, start and end is in view. With
+-  none in the shown weeks: as /planning/ui/schedule/scroll-today.
+-- [period] Opened at an address naming the planning period, its form
+-  left free, it is scrolled instead so that the Planning start line is
+-  at its top, below the header. Without a Planning start line: as
+-  /planning/ui/schedule/scroll-today.
+-- [period-lines] When a planning period is set, a line "Planning start
+-  · <date>" sits just before the week that holds its first date, and a
+-  line "Planning end · <date>" just after the week that holds its last
+-  date. A line whose week is not shown is not shown. Lines at the same
+-  place come in this order: Planning end, Today, Planning start.
+-- [narrow-lines] On a narrow screen, these lines sit instead within
+-  their week, below its title, among its days:
+-  - Today: just before the first day of the current week dated today or
+-    later, else after its last day;
+-  - Planning start: just before the first day of its week dated from
+-    the period's first date on, else after its last day;
+-  - Planning end: just after the last day of its week dated up to the
+-    period's last date, else before its first day.
+-  Lines at the same place within a week come in the order of their
+-  dates, Today first among equal dates.
+-- [occurrence] An occurrence shows the name of its
+-  registration, as /planning/operations/get-schedule/registration, and
+-  no times:
+-  - proposed: followed by "?";
+-  - cancelled: its name struck;
+-  - no registration: empty.
+-- [obsolete] An obsolete registration is placed like an occurrence,
+-  by its date, start and end, marked "obsolete".
+-- [closed] A shown day covered by a closure shows "Closed", then the
+-  labels of the closures covering it, by first date (free among the
+-  same first date), separated by " · ", each once and empty ones left
+-  out.
+-- [closed-days] Each closed day of the shown weeks, as
+-  /planning/operations/get-schedule/closed-days, is a shown day, even
+-  when no occurrence falls on its weekday in the shown weeks.
+-
+-Actions:
+-- [more] "More weeks" adds the four weeks that follow, or fewer to
+-  reach 24 weeks, from /planning/operations/get-schedule with their
+-  dates.
+-- [menu] Clicking an occurrence or an obsolete registration, from
+-  today on, opens the Occurrence menu on it; after the period's last
+-  date as well.
+-  - [opens] The menu opens at once, with its title and a sign that
+-    the rest is loading, until the load of the click ends.
+-  - [latest] Once the menu has closed, or a later click has opened it
+-    again, the load of an earlier click changes nothing on display and
+-    leads nowhere.
+-  - [load] Once the load of the last click ends, the menu still open,
+-    the first that holds:
+-    1. [load-signed-out] Refused as
+-       /core/operations/general/signed-out: as /core/ui/access/action.
+-    2. [menu-past] Its date before today when the load ends: the menu
+-       shows only its title and "This day is past.", and the Schedule
+-       shows its weeks again at once, as /planning/ui/schedule/new-day.
+-    3. [load-failed] Otherwise refused, or failing: the menu shows
+-       only its title and the generic error, as /ui/errors/generic.
+-    4. [load-shown] Otherwise: the rest shows.
+-- [past] In the Occurrence menu, /planning/operations/register/past
+-  and /planning/operations/change-registration/past: "This day is
+-  past.", in the menu, or in its confirmation for "Cancel registration…",
+-  /planning/ui/occurrence-menu/move or
+-  /planning/ui/occurrence-menu/take-over-ask;
+-  the Schedule shows its weeks again at once, as
+-  /planning/ui/schedule/new-day.
+-- [taken] In the Occurrence menu, /planning/operations/register/taken:
+-  the Schedule shows its weeks again at once, as
+-  /planning/ui/schedule/new-day.
+-- [new-day] Once today changes while the Schedule is open, it shows
+-  the same weeks again, More weeks included, from
+-  /planning/operations/get-schedule with their dates, without a
+-  reload: its Today line, its days before today and the occurrences
+-  that open the menu follow the new today. It does so within a minute
+-  of the change, or of the screen showing again when it was hidden
+-  then. An open menu or confirmation stays open. When More weeks runs
+-  at the same time, which weeks it then shows is left free.
+-  - [new-day-signed-out] Refused as
+-    /core/operations/general/signed-out: as /core/ui/access/action.
+-  - [new-day-failed] Otherwise refused, or failing: the Schedule stays
+-    as it was, with no message.
+-
+-## Occurrence menu
+-
+-Mockup:
+-- `../_design/occurrence-menu.html`
+-
+-Statements:
+-- Opened as /planning/ui/schedule/menu says.
+-
+-Shows:
+-- [title] Its day and times, e.g. "Thu 29 Oct · 10–13".
+-- [free] Free or cancelled: "Sign up"; to a manager, also the
+-  members' member names, under "Propose to:".
+-  - [count] Each name is followed by the member's registration count
+-    in parentheses, e.g. "Alice (2)"; without a planning period, no
+-    count.
+-  - [absent] A member is absent when one of their absences covers the
+-    occurrence's date. An absent member's name has an absence icon,
+-    whose text is "Absent <first> – <last>", the absence covering the
+-    date, e.g. "Absent Mon 9 Nov 2026 – Sun 15 Nov 2026"; in French,
+-    "Absent du lun. 9 nov. 2026 au dim. 15 nov. 2026".
+-  - [absent-day] For an absence of a single day: "Absent <date>".
+-  - [note] A member who has a note has a note icon
+-    named "Note", in French "Note", whose text is the note, given as
+-    its description.
+-  - [order] The names are sorted by the member's preference for the
+-    occurrence's slot: Preferred, Possible, none stated, Unavailable,
+-    then absent members whatever their preference; then by fewest
+-    registrations, as /planning/model/registration defines the count;
+-    then by member name, as /ui/name-order.
+-- [confirm] A proposed registration that is not obsolete, the user's
+-  own, or any to a manager: "Confirm".
+-- [cancel] A registration that is not cancelled, the user's own, or
+-  any to a manager: "Cancel registration…".
+-- [taken-names] An occurrence whose registration is not cancelled, to
+-  a manager: also the members' member names but that of the
+-  registration's member, as /planning/ui/occurrence-menu/free shows
+-  them.
+-- [take-over] An occurrence whose registration is not cancelled and
+-  is another member's, to a volunteer: "Take over this slot…".
+-
+-Actions:
+-- [sign-up] "Sign up" runs /planning/operations/register with the user
+-  as member, on the occurrence.
+-- [propose] On a free or cancelled occurrence, a member's member name
+-  runs /planning/operations/register for that member, on the
+-  occurrence.
+-- [move] On an occurrence whose registration is not cancelled, a
+-  member's member name asks "Give this slot to <name> instead of
+-  <registered name>?", <name> being that member name, with "Yes, give it" and "Keep it"; "Yes, give it" runs
+-  /planning/operations/register for that member, on the occurrence,
+-  replacing its registration.
+-  - [move-messages] The messages of its tries, "Someone took this slot
+-    in the meantime." included, show in its confirmation.
+-- [take-over-ask] "Take over this slot…" asks "Take this slot from
+-  <registered name>?" with "Yes, take it" and "Keep it"; "Yes, take
+-  it" runs /planning/operations/register with the user as member, on
+-  the occurrence, replacing its registration.
+-  - [take-over-messages] The messages of its tries, "Someone took this
+-    slot in the meantime." included, show in its confirmation.
+-- [taken] /planning/operations/register/taken: "Someone took this
+-  slot in the meantime."
+-  - [taken-menu] The menu loads again, as [load] says, and keeps the
+-    message: in the menu, or in the confirmation, which stays open.
+-    - [taken-past] When that load ends as
+-      /planning/ui/schedule/menu-past or
+-      /planning/ui/schedule/load-failed, the confirmation, if any,
+-      closes and the menu shows only what that case says, without the
+-      message.
+-    - [taken-gone] Otherwise, when the menu loaded again no longer
+-      offers that confirmation, or offers it on the registration of a
+-      member other than the one it named, the confirmation closes and
+-      the message shows in the menu.
+-- [fresh] The message of a refused or failed try shows in the menu
+-  until the next try, a load of the menu that ends as
+-  /planning/ui/schedule/menu-past or /planning/ui/schedule/load-failed,
+-  or the menu closes: opened again, the menu shows no message of an
+-  earlier try.
+-- [closes] On success, the menu closes and the occurrence shows the
+-  result.
+-- [icon] Hovering an icon shows its text; clicking it shows its text
+-  under the names, in place of the text shown, or hides it when it is
+-  already shown, and proposes nothing.
+-- [icon-reset] The text shown leaves when the menu opens on another
+-  occurrence.
+-- [escape] Escape closes the menu.
+-- [confirm-registration] "Confirm" runs
+-  /planning/operations/change-registration on the registration,
+-  confirming.
+-- [cancel-registration] "Cancel registration…" asks "Cancel this
+-  registration?" with "Yes, cancel" and "Keep it"; "Yes, cancel" runs
+-  /planning/operations/change-registration on the registration,
+-  cancelling.
+-
+-## Shared schedule
++- `/association/<slug>`, signed in; with a date, a start and an end, or
++  with the planning period, in its parameters, whose form is left free.
++
++View:
++1. [header] Component Header, /core/ui/component-header, with
++   `association` from that of the last ./show/schedule.
++2. [weeks] Component Weeks, with what the last of ./show/schedule,
++   ./more-weeks/schedule, ./again/schedule and ./new-day/schedule
++   returned, `today` from `today(association, now)`, `now` being that of
++   its run, and `viewer` from `user`.
++3. [error] Message; initially hidden.
++4. [menu] Dialog Occurrence menu, closed.
++
++Rules:
++- [scroll-today] Once ./show/schedule, the window is scrolled so that
++  /planning/ui/component-weeks/today-line is at its top, below the header;
++  without that line, the page is at its top.
++- [arrive] With a date, a start and an end in the route, it is scrolled
++  instead so that the occurrence, or an obsolete registration, with them is
++  in view. Without one in ./weeks: as ./scroll-today.
++- [period] With the planning period in the route, it is scrolled instead so
++  that /planning/ui/component-weeks/start-line is at its top, below the
++  header. Without that line: as ./scroll-today.
++
++Events:
++- [show] On arrival:
++  - runs /planning/operations/get-schedule with `dates` from the value
++    `none`
++
++  Outcomes:
++  - [member]
++    - goes to /core/ui/page-unknown-association, at the same URL
++  - [!long]
++    - nothing: `dates` is none
++  - [schedule]
++    - ./weeks show what it returned
++
++- [more-weeks] On more from ./weeks:
++  - runs /planning/operations/get-schedule with `dates` from
++    `more-dates(schedule.dates)`, `schedule` being that of ./weeks
++
++  Outcomes:
++  - [!long]
++    - nothing: ./weeks hold at most 168 dates
++  - [schedule]
++    - ./weeks show what it returned
++    - ./error hidden
++
++- [again] On any of:
++  - /planning/ui/dialog-occurrence-menu/register-click/self
++  - /planning/ui/dialog-occurrence-menu/register-click/proposed
++  - /planning/ui/dialog-occurrence-menu/confirm-click/confirm
++  - /planning/ui/dialog-replace-the-registration/confirm-click/self
++  - /planning/ui/dialog-replace-the-registration/confirm-click/proposed
++  - /planning/ui/dialog-cancel-the-registration/confirm-click/cancel
++
++  Does:
++  - runs /planning/operations/get-schedule with `dates` from those of the
++    `schedule` of ./weeks
++
++  Outcomes:
++  - [!long]
++    - nothing: ./weeks hold at most 168 dates
++  - [schedule]
++    - ./weeks show what it returned
++    - ./error hidden
++
++- [new-day] On any of:
++  - every minute, once ./show/schedule, when `today(association, now)` is no
++    longer the `today` of ./weeks
++  - /planning/ui/dialog-occurrence-menu/show/past
++  - /planning/ui/dialog-occurrence-menu/register-click/taken
++  - /planning/ui/dialog-replace-the-registration/confirm-click/taken
++
++  Does:
++  - runs /planning/operations/get-schedule with `dates` from those of the
++    `schedule` of ./weeks
++
++  Outcomes:
++  - [member]
++    - ./weeks stay as they are
++  - [!long]
++    - nothing: ./weeks hold at most 168 dates
++  - [schedule]
++    - ./weeks show what it returned
++
++  No answer:
++  - [failed]
++    - ./weeks stay as they are
++
++- [open-menu] On open from ./weeks:
++  - opens ./menu with its `date`, its `hours`
++
++## Component Weeks
++
++Given:
++- `schedule: /planning/model/schedule`
++- `registrations: map from /planning/model/occurrence to /planning/model/registration`
++- `names: map from /planning/model/registration to /core/model/name`
++- `absences: map from /planning/model/registration to /planning/model/absence`:
++  empty on Page Shared schedule.
++- `today: date`: today, when they were read.
++- `viewer: optional /core/model/user`: the user whose registrations stand
++  out, and who may open the menu; none on Page Shared schedule.
++
++View:
++1. [empty] When `schedule` has neither an occurrence nor an obsolete
++   registration: "No openings in these weeks."
++2. [weeks] The weeks of `schedule.dates`, in order; with ./empty, only those
++   that hold one of `schedule.closed_days`.
++   1. [today-line] Before the week of `today`: line "Today · <date>",
++      `<date>` being `today`.
++   2. [start-line] Before the week that holds `schedule.period.first`, with
++      a period: line "Planning start · <date>", `<date>` being it.
++   3. [week] A week: "Week <number>", then its days.
++      1. [day] A day, on each weekday on which an occurrence, an obsolete
++         registration or a closed day of `schedule` falls: its date.
++         1. [closed] When one of `schedule.closures` covers it: "Closed",
++            then the labels of those that do, by first date, separated by
++            " · ", each once, the empty ones left out.
++         2. [occurrence] An occurrence of the day: the name in `names` of
++            its registration in `registrations`, followed by "?" when it
++            is `proposed`, struck when it is `cancelled`; empty without
++            one.
++         3. [obsolete] An obsolete registration of the day: its name in
++            `names`, followed by "?" when it is `proposed`, then
++            "obsolete".
++         4. [own-absent] On an occurrence whose registration is in
++            `absences`: an absence icon, its text as
++            /planning/ui/dialog-occurrence-menu/absent.
++   4. [end-line] After the week that holds `schedule.period.last`, with a
++      period: line "Planning end · <date>", `<date>` being it.
++3. [more] While `schedule.dates` hold fewer than 24 weeks: button "More
++   weeks".
++
++Rules:
++- [own] An occurrence whose registration is `viewer`'s and not
++  `cancelled`, and an obsolete registration of `viewer`, stand out from the
++  others.
++- [placed] The occurrences and the obsolete registrations of a day come by
++  start, are placed by their start and end, and show no times.
++- [line-order] Lines at the same place come in this order: ./end-line,
++  ./today-line, ./start-line. A line whose week does not show does not show.
++- [narrow-lines] On a narrow screen, these lines sit instead within their
++  week, below its title, among its days:
++  - ./today-line, just before the first day from `today` on, else after the
++    last day;
++  - ./start-line, just before the first day from the date of the line on,
++    else after the last day;
++  - ./end-line, just after the last day up to the date of the line, else
++    before the first day.
++- [narrow-order] On a narrow screen, lines at the same place come in the
++  order of their dates, ./today-line first among equal dates.
++
++Events:
++- [more-click] On click on ./more:
++  - raises more
++
++- [occurrence-click] On click on an ./occurrence or an ./obsolete dated not
++  before `today`, with a `viewer`:
++  - raises open with its `date`, its `hours`
++
++## Dialog Occurrence menu
++
++Given:
++- `date: date`: that of the occurrence or of the obsolete registration.
++- `hours: /planning/model/hours`: its hours.
++
++View:
++1. [title] Title "<date> · <hours>", e.g. "Thu 29 Oct ·
++   10–13".
++2. [content] Area; initially ./loading.
++   1. [loading] A sign that the rest is loading.
++   2. [choices] What the last ./show/volunteer or ./show/manager offers:
++      1. [sign-up] When `registration` is none: button "Sign up".
++      2. [confirm] When `occurs` and `registration` is `proposed`, the
++         user's own, or any to a manager: button "Confirm".
++      3. [cancel] With a `registration`, the user's own, or any to a
++         manager: button "Cancel registration…".
++      4. [take-over] When `occurs`, with a `registration` of another member,
++         to a volunteer: button "Take over this slot…".
++      5. [names] When `occurs`, to a manager: "Propose to:", then the
++         `members`, but the one of `registration`.
++         1. [name] Button: the member's name, then their `count` in
++            parentheses, e.g. "Alice (2)", or nothing when it is none.
++         2. [absent] With an `absence`: an absence icon, its text "Absent
++            <first> – <last>", in French "Absent du <first> au <last>",
++            e.g. "Absent Mon 9 Nov 2026 – Sun 15 Nov 2026"; for a single
++            day, "Absent <date>", in French "Absent le <date>".
++         3. [note] With a `note`: a note icon named "Note", its text the
++            note, given as its description.
++      6. [text] The text of an icon; initially hidden.
++3. [error] Message; initially hidden.
++4. [replace-dialog] Dialog Replace the registration, closed.
++5. [cancel-dialog] Dialog Cancel the registration, closed.
++
++Rules:
++- [order] ./names are sorted: first those without an `absence`, by
++  `preference`, `preferred`, `possible`, none, `unavailable`; then those with
++  one, whatever their `preference`; at the same place, by `count`, the fewest
++  first; then by `sort-key(<membership>.name)`.
++- [hover] Hovering an icon shows its text.
++- [fresh] ./error hides also when a try is sent from ./replace-dialog or
++  ./cancel-dialog.
++
++Events:
++- [show] On any of:
++  - arrival
++  - ./register-click/taken
++  - ./register-click/past
++  - ./confirm-click/past
++  - /planning/ui/dialog-replace-the-registration/confirm-click/past
++  - /planning/ui/dialog-replace-the-registration/confirm-click/taken
++  - /planning/ui/dialog-replace-the-registration/confirm-click/self
++  - /planning/ui/dialog-replace-the-registration/confirm-click/proposed
++  - /planning/ui/dialog-cancel-the-registration/confirm-click/past
++  - /planning/ui/dialog-cancel-the-registration/confirm-click/cancel
++
++  Does:
++  - runs /planning/operations/show-occurrence
++
++  Outcomes:
++  - [member], [no-occurrence]
++    - ./content empty
++    - ./error shows "Something went wrong. Try again."
++  - [past]
++    - ./content empty
++    - ./error shows "This day is past."
++  - [volunteer], [manager]
++    - ./content shows only ./choices
++    - ./text hidden
++
++  No answer:
++  - [failed]
++    - ./content empty
++    - ./error shows "Something went wrong. Try again."
++
++- [register-click] On any of:
++  - click on ./sign-up
++  - click on a ./name, when `registration` is none
++
++  Does:
++  - runs /planning/operations/register with `member` from `user` for
++    ./sign-up, from the user of the ./name otherwise, `replacing` from the
++    value `none`
++
++  Outcomes:
++  - [past]
++    - ./error shows "This day is past."
++  - [no-occurrence]
++    - ./error shows "Something went wrong. Try again."
++  - [taken]
++    - ./error shows "Someone took this slot in the meantime."
++  - [self], [proposed]
++    - closes
++
++- [confirm-click] On click on ./confirm:
++  - runs /planning/operations/change-registration with `registration` from
++    that of ./choices, `status` from the value `confirmed`
++
++  Outcomes:
++  - [forbidden]
++    - ./error shows "Something went wrong. Try again."
++  - [past]
++    - ./error shows "This day is past."
++  - [confirm]
++    - closes
++  - [!cancel]
++    - nothing: `status` is `confirmed`
++
++- [move-click] On click on a ./name, with a `registration`:
++  - opens ./replace-dialog with `date`, `hours`, `registration`,
++    `registered` from `name`, `member` from the user of the ./name, `name`
++    from the member's
++
++- [take-over-click] On click on ./take-over:
++  - opens ./replace-dialog with `date`, `hours`, `registration`,
++    `registered` from `name`, `member` from `user`, `name` from the value
++    `none`
++
++- [cancel-click] On click on ./cancel:
++  - opens ./cancel-dialog with `registration`
++
++- [refused] On any of:
++  - refused from ./replace-dialog
++  - refused from ./cancel-dialog
++
++  Does:
++  - ./error shows its `message`
++
++- [done] On any of:
++  - done from ./replace-dialog
++  - done from ./cancel-dialog
++
++  Does:
++  - closes
++
++- [icon-click] On click on an ./absent or a ./note:
++  - ./text shows the text of the icon, or is hidden if it already shows it
++
++## Dialog Replace the registration
++
++Given:
++- `date: date`
++- `hours: /planning/model/hours`
++- `registration: /planning/model/registration`: the one to replace.
++- `registered: /core/model/name`: the name of its member.
++- `member: /core/model/user`: who is to take the slot.
++- `name: optional /core/model/name`: the name of `member`; none when the user
++  takes the slot over.
++
++View:
++1. [question] "Give this slot to <name> instead of <registered>?", or,
++   without a `name`, "Take this slot from <registered>?".
++2. [confirm] Button "Yes, give it", or, without a `name`, "Yes, take it".
++3. [keep] Button "Keep it", in place of "Cancel".
++4. [error] Message; initially hidden.
++
++Events:
++- [confirm-click] On click on ./confirm:
++  - runs /planning/operations/register with `member`, `date`, `hours`,
++    `replacing` from `registration`
++
++  Outcomes:
++  - [past]
++    - raises refused with `message` "This day is past."
++    - closes
++  - [no-occurrence]
++    - ./error shows "Something went wrong. Try again."
++  - [taken]
++    - raises refused with `message` "Someone took this slot in the
++      meantime."
++    - closes
++  - [self], [proposed]
++    - raises done
++    - closes
++
++## Dialog Cancel the registration
++
++Given:
++- `registration: /planning/model/registration`
++
++View:
++1. [question] "Cancel this registration?"
++2. [confirm] Button "Yes, cancel".
++3. [keep] Button "Keep it", in place of "Cancel".
++4. [error] Message; initially hidden.
++
++Events:
++- [confirm-click] On click on ./confirm:
++  - runs /planning/operations/change-registration with `registration`,
++    `status` from the value `cancelled`
++
++  Outcomes:
++  - [forbidden]
++    - ./error shows "Something went wrong. Try again."
++  - [past]
++    - raises refused with `message` "This day is past."
++    - closes
++  - [!confirm]
++    - nothing: `status` is `cancelled`
++  - [cancel]
++    - raises done
++    - closes
++
++## Page Shared schedule
+ 
+ Route:
+ - `/shared/<token>`, signed in or not.
+ 
+-Mockup:
+-- `../_design/shared-schedule.html`
+-
+-Shows:
+-- [shown] It shows the association's Schedule as a member sees it,
+-  from /planning/operations/get-shared-schedule with the token,
+-  without the links to the other screens; clicking an occurrence opens
+-  no menu, and no occurrence stands out as the user's.
+-- [new-day] Once today changes while it is open, it shows its weeks
+-  again as /planning/ui/schedule/new-day, from
+-  /planning/operations/get-shared-schedule with the token and their
+-  dates; refused other than as /planning/ui/shared-schedule/gone, or
+-  failing, it stays as it was, with no message.
+-- [invalid] An unknown, replaced or revoked link: "This link is no
+-  longer valid."
+-- [gone] More weeks, or the refresh of
+-  /planning/ui/shared-schedule/new-day, refused as
+-  /planning/operations/get-shared-schedule/unknown: the page shows as
+-  the link opened then would, as /planning/ui/shared-schedule/invalid.
++View:
++1. [header] Component Header, /core/ui/component-header, with `signed_out`
++   from the value `true`, and `association` from that of the last
++   ./show/schedule, none when ./invalid shows.
++2. [content] Area; initially empty.
++   1. [weeks] Component Weeks, with what the last of ./show/schedule,
++      ./more-weeks/schedule and ./new-day/schedule returned, an empty
++      `absences`, `today` from `today(association, now)`, with the
++      `association` it returned and the `now` of its run, and `viewer` from
++      the value `none`.
++   2. [invalid] "This link is no longer valid."
++3. [error] Message; initially hidden.
++
++Rules:
+ - [status] It answers 200, the link valid or not.
++- [scroll-today] Once ./show/schedule, it is scrolled as
++  /planning/ui/page-schedule/scroll-today.
++
++Events:
++- [show] On arrival:
++  - runs /planning/operations/get-shared-schedule with `dates` from the
++    value `none`
++
++  Outcomes:
++  - [unknown]
++    - ./content shows only ./invalid
++  - [!long]
++    - nothing: `dates` is none
++  - [schedule]
++    - ./content shows only ./weeks
++
++- [more-weeks] On more from ./weeks:
++  - runs /planning/operations/get-shared-schedule with `dates` from
++    `more-dates(schedule.dates)`, `schedule` being that of ./weeks
++
++  Outcomes:
++  - [unknown]
++    - ./content shows only ./invalid
++    - ./error hidden
++  - [!long]
++    - nothing: ./weeks hold at most 168 dates
++  - [schedule]
++    - ./weeks show what it returned
++    - ./error hidden
++
++- [new-day] On every minute, while ./weeks show, when
++  `today(association, now)` is no longer their `today`, `association` being
++  that of the last ./show/schedule:
++  - runs /planning/operations/get-shared-schedule with `dates` from those of
++    the `schedule` of ./weeks
++
++  Outcomes:
++  - [unknown]
++    - ./content shows only ./invalid
++    - ./error hidden
++  - [!long]
++    - nothing: ./weeks hold at most 168 dates
++  - [schedule]
++    - ./weeks show what it returned
++
++  No answer:
++  - [failed]
++    - ./weeks stay as they are
