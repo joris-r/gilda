@@ -95,7 +95,8 @@ def test_everything_the_association_holds_is_erased(
     assert not any(rows_held(planning.id, slot["id"]).values())
 
 
-# /planning/ui/shared-schedule/invalid
+# /planning/ui/page-shared-schedule/invalid
+# /planning/ui/page-shared-schedule/show/unknown
 # /planning/operations/delete-association/deleted
 def test_the_share_link_no_longer_shows_the_schedule(
     client: Any, new_client: Callable[[], Any]
@@ -133,3 +134,17 @@ def test_another_association_of_its_members_keeps_what_it_holds(
     assert [a.name for a in associations] == [other["name"]]
     assert len(associations[0].lines) == 1
     assert all(rows_held(other["id"], slot["id"])[t] for t in ("membership", "slot"))
+
+
+# /planning/operations/delete-association/manager
+def test_a_volunteer_deletes_nothing_of_what_the_association_holds(
+    client: Any, new_client: Callable[[], Any]
+) -> None:
+    planning = Planning(client, new_client)
+    slot, _, _ = filled(planning)
+    held = rows_held(planning.id, slot["id"])
+
+    delete_association(planning.bruno_client, planning.slug)
+
+    assert all(held.values())
+    assert rows_held(planning.id, slot["id"]) == held

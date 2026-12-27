@@ -24,7 +24,7 @@ THURSDAY = ("10:00", "13:00")
 
 def two_brunos(client: Any, new_client: Callable[[], Any]) -> tuple[Planning, dict[str, Any], Any]:
     """Alice, Bruno, Chloé, and a second user named Bruno, on his own client, added after the
-    first: the members are Bruno-1 and Bruno-2. The planning has a Thursday slot."""
+    first: the members are Bruno and Bruno-2. The planning has a Thursday slot."""
     planning = Planning(client, new_client)
     planning.add_slot("thursday", *THURSDAY)
     bruno_client = new_client()
@@ -46,8 +46,8 @@ def texts_offered(as_client: Any, slug: str, day: str) -> list[str]:
     return [text for text, _ in names_offered(as_client, slug, day)]
 
 
-# /planning/ui/schedule/occurrence
-# /planning/model/registration
+# /planning/ui/component-weeks/occurrence
+# /planning/model/registration/registration-name
 def test_an_occurrence_shows_the_member_name_of_its_registration(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -56,12 +56,12 @@ def test_an_occurrence_shows_the_member_name_of_its_registration(
     planning.registered(client, planning.bruno, first, *THURSDAY)
     planning.registered(client, bruno2, second, *THURSDAY)
 
-    assert day_shown(client, planning.slug, first) == "[Bruno-1 ?]"
+    assert day_shown(client, planning.slug, first) == "[Bruno ?]"
     assert day_shown(client, planning.slug, second) == "[Bruno-2 ?]"
 
 
-# /planning/ui/schedule/occurrence
-# /planning/model/registration
+# /planning/ui/component-weeks/occurrence
+# /planning/model/registration/registration-name
 def test_a_cancelled_registration_shows_the_member_name_struck(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -74,8 +74,8 @@ def test_a_cancelled_registration_shows_the_member_name_struck(
     assert day_shown(client, planning.slug, day) == "[~~Bruno-2~~]"
 
 
-# /planning/model/registration
-# /planning/ui/schedule/occurrence
+# /planning/model/registration/registration-name
+# /planning/ui/component-weeks/occurrence
 # /planning/operations/remove-member/removed
 def test_a_former_members_registration_shows_their_display_name(
     client: Any, new_client: Callable[[], Any]
@@ -92,7 +92,7 @@ def test_a_former_members_registration_shows_their_display_name(
 
 
 # /planning/operations/remove-member/removed
-# /planning/model/registration
+# /planning/model/registration/registration-name
 def test_the_other_registrations_of_a_removed_member_stay_with_their_display_name(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -106,7 +106,7 @@ def test_the_other_registrations_of_a_removed_member_stay_with_their_display_nam
     assert day_shown(client, planning.slug, past) == "[Bruno]"
 
 
-# /planning/ui/occurrence-menu/free
+# /planning/ui/dialog-occurrence-menu/names
 def test_a_free_occurrence_offers_the_member_names(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -114,7 +114,7 @@ def test_a_free_occurrence_offers_the_member_names(
 
     offered = texts_offered(client, planning.slug, day_of_week("thursday", 2))
 
-    assert offered == ["Alice", "Bruno-1", "Bruno-2", "Chloé"]
+    assert offered == ["Alice", "Bruno", "Bruno-2", "Chloé"]
 
 
 # /planning/ui/dialog-occurrence-menu/order
@@ -132,7 +132,7 @@ def test_equal_members_are_ordered_by_member_name(
     assert offered == [
         "Aaron (0)",
         "Alice (0)",
-        "Bruno-1 (0)",
+        "Bruno (0)",
         "Bruno-2 (0)",
         "Chloé (1)",
     ]
@@ -148,10 +148,10 @@ def test_a_taken_occurrence_offers_the_member_names_but_the_registered_one(
 
     offered = texts_offered(client, planning.slug, day)
 
-    assert offered == ["Alice", "Bruno-1", "Chloé"]
+    assert offered == ["Alice", "Bruno", "Chloé"]
 
 
-# /planning/ui/occurrence-menu/move
+# /planning/ui/dialog-replace-the-registration/question
 def test_the_move_question_names_the_members_by_member_name(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -161,7 +161,7 @@ def test_the_move_question_names_the_members_by_member_name(
 
     menu = patched(open_menu(client, planning.slug, day, *THURSDAY))
 
-    assert dialogs_named(menu, "Give this slot to Bruno-1 instead of Bruno-2?")
+    assert dialogs_named(menu, "Give this slot to Bruno instead of Bruno-2?")
 
 
 # /planning/ui/component-members-preferences/grid
@@ -175,14 +175,14 @@ def test_preference_rows_are_labelled_with_the_member_name_in_the_members_order(
 
     columns, rows = preferences_grid(client, planning.slug)
 
-    assert [name for name, _ in rows] == ["Alice", "Aaron", "Bruno-1", "Bruno-2", "Chloé"]
-    assert dict(rows)["Bruno-1"] == ["Preferred"]
+    assert [name for name, _ in rows] == ["Alice", "Aaron", "Bruno", "Bruno-2", "Chloé"]
+    assert dict(rows)["Bruno"] == ["Preferred"]
     assert dict(rows)["Bruno-2"] == ["—"]
     assert len(columns) == 1
 
 
 # /home/ui/page-my-associations/registration
-# /planning/model/registration
+# /planning/model/registration/registration-name
 def test_my_associations_shows_the_member_name_of_each_registration(
     client: Any, new_client: Callable[[], Any]
 ) -> None:
@@ -203,4 +203,4 @@ def test_my_associations_shows_the_member_name_of_each_registration(
 
     assert len(second.lines) == len(first.lines) == 1
     assert second.lines[0].endswith(" Bruno-2 ›")  # noqa: RUF001
-    assert first.lines[0].endswith(" Bruno-1 ›")  # noqa: RUF001
+    assert first.lines[0].endswith(" Bruno ›")  # noqa: RUF001

@@ -5,11 +5,9 @@ import {
   copied,
   addMember,
   addSlot as createSlot,
-  createAccount,
   createAssociation,
   setPeriod,
   signedIn,
-  uniqueEmail,
   userIdOf,
   datastarReady,
   DATASTAR,
@@ -174,7 +172,9 @@ test.describe('Slots: Add a slot', () => {
     await expect(to(dialog)).toHaveValue('')
   })
 
-  // /planning/ui/slots/add-slot
+  // /planning/ui/dialog-add-a-slot/submit
+  // /planning/ui/dialog-add-a-slot/submit/added
+  // /planning/ui/page-slots/show/shown
   // /planning/operations/add-slot/added
   // /planning/ui/page-slots/slots
   test('adding closes the dialog and shows the slot', async ({ page, request }) => {
@@ -352,7 +352,11 @@ test.describe('Slots: Add a slot', () => {
 })
 
 test.describe('Slots: Edit the slot', () => {
-  // /planning/ui/slots/edit-slot
+  // /planning/ui/page-slots/edit-slot-click
+  // /planning/ui/dialog-edit-the-slot/day
+  // /planning/ui/dialog-edit-the-slot/start
+  // /planning/ui/dialog-edit-the-slot/end
+  // /planning/ui/page-slots/edit-slot-dialog
   test('opens the dialog "Edit the slot", filled with the slot', async ({ page, request }) => {
     await openSlots(page, request, [
       ['thursday', '10:00', '13:00'],
@@ -368,7 +372,7 @@ test.describe('Slots: Edit the slot', () => {
     await expect(dialog.getByRole('button', { name: 'Close' })).toBeVisible()
   })
 
-  // /planning/ui/slots/edit-slot
+  // /planning/ui/dialog-edit-the-slot/end
   test('changing From leaves To as it is', async ({ page, request }) => {
     await openSlots(page, request, [['thursday', '10:00', '13:00']])
     const dialog = await openEdit(page, 'Thursday')
@@ -378,9 +382,10 @@ test.describe('Slots: Edit the slot', () => {
     await expect(to(dialog)).toHaveValue('13:00')
   })
 
-  // /planning/ui/slots/edit-slot
+  // /planning/ui/dialog-edit-the-slot/submit
+  // /planning/ui/dialog-edit-the-slot/submit/edited
+  // /planning/ui/page-slots/show/shown
   // /planning/operations/edit-slot/edited
-  // /ui/forms/success
   test('Save closes the dialog and shows the slot edited', async ({ page, request }) => {
     await openSlots(page, request, [['thursday', '10:00', '13:00']])
 
@@ -397,7 +402,9 @@ test.describe('Slots: Edit the slot', () => {
     await expect(line(page, 'Friday')).toContainText('10:00–14:00')
   })
 
-  // /planning/ui/slots/edit-slot
+  // /planning/ui/page-slots/edit-slot-click
+  // /planning/ui/dialog-edit-the-slot/start
+  // /planning/ui/dialog-edit-the-slot/end
   test('opened again after a Save, it is filled with the slot edited', async ({
     page,
     request,
@@ -449,7 +456,7 @@ test.describe('Slots: Edit the slot', () => {
     await expect(line(page, 'Thursday')).toContainText('10:00–13:00')
   })
 
-  // /common/ui/general/close
+  // /planning/ui/dialog-edit-the-slot/end
   test('opened again after Cancel, it is filled with the slot', async ({ page, request }) => {
     await openSlots(page, request, [['thursday', '10:00', '13:00']])
     let dialog = await openEdit(page, 'Thursday')
@@ -464,6 +471,7 @@ test.describe('Slots: Edit the slot', () => {
   // /common/ui/general/failure
   // /common/ui/general/failed
   // /common/ui/general/kept
+  // /planning/ui/dialog-edit-the-slot/error
   test('when the server fails: the generic error in the dialog', async ({ page, request }) => {
     await openSlots(page, request, [['thursday', '10:00', '13:00']])
     await page.route('**/edit', (route) => route.fulfill({ status: 500, body: 'failure' }))
@@ -478,9 +486,11 @@ test.describe('Slots: Edit the slot', () => {
 })
 
 test.describe('Slots: Delete the slot', () => {
-  // /planning/ui/slots/delete-slot
+  // /planning/ui/page-slots/delete-slot-click
+  // /planning/ui/dialog-delete-the-slot/confirm-click
+  // /planning/ui/dialog-delete-the-slot/confirm-click/deleted
   // /planning/operations/delete-slot/deleted
-  // /ui/forms/delete
+  // /planning/ui/page-slots/show/shown
   test('Delete removes the slot', async ({ page, request }) => {
     await openSlots(page, request, [
       ['thursday', '10:00', '13:00'],
@@ -516,6 +526,7 @@ test.describe('Slots: Delete the slot', () => {
 
   // /common/ui/general/failure
   // /common/ui/general/failed
+  // /planning/ui/dialog-delete-the-slot/error
   test('when the server fails: the generic error in the confirmation', async ({
     page,
     request,
@@ -580,8 +591,9 @@ async function askToDeleteClosure(page: Page, text: string, question: string) {
 }
 
 test.describe('Slots: Planning period', () => {
-  // /planning/ui/slots/edit-period
-  // /ui/forms/edit
+  // /planning/ui/page-slots/edit-period-click
+  // /planning/ui/dialog-planning-period/first
+  // /planning/ui/dialog-planning-period/last
   test('the dialog opens filled with the period', async ({ page, request }) => {
     await openSlots(page, request, [], { period: ['2026-11-02', '2026-11-25'] })
 
@@ -591,10 +603,12 @@ test.describe('Slots: Planning period', () => {
     await expect(to(dialog)).toHaveValue('2026-11-25')
   })
 
-  // /planning/ui/slots/edit-period
+  // /planning/ui/dialog-planning-period/submit
+  // /planning/ui/dialog-planning-period/submit/set
+  // /planning/ui/page-slots/show/shown
   // /planning/operations/set-planning-period/set
   // /planning/ui/page-slots/period
-  // /planning/ui/slots/clear-period
+  // /planning/ui/page-slots/clear-period
   test('Save closes the dialog and shows the period, with its delete icon', async ({
     page,
     request,
@@ -615,7 +629,9 @@ test.describe('Slots: Planning period', () => {
     await expect(period(page)).toBeVisible()
   })
 
-  // /planning/ui/slots/edit-period
+  // /planning/ui/page-slots/edit-period-click
+  // /planning/ui/dialog-planning-period/first
+  // /planning/ui/dialog-planning-period/last
   // /planning/operations/set-planning-period/set
   test('opened again after a Save, it is filled with the period saved', async ({
     page,
@@ -651,7 +667,7 @@ test.describe('Slots: Planning period', () => {
     })
   }
 
-  // /common/ui/general/close
+  // /planning/ui/dialog-planning-period/last
   test('opened again after Cancel, it is filled with the period', async ({ page, request }) => {
     await openSlots(page, request, [], { period: ['2026-11-02', '2026-11-25'] })
     let dialog = await openPeriod(page)
@@ -666,6 +682,7 @@ test.describe('Slots: Planning period', () => {
   // /common/ui/general/failure
   // /common/ui/general/failed
   // /common/ui/general/kept
+  // /planning/ui/dialog-planning-period/error
   test('when the server fails: the generic error in the dialog, and what was typed stays', async ({
     page,
     request,
@@ -683,7 +700,11 @@ test.describe('Slots: Planning period', () => {
     await expect(to(dialog)).toHaveValue('2026-11-25')
   })
 
-  // /planning/ui/slots/clear-period
+  // /planning/ui/page-slots/clear-period
+  // /planning/ui/page-slots/clear-period-click
+  // /planning/ui/dialog-clear-the-period/confirm-click
+  // /planning/ui/dialog-clear-the-period/confirm-click/cleared
+  // /planning/ui/page-slots/show/shown
   // /planning/operations/clear-planning-period/cleared
   test('Clear removes the period and its delete icon', async ({ page, request }) => {
     await openSlots(page, request, [], { period: ['2026-11-02', '2026-11-25'] })
@@ -717,6 +738,7 @@ test.describe('Slots: Planning period', () => {
 
   // /common/ui/general/failure
   // /common/ui/general/failed
+  // /planning/ui/dialog-clear-the-period/error
   test('when Clear fails: the generic error in the confirmation', async ({ page, request }) => {
     await openSlots(page, request, [], { period: ['2026-11-02', '2026-11-25'] })
     await page.route('**/period/clear', (route) => route.abort())
@@ -729,9 +751,12 @@ test.describe('Slots: Planning period', () => {
 })
 
 test.describe('Slots: Add a closure', () => {
-  // /planning/ui/slots/add-closure
+  // /planning/ui/page-slots/add-closure-click
+  // /planning/ui/dialog-add-a-closure/submit
+  // /planning/ui/dialog-add-a-closure/submit/added
+  // /planning/ui/page-slots/show/shown
   // /planning/operations/add-closure/added
-  // /planning/ui/slots/closures
+  // /planning/ui/page-slots/closures
   test('adding closes the dialog and shows the closure', async ({ page, request }) => {
     await openSlots(page, request, [], {
       closures: [['2037-12-24', '2038-01-01', "Fêtes de fin d'année"]],
@@ -752,7 +777,7 @@ test.describe('Slots: Add a closure', () => {
   })
 
   // /planning/operations/add-closure/added
-  // /planning/ui/slots/closures
+  // /planning/ui/page-slots/closures
   test('without a label, the closure shows its dates', async ({ page, request }) => {
     await openSlots(page, request)
 
@@ -785,7 +810,9 @@ test.describe('Slots: Add a closure', () => {
     })
   }
 
-  // /common/ui/general/close
+  // /planning/ui/dialog-add-a-closure/first
+  // /planning/ui/dialog-add-a-closure/last
+  // /planning/ui/dialog-add-a-closure/label
   test('opened again after Cancel, its fields are empty', async ({ page, request }) => {
     await openSlots(page, request)
     let dialog = await openAddClosure(page)
@@ -800,7 +827,8 @@ test.describe('Slots: Add a closure', () => {
     await expect(label(dialog)).toHaveValue('')
   })
 
-  // /planning/ui/slots/add-closure
+  // /planning/ui/dialog-add-a-closure/first
+  // /planning/ui/dialog-add-a-closure/label
   test('opened again after adding, its fields are empty', async ({ page, request }) => {
     await openSlots(page, request)
     let dialog = await openAddClosure(page)
@@ -841,7 +869,11 @@ test.describe('Slots: Add a closure', () => {
 })
 
 test.describe('Slots: Edit the closure', () => {
-  // /planning/ui/slots/edit-closure
+  // /planning/ui/page-slots/edit-closure-click
+  // /planning/ui/dialog-edit-the-closure/first
+  // /planning/ui/dialog-edit-the-closure/last
+  // /planning/ui/dialog-edit-the-closure/label
+  // /planning/ui/page-slots/edit-closure-dialog
   test('opens the dialog "Edit the closure", filled with the closure', async ({
     page,
     request,
@@ -859,7 +891,7 @@ test.describe('Slots: Edit the closure', () => {
     await expect(dialog.getByRole('button', { name: 'Close' })).toBeVisible()
   })
 
-  // /planning/ui/slots/edit-closure
+  // /planning/ui/dialog-edit-the-closure/label
   test('a closure without a label opens with an empty Label', async ({ page, request }) => {
     await openSlots(page, request, [], { closures: [['2037-11-14', '2037-11-14']] })
 
@@ -868,7 +900,9 @@ test.describe('Slots: Edit the closure', () => {
     await expect(label(dialog)).toHaveValue('')
   })
 
-  // /planning/ui/slots/edit-closure
+  // /planning/ui/dialog-edit-the-closure/submit
+  // /planning/ui/dialog-edit-the-closure/submit/edited
+  // /planning/ui/page-slots/show/shown
   // /planning/operations/edit-closure/edited
   test('Save closes the dialog and shows the closure edited', async ({ page, request }) => {
     await openSlots(page, request, [], { closures: [FETE] })
@@ -886,7 +920,8 @@ test.describe('Slots: Edit the closure', () => {
     await expect(line(page, 'Fête élargie')).toContainText('Sat 14 Nov 2037 – Sun 15 Nov 2037')
   })
 
-  // /planning/ui/slots/edit-closure
+  // /planning/ui/page-slots/edit-closure-click
+  // /planning/ui/dialog-edit-the-closure/label
   test('opened again after a Save, it is filled with the closure edited', async ({
     page,
     request,
@@ -916,7 +951,7 @@ test.describe('Slots: Edit the closure', () => {
     await expect(line(page, 'Fête du quartier')).toHaveCount(1)
   })
 
-  // /common/ui/general/close
+  // /planning/ui/dialog-edit-the-closure/label
   test('opened again after Cancel, it is filled with the closure', async ({ page, request }) => {
     await openSlots(page, request, [], { closures: [FETE] })
     let dialog = await openEditClosure(page, 'Fête du quartier')
@@ -931,6 +966,7 @@ test.describe('Slots: Edit the closure', () => {
   // /common/ui/general/failure
   // /common/ui/general/failed
   // /common/ui/general/kept
+  // /planning/ui/dialog-edit-the-closure/error
   test('when the server fails: the generic error in the dialog', async ({ page, request }) => {
     await openSlots(page, request, [], { closures: [FETE] })
     await page.route('**/edit', (route) => route.fulfill({ status: 500, body: 'failure' }))
@@ -945,7 +981,10 @@ test.describe('Slots: Edit the closure', () => {
 })
 
 test.describe('Slots: Delete the closure', () => {
-  // /planning/ui/slots/delete-closure
+  // /planning/ui/page-slots/delete-closure-click
+  // /planning/ui/dialog-delete-the-closure/confirm-click
+  // /planning/ui/dialog-delete-the-closure/confirm-click/deleted
+  // /planning/ui/page-slots/show/shown
   // /planning/operations/delete-closure/deleted
   test('Delete removes the closure', async ({ page, request }) => {
     await openSlots(page, request, [], {
@@ -963,7 +1002,8 @@ test.describe('Slots: Delete the closure', () => {
     await expect(line(page, 'Fête du quartier')).toHaveCount(0)
   })
 
-  // /planning/ui/slots/delete-closure
+  // /planning/ui/page-slots/delete-closure-click
+  // /planning/ui/dialog-delete-the-closure/question
   test('asks with the label, quotes included', async ({ page, request }) => {
     await openSlots(page, request, [], {
       closures: [['2037-12-24', '2038-01-01', "Fêtes de fin d'année"]],
@@ -976,7 +1016,8 @@ test.describe('Slots: Delete the closure', () => {
     )
   })
 
-  // /planning/ui/slots/delete-closure
+  // /planning/ui/page-slots/delete-closure-click
+  // /planning/ui/dialog-delete-the-closure/question
   test('without a label, asks with the dates', async ({ page, request }) => {
     await openSlots(page, request, [], { closures: [['2037-11-14', '2037-11-14']] })
 
@@ -1001,6 +1042,7 @@ test.describe('Slots: Delete the closure', () => {
 
   // /common/ui/general/failure
   // /common/ui/general/failed
+  // /planning/ui/dialog-delete-the-closure/error
   test('when the server fails: the generic error in the confirmation', async ({
     page,
     request,
@@ -1074,6 +1116,7 @@ test.describe("Slots: Members' preferences", () => {
 
   // /planning/ui/component-preference/choice-change
   // /planning/operations/set-preference/deleted
+  // /planning/ui/component-preference/choice-change/deleted
   test('"—" deletes it', async ({ page, request }) => {
     const slug = await openSlots(page, request, [['thursday', '10:00', '13:00']], {
       members: ['Bruno'],
@@ -1089,6 +1132,8 @@ test.describe("Slots: Members' preferences", () => {
     await expect(cell(page, 'Bruno', 0)).toHaveValue('')
   })
 
+  // /planning/ui/component-members-preferences/show
+  // /planning/ui/component-members-preferences/show/shown
   // /planning/ui/component-members-preferences/grid
   test('a slot added shows its column at once', async ({ page, request }) => {
     await openSlots(page, request, [['thursday', '10:00', '13:00']], { members: ['Bruno'] })
@@ -1101,6 +1146,8 @@ test.describe("Slots: Members' preferences", () => {
     ).toHaveCount(2)
   })
 
+  // /planning/ui/component-members-preferences/show
+  // /planning/ui/component-members-preferences/show/shown
   // /planning/ui/component-members-preferences/grid
   // /planning/operations/delete-slot/deleted
   test('a slot deleted leaves its column at once', async ({ page, request }) => {
@@ -1124,7 +1171,9 @@ test.describe("Slots: Members' preferences", () => {
     ).toHaveCount(1)
   })
 
-  // /common/ui/general/failed
+  // /planning/ui/component-preference/choice-change/failed
+  // /planning/ui/component-members-preferences/failed
+  // /planning/ui/component-members-preferences/error
   test('when the server fails: the generic error', async ({ page, request }) => {
     await openSlots(page, request, [['thursday', '10:00', '13:00']], { members: ['Bruno'] })
     await page.route('**/slots/preferences/**', (route) =>
@@ -1174,9 +1223,12 @@ async function askToRevoke(page: Page) {
 }
 
 test.describe('Slots: Share link', () => {
-  // /planning/ui/slots/create-link
+  // /planning/ui/page-slots/create-click
+  // /planning/ui/page-slots/create-click/created
+  // /planning/ui/page-slots/show/shown
   // /planning/operations/create-share-link/created
-  // /planning/ui/slots/share-link
+  // /planning/ui/page-slots/link
+  // /planning/ui/page-slots/copy
   test('without a link, "Create a share link" creates it at once and shows it', async ({
     page,
     request,
@@ -1196,6 +1248,7 @@ test.describe('Slots: Share link', () => {
   })
 
   // /planning/ui/page-slots/copy-click
+  // /planning/ui/page-slots/copied
   test('"Copy" copies the link and shows "Link copied."', async ({ page, request }) => {
     await allowClipboard(page)
     await openSlots(page, request)
@@ -1207,7 +1260,7 @@ test.describe('Slots: Share link', () => {
     expect(await copied(page)).toBe(link)
   })
 
-  // /planning/ui/shared-schedule/shown
+  // /planning/ui/page-shared-schedule/show/schedule
   test('the link opens the Shared schedule', async ({ page, request, browser }) => {
     await openSlots(page, request)
     const link = await createLink(page)
@@ -1221,9 +1274,14 @@ test.describe('Slots: Share link', () => {
     await visitor.close()
   })
 
-  // /planning/ui/slots/create-link
+  // /planning/ui/page-slots/replace-click
+  // /planning/ui/dialog-replace-the-share-link/confirm-click
+  // /planning/ui/dialog-replace-the-share-link/confirm-click/created
+  // /planning/ui/page-slots/show/shown
   // /planning/operations/create-share-link/created
-  // /planning/ui/shared-schedule/invalid
+  // /planning/ui/page-shared-schedule/invalid
+  // /planning/ui/page-slots/replace
+  // /planning/ui/page-slots/replace-dialog
   test('with a link, "Create a share link" asks first; "Replace" shows a new link', async ({
     page,
     request,
@@ -1261,10 +1319,15 @@ test.describe('Slots: Share link', () => {
     })
   }
 
-  // /planning/ui/slots/revoke-link
+  // /planning/ui/page-slots/revoke-click
+  // /planning/ui/dialog-revoke-the-share-link/confirm-click
+  // /planning/ui/dialog-revoke-the-share-link/confirm-click/revoked
+  // /planning/ui/page-slots/show/shown
   // /planning/operations/revoke-share-link/revoked
-  // /planning/ui/slots/share-link
-  // /planning/ui/shared-schedule/invalid
+  // /planning/ui/page-slots/link
+  // /planning/ui/page-slots/copy
+  // /planning/ui/page-slots/revoke
+  // /planning/ui/page-shared-schedule/invalid
   test('the delete icon asks first; "Revoke" shows None', async ({ page, request, browser }) => {
     await openSlots(page, request)
     const link = await createLink(page)
@@ -1289,7 +1352,8 @@ test.describe('Slots: Share link', () => {
     await visitor.close()
   })
 
-  // /planning/ui/slots/create-link
+  // /planning/ui/page-slots/create-click
+  // /planning/ui/page-slots/create-click/created
   test('after Revoke, "Create a share link" creates a new one at once', async ({
     page,
     request,
@@ -1324,6 +1388,7 @@ test.describe('Slots: Share link', () => {
   }
 
   // /common/ui/general/failed
+  // /planning/ui/page-slots/error
   test('when Create fails: the generic error', async ({ page, request }) => {
     await openSlots(page, request)
     await page.route('**/slots/share-link', (route) => route.abort())
@@ -1336,6 +1401,7 @@ test.describe('Slots: Share link', () => {
 
   // /common/ui/general/failure
   // /common/ui/general/failed
+  // /planning/ui/dialog-replace-the-share-link/error
   test('when Replace fails: the generic error in the confirmation', async ({ page, request }) => {
     await openSlots(page, request)
     await createLink(page)
@@ -1349,6 +1415,7 @@ test.describe('Slots: Share link', () => {
 
   // /common/ui/general/failure
   // /common/ui/general/failed
+  // /planning/ui/dialog-revoke-the-share-link/error
   test('when Revoke fails: the generic error in the confirmation', async ({ page, request }) => {
     await openSlots(page, request)
     await createLink(page)
@@ -1475,7 +1542,7 @@ test.describe('Slots: the dialogs refuse', () => {
     await expect(line(page, 'Thursday')).toContainText('10:00–13:00')
   })
 
-  // /ui/forms/fresh
+  // /planning/ui/dialog-add-a-closure/error
   // /planning/ui/dialog-add-a-closure/submit/dates
   test('Add a closure opened again shows no message of the earlier try', async ({
     page,
@@ -1494,7 +1561,7 @@ test.describe('Slots: the dialogs refuse', () => {
     await expect(dialog.getByText(DATE_ORDER, { exact: true })).toBeHidden()
   })
 
-  // /ui/forms/fresh
+  // /planning/ui/dialog-add-a-slot/error
   // /planning/ui/dialog-add-a-slot/submit/hours
   test('Add a slot opened again shows no message of the earlier try', async ({ page, request }) => {
     await openSlots(page, request)
@@ -1540,6 +1607,7 @@ const NOT_COPIED = "The link couldn't be copied. Select it to copy it."
 
 test.describe('Slots: Copy', () => {
   // /planning/ui/page-slots/copy-click
+  // /planning/ui/page-slots/copied
   test('when the browser does not copy the link, it says so, not "Link copied."', async ({
     page,
     request,
@@ -1600,13 +1668,38 @@ test.describe('Slots: Copy', () => {
 
     await expect(page.getByText('Link copied.')).toHaveCount(1)
   })
+
+  for (const change of ['replaced', 'revoked']) {
+    // /planning/ui/page-slots/link-changed
+    test(`"Link copied." leaves once the link is ${change}`, async ({ page, request }) => {
+      await stubClipboard(page)
+      await openSlots(page, request)
+      const previous = await createLink(page)
+      await refuseCopy(page, false)
+      await page.getByRole('button', { name: 'Copy', exact: true }).click()
+      await expect(page.getByText('Link copied.')).toBeVisible()
+
+      if (change === 'replaced') {
+        const confirmation = await askToReplace(page)
+        await confirmation.getByRole('button', { name: 'Replace', exact: true }).click()
+        await expect(async () => expect(await shownLink(page)).not.toBe(previous)).toPass()
+      } else {
+        const confirmation = await askToRevoke(page)
+        await confirmation.getByRole('button', { name: 'Revoke', exact: true }).click()
+        await expect(shareLink(page)).toHaveCount(0)
+      }
+
+      await expect(page.getByText('Link copied.').filter({ visible: true })).toHaveCount(0)
+    })
+  }
 })
 
 test.describe("Slots: Members' preferences show the value saved", () => {
   const SLOTS: [string, string, string][] = [['thursday', '10:00', '13:00']]
 
   // /planning/ui/component-preference/choice-change
-  // /planning/ui/my-availability/saved-value
+  // /planning/ui/component-preference/choice-change/failed
+  // /planning/ui/component-members-preferences/failed
   test('a failed save puts the selector back on the value it opened with', async ({
     page,
     request,
@@ -1623,7 +1716,8 @@ test.describe("Slots: Members' preferences show the value saved", () => {
   })
 
   // /planning/ui/component-preference/choice-change
-  // /planning/ui/my-availability/saved-value
+  // /planning/ui/component-preference/choice-change/failed
+  // /planning/ui/component-members-preferences/failed
   test('a failed save puts the selector back on the value saved last', async ({
     page,
     request,
@@ -1642,7 +1736,6 @@ test.describe("Slots: Members' preferences show the value saved", () => {
   })
 
   // /planning/ui/component-preference/choice-change
-  // /planning/ui/my-availability/saved-value
   test('while a save runs, the selector shows the value chosen', async ({ page, request }) => {
     const slug = await openSlots(page, request, SLOTS, { members: ['Bruno'] })
     let release: () => void = () => {}
@@ -1661,7 +1754,7 @@ test.describe("Slots: Members' preferences show the value saved", () => {
   })
 
   // /planning/ui/component-preference/choice-change
-  // /planning/ui/my-availability/saved-value
+  // /planning/ui/component-preference/choice-change/set
   test('two saves answered in the other order show the value of the answer that came last', async ({
     page,
     request,
@@ -1690,7 +1783,8 @@ test.describe("Slots: Members' preferences show the value saved", () => {
   })
 
   // /planning/ui/component-preference/choice-change
-  // /planning/ui/my-availability/saved-value
+  // /planning/ui/component-preference/choice-change/failed
+  // /planning/ui/component-members-preferences/failed
   test('a failed "—" puts the selector back on the value saved last', async ({ page, request }) => {
     const slug = await openSlots(page, request, SLOTS, { members: ['Bruno'] })
     await cell(page, 'Bruno', 0).selectOption({ label: 'Preferred' })
@@ -1703,6 +1797,23 @@ test.describe("Slots: Members' preferences show the value saved", () => {
 
     await expect(page.locator('main').getByText(GENERIC).filter({ visible: true })).toBeVisible()
     await expect(cell(page, 'Bruno', 0)).toHaveValue('preferred')
+  })
+
+  // /planning/ui/component-members-preferences/saved
+  test('a save that works clears the error of a failed one', async ({ page, request }) => {
+    await openSlots(page, request, SLOTS, { members: ['Bruno'] })
+    await page.route('**/slots/preferences/**', (route) =>
+      route.fulfill({ status: 500, body: 'failure' }),
+    )
+    await cell(page, 'Bruno', 0).selectOption({ label: 'Preferred' })
+    const error = page.locator('main').getByText(GENERIC).filter({ visible: true })
+    await expect(error).toBeVisible()
+    await page.unroute('**/slots/preferences/**')
+
+    await cell(page, 'Bruno', 0).selectOption({ label: 'Possible' })
+
+    await expect(error).toHaveCount(0)
+    await expect(cell(page, 'Bruno', 0)).toHaveValue('possible')
   })
 })
 
@@ -1738,137 +1849,47 @@ async function changeMembersElsewhere(page: Page, slug: string, value: string) {
   expect(response.status()).toBe(200)
 }
 
-test.describe("Slots: Members' preferences shown again", () => {
+test.describe("Slots: Members' preferences load on opening Slots and after a slot changes", () => {
   const SLOTS: [string, string, string][] = [['thursday', '10:00', '13:00']]
 
-  // /planning/ui/members-preferences/preferences-again
-  // /planning/ui/members-preferences/preferences-again-shown
-  test('a member added and a choice made elsewhere show without a reload', async ({
+  // /planning/ui/component-members-preferences/show
+  test('hidden then shown again, the screen keeps the grid as it was', async ({
     page,
     request,
   }) => {
     const slug = await openSlots(page, request, SLOTS, { members: ['Bruno'] })
     await changeMembersElsewhere(page, slug, 'possible')
-    await expect(preferences(page).getByRole('row').filter({ hasText: 'Chloé' })).toHaveCount(0)
-    await page.evaluate(
-      () => ((window as unknown as { sameDocument: boolean }).sameDocument = true),
-    )
 
     await hideThenShow(page)
+    // Nothing shows that the grid will not load again, so this waits a while.
+    await page.waitForTimeout(500)
 
-    await expect(preferences(page).getByRole('row').filter({ hasText: 'Chloé' })).toHaveCount(1)
-    await expect(cell(page, 'Bruno', 0)).toHaveValue('possible')
-    await expect(cell(page, 'Chloé', 0)).toHaveValue('')
-    expect(
-      await page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument),
-    ).toBe(true)
+    await expect(cell(page, 'Bruno', 0)).toHaveValue('')
+    await expect(preferences(page).getByRole('row').filter({ hasText: 'Chloé' })).toHaveCount(0)
   })
 
-  // /planning/ui/members-preferences/preferences-again-shown
-  test('after it, a failed save puts the selector back on the value it showed again with', async ({
+  // /planning/ui/component-members-preferences/show
+  // /planning/ui/component-members-preferences/show/shown
+  // /planning/ui/component-preference/choice
+  // /planning/ui/component-preference/choice-change/failed
+  test('a slot added shows the values as they now are, and a failed save goes back to them', async ({
     page,
     request,
   }) => {
     const slug = await openSlots(page, request, SLOTS, { members: ['Bruno'] })
+    await cell(page, 'Bruno', 0).selectOption({ label: 'Unavailable' })
+    await expectSaved(page, slug, 'Bruno', 0, 'unavailable')
     await changeMembersElsewhere(page, slug, 'possible')
-    await hideThenShow(page)
+
+    await addSlot(page, 'Saturday', '10:00', '13:00')
+
     await expect(cell(page, 'Bruno', 0)).toHaveValue('possible')
+    await expect(cell(page, 'Chloé', 0)).toHaveValue('')
     await page.route('**/slots/preferences/**', (route) =>
       route.fulfill({ status: 500, body: 'failure' }),
     )
-
     await cell(page, 'Bruno', 0).selectOption({ label: 'Preferred' })
-
     await expect(page.locator('main').getByText(GENERIC).filter({ visible: true })).toBeVisible()
     await expect(cell(page, 'Bruno', 0)).toHaveValue('possible')
-  })
-
-  // /planning/ui/members-preferences/preferences-again-shown
-  test('a slot added elsewhere shows its column', async ({ page, request }) => {
-    const slug = await openSlots(page, request, SLOTS, { members: ['Bruno'] })
-    await createSlot(page.request, slug, 'saturday', '10:00', '13:00')
-
-    await hideThenShow(page)
-
-    await expect(preferences(page).getByText('Sat 10:00–13:00')).toBeVisible()
-    await expect(
-      preferences(page).getByRole('row').filter({ hasText: 'Bruno' }).getByRole('combobox'),
-    ).toHaveCount(2)
-  })
-
-  // /planning/ui/members-preferences/preferences-again
-  test('while a save runs, it waits for the save to end', async ({ page, request }) => {
-    const slug = await openSlots(page, request, SLOTS, { members: ['Bruno'] })
-    let release: () => void = () => {}
-    const held = new Promise<void>((resolve) => (release = resolve))
-    await page.route('**/slots/preferences/**', async (route) => {
-      await held
-      await route.continue()
-    })
-    await cell(page, 'Bruno', 0).selectOption({ label: 'Preferred' })
-    await addMember(page.request, slug, 'Chloé')
-
-    await hideThenShow(page)
-    // Nothing shows that a refresh will not come while the save runs, so this waits a while.
-    await page.waitForTimeout(500)
-
-    await expect(preferences(page).getByRole('row').filter({ hasText: 'Chloé' })).toHaveCount(0)
-    release()
-    await expect(preferences(page).getByRole('row').filter({ hasText: 'Chloé' })).toHaveCount(1)
-    await expect(cell(page, 'Bruno', 0)).toHaveValue('preferred')
-  })
-
-  // /planning/ui/members-preferences/preferences-again-signed-out
-  test('signed out meanwhile, it leads to Sign in', async ({ page, request }) => {
-    await openSlots(page, request, SLOTS, { members: ['Bruno'] })
-    const other = await page.context().newPage()
-    await other.goto('/')
-    await datastarReady(other)
-    await other.locator('header').getByRole('button', { name: 'Alice' }).click()
-    await other.getByRole('button', { name: 'Sign out' }).click()
-    await expect(other.getByRole('heading', { name: 'Sign in or create an account' })).toBeVisible()
-    await other.close()
-
-    await hideThenShow(page)
-
-    await expect(page.getByRole('heading', { name: 'Sign in or create an account' })).toBeVisible()
-  })
-
-  // /planning/ui/members-preferences/preferences-again-failed
-  test('no longer a manager meanwhile, the screen stays as it was, with no message', async ({
-    page,
-    request,
-    browser,
-  }) => {
-    const slug = await openSlots(page, request, SLOTS, { members: ['Chloé'] })
-    const bruno = uniqueEmail('Bruno')
-    await addMember(page.request, slug, 'Bruno', bruno, 'manager')
-    const brunoContext = await browser.newContext()
-    await createAccount(brunoContext.request, 'Bruno', bruno)
-    const aliceId = await userIdOf(page.request, slug, 'Alice')
-    const response = await brunoContext.request.post(
-      `/association/${slug}/association/members/${aliceId}/role`,
-      {
-        headers: DATASTAR,
-        data: { role: 'volunteer' },
-      },
-    )
-    expect(response.status()).toBe(200)
-    await addMember(brunoContext.request, slug, 'Zoé')
-    const answered = page.waitForResponse(
-      (response) =>
-        response.request().method() === 'GET' &&
-        new URL(response.url()).pathname.endsWith('/slots/preferences'),
-    )
-
-    await hideThenShow(page)
-    await answered
-    // Nothing shows that the page is done with the failed answer, so this waits a while.
-    await page.waitForTimeout(500)
-
-    await expect(preferences(page).getByRole('row').filter({ hasText: 'Chloé' })).toHaveCount(1)
-    await expect(preferences(page).getByRole('row').filter({ hasText: 'Zoé' })).toHaveCount(0)
-    await expect(page.locator('main').getByText(GENERIC).filter({ visible: true })).toHaveCount(0)
-    await brunoContext.close()
   })
 })

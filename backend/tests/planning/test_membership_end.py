@@ -10,7 +10,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from tests.conftest import clock
-from tests.core.conftest import remove_member, shown_text
+from tests.core.conftest import leaves, remove_member, shown_text, sign_in
+from tests.core.test_session_in_flight import hold
 from tests.planning.conftest import (
     WEEKDAYS,
     Planning,
@@ -235,3 +236,86 @@ def test_preferences_of_the_other_members_stay(client: Any, new_client: Callable
     assert preferences_stored(planning.alice_client, planning.slug) == {
         ("Chloé", "Thu 10:00–13:00", "possible")  # noqa: RUF001
     }
+
+
+def gives_all(planning: Planning, as_client: Any, user: dict[str, Any], day: str) -> None:
+    """`user`, signed in on `as_client`, signs up for `day`, chooses a preference for its slot, and
+    adds an absence and a note."""
+    planning.registered(as_client, user, day, *THURSDAY)
+    chosen(planning, as_client, planning.slots[0], "preferred")
+    add_absence(as_client, planning, "2037-11-09", "2037-11-15")
+    write_note(as_client, planning, "Pairs, please.")
+
+
+def held_by(planning: Planning, user: dict[str, Any], day: str) -> tuple[str, list[int]]:
+    """What the Schedule shows on `day`, and how many preferences, absences and notes `user`
+    holds."""
+    tables = ("preference", "absence", "note")
+    return registration_on(planning, day), [rows_held(table, user) for table in tables]
+
+
+# /planning/operations/remove-member/manager
+def test_a_volunteer_removing_a_member_leaves_what_that_member_holds(
+    client: Any, new_client: Callable[[], Any]
+) -> None:
+    planning = Planning(client, new_client)
+    planning.add_slot("thursday", *THURSDAY)
+    day = day_of_week("thursday")
+    gives_all(planning, planning.bruno_client, planning.bruno, day)
+
+    remove_member(planning.chloe_client, planning.slug, planning.bruno["id"])
+
+    assert held_by(planning, planning.bruno, day) == ("[Bruno]", [1, 1, 1])
+
+
+# /planning/operations/remove-member/last-manager
+def test_removing_the_last_manager_leaves_what_they_hold(
+    client: Any, new_client: Callable[[], Any]
+) -> None:
+    planning = Planning(client, new_client)
+    planning.add_slot("thursday", *THURSDAY)
+    day = day_of_week("thursday")
+    gives_all(planning, planning.alice_client, planning.alice, day)
+
+    remove_member(planning.alice_client, planning.slug, planning.alice["id"])
+
+    assert held_by(planning, planning.alice, day) == ("[Alice]", [1, 1, 1])
+
+
+# /planning/operations/remove-member/not-member
+def test_removing_a_user_who_is_not_a_member_leaves_what_they_hold_elsewhere(
+    client: Any, new_client: Callable[[], Any]
+) -> None:
+    """Bruno, a member of the first association, is not one of the second."""
+    planning = Planning(client, new_client)
+    planning.add_slot("thursday", *THURSDAY)
+    day = day_of_week("thursday")
+    gives_all(planning, planning.bruno_client, planning.bruno, day)
+    other = Planning(new_client(), new_client)
+
+    remove_member(other.alice_client, other.slug, planning.bruno["id"])
+
+    assert held_by(planning, planning.bruno, day) == ("[Bruno]", [1, 1, 1])
+
+
+# /planning/operations/delete-account/signed-out
+def test_deleting_an_account_already_deleted_meanwhile_leaves_the_registrations_as_they_are(
+    client: Any, new_client: Callable[[], Any], server: Any
+) -> None:
+    """Bruno confirms "Delete my account" on two browsers; the second is answered once the first
+    has deleted the account and Chloé has taken the slot it freed."""
+    planning = Planning(client, new_client)
+    planning.add_slot("thursday", *THURSDAY)
+    freed, kept = day_of_week("thursday"), day_of_week("thursday", 2)
+    for day in (freed, kept):
+        planning.registered(planning.bruno_client, planning.bruno, day, *THURSDAY)
+    second = new_client()
+    assert leaves(sign_in(second, planning.bruno["email"]))
+    finish = hold(server, second, "/delete-account", {})
+    delete_account(planning.bruno_client)
+    planning.registered(planning.chloe_client, planning.chloe, freed, *THURSDAY)
+
+    finish()
+
+    assert registration_on(planning, freed) == "[Chloé]"
+    assert registration_on(planning, kept) == "[~~Bruno~~]"

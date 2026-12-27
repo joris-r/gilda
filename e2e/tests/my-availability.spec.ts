@@ -81,6 +81,7 @@ test.describe('My availability: My preferences', () => {
 
   // /planning/ui/component-preference/choice-change
   // /planning/operations/set-preference/deleted
+  // /planning/ui/component-preference/choice-change/deleted
   test('"—" deletes it', async ({ page, request }) => {
     const slug = await openAvailability(page, request, [['thursday', '10:00', '13:00']])
     await selector(page, 'Thursday').selectOption({ label: 'Possible' })
@@ -113,7 +114,9 @@ test.describe('My availability: My preferences', () => {
     await expect(selector(page, 'Saturday')).toHaveValue('possible')
   })
 
-  // /common/ui/general/failed
+  // /planning/ui/component-preference/choice-change/failed
+  // /planning/ui/page-my-availability/failed
+  // /planning/ui/page-my-availability/error
   test('when the server fails: the generic error', async ({ page, request }) => {
     await openAvailability(page, request, [['thursday', '10:00', '13:00']])
     await page.route('**/availability/preferences/**', (route) =>
@@ -187,10 +190,13 @@ async function openNote(page: Page) {
 }
 
 test.describe('My availability: Add an absence', () => {
-  // /planning/ui/my-availability/add-absence
+  // /planning/ui/page-my-availability/add-absence-click
+  // /planning/ui/dialog-add-an-absence/submit
+  // /planning/ui/dialog-add-an-absence/submit/added
   // /planning/operations/add-absence/added
-  // /planning/ui/my-availability/absences
-  // /ui/forms/success
+  // /planning/ui/page-my-availability/absences
+  // /planning/ui/page-my-availability/refresh
+  // /planning/ui/page-my-availability/refresh/shown
   test('adding closes the dialog and shows the absence', async ({ page, request }) => {
     await openAvailability(page, request, [], { absences: [DEC] })
 
@@ -226,7 +232,8 @@ test.describe('My availability: Add an absence', () => {
     })
   }
 
-  // /common/ui/general/close
+  // /planning/ui/dialog-add-an-absence/first
+  // /planning/ui/dialog-add-an-absence/last
   test('opened again after Cancel, its fields are empty', async ({ page, request }) => {
     await openAvailability(page, request, [])
     let dialog = await openAddAbsence(page)
@@ -239,7 +246,8 @@ test.describe('My availability: Add an absence', () => {
     await expect(to(dialog)).toHaveValue('')
   })
 
-  // /planning/ui/my-availability/add-absence
+  // /planning/ui/dialog-add-an-absence/first
+  // /planning/ui/dialog-add-an-absence/last
   test('opened again after adding, its fields are empty', async ({ page, request }) => {
     await openAvailability(page, request, [])
     let dialog = await openAddAbsence(page)
@@ -278,7 +286,9 @@ test.describe('My availability: Add an absence', () => {
 })
 
 test.describe('My availability: Edit the absence', () => {
-  // /planning/ui/my-availability/edit-absence
+  // /planning/ui/page-my-availability/edit-absence-click
+  // /planning/ui/dialog-edit-the-absence/first
+  // /planning/ui/dialog-edit-the-absence/last
   test('opens the dialog "Edit the absence", filled with the absence', async ({
     page,
     request,
@@ -293,9 +303,10 @@ test.describe('My availability: Edit the absence', () => {
     await expect(dialog.getByRole('button', { name: 'Close' })).toBeVisible()
   })
 
-  // /planning/ui/my-availability/edit-absence
+  // /planning/ui/dialog-edit-the-absence/submit
+  // /planning/ui/dialog-edit-the-absence/submit/edited
+  // /planning/ui/page-my-availability/refresh/shown
   // /planning/operations/edit-absence/edited
-  // /ui/forms/success
   test('Save closes the dialog and shows the absence edited', async ({ page, request }) => {
     await openAvailability(page, request, [], { absences: [NOV] })
 
@@ -311,7 +322,8 @@ test.describe('My availability: Edit the absence', () => {
     await expect(line(page, 'Mon 9 Nov 2037 – Fri 20 Nov 2037')).toHaveCount(1)
   })
 
-  // /planning/ui/my-availability/edit-absence
+  // /planning/ui/page-my-availability/edit-absence-click
+  // /planning/ui/dialog-edit-the-absence/last
   test('opened again after a Save, it is filled with the absence edited', async ({
     page,
     request,
@@ -341,7 +353,7 @@ test.describe('My availability: Edit the absence', () => {
     await expect(line(page, NOV_SHOWN)).toHaveCount(1)
   })
 
-  // /common/ui/general/close
+  // /planning/ui/dialog-edit-the-absence/last
   test('opened again after Cancel, it is filled with the absence', async ({ page, request }) => {
     await openAvailability(page, request, [], { absences: [NOV] })
     let dialog = await openEditAbsence(page, NOV_SHOWN)
@@ -370,7 +382,9 @@ test.describe('My availability: Edit the absence', () => {
 })
 
 test.describe('My availability: Delete the absence', () => {
-  // /planning/ui/my-availability/delete-absence
+  // /planning/ui/dialog-delete-the-absence/confirm-click
+  // /planning/ui/dialog-delete-the-absence/confirm-click/deleted
+  // /planning/ui/page-my-availability/refresh/shown
   // /planning/operations/delete-absence/deleted
   test('Delete removes the absence', async ({ page, request }) => {
     await openAvailability(page, request, [], { absences: [NOV, DEC] })
@@ -386,7 +400,8 @@ test.describe('My availability: Delete the absence', () => {
     await expect(line(page, NOV_SHOWN)).toHaveCount(0)
   })
 
-  // /planning/ui/my-availability/delete-absence
+  // /planning/ui/page-my-availability/delete-absence-click
+  // /planning/ui/dialog-delete-the-absence/question
   test('asks with the dates of the absence', async ({ page, request }) => {
     await openAvailability(page, request, [], { absences: [NOV, DEC] })
 
@@ -411,6 +426,7 @@ test.describe('My availability: Delete the absence', () => {
 
   // /common/ui/general/failure
   // /common/ui/general/failed
+  // /planning/ui/dialog-delete-the-absence/error
   test('when the server fails: the generic error in the confirmation', async ({
     page,
     request,
@@ -427,7 +443,8 @@ test.describe('My availability: Delete the absence', () => {
 })
 
 test.describe('My availability: Note for the managers', () => {
-  // /planning/ui/my-availability/edit-note
+  // /planning/ui/page-my-availability/edit-note-click
+  // /planning/ui/dialog-note-for-the-managers/text
   test('the edit icon opens the dialog "Note for the managers", filled with the note', async ({
     page,
     request,
@@ -441,7 +458,8 @@ test.describe('My availability: Note for the managers', () => {
     await expect(dialog.getByRole('button', { name: 'Close' })).toBeVisible()
   })
 
-  // /planning/ui/my-availability/edit-note
+  // /planning/ui/page-my-availability/edit-note-click
+  // /planning/ui/dialog-note-for-the-managers/text
   test('without a note, the dialog opens empty', async ({ page, request }) => {
     await openAvailability(page, request, [])
 
@@ -450,7 +468,9 @@ test.describe('My availability: Note for the managers', () => {
     await expect(noteText(dialog)).toHaveValue('')
   })
 
-  // /planning/ui/my-availability/edit-note
+  // /planning/ui/dialog-note-for-the-managers/submit
+  // /planning/ui/dialog-note-for-the-managers/submit/set
+  // /planning/ui/page-my-availability/refresh/shown
   // /planning/operations/set-note/set
   // /planning/ui/page-my-availability/note
   test('Save closes the dialog and shows the note', async ({ page, request }) => {
@@ -467,7 +487,9 @@ test.describe('My availability: Note for the managers', () => {
     await expect(inNote(page, NOTE)).toBeVisible()
   })
 
-  // /planning/ui/my-availability/edit-note
+  // /planning/ui/dialog-note-for-the-managers/text
+  // /planning/ui/dialog-note-for-the-managers/submit
+  // /api/general/trimmed
   // /planning/operations/set-note/set
   test('the Text is one line: Enter saves it, trimmed', async ({ page, request }) => {
     await openAvailability(page, request, [])
@@ -482,7 +504,8 @@ test.describe('My availability: Note for the managers', () => {
     await expect(inNote(page, 'Mornings only.')).toBeVisible()
   })
 
-  // /planning/ui/my-availability/edit-note
+  // /planning/ui/page-my-availability/edit-note-click
+  // /planning/ui/dialog-note-for-the-managers/text
   test('opened again after a Save, it is filled with the note saved', async ({ page, request }) => {
     await openAvailability(page, request, [], { note: NOTE })
     let dialog = await openNote(page)
@@ -544,9 +567,13 @@ test.describe('My availability: Note for the managers', () => {
     await expect(inNote(page, NOTE)).toBeVisible()
   })
 
-  // /planning/ui/my-availability/delete-note
+  // /planning/ui/page-my-availability/delete-note-click
+  // /planning/ui/dialog-delete-the-note/confirm-click
+  // /planning/ui/dialog-delete-the-note/confirm-click/deleted
+  // /planning/ui/page-my-availability/refresh/shown
   // /planning/operations/delete-note/deleted
-  // /planning/ui/my-availability/none
+  // /planning/ui/page-my-availability/note
+  // /planning/ui/page-my-availability/delete-note
   test('the delete icon asks, then Delete shows "None"', async ({ page, request }) => {
     await openAvailability(page, request, [], { note: NOTE })
 
@@ -562,6 +589,27 @@ test.describe('My availability: Note for the managers', () => {
     await page.reload()
     await datastarReady(page)
     await expect(inNote(page, 'None')).toBeVisible()
+  })
+
+  // /planning/ui/dialog-delete-the-note/error
+  // /common/ui/general/failed
+  test('when Delete fails: the generic error in the confirmation, and the note stays', async ({
+    page,
+    request,
+  }) => {
+    await openAvailability(page, request, [], { note: NOTE })
+    await page.route('**/availability/note/delete', (route) =>
+      route.fulfill({ status: 500, body: 'failure' }),
+    )
+    await page.getByRole('button', { name: 'Delete the note' }).click()
+    const confirmation = page.getByRole('dialog', { name: 'Delete the note?', exact: true })
+
+    await confirmation.getByRole('button', { name: 'Delete', exact: true }).click()
+
+    await expect(confirmation.getByText(GENERIC).filter({ visible: true })).toBeVisible()
+    await page.reload()
+    await datastarReady(page)
+    await expect(inNote(page, NOTE)).toBeVisible()
   })
 
   for (const way of ['Cancel', 'Escape']) {
@@ -581,7 +629,7 @@ test.describe('My availability: Note for the managers', () => {
     })
   }
 
-  // /common/ui/general/close
+  // /planning/ui/dialog-note-for-the-managers/text
   test('opened again after Cancel, it is filled with the note', async ({ page, request }) => {
     await openAvailability(page, request, [], { note: NOTE })
     let dialog = await openNote(page)
@@ -596,6 +644,7 @@ test.describe('My availability: Note for the managers', () => {
   // /common/ui/general/failure
   // /common/ui/general/failed
   // /common/ui/general/kept
+  // /planning/ui/dialog-note-for-the-managers/error
   test('when the server fails: the generic error in the dialog, and what was typed stays', async ({
     page,
     request,
@@ -626,8 +675,25 @@ const ORDER = "The end date can't be before the start date."
 const PAST = "The end date can't be before today."
 const OVERLAP = 'This absence overlaps another one.'
 
+/** Holds the saves of the selectors until the test answers them, in the order of the choices: each
+ * runs once answered, or fails with the status given. */
+async function holdSaves(page: Page) {
+  const answers: ((status?: number) => Promise<void>)[] = []
+  await page.route('**/availability/preferences/**', async (route) => {
+    await new Promise<void>((resolve) =>
+      answers.push(async (status) => {
+        if (status) await route.fulfill({ status, body: 'failure' })
+        else await route.fulfill({ response: await route.fetch() })
+        resolve()
+      }),
+    )
+  })
+  return answers
+}
+
 test.describe('My availability: the selector shows the value saved', () => {
-  // /planning/ui/my-availability/saved-value
+  // /planning/ui/component-preference/choice-change/failed
+  // /planning/ui/page-my-availability/failed
   test('a failed save puts the selector back on the value it opened with', async ({
     page,
     request,
@@ -643,7 +709,8 @@ test.describe('My availability: the selector shows the value saved', () => {
     await expect(selector(page, 'Thursday')).toHaveValue('')
   })
 
-  // /planning/ui/my-availability/saved-value
+  // /planning/ui/component-preference/choice-change/failed
+  // /planning/ui/page-my-availability/failed
   test('a failed save puts the selector back on the value saved last', async ({
     page,
     request,
@@ -661,7 +728,7 @@ test.describe('My availability: the selector shows the value saved', () => {
     await expect(selector(page, 'Thursday')).toHaveValue('preferred')
   })
 
-  // /planning/ui/my-availability/saved-value
+  // /planning/ui/component-preference/choice-change
   test('while a save runs, the selector shows the value chosen', async ({ page, request }) => {
     const slug = await openAvailability(page, request, [['thursday', '10:00', '13:00']])
     let release: () => void = () => {}
@@ -679,7 +746,7 @@ test.describe('My availability: the selector shows the value saved', () => {
     await expect(selector(page, 'Thursday')).toHaveValue('preferred')
   })
 
-  // /planning/ui/my-availability/saved-value
+  // /planning/ui/component-preference/choice-change/set
   test('two saves answered in the other order show the value of the answer that came last', async ({
     page,
     request,
@@ -707,7 +774,66 @@ test.describe('My availability: the selector shows the value saved', () => {
     await expect(selector(page, 'Thursday')).toHaveValue('preferred')
   })
 
-  // /planning/ui/my-availability/saved-value
+  // /planning/ui/component-preference/choice-change/set
+  test('while another save runs, an answer shows the value it saved at once', async ({
+    page,
+    request,
+  }) => {
+    await openAvailability(page, request, [['thursday', '10:00', '13:00']])
+    const answers = await holdSaves(page)
+    await selector(page, 'Thursday').selectOption({ label: 'Preferred' })
+    await expect.poll(() => answers.length).toBe(1)
+    await selector(page, 'Thursday').selectOption({ label: 'Possible' })
+    await expect.poll(() => answers.length).toBe(2)
+    await expect(selector(page, 'Thursday')).toHaveValue('possible')
+
+    await answers[0]()
+
+    await expect(selector(page, 'Thursday')).toHaveValue('preferred')
+    await answers[1]()
+    await expect(selector(page, 'Thursday')).toHaveValue('possible')
+  })
+
+  // /planning/ui/component-preference/choice-change/failed
+  // /planning/ui/page-my-availability/failed
+  test('while another save runs, a failed one shows the value saved last at once', async ({
+    page,
+    request,
+  }) => {
+    await openAvailability(page, request, [['thursday', '10:00', '13:00']])
+    const answers = await holdSaves(page)
+    await selector(page, 'Thursday').selectOption({ label: 'Preferred' })
+    await expect.poll(() => answers.length).toBe(1)
+    await selector(page, 'Thursday').selectOption({ label: 'Possible' })
+    await expect.poll(() => answers.length).toBe(2)
+
+    await answers[1](500)
+
+    await expect(page.locator('main').getByText(GENERIC).filter({ visible: true })).toBeVisible()
+    await expect(selector(page, 'Thursday')).toHaveValue('')
+    await answers[0]()
+    await expect(selector(page, 'Thursday')).toHaveValue('preferred')
+  })
+
+  // /planning/ui/page-my-availability/saved
+  test('a save that works clears the error of a failed one', async ({ page, request }) => {
+    await openAvailability(page, request, [['thursday', '10:00', '13:00']])
+    await page.route('**/availability/preferences/**', (route) =>
+      route.fulfill({ status: 500, body: 'failure' }),
+    )
+    await selector(page, 'Thursday').selectOption({ label: 'Preferred' })
+    const error = page.locator('main').getByText(GENERIC).filter({ visible: true })
+    await expect(error).toBeVisible()
+    await page.unroute('**/availability/preferences/**')
+
+    await selector(page, 'Thursday').selectOption({ label: 'Possible' })
+
+    await expect(error).toHaveCount(0)
+    await expect(selector(page, 'Thursday')).toHaveValue('possible')
+  })
+
+  // /planning/ui/component-preference/choice-change/failed
+  // /planning/ui/page-my-availability/failed
   test('a failed "—" puts the selector back on the value saved last', async ({ page, request }) => {
     const slug = await openAvailability(page, request, [['thursday', '10:00', '13:00']])
     await selector(page, 'Thursday').selectOption({ label: 'Preferred' })
@@ -779,7 +905,7 @@ test.describe('My availability: the absences dialogs refuse', () => {
     })
   }
 
-  // /ui/forms/fresh
+  // /planning/ui/dialog-add-an-absence/error
   // /planning/ui/dialog-add-an-absence/submit/dates
   test('Add an absence opened again shows no message of the earlier try', async ({
     page,
@@ -798,7 +924,7 @@ test.describe('My availability: the absences dialogs refuse', () => {
     await expect(dialog.getByText(ORDER, { exact: true })).toBeHidden()
   })
 
-  // /ui/forms/fresh
+  // /planning/ui/dialog-edit-the-absence/error
   // /common/ui/general/failed
   test('Edit the absence opened again after a failure shows no error', async ({
     page,
@@ -866,9 +992,12 @@ async function listedOnMyAssociations(page: Page, days: number) {
 }
 
 test.describe('My availability: registrations during a new absence', () => {
-  // /planning/ui/my-availability/absence-registrations
+  // /planning/ui/page-my-availability/ask
+  // /planning/ui/page-my-availability/cancel-dialog
+  // /planning/ui/dialog-cancel-the-registrations/question
+  // /planning/ui/dialog-cancel-the-registrations/confirm-click
+  // /planning/ui/dialog-cancel-the-registrations/confirm-click/cancelled
   // /planning/operations/cancel-registrations/cancelled
-  // /ui/forms/success
   test('adding an absence over registrations asks; "Yes, cancel them" cancels them', async ({
     page,
     request,
@@ -894,7 +1023,7 @@ test.describe('My availability: registrations during a new absence', () => {
   })
 
   for (const way of ['Keep them', 'Escape']) {
-    // /planning/ui/my-availability/absence-registrations
+    // /planning/ui/dialog-cancel-the-registrations/keep
     // /common/ui/general/confirmation
     // /common/ui/general/close
     test(`${way} closes the confirmation, changing nothing`, async ({ page, request }) => {
@@ -937,6 +1066,30 @@ test.describe('My availability: registrations during a new absence', () => {
     await confirmation.getByRole('button', { name: 'Yes, cancel them' }).click()
     await expect(confirmation).toBeHidden()
     await expect(await listedOnMyAssociations(page, 3)).toHaveCount(0)
+    await expect(await listedOnMyAssociations(page, 2)).toHaveCount(1)
+  })
+
+  // /planning/ui/dialog-cancel-the-registrations/error
+  // /common/ui/general/failed
+  test('when "Yes, cancel them" fails: the generic error in the confirmation', async ({
+    page,
+    request,
+  }) => {
+    const slug = await openAvailability(page, request, EVERY_DAY)
+    await signUpFor(page.request, slug, inDays(2), '10:00', '13:00')
+    const dialog = await openAddAbsence(page)
+    await from(dialog).fill(inDays(2))
+    await to(dialog).fill(inDays(2))
+    await dialog.getByRole('button', { name: 'Add absence' }).click()
+    const confirmation = asked(page, [registrationIn(2)])
+    await expect(confirmation).toBeVisible()
+    await page.route('**/cancel-registrations', (route) =>
+      route.fulfill({ status: 500, body: 'failure' }),
+    )
+
+    await confirmation.getByRole('button', { name: 'Yes, cancel them' }).click()
+
+    await expect(confirmation.getByText(GENERIC).filter({ visible: true })).toBeVisible()
     await expect(await listedOnMyAssociations(page, 2)).toHaveCount(1)
   })
 })

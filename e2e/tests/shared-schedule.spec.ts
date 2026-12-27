@@ -53,7 +53,7 @@ function dayGroup(page: Page, weeksAhead: number) {
 }
 
 test.describe('Shared schedule', () => {
-  // /planning/ui/shared-schedule/shown
+  // /planning/ui/component-weeks/occurrence-click
   test('clicking an occurrence opens no menu', async ({ page, request, browser }) => {
     const link = await shareSchedule(page, request)
     const visitor = await openSignedOut(link, browser)
@@ -70,7 +70,9 @@ test.describe('Shared schedule', () => {
     expect(requests.filter((url) => url.includes('/menu'))).toEqual([])
   })
 
-  // /planning/ui/schedule/more
+  // /planning/ui/page-shared-schedule/more-weeks
+  // /planning/ui/page-shared-schedule/more-weeks/schedule
+  // /planning/ui/component-weeks/more-click
   test('"More weeks", at the end, adds four more each time', async ({ page, request, browser }) => {
     const link = await shareSchedule(page, request)
     const visitor = await openSignedOut(link, browser)
@@ -85,6 +87,7 @@ test.describe('Shared schedule', () => {
   })
 
   // /common/ui/general/failed
+  // /planning/ui/page-shared-schedule/error
   test('"More weeks" when the server fails: the generic error', async ({
     page,
     request,
@@ -115,6 +118,32 @@ test.describe('Shared schedule', () => {
         .first(),
     ).toBeVisible()
     await expect(visitor.getByRole('button', { name: 'Plus de semaines' })).toBeVisible()
+  })
+
+  // /planning/ui/page-shared-schedule/scroll-today
+  test('it opens scrolled so that the Today line is at the top, below the header', async ({
+    page,
+    request,
+    browser,
+  }) => {
+    const link = await shareSchedule(page, request)
+    const context = await browser.newContext({ viewport: { width: 1280, height: 400 } })
+    const visitor = await context.newPage()
+
+    await visitor.goto(link)
+    await datastarReady(visitor)
+
+    const today = visitor
+      .locator('main')
+      .getByText(/^Today · /)
+      .filter({ visible: true })
+    await expect(async () => {
+      const line = (await today.boundingBox())!
+      const header = (await visitor.getByRole('banner').boundingBox())!
+      expect(Math.abs(line.y - (header.y + header.height))).toBeLessThanOrEqual(1)
+    }).toPass()
+    expect(await visitor.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+    await context.close()
   })
 })
 
@@ -179,7 +208,7 @@ test.describe('Shared schedule: once today changes', () => {
     ).toBe(true)
   })
 
-  // /planning/ui/page-shared-schedule/new-day
+  // /planning/ui/page-shared-schedule/new-day/failed
   test('when it fails, it stays as it was, with no message', async ({ page, request, browser }) => {
     const link = await shareSchedule(page, request)
     const slug = /\/association\/([^/]+)\/slots/.exec(page.url())![1]
@@ -207,7 +236,7 @@ test.describe('Shared schedule: once today changes', () => {
     await expect(visitor.locator('main').getByText(INVALID)).toHaveCount(0)
   })
 
-  // /planning/ui/shared-schedule/gone
+  // /planning/ui/page-shared-schedule/new-day/unknown
   // /planning/ui/page-shared-schedule/new-day
   test('a link revoked meanwhile shows as no longer valid', async ({ page, request, browser }) => {
     const link = await shareSchedule(page, request)
@@ -225,7 +254,7 @@ test.describe('Shared schedule: once today changes', () => {
 })
 
 test.describe('Shared schedule: a link that is gone', () => {
-  // /planning/ui/shared-schedule/gone
+  // /planning/ui/page-shared-schedule/more-weeks/unknown
   test('"More weeks" shows "This link is no longer valid." and no generic error', async ({
     page,
     request,

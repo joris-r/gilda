@@ -1,5 +1,5 @@
-"""The statements of `## General` of the operations, each checked by one test over a table of the
-actions of the screens. The table is compared with the routes of the application, so that a new
+"""The statements that hold for every action of the screens, each checked by one test over a table
+of these actions. The table is compared with the routes of the application, so that a new
 action cannot miss its row."""
 
 import html
@@ -81,9 +81,7 @@ class World:
         self.absence = add_absence_of(
             client, association, day_of_week("monday", 5), day_of_week("tuesday", 5)
         )
-        self.away = add_absence_of(
-            client, association, day_of_week("thursday", 2), day_of_week("thursday", 2)
-        )
+        add_absence_of(client, association, day_of_week("thursday", 2), day_of_week("thursday", 2))
         assert GENERIC not in shown_text(save_note(client, self.slug, "Mornings"))
         self.own = self._registered(client, association, day_of_week("thursday", 1))
         self.proposed = self._registered(self.bruno, association, day_of_week("thursday", 2))
@@ -408,7 +406,6 @@ ACTIONS: dict[str, Action] = {
         names={"displayName": _signed_in_name},
     ),
     "language": Action("/language", lambda w: {"language": "fr"}, user=False, association=False),
-    "notice": Action("/notice", method="GET", user=False, association=False),
     # Associations and members
     "create association": Action(
         "/association/new",
@@ -514,7 +511,6 @@ ACTIONS: dict[str, Action] = {
         ids=("slot_id",),
         member="user_id",
     ),
-    "members' preferences again": Action(A + "/slots/preferences", method="GET"),
     "create share link": Action(A + "/slots/share-link"),
     "revoke share link": Action(A + "/slots/share-link/revoke"),
     # My availability
@@ -542,12 +538,10 @@ ACTIONS: dict[str, Action] = {
         params=lambda w: {"absence_id": w.absence["id"]},
         ids=("absence_id",),
     ),
-    "cancel absence registrations": Action(
-        A + "/availability/absences/{absence_id:str}/cancel-registrations",
+    "cancel registrations": Action(
+        A + "/availability/cancel-registrations",
         lambda w: {"registrations": [w.proposed["id"]]},
-        lambda w: {"absence_id": w.away["id"]},
         wrong={"registrations": ["not a list"]},
-        ids=("absence_id",),
     ),
     "set note": Action(
         A + "/availability/note", lambda w: {"text": "Evenings"}, wrong={"text": TEXT}
@@ -624,8 +618,6 @@ UNSEEN = {
     "request sign-in code",
     "sign in by code",
     "language",
-    "notice",
-    "members' preferences again",
     "more weeks",
     "weeks again",
     "open menu",
@@ -696,7 +688,6 @@ def test_every_route_is_an_action_of_the_table_or_a_page() -> None:
 
 
 READS = {
-    "members' preferences again",
     "more weeks",
     "weeks again",
     "open menu",
@@ -738,7 +729,6 @@ def test_each_action_succeeds_with_what_its_screen_sends(action: Action, world: 
 
 
 # /api/general/signed-out
-# /core/operations/general/refused
 @pytest.mark.parametrize("action", _rows(lambda a: a.user))
 def test_signed_out_an_action_leads_to_sign_in_and_changes_nothing(
     action: Action, refusing: World
@@ -786,7 +776,6 @@ def _malformed_rows() -> list[Any]:
 
 
 # /api/general/malformed
-# /core/operations/general/refused
 # /core/model/name/long
 # /core/model/name/line
 # /core/model/email/long
@@ -944,9 +933,8 @@ def _id_rows() -> list[Any]:
 # /planning/operations/set-preference/unknown
 # /planning/operations/edit-absence/unknown
 # /planning/operations/delete-absence/unknown
-# /planning/operations/cancel-absence-registrations/unknown
 # /planning/operations/change-registration/unknown
-# /core/operations/general/refused
+# /planning/ui/general/unknown
 @pytest.mark.parametrize(("action", "name"), _id_rows())
 def test_an_id_that_is_no_id_is_refused_and_changes_nothing(
     action: Action, name: str, refusing: World
@@ -959,7 +947,7 @@ def test_an_id_that_is_no_id_is_refused_and_changes_nothing(
 
 
 # /planning/operations/set-preference/unknown
-# /core/operations/general/refused
+# /planning/ui/component-preference/choice-change/unknown
 @pytest.mark.parametrize("key", ["set member preference", "set my preference"])
 def test_deleting_the_preference_of_a_slot_id_that_is_no_id_is_refused(
     key: str, refusing: World
@@ -990,8 +978,11 @@ def _member_rows() -> list[Any]:
     ]
 
 
-# /core/operations/general/not-member
-# /core/operations/general/refused
+# /core/operations/change-role/not-member
+# /core/operations/remove-member/not-member
+# /core/operations/send-invitation/not-member
+# /planning/operations/set-preference/not-member
+# /planning/operations/register/not-member
 @pytest.mark.parametrize(("action", "value"), _member_rows())
 def test_a_member_given_that_is_no_user_is_refused_and_changes_nothing(
     action: Action, value: Any, refusing: World
@@ -1010,12 +1001,12 @@ def test_a_member_given_that_is_no_user_is_refused_and_changes_nothing(
 
 
 # /planning/operations/cancel-registrations/not-own
-# /core/operations/general/refused
+# /planning/ui/general/not-own
 @pytest.mark.parametrize("value", ["not an id", 12])
 def test_a_registration_given_that_is_no_id_is_refused_and_changes_nothing(
     value: Any, refusing: World
 ) -> None:
-    action = ACTIONS["cancel absence registrations"]
+    action = ACTIONS["cancel registrations"]
     signals = {"registrations": [refusing.proposed["id"], value]}
 
     response = action.run(_signed_in(action, refusing), refusing, signals)
@@ -1025,8 +1016,30 @@ def test_a_registration_given_that_is_no_id_is_refused_and_changes_nothing(
     assert refusing.unchanged()
 
 
-# /core/operations/general/unknown-association
-# /core/operations/general/refused
+# /core/operations/delete-association/manager
+# /core/operations/set-local-name/member
+# /core/operations/update-association/manager
+# /planning/operations/set-preference/member
+# /planning/operations/add-absence/member
+# /planning/operations/edit-absence/member
+# /planning/operations/delete-absence/member
+# /planning/operations/cancel-registrations/member
+# /planning/operations/set-note/member
+# /planning/operations/delete-note/member
+# /planning/operations/get-schedule/member
+# /planning/operations/show-occurrence/member
+# /planning/operations/register/member
+# /planning/operations/change-registration/member
+# /planning/operations/add-slot/manager
+# /planning/operations/edit-slot/manager
+# /planning/operations/delete-slot/manager
+# /planning/operations/add-closure/manager
+# /planning/operations/edit-closure/manager
+# /planning/operations/delete-closure/manager
+# /planning/operations/set-planning-period/manager
+# /planning/operations/clear-planning-period/manager
+# /planning/operations/create-share-link/manager
+# /planning/operations/revoke-share-link/manager
 @pytest.mark.parametrize("action", _rows(lambda a: a.association))
 def test_an_association_that_does_not_exist_is_refused_and_changes_nothing(
     action: Action, refusing: World
@@ -1038,7 +1051,7 @@ def test_an_association_that_does_not_exist_is_refused_and_changes_nothing(
     assert_read_refused(action, response)
 
 
-# /core/operations/general/stays-deleted
+# /core/operations/sign-out/signed-out
 @pytest.mark.parametrize("action", _rows(lambda a: a.user and a.method == "POST"))
 def test_a_session_signed_out_while_an_action_of_it_runs_stays_deleted(
     action: Action, bare_world: World, server: Any
@@ -1064,7 +1077,6 @@ def noon_world(client: Any, new_client: Callable[[], Any]) -> World:
 
 # /core/operations/use-session/ended
 # /api/general/signed-out
-# /core/operations/general/refused
 @pytest.mark.parametrize("action", _rows(lambda a: a.user))
 def test_a_shared_session_6_hours_old_is_signed_out_and_its_action_changes_nothing(
     action: Action, noon_world: World

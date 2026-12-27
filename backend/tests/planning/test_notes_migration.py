@@ -54,7 +54,7 @@ def notes_after_migrating(url: str, notes: list[str]) -> list[str | None]:
 
 
 # /planning/migrations/notes/existing
-# /planning/model/note/text
+# /planning/model/note-text/trimmed
 def test_trims_the_notes_and_deletes_the_empty_ones(
     scratch_database: str,  # noqa: F811
 ) -> None:
@@ -85,7 +85,7 @@ def test_trims_the_notes_and_deletes_the_empty_ones(
 
 
 # /planning/migrations/notes/existing
-# /planning/model/note/text
+# /planning/model/note-text/line
 def test_joins_the_lines_of_a_note_with_one_space(
     scratch_database: str,  # noqa: F811
 ) -> None:
@@ -108,7 +108,7 @@ def test_joins_the_lines_of_a_note_with_one_space(
 
 
 # /planning/migrations/notes/existing
-# /planning/model/note/text
+# /planning/model/note-text/long
 def test_cuts_the_notes_to_200_characters_and_trims_again(
     scratch_database: str,  # noqa: F811
 ) -> None:

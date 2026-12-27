@@ -23,6 +23,7 @@ import {
 
 const GENERIC = 'Something went wrong. Try again.'
 const TAKEN = 'Someone took this slot in the meantime.'
+const PAST = 'This day is past.'
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -89,7 +90,10 @@ test.describe('Schedule', () => {
     })
   }
 
-  // /planning/ui/schedule/more
+  // /planning/ui/page-schedule/more-weeks
+  // /planning/ui/page-schedule/more-weeks/schedule
+  // /planning/ui/page-schedule/weeks
+  // /planning/ui/component-weeks/more-click
   test('"More weeks", at the end, adds four more', async ({ page, request }) => {
     await openSchedule(page, request)
     const last = await weekHeadings(page).last().textContent()
@@ -103,7 +107,8 @@ test.describe('Schedule', () => {
     ).toBeVisible()
   })
 
-  // /planning/ui/schedule/more
+  // /planning/ui/page-schedule/more-weeks
+  // /planning/ui/page-schedule/more-weeks/schedule
   test('"More weeks" adds four more each time', async ({ page, request }) => {
     await openSchedule(page, request)
 
@@ -117,7 +122,8 @@ test.describe('Schedule', () => {
     ).toBeVisible()
   })
 
-  // /planning/ui/schedule/more
+  // /planning/ui/page-schedule/more-weeks
+  // /planning/ui/page-schedule/more-weeks/schedule
   test('the weeks added keep the occurrences shown', async ({ page, request }) => {
     await openSchedule(page, request)
 
@@ -129,6 +135,7 @@ test.describe('Schedule', () => {
   })
 
   // /common/ui/general/failed
+  // /planning/ui/page-schedule/error
   test('"More weeks" when the server fails: the generic error', async ({ page, request }) => {
     await openSchedule(page, request)
     await page.route('**/weeks', (route) => route.fulfill({ status: 500, body: 'failure' }))
@@ -194,7 +201,7 @@ function menuTitle(page: Page, weeksAhead: number) {
 }
 
 test.describe('Schedule menu', () => {
-  // /planning/ui/schedule/menu
+  // /planning/ui/component-weeks/occurrence-click
   test('clicking an occurrence before today opens nothing', async ({ page, request }) => {
     await openSchedule(page, request)
 
@@ -215,9 +222,50 @@ test.describe('Schedule menu', () => {
     await expect(menuTitle(page, 2)).toBeHidden()
   })
 
+  // /planning/ui/dialog-occurrence-menu/close
+  test('its close button closes the menu', async ({ page, request }) => {
+    await openSchedule(page, request)
+    await dayGroup(page, 2).getByRole('listitem').click()
+    await expect(menuTitle(page, 2)).toBeVisible()
+
+    await menu(page).getByRole('button', { name: 'Close' }).click()
+
+    await expect(menuTitle(page, 2)).toBeHidden()
+  })
+
+  // /planning/ui/dialog-occurrence-menu/outside
+  test('a click outside the menu closes it', async ({ page, request }) => {
+    await openSchedule(page, request)
+    await dayGroup(page, 2).getByRole('listitem').click()
+    await expect(menuTitle(page, 2)).toBeVisible()
+
+    await weekHeadings(page).last().click()
+
+    await expect(menuTitle(page, 2)).toBeHidden()
+  })
+
+  // /planning/ui/dialog-occurrence-menu/outside
+  test('a click outside "Cancel this registration?" leaves the menu open', async ({
+    page,
+    request,
+  }) => {
+    await openSchedule(page, request)
+    await dayGroup(page, 1).getByRole('listitem').click()
+    await page.getByRole('button', { name: 'Cancel registration…' }).click()
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Cancel this registration?' })
+    await expect(dialog).toBeVisible()
+
+    await page.mouse.click(5, 5)
+
+    await expect(menuTitle(page, 1)).toBeVisible()
+  })
+
   // /planning/ui/dialog-occurrence-menu/register-click
-  // /planning/ui/occurrence-menu/closes
+  // /planning/ui/dialog-occurrence-menu/register-click/self
+  // /planning/ui/page-schedule/again
+  // /planning/ui/page-schedule/again/schedule
   // /planning/operations/register/self
+  // /planning/ui/page-schedule/menu
   test('"Sign up" closes the menu and the occurrence shows the user', async ({ page, request }) => {
     await openSchedule(page, request)
     await dayGroup(page, 2).getByRole('listitem').click()
@@ -231,7 +279,7 @@ test.describe('Schedule menu', () => {
     await expect(dayGroup(page, 2).getByRole('listitem')).toHaveText('Alice')
   })
 
-  // /planning/ui/occurrence-menu/closes
+  // /planning/ui/page-schedule/again/schedule
   test('"Sign up" keeps the weeks shown', async ({ page, request }) => {
     await openSchedule(page, request)
     await page.getByRole('button', { name: 'More weeks' }).click()
@@ -245,6 +293,7 @@ test.describe('Schedule menu', () => {
   })
 
   // /common/ui/general/failed
+  // /planning/ui/dialog-occurrence-menu/error
   test('"Sign up" when the server fails: the generic error, and the menu stays', async ({
     page,
     request,
@@ -261,7 +310,9 @@ test.describe('Schedule menu', () => {
   })
 
   // /planning/ui/dialog-occurrence-menu/cancel
-  // /planning/ui/occurrence-menu/cancel-registration
+  // /planning/ui/dialog-occurrence-menu/cancel-click
+  // /planning/ui/dialog-cancel-the-registration/question
+  // /planning/ui/dialog-cancel-the-registration/keep
   test('"Cancel registration…" asks first; "Keep it" changes nothing', async ({
     page,
     request,
@@ -275,15 +326,18 @@ test.describe('Schedule menu', () => {
     await dialog.getByRole('button', { name: 'Keep it' }).click()
 
     await expect(dialog).toBeHidden()
+    await expect(menuTitle(page, 1)).toBeVisible()
     await page.reload()
     await datastarReady(page)
     await dayGroup(page, 1).getByRole('listitem').click()
     await expect(page.getByRole('button', { name: 'Cancel registration…' })).toBeVisible()
   })
 
-  // /planning/ui/occurrence-menu/cancel-registration
+  // /planning/ui/dialog-cancel-the-registration/confirm-click
+  // /planning/ui/dialog-cancel-the-registration/confirm-click/cancel
   // /planning/operations/change-registration/cancel
-  // /planning/ui/occurrence-menu/free
+  // /planning/ui/dialog-occurrence-menu/done
+  // /planning/ui/dialog-occurrence-menu/sign-up
   test('"Yes, cancel" cancels the registration and closes the dialog', async ({
     page,
     request,
@@ -299,6 +353,32 @@ test.describe('Schedule menu', () => {
     await expect(menuTitle(page, 1)).toBeHidden()
     await dayGroup(page, 1).getByRole('listitem').click()
     await expect(page.getByRole('button', { name: 'Sign up' })).toBeVisible()
+  })
+
+  // /planning/ui/dialog-cancel-the-registration/confirm-click/past
+  // /planning/ui/dialog-occurrence-menu/refused
+  // /planning/ui/dialog-occurrence-menu/show/past
+  test('a cancellation refused as past closes the confirmation, and the menu shows only its title and the message', async ({
+    page,
+    request,
+  }) => {
+    await openSchedule(page, request)
+    await dayGroup(page, 1).getByRole('listitem').click()
+    await page.getByRole('button', { name: 'Cancel registration…' }).click()
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Cancel this registration?' })
+    // Noon in Paris two weeks on: next week's Thursday is past.
+    await page.setExtraHTTPHeaders({
+      [CLOCK_SHIFT]: String(secondsToNoonInParis() + 14 * 24 * 3600),
+    })
+
+    await dialog.getByRole('button', { name: 'Yes, cancel' }).click()
+
+    await expect(menu(page).getByText(PAST).filter({ visible: true })).toBeVisible()
+    await expect(dialog).toBeHidden()
+    await expect(menuTitle(page, 1)).toBeVisible()
+    await expect(
+      menu(page).getByRole('button', { name: 'Cancel registration…' }).filter({ visible: true }),
+    ).toHaveCount(0)
   })
 })
 
@@ -363,7 +443,9 @@ async function takenInMenu(page: Page, slug: string) {
 }
 
 test.describe('Schedule menu: taking over a slot', () => {
-  // /planning/ui/occurrence-menu/take-over-ask
+  // /planning/ui/dialog-occurrence-menu/take-over-click
+  // /planning/ui/dialog-replace-the-registration/question
+  // /planning/ui/dialog-replace-the-registration/keep
   test('"Take over this slot…" asks first; "Keep it" changes nothing', async ({
     page,
     request,
@@ -382,8 +464,26 @@ test.describe('Schedule menu: taking over a slot', () => {
     await expect(dayGroup(page, 1).getByRole('listitem')).toHaveText('Alice')
   })
 
-  // /planning/ui/occurrence-menu/take-over-ask
-  // /planning/ui/occurrence-menu/closes
+  // /planning/ui/dialog-occurrence-menu/outside
+  test('a click outside "Take this slot from Alice?" leaves the menu open', async ({
+    page,
+    request,
+  }) => {
+    await openVolunteersSchedule(page, request)
+    await dayGroup(page, 1).getByRole('listitem').click()
+    await menu(page).getByRole('button', { name: 'Take over this slot…' }).click()
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Take this slot from Alice?' })
+    await expect(dialog).toBeVisible()
+
+    await page.mouse.click(5, 5)
+
+    await expect(menuTitle(page, 1)).toBeVisible()
+  })
+
+  // /planning/ui/dialog-replace-the-registration/confirm-click
+  // /planning/ui/dialog-replace-the-registration/confirm-click/self
+  // /planning/ui/dialog-occurrence-menu/done
+  // /planning/ui/page-schedule/again
   test('"Yes, take it" closes the menu and the occurrence shows the volunteer', async ({
     page,
     request,
@@ -407,8 +507,9 @@ test.describe('Schedule menu: taking over a slot', () => {
 test.describe("Schedule menu: the manager's part", () => {
   // /planning/ui/dialog-occurrence-menu/register-click
   // /planning/operations/register/proposed
-  // /planning/ui/schedule/occurrence
-  // /planning/ui/occurrence-menu/closes
+  // /planning/ui/component-weeks/occurrence
+  // /planning/ui/dialog-occurrence-menu/register-click/proposed
+  // /planning/ui/page-schedule/again
   test('a name proposes the occurrence to that member and closes the menu', async ({
     page,
     request,
@@ -425,7 +526,34 @@ test.describe("Schedule menu: the manager's part", () => {
     await expect(dayGroup(page, 2).getByRole('listitem')).toHaveText(/^\s*Bruno\s*\?\s*$/)
   })
 
+  // /planning/ui/dialog-occurrence-menu/confirm-click
+  // /planning/ui/dialog-occurrence-menu/confirm-click/confirm
+  test('"Confirm" closes the menu and the occurrence shows the registration confirmed', async ({
+    page,
+    request,
+  }) => {
+    const slug = await openManagersSchedule(page, request)
+    await propose(
+      page.request,
+      slug,
+      await userIdOf(page.request, slug, 'Bruno'),
+      dayOfWeek(4, 2).iso,
+      '10:00',
+      '13:00',
+    )
+    await page.reload()
+    await datastarReady(page)
+    await expect(dayGroup(page, 2).getByRole('listitem')).toHaveText(/^\s*Bruno\s*\?\s*$/)
+    await dayGroup(page, 2).getByRole('listitem').click()
+
+    await menu(page).getByRole('button', { name: 'Confirm', exact: true }).click()
+
+    await expect(dayGroup(page, 2).getByRole('listitem')).toHaveText(/^\s*Bruno\s*$/)
+    await expect(menuTitle(page, 2)).toBeHidden()
+  })
+
   // /common/ui/general/failed
+  // /planning/ui/dialog-occurrence-menu/error
   test('proposing when the server fails: the generic error, and the menu stays', async ({
     page,
     request,
@@ -441,7 +569,7 @@ test.describe("Schedule menu: the manager's part", () => {
     await expect(dayGroup(page, 2).getByRole('listitem')).toHaveText('')
   })
 
-  // /planning/ui/occurrence-menu/icon
+  // /planning/ui/dialog-occurrence-menu/hover
   // /planning/ui/dialog-occurrence-menu/note
   // /planning/ui/dialog-occurrence-menu/absent
   test('hovering an icon shows its text', async ({ page, request }) => {
@@ -457,8 +585,9 @@ test.describe("Schedule menu: the manager's part", () => {
     ).toHaveAttribute('title', absenceText())
   })
 
-  // /planning/ui/occurrence-menu/icon
+  // /planning/ui/dialog-occurrence-menu/icon-click
   // /planning/ui/dialog-occurrence-menu/note
+  // /planning/ui/dialog-occurrence-menu/text
   test('clicking an icon shows its text under the names, and proposes nothing', async ({
     page,
     request,
@@ -473,7 +602,8 @@ test.describe("Schedule menu: the manager's part", () => {
     await expect(dayGroup(page, 2).getByRole('listitem')).toHaveText('')
   })
 
-  // /planning/ui/occurrence-menu/icon
+  // /planning/ui/dialog-occurrence-menu/icon-click
+  // /planning/ui/dialog-occurrence-menu/text
   test('clicking the icon again hides its text', async ({ page, request }) => {
     await openManagersSchedule(page, request)
     await dayGroup(page, 2).getByRole('listitem').click()
@@ -487,7 +617,7 @@ test.describe("Schedule menu: the manager's part", () => {
     await expect(menuTitle(page, 2)).toBeVisible()
   })
 
-  // /planning/ui/occurrence-menu/icon
+  // /planning/ui/dialog-occurrence-menu/icon-click
   // /planning/ui/dialog-occurrence-menu/absent
   test('clicking another icon shows its text in place of the one shown', async ({
     page,
@@ -503,7 +633,7 @@ test.describe("Schedule menu: the manager's part", () => {
     await expect(page.getByText(NOTE, { exact: true })).toBeHidden()
   })
 
-  // /planning/ui/occurrence-menu/icon-reset
+  // /planning/ui/dialog-occurrence-menu/show/manager
   test('the text shown leaves when the menu opens on another occurrence', async ({
     page,
     request,
@@ -546,7 +676,9 @@ test.describe('Schedule menu: the Occurrence menu of a manager', () => {
     await expect(nameInMenu(page, 'Alice')).toBeHidden()
   })
 
-  // /planning/ui/occurrence-menu/move
+  // /planning/ui/dialog-occurrence-menu/move-click
+  // /planning/ui/dialog-replace-the-registration/question
+  // /planning/ui/dialog-replace-the-registration/keep
   test('a name on a taken occurrence asks to give the slot; "Keep it" changes nothing', async ({
     page,
     request,
@@ -568,8 +700,9 @@ test.describe('Schedule menu: the Occurrence menu of a manager', () => {
     await expect(dayGroup(page, 1).getByRole('listitem')).toHaveText('Alice')
   })
 
-  // /planning/ui/occurrence-menu/move
-  // /planning/operations/register/replaced
+  // /planning/ui/dialog-replace-the-registration/confirm-click
+  // /planning/ui/dialog-replace-the-registration/confirm-click/proposed
+  // /planning/ui/dialog-occurrence-menu/done
   // /planning/operations/register/proposed
   test('"Yes, give it" gives the slot to that member, proposed', async ({ page, request }) => {
     await openManagersSchedule(page, request)
@@ -588,9 +721,10 @@ test.describe('Schedule menu: the Occurrence menu of a manager', () => {
     await expect(dayGroup(page, 1).getByRole('listitem')).toHaveText(/^\s*Bruno\s*\?\s*$/)
   })
 
-  // /planning/ui/occurrence-menu/move-messages
+  // /planning/ui/dialog-replace-the-registration/confirm-click/taken
+  // /planning/ui/dialog-occurrence-menu/refused
   // /planning/operations/register/taken
-  test('"Someone took this slot in the meantime." shows in the confirmation', async ({
+  test('"Someone took this slot in the meantime." closes the confirmation and shows in the menu', async ({
     page,
     request,
   }) => {
@@ -626,12 +760,15 @@ test.describe('Schedule menu: the Occurrence menu of a manager', () => {
 
     await dialog.getByRole('button', { name: 'Yes, give it' }).click()
 
-    await expect(dialog.getByText(TAKEN).filter({ visible: true })).toBeVisible()
-    await expect(dialog.getByText(GENERIC).filter({ visible: true })).toHaveCount(0)
+    await expect(menu(page).getByText(TAKEN).filter({ visible: true })).toBeVisible()
+    await expect(dialog).toBeHidden()
+    await expect(menuTitle(page, 1)).toBeVisible()
+    await expect(page.getByText(GENERIC).filter({ visible: true })).toHaveCount(0)
   })
 
-  // /ui/forms/fresh
-  // /planning/ui/occurrence-menu/fresh
+  // /common/ui/general/failure
+  // /common/ui/general/failed
+  // /planning/ui/dialog-replace-the-registration/error
   test('the generic error of a failed give-the-slot shows in its dialog only', async ({
     page,
     request,
@@ -650,8 +787,9 @@ test.describe('Schedule menu: the Occurrence menu of a manager', () => {
     await expect(page.getByText(GENERIC).filter({ visible: true })).toHaveCount(1)
   })
 
-  // /ui/forms/fresh
-  // /planning/ui/occurrence-menu/fresh
+  // /common/ui/general/failure
+  // /common/ui/general/failed
+  // /planning/ui/dialog-cancel-the-registration/error
   test('the generic error of a failed cancellation shows in its dialog only', async ({
     page,
     request,
@@ -668,7 +806,7 @@ test.describe('Schedule menu: the Occurrence menu of a manager', () => {
     await expect(page.getByText(GENERIC).filter({ visible: true })).toHaveCount(1)
   })
 
-  // /ui/forms/fresh
+  // /common/ui/general/failure
   test('closing a failed cancellation leaves no generic error on the schedule', async ({
     page,
     request,
@@ -688,7 +826,7 @@ test.describe('Schedule menu: the Occurrence menu of a manager', () => {
     await expect(page.getByText(GENERIC).filter({ visible: true })).toHaveCount(0)
   })
 
-  // /planning/ui/occurrence-menu/fresh
+  // /planning/ui/dialog-occurrence-menu/error
   test('opened again, the menu shows no message of an earlier try', async ({ page, request }) => {
     const slug = await openManagersSchedule(page, request)
     await takenInMenu(page, slug)
@@ -716,9 +854,13 @@ async function holdMenuLoads(page: Page) {
 }
 
 test.describe('Schedule menu: its load', () => {
-  // /planning/ui/schedule/opens
+  // /planning/ui/page-schedule/open-menu
+  // /planning/ui/dialog-occurrence-menu/title
+  // /planning/ui/dialog-occurrence-menu/loading
   // /planning/ui/dialog-occurrence-menu/show
-  // /planning/ui/schedule/load-shown
+  // /planning/ui/dialog-occurrence-menu/show/manager
+  // /planning/ui/dialog-occurrence-menu/content
+  // /planning/ui/dialog-occurrence-menu/choices
   test('the menu opens at once with its title; the rest shows when the load ends', async ({
     page,
     request,
@@ -736,7 +878,7 @@ test.describe('Schedule menu: its load', () => {
     await expect(menuTitle(page, 2)).toBeVisible()
   })
 
-  // /planning/ui/schedule/latest
+  // /planning/ui/dialog-occurrence-menu/show
   test('the load of an earlier click changes nothing once a later click opened the menu', async ({
     page,
     request,
@@ -761,7 +903,7 @@ test.describe('Schedule menu: its load', () => {
     await expect(page.getByRole('button', { name: 'Sign up' })).toHaveCount(1)
   })
 
-  // /planning/ui/schedule/latest
+  // /planning/ui/dialog-occurrence-menu/show
   test('the load of a click ending after the menu closed shows nothing', async ({
     page,
     request,
@@ -781,7 +923,8 @@ test.describe('Schedule menu: its load', () => {
     await expect(page.getByRole('button', { name: 'Sign up' })).toBeHidden()
   })
 
-  // /planning/ui/schedule/load-failed
+  // /planning/ui/dialog-occurrence-menu/show/failed
+  // /planning/ui/dialog-occurrence-menu/content
   test('a load that fails shows only its title and the generic error', async ({
     page,
     request,
@@ -815,7 +958,7 @@ test.describe('Schedule menu: its load', () => {
 
 test.describe('Schedule menu: taken', () => {
   // /planning/ui/page-schedule/new-day
-  // /planning/ui/occurrence-menu/taken
+  // /planning/ui/dialog-occurrence-menu/register-click/taken
   test('after "Someone took this slot in the meantime." the Schedule shows who took it, the menu staying open', async ({
     page,
     request,
@@ -840,7 +983,8 @@ test.describe('Schedule menu: taken', () => {
     await expect(menuTitle(page, 2)).toBeVisible()
   })
 
-  // /planning/ui/occurrence-menu/taken-menu
+  // /planning/ui/dialog-occurrence-menu/show/manager
+  // /planning/ui/dialog-occurrence-menu/register-click/taken
   test('after "Someone took this slot in the meantime." the open menu shows the occurrence as it now is', async ({
     page,
     request,
@@ -869,10 +1013,8 @@ test.describe('Schedule menu: taken', () => {
   })
 })
 
-const PAST = 'This day is past.'
-
 test.describe('Schedule menu: a try from a confirmation after a message in the menu', () => {
-  // /planning/ui/occurrence-menu/fresh
+  // /planning/ui/dialog-occurrence-menu/fresh
   test('a confirmation closed without a try leaves the message of the menu', async ({
     page,
     request,
@@ -891,8 +1033,10 @@ test.describe('Schedule menu: a try from a confirmation after a message in the m
     await expect(menu(page).getByText(TAKEN).filter({ visible: true })).toBeVisible()
   })
 
-  // /planning/ui/occurrence-menu/fresh
-  test('a give-the-slot refused as past clears the earlier message of the menu', async ({
+  // /planning/ui/dialog-replace-the-registration/confirm-click/past
+  // /planning/ui/dialog-occurrence-menu/refused
+  // /planning/ui/dialog-occurrence-menu/show/past
+  test('a give-the-slot refused as past closes the confirmation, and the menu shows only its title and the message', async ({
     page,
     request,
   }) => {
@@ -909,14 +1053,14 @@ test.describe('Schedule menu: a try from a confirmation after a message in the m
 
     await dialog.getByRole('button', { name: 'Yes, give it' }).click()
 
-    await expect(dialog.getByText(PAST).filter({ visible: true })).toBeVisible()
-    await dialog.getByRole('button', { name: 'Keep it' }).click()
+    await expect(menu(page).getByText(PAST).filter({ visible: true })).toBeVisible()
     await expect(dialog).toBeHidden()
     await expect(menuTitle(page, 2)).toBeVisible()
     await expect(page.getByText(TAKEN).filter({ visible: true })).toHaveCount(0)
+    await expect(menu(page).getByText('Propose to:').filter({ visible: true })).toHaveCount(0)
   })
 
-  // /planning/ui/occurrence-menu/fresh
+  // /planning/ui/dialog-occurrence-menu/fresh
   test('a failed give-the-slot clears the earlier message of the menu', async ({
     page,
     request,
@@ -938,7 +1082,7 @@ test.describe('Schedule menu: a try from a confirmation after a message in the m
     await expect(page.getByText(TAKEN).filter({ visible: true })).toHaveCount(0)
   })
 
-  // /planning/ui/occurrence-menu/fresh
+  // /planning/ui/dialog-occurrence-menu/fresh
   test('a failed take-over clears the earlier message of the menu', async ({
     page,
     request,
@@ -1070,7 +1214,7 @@ test.describe('Schedule: once today changes', () => {
     await expect(page.getByRole('heading', { name: 'Sign in or create an account' })).toBeVisible()
   })
 
-  // /planning/ui/schedule/new-day-failed
+  // /planning/ui/page-schedule/new-day/failed
   test('when it fails, the Schedule stays as it was, with no message', async ({
     page,
     request,
@@ -1177,7 +1321,7 @@ function above(upper: Box, lower: Box) {
 }
 
 test.describe('Schedule on a narrow screen', () => {
-  // /planning/ui/schedule/narrow-lines
+  // /planning/ui/component-weeks/narrow-lines
   test('the Today line sits before the first day of the current week dated today or later', async ({
     page,
     request,
@@ -1190,7 +1334,7 @@ test.describe('Schedule on a narrow screen', () => {
     above(line, await rowBox(page, day(0, 3).label))
   })
 
-  // /planning/ui/schedule/narrow-lines
+  // /planning/ui/component-weeks/narrow-lines
   test('the Today line sits before the next day when today has none', async ({ page, request }) => {
     const day = await openNarrowOn(page, request, 4, ['monday', 'friday'])
 
@@ -1200,7 +1344,7 @@ test.describe('Schedule on a narrow screen', () => {
     above(line, await rowBox(page, day(0, 5).label))
   })
 
-  // /planning/ui/schedule/narrow-lines
+  // /planning/ui/component-weeks/narrow-lines
   test('with no day left in the current week, the Today line sits after its last day', async ({
     page,
     request,
@@ -1213,7 +1357,7 @@ test.describe('Schedule on a narrow screen', () => {
     above(line, await weekTitleBox(page, day(1, 1).label))
   })
 
-  // /planning/ui/schedule/narrow-lines
+  // /planning/ui/component-weeks/narrow-lines
   test('the Planning start line sits before the first day of its week from the first date on', async ({
     page,
     request,
@@ -1229,7 +1373,7 @@ test.describe('Schedule on a narrow screen', () => {
     above(line, await rowBox(page, day(1, 5).label))
   })
 
-  // /planning/ui/schedule/narrow-lines
+  // /planning/ui/component-weeks/narrow-lines
   test('with no day of its week from the first date on, the Planning start line sits after its last day', async ({
     page,
     request,
@@ -1245,7 +1389,7 @@ test.describe('Schedule on a narrow screen', () => {
     above(line, await weekTitleBox(page, day(2, 1).label))
   })
 
-  // /planning/ui/schedule/narrow-lines
+  // /planning/ui/component-weeks/narrow-lines
   test('the Planning end line sits after the last day of its week up to the last date', async ({
     page,
     request,
@@ -1261,7 +1405,7 @@ test.describe('Schedule on a narrow screen', () => {
     above(line, await rowBox(page, day(2, 5).label))
   })
 
-  // /planning/ui/schedule/narrow-lines
+  // /planning/ui/component-weeks/narrow-lines
   test('with no day of its week up to the last date, the Planning end line sits before its first day, below its title', async ({
     page,
     request,
@@ -1277,7 +1421,7 @@ test.describe('Schedule on a narrow screen', () => {
     above(line, await rowBox(page, day(2, 3).label))
   })
 
-  // /planning/ui/schedule/narrow-lines
+  // /planning/ui/component-weeks/narrow-order
   test('lines at the same place come in the order of their dates', async ({ page, request }) => {
     const day = await openNarrowOn(page, request, 3, ['thursday', 'friday'], (d) => [
       d(1, 1).iso,
@@ -1292,7 +1436,7 @@ test.describe('Schedule on a narrow screen', () => {
     above(end, await rowBox(page, day(1, 4).label))
   })
 
-  // /planning/ui/schedule/narrow-lines
+  // /planning/ui/component-weeks/narrow-order
   test('the Today line comes first among lines of the same date', async ({ page, request }) => {
     const day = await openNarrowOn(page, request, 3, ['monday', 'friday'], (d) => [
       d(-1, 1).iso,

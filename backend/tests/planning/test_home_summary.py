@@ -159,11 +159,13 @@ def other_user(new_client: Callable[[], Any]) -> Any:
 class TestMyAssociations:
     # /home/ui/page-my-associations/soon
     # /home/ui/page-my-associations/later
-    # /home/ui/association-summary/obsolete
+    # /home/ui/page-my-associations/obsolete
+    # /home/ui/page-my-associations/acknowledge
     # /home/ui/page-my-associations/proposed
     # /home/ui/page-my-associations/registration
     # /home/ui/page-my-associations/until
-    # /home/ui/association-summary/no-registration
+    # /home/ui/page-my-associations/no-registration
+    # /home/ui/page-my-associations/choose
     # /home/ui/page-my-associations/no-upcoming
     # /home/ui/page-my-associations/dates
     def test_example(self, planning: Planning) -> None:
@@ -200,10 +202,12 @@ class TestMyAssociations:
 
     # /home/ui/page-my-associations/soon
     # /home/ui/page-my-associations/later
-    # /home/ui/association-summary/obsolete
+    # /home/ui/page-my-associations/obsolete
+    # /home/ui/page-my-associations/acknowledge
     # /home/ui/page-my-associations/proposed
     # /home/ui/page-my-associations/until
-    # /home/ui/association-summary/no-registration
+    # /home/ui/page-my-associations/no-registration
+    # /home/ui/page-my-associations/choose
     # /home/ui/page-my-associations/no-upcoming
     # /core/ui/component-header/language-change
     def test_in_french(self, planning: Planning) -> None:
@@ -339,7 +343,7 @@ class TestSoonAndLater:
         assert bruno_rows(planning) == ["Later", proposed_line(7)]
 
     # /home/ui/page-my-associations/later
-    # /home/ui/association-summary/obsolete
+    # /home/ui/page-my-associations/obsolete
     def test_an_obsolete_one_alone_is_later_too(self, planning: Planning) -> None:
         confirmed(planning, 8)
         planning.add_closure(day(8), day(8))
@@ -380,7 +384,7 @@ class TestSoonAndLater:
 
 class TestObsolete:
     # /home/operations/list-my-associations/obsolete
-    # /planning/model/registration
+    # /planning/model/registration/obsolete
     def test_a_removed_slot_makes_its_registrations_obsolete(self, planning: Planning) -> None:
         slot = slot_on(2, planning, "14:00", "16:00")
         confirmed(planning, 2, "14:00", "16:00")
@@ -390,7 +394,7 @@ class TestObsolete:
 
     # /home/operations/list-my-associations/obsolete
     # /home/operations/list-my-associations/upcoming
-    # /planning/model/registration
+    # /planning/model/registration/obsolete
     def test_a_closure_makes_its_registrations_obsolete(self, planning: Planning) -> None:
         confirmed(planning, 3)
         proposed(planning, 4)
@@ -400,7 +404,8 @@ class TestObsolete:
         assert obsolete(planning) == [obsolete_line(3), obsolete_line(4)]
         assert upcoming(planning) == [confirmed_line(6)]
 
-    # /home/ui/association-summary/obsolete
+    # /home/ui/page-my-associations/obsolete
+    # /home/ui/page-my-associations/acknowledge
     # /home/ui/page-my-associations/proposed
     # /home/operations/list-my-associations/upcoming
     def test_a_proposed_one_shows_only_its_obsolete_note_and_ok(self, planning: Planning) -> None:
@@ -410,7 +415,7 @@ class TestObsolete:
         assert bruno_lines(planning) == [obsolete_line(4)]
 
     # /home/operations/list-my-associations/obsolete
-    # /planning/model/registration
+    # /planning/model/registration/obsolete
     def test_an_edited_slot_makes_its_registrations_obsolete(self, planning: Planning) -> None:
         slot = slot_on(2, planning, "14:00", "16:00")
         confirmed(planning, 2, "14:00", "16:00")
@@ -463,7 +468,7 @@ class TestObsolete:
         assert obsolete(planning) == [obsolete_line(2)]
 
     # /home/operations/list-my-associations/obsolete
-    # /planning/model/registration
+    # /planning/model/registration/obsolete
     # /home/ui/page-my-associations/no-upcoming
     def test_cancelled_registrations_are_not_listed(self, planning: Planning) -> None:
         registration = confirmed(planning, 2)
@@ -674,7 +679,7 @@ class TestProposed:
 
 
 class TestNoRegistrationYet:
-    # /home/ui/association-summary/no-registration
+    # /home/ui/page-my-associations/no-registration
     # /home/ui/page-my-associations/no-upcoming
     def test_reminds_when_the_user_has_no_registration_in_the_period(
         self, planning: Planning
@@ -684,7 +689,7 @@ class TestNoRegistrationYet:
         assert reminds(planning)
         assert "No upcoming registration" not in entry(planning.bruno_client).text
 
-    # /home/ui/association-summary/no-registration
+    # /home/ui/page-my-associations/no-registration
     # /home/operations/list-my-associations/period
     # /home/operations/list-my-associations/upcoming
     def test_reminds_alongside_registrations_outside_the_period(self, planning: Planning) -> None:
@@ -695,7 +700,7 @@ class TestNoRegistrationYet:
         assert reminds(planning)
         assert upcoming(planning) == [confirmed_line(1), proposed_line(26)]
 
-    # /home/ui/association-summary/no-registration
+    # /home/ui/page-my-associations/no-registration
     # /home/ui/page-my-associations/soon
     # /home/ui/page-my-associations/later
     # /home/ui/page-my-associations/until
@@ -709,9 +714,9 @@ class TestNoRegistrationYet:
         assert reminder < shown.index(label(1)) < shown.index("Later") < shown.index(label(26))
         assert shown.index(label(26)) < shown.index("Until ")
 
-    # /home/ui/association-summary/no-registration
+    # /home/ui/page-my-associations/no-registration
     # /home/operations/list-my-associations/period
-    # /planning/model/registration
+    # /planning/model/registration/active
     @pytest.mark.parametrize("offset", [2, 4, 6])
     @pytest.mark.parametrize("register", [confirmed, proposed])
     def test_a_confirmed_or_proposed_one_within_the_period_both_dates_included(
@@ -723,18 +728,18 @@ class TestNoRegistrationYet:
         assert not reminds(planning)
         assert len(bruno_lines(planning)) == 1
 
-    # /home/ui/association-summary/no-registration
+    # /home/ui/page-my-associations/no-registration
     # /home/operations/list-my-associations/period
-    # /planning/model/registration
+    # /planning/model/registration/active
     def test_a_cancelled_one_does_not_count(self, planning: Planning) -> None:
         set_period(planning, 2, 6)
         planning.cancel(planning.bruno_client, confirmed(planning, 3))
 
         assert reminds(planning)
 
-    # /home/ui/association-summary/no-registration
+    # /home/ui/page-my-associations/no-registration
     # /home/operations/list-my-associations/period
-    # /planning/model/registration
+    # /planning/model/registration/active
     def test_an_obsolete_one_does_not_count(self, planning: Planning) -> None:
         set_period(planning, 0, 10)
         slot = slot_on(2, planning, "14:00", "16:00")
@@ -743,18 +748,16 @@ class TestNoRegistrationYet:
 
         assert reminds(planning)
 
-    # /home/ui/association-summary/no-registration
+    # /home/ui/page-my-associations/no-registration
     # /home/operations/list-my-associations/period
-    # /planning/model/registration
     def test_another_members_registration_does_not_count(self, planning: Planning) -> None:
         set_period(planning, 0, 10)
         planning.registered(planning.chloe_client, planning.chloe, day(2), "10:00", "13:00")
 
         assert reminds(planning)
 
-    # /home/ui/association-summary/no-registration
+    # /home/ui/page-my-associations/no-registration
     # /home/operations/list-my-associations/period
-    # /planning/model/registration
     # /home/ui/page-my-associations/no-upcoming
     def test_registrations_of_the_period_before_today_count(self, planning: Planning) -> None:
         set_period(planning, 1, 10)
@@ -765,13 +768,13 @@ class TestNoRegistrationYet:
         assert not reminds(planning)
         assert NO_UPCOMING in entry(planning.bruno_client).text
 
-    # /home/ui/association-summary/no-registration
+    # /home/ui/page-my-associations/no-registration
     def test_a_period_ending_today_reminds(self, planning: Planning) -> None:
         set_period(planning, -5, 0)
 
         assert reminds(planning)
 
-    # /home/ui/association-summary/no-registration
+    # /home/ui/page-my-associations/no-registration
     # /home/ui/page-my-associations/no-upcoming
     def test_a_period_ended_no_longer_reminds(self, planning: Planning) -> None:
         set_period(planning, -5, -1)
@@ -779,7 +782,7 @@ class TestNoRegistrationYet:
         assert not reminds(planning)
         assert NO_UPCOMING in entry(planning.bruno_client).text
 
-    # /home/ui/association-summary/no-registration
+    # /home/ui/page-my-associations/no-registration
     # /core/model/association/today
     # /home/ui/page-my-associations/no-upcoming
     def test_after_midnight_in_paris_a_period_that_ended_yesterday_no_longer_reminds(
@@ -793,7 +796,8 @@ class TestNoRegistrationYet:
         assert not reminds(planning)
         assert NO_UPCOMING in entry(planning.bruno_client).text
 
-    # /home/ui/association-summary/no-registration
+    # /home/ui/page-my-associations/no-registration
+    # /home/ui/page-my-associations/choose
     # /home/ui/page-my-associations/no-upcoming
     def test_without_period_no_reminder(self, planning: Planning) -> None:
         assert not reminds(planning)
@@ -904,7 +908,9 @@ class TestScheduleLink:
 
 
 class TestOk:
-    # /home/ui/association-summary/acknowledge
+    # /home/ui/page-my-associations/acknowledge-click
+    # /home/ui/page-my-associations/acknowledge-click/cancel
+    # /home/ui/page-my-associations/show
     # /planning/operations/change-registration/cancel
     def test_cancels_it_and_it_no_longer_shows(self, planning: Planning) -> None:
         confirmed(planning, 1)
@@ -918,7 +924,7 @@ class TestOk:
         assert listed(patched(response)) == [entry(planning.bruno_client)]
         assert bruno_lines(planning) == [confirmed_line(1)]
 
-    # /home/ui/association-summary/acknowledge
+    # /home/ui/page-my-associations/acknowledge-click
     # /planning/operations/change-registration/cancel
     def test_cancels_an_obsolete_proposed_one(self, planning: Planning) -> None:
         registration = proposed(planning, 5)
@@ -930,7 +936,7 @@ class TestOk:
         assert bruno_lines(planning) == []
 
     # /planning/operations/change-registration/other
-    # /common/ui/general/failed
+    # /home/ui/page-my-associations/acknowledge-click/other
     def test_a_cancelled_registration_shows_the_generic_error(self, planning: Planning) -> None:
         registration = confirmed(planning, 5)
         planning.add_closure(day(5), day(5))
@@ -941,7 +947,7 @@ class TestOk:
         assert GENERIC in text
 
     # /planning/operations/change-registration/forbidden
-    # /common/ui/general/failed
+    # /home/ui/page-my-associations/acknowledge-click/forbidden
     def test_another_volunteer_does_not_cancel(self, planning: Planning) -> None:
         registration = confirmed(planning, 5)
         planning.add_closure(day(5), day(5))
@@ -952,7 +958,7 @@ class TestOk:
         assert bruno_lines(planning) == [obsolete_line(5)]
 
     # /planning/operations/change-registration/unknown
-    # /common/ui/general/failed
+    # /home/ui/page-my-associations/acknowledge-click/unknown
     @pytest.mark.parametrize("registration_id", [UNKNOWN_ID, "not-an-id"])
     def test_an_unknown_registration_shows_the_generic_error(
         self, planning: Planning, registration_id: str
@@ -962,7 +968,7 @@ class TestOk:
         assert GENERIC in text
 
     # /planning/operations/change-registration/unknown
-    # /common/ui/general/failed
+    # /home/ui/page-my-associations/acknowledge-click/unknown
     def test_a_registration_of_another_association_shows_the_generic_error(
         self, planning: Planning
     ) -> None:
@@ -1047,7 +1053,7 @@ class TestAway:
         assert line.endswith(" ›")
 
     # /home/operations/list-my-associations/away
-    # /home/ui/association-summary/obsolete
+    # /home/ui/page-my-associations/obsolete
     def test_not_on_an_obsolete_one(self, planning: Planning) -> None:
         add_absence(planning.bruno_client, planning, day(2), day(3))
         confirmed(planning, 2)

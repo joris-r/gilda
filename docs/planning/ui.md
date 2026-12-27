@@ -508,7 +508,7 @@ Events:
   - runs /planning/operations/show-availability
 
   Outcomes:
-  - [member]
+  - [!member]
     - goes to /core/ui/page-unknown-association, at the same URL
   - [shown]
     - ./absences and ./note show what it returned
