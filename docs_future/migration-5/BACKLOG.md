@@ -66,78 +66,64 @@ code stay as they are until the landing.
 - /ui/notices/led: today, "<name> is deleted." shows on My associations
   after a delete, and "The association identifier is now <slug>." on
   Association after a change of identifier; neither message will show.
+- /core/ui/association/same-role, /core/ui/association/same-name,
+  /core/ui/association/same-slug, /core/ui/association/local-same and
+  /core/ui/header/change-name: today, "Save" with nothing changed closes the
+  dialog without a word; it will answer as a success, with its message, or
+  by the page shown again for the identifier.
+- /core/ui/header/code, /core/ui/header/code-sent, /core/ui/sign-in/sent,
+  /core/ui/sign-in/code-step and /core/ui/association/sent: today, the
+  messages say that the email is sent; they will say "We are sending …".
+- /core/ui/header/code-not-sent, /core/ui/sign-in/not-sent and
+  /core/ui/association/not-sent: their messages go, a failure being only
+  logged; an email not taken within 30 seconds will count as a failure.
+- /core/ui/header/taken and /core/ui/association/local-taken: their
+  messages lose "or one too close to it".
+- /core/ui/sign-in/no-name: today, only the message shows; Display name
+  will show too, when it was hidden.
 
 ## Lessons
 
-- 5, 6, 7: /common/ui/general/failed answers every run that gets no answer:
+- 6, 7: /common/ui/general/failed answers every run that gets no answer:
   no `ui.md` repeats it, and each section with such a run has ./error. A
   case without a message of its own shows the same text there, by its own
   line in its run: `common` answers no case.
-- 5, 6, 7: names are sorted by /core/model/name/sort-key.
-- 5, 6, 7: an event says itself that its success closes the dialog, shows
+- 6, 7: names are sorted by /core/model/name/sort-key.
+- 6, 7: an event says itself that its success closes the dialog, shows
   the result and its message. A `View:` names each button that creates,
   "+" then its name, or opens an edit or a delete by its action, e.g.
   "Edit the period", and shows it to managers only, but a member's own
   data on My availability. A form on its own page is opened by a link;
   with nothing to enter, a button creates at once.
-  `paths.txt` then gives `success`, `create`, `edit`, `delete`,
-  `icon-names` and `managers` of `/ui/forms` their new paths, in place of
-  `none`.
-- 5, 6, 7: the sections are named Component Header, Page New association
-  and Page Schedule, which patch 4 cites; the header is given that it is
-  signed out by Not found. Page Schedule opens at a date, start and end,
-  or at the planning period.
+  `paths.txt` then adds their new paths to those of `success`,
+  `create`, `edit`, `icon-names` and `managers` of `/ui/forms`, and gives
+  `delete` its own, in place of `none`: with one path alone, `recite` would
+  give the tests of planning that of core.
+- 6, 7: the section is named Page Schedule, which patch 4 cites. It opens
+  at a date, start and end, or at the planning period.
+- 6, 7: a page of an association gives it to /core/ui/component-header,
+  from the answer of its run on arrival; Shared schedule gives also
+  `signed_out` `true`, with a valid link. An unknown association goes to
+  /core/ui/page-unknown-association, at the same URL.
+- 6, 7: a dialog raises `done` with its message, and one event of the page
+  shows it; the page runs its operation again on the outcomes of its
+  dialogs. A dialog opened from another closes both that way, as
+  /core/ui/dialog-member/confirmed.
+- 6, 7: `signed-out` and the refusals `manager`, `member` and `not-member`
+  are answered once in /core/ui, for core alone: planning gives its own.
+- 6, 7: "Save" with nothing changed runs its operation and answers its
+  success, as in core.
+- 8: the emails left `contents.md` for `core/contents.md`; only the notices
+  are left there. The threats cite /core/ui/page-unknown-association,
+  /core/ui/page-sign-in and /core/ui/page-sign-in/shared-password in place
+  of their earlier paths.
 - 6, 7: a refresh that must fail silently has its own `No answer:`, in
   place of /common/ui/general/failed.
-- 5: core may not cite planning or home: the header and New association go
-  to their pages by route, e.g. `/association/<slug>`.
-- 5: the case `signed-out` has the same answer in every run of core, Sign
-  out included, going to `/`: once, under `Outcomes:` of the anonymous section of
-  `core/ui.md`.
-- 5: a confirmation asked from the dialog of a member, once confirmed,
-  also closes that dialog: it raises an event. `paths.txt` then gives
-  `/ui/forms/nested` its new path, in place of `none`.
-- 5: the emails, in the interface's language, take the citations of
-  `/ui/language/emails`, `none` in `paths.txt` until then.
-- 5: signed out, an action goes to `/`, as /api/general/signed-out; the
-  pages, but Access link, Shared schedule and Not found, show Sign in at
-  their own URL.
-- 5: an identifier changed closes its dialog and goes to the new URL, with
-  no message; an association deleted goes to My associations, with none.
-- 5: the header's language selector writes the `language` cookie, for a
-  year; no operation runs.
 - 8: `/ui/actions/cross-site` is now /api/general/cross-site, and
   `/ui/forms/native`, /common/ui/general/native. The texts of the two
   notices of `contents.md` are now in /common/ui/general/no-javascript and
   /common/ui/general/not-started: their sections go. The threat on the
   session cookie cites /api/general/cookie.
-- 5: `signed-out` of Set password, Delete account, Create association
-  and Change display name is met only when the session or the account is
-  deleted while the request runs: the same answer as an action signed
-  out.
-- 5: a slug not of /core/model/slug is answered under `Invalid:`, with
-  today's message of a malformed slug.
-- 5: the header reads what /core/operations/use-session returns: the
-  user, and `granted` for the proof of the password dialog. Association
-  runs /core/operations/show-association on arrival; `unknown` shows
-  Unknown association.
-- 5: `no-account`, `long-password` and `wrong` of Sign in share one
-  answer.
-- 5: "Use my display name" runs /core/operations/set-local-name with the
-  display name, and is offered when the member's name is another one,
-  letter for letter.
-- 5: the message of `taken` in "Change my name here" loses "or one too
-  close to it".
-- 5: the emails exist in English and French, in the language of the
-  user's request. They are sends, after
-  /core/operations/request-sign-in-code/sent and
-  /core/operations/send-invitation/sent; the invitation shows the
-  association's name and a link to `/association/<slug>?email=<email>`,
-  the slug and the member's email. A failure is logged with its
-  traceback and shown to nobody. "<name>'s invitation is sent." and "We
-  sent a 6-digit code to <email>." claim a little more than the software
-  knows: review their wording.
-- 5: Access link keeps its notice, with an empty Email.
 - 8: `access-link-email` goes, and the old sign-in links of
   `after-sign-out`. The tags cited under
   `identifiers-and-security` are now under /technical/server, but

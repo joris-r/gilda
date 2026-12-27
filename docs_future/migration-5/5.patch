@@ -1,0 +1,1317 @@
+diff --git a/docs/README.md b/docs/README.md
+index b383e01e1aafb6eff7b82dbc11f77909c8cf9c98..965c85e70ab6a4f2d37bbd01a23a0c8797310577 100644
+--- a/docs/README.md
++++ b/docs/README.md
+@@ -30,6 +30,6 @@ Documents:
+ - [api.md](api.md): what holds for every request, and the work the server
+   runs by itself.
+ - [ui.md](ui.md): Not found.
+-- [contents.md](contents.md): the authored text, the emails.
++- [contents.md](contents.md): the authored text, the notices.
+ - [scenarios.md](scenarios.md): typical use, and an attacker playing a
+   threat.
+diff --git a/docs/contents.md b/docs/contents.md
+index db56402d3157677353b403d23c54653f3afd59ea..faa4c8b013ce5ba685e98cc6dcb553544b9de4f3 100644
+--- a/docs/contents.md
++++ b/docs/contents.md
+@@ -1,81 +1,7 @@
+ # Gilda: contents
+ 
+ Statements:
+-- The emails and the notices.
+-- Each email is sent in the interface's language, as /ui/language/emails;
+-  its examples give the English text, then the French.
+-
+-## Invitation email
+-
+-Goal:
+-- Invite the member to their association's schedule, and say how they
+-  sign in.
+-
+-Structure:
+-1. Subject: `<association>: your volunteer schedule`.
+-2. One line inviting them to the association's schedule.
+-3. The link.
+-4. One line saying they sign in with this email and a code sent to it,
+-   or their password if they chose one.
+-
+-Example:
+-- English:
+-    ```
+-    Subject: Jardin partagé: your volunteer schedule
+-
+-    You are invited to the volunteer schedule of Jardin partagé:
+-
+-    https://…/association/jardin-partage?email=chloe@example.org
+-
+-    Sign in with this email: a code will be sent to it, or use your
+-    password if you have chosen one.
+-    ```
+-- French:
+-    ```
+-    Subject: Jardin partagé : votre planning de bénévoles
+-
+-    Vous êtes invité·e au planning des bénévoles de Jardin partagé :
+-
+-    https://…/association/jardin-partage?email=chloe@example.org
+-
+-    Connectez-vous avec cet e-mail : un code vous y sera envoyé, ou
+-    utilisez votre mot de passe si vous en avez choisi un.
+-    ```
+-
+-## Sign-in code email
+-
+-Goal:
+-- Give the user the code to type on Gilda, to sign in or to set a
+-  password, say how long it lasts, and what to do if they did not ask
+-  for it.
+-
+-Structure:
+-1. Subject: `Your Gilda code: <code>`.
+-2. The code alone on its line.
+-3. One line saying it is valid for 30 minutes.
+-4. One line saying to ignore the email if they did not ask for it.
+-
+-Example:
+-- English:
+-    ```
+-    Subject: Your Gilda code: 123456
+-
+-    123456
+-
+-    Type this code on Gilda. It is valid for 30 minutes.
+-
+-    If you did not ask for it, ignore this email.
+-    ```
+-- French:
+-    ```
+-    Subject: Votre code Gilda : 123456
+-
+-    123456
+-
+-    Saisissez ce code sur Gilda. Il est valable 30 minutes.
+-
+-    Si vous ne l'avez pas demandé, ignorez cet e-mail.
+-    ```
++- The notices.
+ 
+ ## No JavaScript notice
+ 
+diff --git a/docs/core/README.md b/docs/core/README.md
+index c23cfb42d678d605edfe67c3978185e4d65b2185..23c4783bf4cc0a332d4e88820da3c817bc890b94 100644
+--- a/docs/core/README.md
++++ b/docs/core/README.md
+@@ -11,3 +11,5 @@ Documents:
+ - [migrations.md](migrations.md): the stored data of earlier versions.
+ - [ui.md](ui.md): the header, the account screens, New association and
+   Association.
++- [outbound.md](outbound.md): the emails.
++- [contents.md](contents.md): the goals of the emails' texts.
+diff --git a/docs/core/contents.md b/docs/core/contents.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..83032d2c22a3c04b6ebc18cbe7be6b543fa9b6e8
+--- /dev/null
++++ b/docs/core/contents.md
+@@ -0,0 +1,23 @@
++# Core: contents
++
++## Invitation email
++
++Goal:
++- Invite the member to their association's schedule, and say how they sign
++  in.
++
++Constraints:
++- In this order: a line that invites them to the association's schedule,
++  the link, then a line that says they sign in with this email and a code
++  sent to it, or with their password if they chose one.
++
++## Sign-in code email
++
++Goal:
++- Give the user the code to type on Gilda, to sign in or to set a password,
++  say how long it lasts, and what to do if they did not ask for it.
++
++Constraints:
++- In this order: the code alone on its line, a line that says to type it on
++  Gilda and that it is valid for 30 minutes, then one that says to ignore
++  the email if they did not ask for it.
+diff --git a/docs/core/outbound.md b/docs/core/outbound.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..4845457500dffda5844b0f5a8e7bd6b4d05260ed
+--- /dev/null
++++ b/docs/core/outbound.md
+@@ -0,0 +1,42 @@
++# Core: outbound
++
++Part:
++- /technical/server
++
++Format:
++- [language] An email is in the language of the page it was asked from, as
++  /common/ui/general/language.
++
++Failure:
++- [logged] Any error, or no answer within 30 seconds: logged with its
++  traceback, not sent again.
++
++## Sign-in code
++
++After:
++- /core/operations/request-sign-in-code/sent
++
++Request:
++- [email] An email to the email of the sign-in code, its subject "Your
++  Gilda code: <code>", in French "Votre code Gilda : <code>", its text
++  /core/contents/sign-in-code-email, showing `<code>`, the code of the
++  sign-in code.
++
++Answers:
++- [accepted] The mail server takes it: nothing.
++
++## Invitation
++
++After:
++- /core/operations/send-invitation/sent
++
++Request:
++- [email] An email to the member's email, its subject "<association>: your
++  volunteer schedule", in French "<association> : votre planning de
++  bénévoles", its text /core/contents/invitation-email, showing
++  `<association>`, the name of the association, and the link
++  `/association/<slug>?email=<email>` on the site, `<slug>` being that of
++  the association and `<email>` the member's email.
++
++Answers:
++- [accepted] The mail server takes it: nothing.
+diff --git a/docs/core/ui.md b/docs/core/ui.md
+index f0bd1de11ede0b39052883756337b5034a3d84a6..0176f3fcc95f941881f1121ce309eaa852ffcb33 100644
+--- a/docs/core/ui.md
++++ b/docs/core/ui.md
+@@ -1,368 +1,759 @@
+-# Core: UI
++# Core: ui
+ 
+-## Access
++Part:
++- /technical/page
+ 
+-Statements:
+-- [signed-out] Signed out, every page but `/access`, `/shared/<token>`
+-  and Not found shows Sign in, at its own URL.
+-- [action] Signed out, an action of a screen, refused as
+-  /core/operations/general/signed-out, leads to Sign in.
+-- [return] Signing in on Sign in shows the page of its URL, signed in.
+-- [leads] Leading to Sign in leads to `/`, signed out.
++Inputs:
++- `session`: the session of this browser, if any.
++- `user`: the user of `session`.
++- `config`: as the server started with it.
++- `now`: the time of the run.
+ 
+-## Header
++Outcomes:
++- [signed-out]
++  - goes to `/`
++- [manager], [member], [not-member]
++  - ./error shows "Something went wrong. Try again."
+ 
+-Route:
+-- Every page.
+-
+-Mockup:
+-- `../_design/header.html`
+-
+-Shows:
+-- [!logo] the logo, leading to `/`;
+-- [name] when neither a path nor an association's name shows to the
+-  right of the logo, "Gilda" next to it, leading to `/`;
+-- [location] signed in, to the right of the logo, the path to where
+-  the user is: "My associations", leading to `/`, then:
+-  - My associations, Unknown association: nothing more;
+-  - Schedule, My availability, Slots, Association: the
+-    association's name, leading to its Schedule;
+-  - New association: "New association".
+-- [tabs] On Schedule, My availability, Slots and Association,
+-  under the path: "Schedule", "My availability", "Slots" and
+-  "Association", in French "Planning", "Mes disponibilités",
+-  "Créneaux" and "Association", leading to those screens; the current
+-  screen's tab is highlighted.
+-- [shared] On Shared schedule with a valid link, signed in or not: the
+-  association's name, leading nowhere, and the language selector alone
+-  at its right; no tabs.
+-- [title] Signed in, the path and the tabs stand for the screen's
+-  title; screens have no back link, except Unknown association and
+-  Not found.
+-- [menu] Signed in, at the right, the user's display name, opening a
+-  menu with the language selector, "Set a password" when the user has
+-  none or "Change my password" when they have one, "Change my name",
+-  "Delete my account" and "Sign out".
+-- [signed-out] Signed out, at the right, the language selector alone.
+-
+-Actions:
+-- [language] The language selector switches between English and
+-  French; the choice is kept in the browser across visits and wins
+-  over /ui/language/default.
+-- [password] "Set a password" and "Change my password" open the dialog
+-  of that name: its proof, unless the request's session was granted
+-  when the page was shown, then New password and "Save". The proof:
+-  - [current] for a user with a password, Current password;
+-  - [code] for a user without one, "To confirm it's you, we will send
+-    a code to <email>." with "Send me a code"; once a code is sent,
+-    "We sent a 6-digit code to <email>. It is valid for 30 minutes.",
+-    Code and "Send a new code" in their place.
+-- [password-focus] When the dialog offers "Send me a code", it opens
+-  with the focus on it.
+-- [code-focus] Once a code is sent from the dialog, the focus is on
+-  Code.
+-- [send-code] "Send me a code" and "Send a new code" run
+-  /core/operations/request-sign-in-code with the user's email:
+-  - [code-sent] success: as /core/ui/header/code once a code is sent,
+-    with "A new code has been sent." after "Send a new code";
+-  - [code-too-many] /core/operations/request-sign-in-code/too-many:
+-    "Too many codes were sent to <email>. Try again in an hour.";
+-  - [code-not-sent] /core/operations/request-sign-in-code/not-sent:
+-    "We couldn't send the code. Try again later."
+-- [save] "Save" runs /core/operations/set-password with New password,
+-  and Current password or Code when shown:
+-  - [set] success: "Your password is set. Your other sessions are
+-    signed out."; the menu then has "Change my password", whose dialog
+-    shows Current password;
+-  - [short] /core/operations/set-password/short-password: "Use at
+-    least 8 characters.";
+-  - [long] /core/operations/set-password/long-password: "Use at most
+-    128 characters.";
+-  - [common] /core/operations/set-password/common-password: "This
+-    password is too common. Choose another.";
+-  - [no-proof] /core/operations/set-password/no-proof: the dialog
+-    shows the proof for the user as they are then, with "Confirm it's
+-    you to continue." above "Save";
+-  - [wrong-password] /core/operations/set-password/wrong-password:
+-    "Wrong password.";
+-  - [paused] /core/operations/set-password/paused: "Too many wrong
+-    passwords. Sign in again with a code, or try again in 15
+-    minutes.";
+-  - [invalid] /core/operations/set-password/invalid: "This code is no
+-    longer valid. Send a new code.";
+-  - [wrong-code] /core/operations/set-password/wrong-code: "Wrong
+-    code."
+-- [change-name] "Change my name" opens the dialog "Change my name": Display
+-  name, filled with the user's display name, and "Save", enabled only
+-  when Display name is not blank. "Save" with a Display name whose
+-  trimmed form is the user's display name, letter for letter, closes
+-  the dialog and changes nothing; with another, it runs
+-  /core/operations/change-display-name with Display name:
+-  - [changed] success: the header shows the new display name, and
+-    "You are now <name>.", with the name as stored;
+-  - [taken] /core/operations/change-display-name/taken: "Another member
+-    of <association> already has this name, or one too close to it.",
+-    with the association's name it answers.
+-- [delete] "Delete my account" asks "Delete your account? You leave
+-  all your associations and your upcoming registrations are cancelled.
+-  This cannot be undone." with "Delete my account"; confirming runs
+-  /core/operations/delete-account and leads to Sign in.
+-- [sign-out] "Sign out" runs /core/operations/sign-out and leads to
+-  Sign in.
+-
+-## Sign in
++## Component Header
++
++Given:
++- `association: optional /core/model/association`: the one of the page;
++  none unless the page gives one.
++- `signed_out: boolean`: whether it shows as signed out, signed in or not;
++  `false` unless the page gives it.
++
++View:
++1. [brand] Link: the logo, then "Gilda" when neither ./path nor ./shared
++   shows.
++2. [path] Signed in, unless `signed_out`:
++   1. [home] Link "My associations".
++   2. [name] With an `association`: link, its name.
++   3. [new] On Page New association: "New association".
++3. [shared] When `signed_out`, with an `association`: its name.
++4. [language] Selector "English" or "Français": the language of the page;
++   in ./menu when ./menu shows.
++5. [menu] Signed in, unless `signed_out`: menu, named by the user's
++   display name, closed.
++   1. [password-entry] Button "Set a password" when the user has none,
++      "Change my password" otherwise.
++   2. [name-entry] Button "Change my name".
++   3. [delete-entry] Button "Delete my account".
++   4. [sign-out] Button "Sign out".
++6. [tabs] When ./path shows, with an `association`: links "Schedule", "My
++   availability", "Slots" and "Association", in French "Planning", "Mes
++   disponibilités", "Créneaux" and "Association"; the one of the page is
++   highlighted.
++7. [notice] Message; initially hidden.
++8. [error] Message; initially hidden.
++9. [password] Dialog Password, closed.
++10. [change-name] Dialog Change my name, closed.
++11. [delete] Dialog Delete my account, closed.
++
++Rules:
++- [single] A page shows one message of success: that of ./notice replaces
++  that of the page, and the reverse.
++
++Events:
++- [home-click] On any of:
++  - click on ./brand
++  - click on ./home
++
++  Does:
++  - goes to `/`
++
++- [name-click] On click on ./name:
++  - goes to `/association/<slug>`, `<slug>` being that of `association`
++
++- [tabs-click] On click on one of ./tabs:
++  - goes to `/association/<slug>`, `/association/<slug>/availability`,
++    `/association/<slug>/slots` or `/association/<slug>/association`, in
++    the order of ./tabs, `<slug>` being that of `association`
++
++- [language-change] On change of ./language:
++  - the `language` cookie holds the language chosen, for a year
++  - the page shows in that language
++
++- [password-click] On click on ./password-entry:
++  - opens ./password with `user`, `granted` as
++    /core/operations/use-session gave it when the page opened, `false`
++    once ./password-done, `offered` `false`, `code_sent` whether
++    /core/ui/dialog-password/send-code/sent came since the page opened
++
++- [offer] On any of:
++  - /core/ui/page-sign-in/code-submit/created
++  - /core/ui/page-sign-in/code-submit/existing
++
++  Does:
++  - in the header of the page then shown signed in, if `first` or
++    `has_password` of that answer is `true`: opens ./password with `user`,
++    `granted` `true`, `offered` `true`, `code_sent` `false`
++
++- [password-done] On done from ./password:
++  - ./notice shows "Your password is set. Your other sessions are signed
++    out."
++  - ./password-entry shows "Change my password"
++
++- [name-entry-click] On click on ./name-entry:
++  - opens ./change-name with `user`
++
++- [name-done] On done from ./change-name:
++  - ./notice shows "You are now <name>.", `<name>` being the user's display
++    name
++  - ./menu shows that name
++
++- [delete-entry-click] On click on ./delete-entry:
++  - opens ./delete
++
++- [sign-out-click] On click on ./sign-out:
++  - runs /core/operations/sign-out
++
++## Dialog Password
++
++Given:
++- `user: /core/model/user`
++- `granted: boolean`: whether the session needs no proof.
++- `offered: boolean`: whether it opens by itself, after a sign-in.
++- `code_sent: boolean`: whether a code was already sent from this page.
++
++View:
++1. [title] Title "Set a password" when `user` has none, "Change my
++   password" otherwise.
++2. [proof] Area; initially empty when `granted`, else ./current when `user`
++   has a password, else ./sent when `code_sent`, ./ask otherwise.
++   1. [current] Password field "Current password".
++   2. [ask] "To confirm it's you, we will send a code to <email>.",
++      `<email>` being that of `user`.
++      1. [send] Button "Send me a code".
++   3. [sent] "We are sending a 6-digit code to <email>. It is valid for 30
++      minutes.", `<email>` being that of `user`.
++      1. [code] Field "Code".
++      2. [send-again] Button "Send a new code".
++      3. [resent] "We are sending you a new code."; initially hidden.
++3. [password] Password field "New password".
++4. [error] Message; initially hidden.
++5. [save] Button "Save".
++6. [cancel] Button "Not now" when `offered`, "Cancel" otherwise.
++
++Rules:
++- [focus] It opens with the focus on ./send when ./ask shows.
++
++Events:
++- [send-code] On any of:
++  - click on ./send
++  - click on ./send-again
++
++  Does:
++  - ./error hidden
++  - ./resent hidden
++  - runs /core/operations/request-sign-in-code with `email` from that of
++    `user`
++
++  Invalid:
++  - [email]
++    - goes to `/`
++
++  Outcomes:
++  - [!not-invited]
++    - nothing: `user` has the email
++  - [too-many]
++    - ./error shows "Too many codes were sent to <email>. Try again in an
++      hour.", `<email>` being that of `user`
++  - [sent]
++    - ./proof shows only ./sent
++    - ./resent shown, after a click on ./send-again
++    - the focus is on ./code
++
++- [submit] On submit of ./save:
++  - runs /core/operations/set-password with `password` from ./password,
++    `current_password` from ./current, none when it is hidden, `code` from
++    ./code, none when it is hidden
++
++  Outcomes:
++  - [short-password]
++    - ./error shows "Use at least 8 characters."
++  - [long-password]
++    - ./error shows "Use at most 128 characters."
++  - [common-password]
++    - ./error shows "This password is too common. Choose another."
++  - [no-proof]
++    - ./proof shows only ./current if `user` now has a password, ./ask
++      otherwise
++    - ./error shows "Confirm it's you to continue."
++  - [paused]
++    - ./error shows "Too many wrong passwords. Sign in again with a code,
++      or try again in 15 minutes."
++  - [wrong-password]
++    - ./error shows "Wrong password."
++  - [invalid]
++    - ./error shows "This code is no longer valid. Send a new code."
++  - [wrong-code]
++    - ./error shows "Wrong code."
++  - [granted], [proved]
++    - raises done
++    - closes
++
++## Dialog Change my name
++
++Given:
++- `user: /core/model/user`
++
++View:
++1. [title] Title "Change my name".
++2. [name] Field "Display name"; initially the display name of `user`.
++3. [error] Message; initially hidden.
++4. [save] Button "Save"; disabled while ./name is blank.
++
++Events:
++- [submit] On submit of ./save:
++  - runs /core/operations/change-display-name with `display_name` from
++    ./name
++
++  Outcomes:
++  - [taken]
++    - ./error shows "Another member of <association> already has this
++      name.", `<association>` being the name of the one returned
++  - [same], [changed]
++    - raises done
++    - closes
++
++## Dialog Delete my account
++
++View:
++1. [question] "Delete your account? You leave all your associations and
++   your upcoming registrations are cancelled. This cannot be undone."
++2. [confirm] Button "Delete my account".
++3. [error] Message; initially hidden.
++
++Events:
++- [confirm-click] On click on ./confirm:
++  - runs /core/operations/delete-account
++
++  Outcomes:
++  - [deleted]
++    - goes to `/`
++
++## Page Sign in
+ 
+ Route:
+-- Every page, signed out, as /core/ui/access/signed-out.
+-
+-Mockup:
+-- `../_design/sign-in.html`
+-
+-Statements:
+-- [title] Titled "Sign in or create an account".
+-- It has an email step, then a password step or a code step.
+-
+-Shows:
+-- [email-step] First the email step: Email, filled with the URL's
+-  `email` parameter if any, "Shared computer (temporary sign-in)",
+-  unchecked, and "Continue".
+-- [password-step] The password step: the email, with "Change", leading
+-  back to the email step with Email and "Shared computer (temporary
+-  sign-in)" kept; Password and "Sign in"; then "Forgot your password?
+-  Get a code by email."
+-- [code-step] The code step: "We sent a 6-digit code to <email>. It is
+-  valid for 30 minutes.", the email with "Change", as on the password
+-  step; Display name, when the email has no account; Code and
+-  "Sign in"; then "Send a new code".
+-- [email-focus] The email step has the focus on Email, when the page
+-  opens and after "Change".
+-- [password-focus] The password step shows with the focus on Password.
+-- [code-focus] The code step shows with the focus on Display name when
+-  it is shown, else on Code; once "Send a new code" has sent one, on
+-  Code.
+-- [!shared-password] With "Shared computer (temporary sign-in)" checked,
+-  the browser is not offered to remember the password.
+-
+-Actions:
+-- [continue] Clicking "Continue" runs /core/operations/look-up-email
+-  with Email:
+-  - [password] /core/operations/look-up-email/password: the password
+-    step;
+-  - [no-password] /core/operations/look-up-email/no-password: it sends
+-    a code, as /core/ui/sign-in/send;
+-  - [open] /core/operations/look-up-email/open: "No account uses
+-    <email> yet. We will send a code to create one." with
+-    "Send me a code", which sends a code, as /core/ui/sign-in/send;
+-  - [not-invited] /core/operations/look-up-email/not-invited: "No
+-    account uses <email>. This site is by invitation only: ask a
+-    manager of your association to add you as a member, then sign in
+-    again."
+-- [send] "Forgot your password? Get a code by email.", "Send me a
+-  code", the code sent on "Continue" and "Send a new code" run
+-  /core/operations/request-sign-in-code with the email:
+-  - [sent] success: the code step, with "A new code has been sent."
+-    after "Send a new code";
+-  - [too-many] /core/operations/request-sign-in-code/too-many: "Too
+-    many codes were sent to <email>. Try again in an hour.";
+-  - [not-sent] /core/operations/request-sign-in-code/not-sent: "We
+-    couldn't send the code. Try again later.";
+-  - [send-not-invited] /core/operations/request-sign-in-code/not-invited:
+-    as /core/ui/sign-in/not-invited.
+-- [sign-in] Clicking "Sign in" on the password step runs
+-  /core/operations/sign-in with the email, Password and "Shared
+-  computer (temporary sign-in)":
+-  - [signed-in] success: as /core/ui/access/return;
+-  - [wrong] /core/operations/sign-in/wrong or
+-    /core/operations/sign-in/long-password: "Wrong password." above
+-    "Sign in";
+-  - [paused] /core/operations/sign-in/paused: "Too many wrong
+-    passwords. Sign in with a code, or try again in 15 minutes." in
+-    the same place.
+-- [code-sign-in] Clicking "Sign in" on the code step runs
+-  /core/operations/sign-in-by-code with the email, Code, Display name
+-  when shown, and "Shared computer (temporary sign-in)":
+-  - [code-signed-in] success: as /core/ui/access/return;
+-  - [offer] success, on the first sign-in of a user without a password,
+-    as /core/operations/sign-in-by-code/first: the page then opens the
+-    dialog "Set a password" of /core/ui/header/password, with "Not
+-    now" in place of "Cancel";
+-  - [change-offer] success, for a user with a password, as
+-    /core/operations/sign-in-by-code/has-password: the page then opens
+-    the dialog "Change my password" of /core/ui/header/password, with
+-    "Not now" in place of "Cancel";
+-  - [no-name] /core/operations/sign-in-by-code/no-name, or a blank
+-    Display name: "Give your display name.";
+-  - [wrong-code] /core/operations/sign-in-by-code/wrong: "Wrong code.";
+-  - [invalid] /core/operations/sign-in-by-code/invalid: "This code is
+-    no longer valid. Send a new code.";
+-  - [code-not-invited] /core/operations/sign-in-by-code/not-invited:
+-    as /core/ui/sign-in/not-invited.
+-
+-## Access link
++- The route of every page, signed out, but `/shared/<token>` and a path
++  that leads nowhere.
++- `/access`, where the sign-in links of earlier versions lead.
++
++View:
++1. [header] Component Header.
++2. [title] Title "Sign in or create an account".
++3. [retired] At `/access`: "Sign-in links are replaced by codes sent by
++   email."
++4. [step] Area; initially ./email-step.
++   1. [email-step] The first step:
++      1. [email] Field "Email"; initially the `email` parameter of the URL,
++         empty without one.
++      2. [shared] Checkbox "Shared computer (temporary sign-in)"; initially
++         unchecked.
++      3. [open] "No account uses <email> yet. We will send a code to create
++         one."; initially hidden.
++         1. [send] Button "Send me a code".
++      4. [continue] Button "Continue".
++   2. [password-step] The step of a user with a password:
++      1. [password-email] `<email>`, then button "Change".
++      2. [password] Password field "Password"; initially empty.
++      3. [sign-in] Button "Sign in".
++      4. [forgot] Button "Forgot your password? Get a code by email."
++   3. [code-step] The step of a code sent:
++      1. [sent] "We are sending a 6-digit code to <email>. It is valid for
++         30 minutes."
++      2. [code-email] `<email>`, then button "Change".
++      3. [display-name] Field "Display name"; initially hidden.
++      4. [code] Field "Code"; initially empty.
++      5. [code-sign-in] Button "Sign in".
++      6. [send-again] Button "Send a new code".
++      7. [resent] "We are sending you a new code."; initially hidden.
++5. [error] Message, above the button "Sign in" of the step that has one;
++   initially hidden.
++
++Rules:
++- [looked-up] `<email>` is `normal-email(<typed>)`, `<typed>` being ./email
++  when it was last sent.
++- [access] Signed in, `/access` shows the page of `/`.
++- [status] `/access` answers 200.
++- [!shared-password] With ./shared checked, the browser is not offered to
++  remember the password.
++
++Events:
++- [show] On arrival:
++  - the focus is on ./email
++
++- [email-change] On change of ./email:
++  - ./open hidden
++  - ./continue shown
++  - ./error hidden
++
++- [email-submit] On submit of ./continue:
++  - ./error hidden
++  - runs /core/operations/look-up-email with `email` from ./email
++
++  Outcomes:
++  - [password]
++    - ./step shows only ./password-step
++    - ./display-name hidden
++    - the focus is on ./password
++  - [no-password]
++    - ./display-name hidden
++  - [open]
++    - ./open shown
++    - ./continue hidden
++    - ./display-name shown
++  - [not-invited]
++    - ./error shows "No account uses <email>. This site is by invitation
++      only: ask a manager of your association to add you as a member, then
++      sign in again."
++
++- [send-code] On any of:
++  - ./email-submit/no-password
++  - click on ./send
++  - click on ./forgot
++  - click on ./send-again
++
++  Does:
++  - ./error hidden
++  - ./resent hidden
++  - runs /core/operations/request-sign-in-code with `email` from `<email>`
++
++  Outcomes:
++  - [not-invited]
++    - ./error shows the message of ./email-submit/not-invited
++  - [too-many]
++    - ./error shows "Too many codes were sent to <email>. Try again in an
++      hour."
++  - [sent]
++    - ./step shows only ./code-step
++    - ./resent shown, after a click on ./send-again
++    - the focus is on ./display-name when it shows and ./send-again was
++      not clicked, on ./code otherwise
++
++- [change-click] On any of:
++  - click on "Change" of ./password-email
++  - click on "Change" of ./code-email
++
++  Does:
++  - ./step shows only ./email-step
++  - ./open hidden
++  - ./continue shown
++  - ./error hidden
++  - the focus is on ./email
++
++- [password-submit] On submit of ./sign-in:
++  - ./error hidden
++  - runs /core/operations/sign-in with `email` from `<email>`, `password`
++    from ./password, `shared` from ./shared
++
++  Outcomes:
++  - [no-account], [long-password], [wrong]
++    - ./error shows "Wrong password."
++  - [paused]
++    - ./error shows "Too many wrong passwords. Sign in with a code, or try
++      again in 15 minutes."
++  - [signed-in]
++    - goes to the page of the URL, signed in
++
++- [code-submit] On submit of ./code-sign-in:
++  - ./error hidden
++  - runs /core/operations/sign-in-by-code with `email` from `<email>`,
++    `code` from ./code, `display_name` from ./display-name, none when it is
++    hidden, `shared` from ./shared
++
++  Invalid:
++  - [display_name]
++    - ./error shows "Give your display name."
++
++  Outcomes:
++  - [invalid]
++    - ./error shows "This code is no longer valid. Send a new code."
++  - [wrong]
++    - ./error shows "Wrong code."
++  - [not-invited]
++    - ./error shows the message of ./email-submit/not-invited
++  - [no-name]
++    - ./display-name shown
++    - ./error shows "Give your display name."
++  - [created], [existing]
++    - goes to the page of the URL, signed in
++
++## Page New association
+ 
+ Route:
+-- `/access?token=<token>`, opened from a sign-in link sent before
+-  sign-in codes.
++- `/association/new`, signed in.
+ 
+-Mockup:
+-- `../_design/sign-in.html`
++View:
++1. [header] Component Header.
++2. [name] Field "Name"; initially empty.
++3. [slug] Field "Association identifier", after `/association/`: until the
++   user edits it, `derived-slug(<name>)`, `<name>` being
++   `trim(<typed>)` and `<typed>` ./name; empty while ./name is blank.
++4. [error] Message; initially hidden.
++5. [create] Button "Create association"; disabled while ./name is blank or
++   ./slug empty.
++6. [cancel] Link "Cancel".
+ 
+-Shows:
+-- [retired] Signed out: Sign in, with "Sign-in links are replaced by
+-  codes sent by email." above it; with a token, its Email is filled
+-  with the email /core/operations/look-up-access-link returns for it,
+-  if any.
+-- [signed-in] Signed in: My associations.
+-- [status] It answers 200, the link valid or not.
++Events:
++- [submit] On submit of ./create:
++  - ./error hidden
++  - runs /core/operations/create-association with `name` from ./name,
++    `slug` from ./slug
+ 
+-## New association
++  Invalid:
++  - [slug]
++    - ./error shows "Use only lowercase letters, digits and hyphens,
++      starting and ending with a letter or a digit."
++
++  Outcomes:
++  - [taken]
++    - ./error shows "This association identifier is already taken."
++  - [created]
++    - goes to `/association/<slug>`, `<slug>` being that of the new
++      association
++
++- [cancel-click] On click on ./cancel:
++  - goes to `/`
++
++## Page Association
+ 
+ Route:
+-- `/association/new`
+-
+-Mockup:
+-- `../_design/new-association.html`
+-
+-Shows:
+-- [form] Name, Association identifier (the slug, after
+-  `/association/`), "Create association" and "Cancel".
+-- [follows] Until the user edits Association identifier, it holds the
+-  slug derived from Name, as /core/model/association defines it.
+-- [enabled] The button "Create association" is enabled only when Name
+-  is not blank and Association identifier is not empty.
+-
+-Actions:
+-- [create] Clicking "Create association" runs
+-  /core/operations/create-association with the fields:
+-  - [created] success: the new association's Schedule shows;
+-  - [malformed] /core/operations/create-association/malformed-slug:
+-    "Use only lowercase letters, digits and hyphens, starting and
+-    ending with a letter or a digit.";
+-  - [taken] /core/operations/create-association/taken: "This
+-    association identifier is already taken."
+-- [cancel] "Cancel" leads to My associations.
+-
+-## Association
++- `/association/<slug>/association`, signed in.
++
++View:
++1. [header] Component Header, with `association` from that of the last
++   ./show/shown.
++2. [add] To a manager: button "+ Add a member".
++3. [members] Members, managers first, then by `sort-key(<member>.name)`:
++   the first 5 until a click on ./show-all, all of them after it; initially
++   empty.
++   1. [member] A member: their name, their email, and their role, "Manager"
++      or "Volunteer".
++      1. [not-joined] When their email is not confirmed: "not joined yet".
++      2. [own] On the user's own: icon "Change my name here".
++      3. [edit] To a manager: icon "Edit <name>", `<name>` being the
++         member's.
++4. [show-all] With more than 5 members, until it is clicked: button "Show
++   all <n> members", `<n>` being their number.
++5. [rename] To a manager: button "Rename the association".
++6. [change-slug] To a manager: button "Change the association identifier".
++7. [delete] To a manager: button "Delete the association".
++8. [notice] Message; initially hidden.
++9. [error] Message; initially hidden.
++10. [add-dialog] Dialog Add a member, closed.
++11. [member-dialog] Dialog Member, closed.
++12. [name-dialog] Dialog My name here, closed.
++13. [rename-dialog] Dialog Rename the association, closed.
++14. [slug-dialog] Dialog Change the association identifier, closed.
++15. [delete-dialog] Dialog Delete the association, closed.
++
++Rules:
++- [current] `association` is that of the last ./show/shown, and a manager
++  the user whose membership in it has that role.
++
++Events:
++- [show] On any of:
++  - arrival
++  - /core/ui/dialog-add-a-member/submit/existing-user
++  - /core/ui/dialog-add-a-member/submit/new-user
++  - /core/ui/dialog-member/submit/changed
++  - /core/ui/dialog-remove-a-member/confirm-click/removed
++  - /core/ui/dialog-my-name-here/submit/set
++  - /core/ui/dialog-rename-the-association/submit/changed
++
++  Does:
++  - runs /core/operations/show-association with `slug` from the route
++
++  Outcomes:
++  - [unknown]
++    - goes to Page Unknown association, at the same URL
++  - [shown]
++    - ./members show the members returned
++
++- [show-all-click] On click on ./show-all:
++  - ./members show all the members
++
++- [add-click] On click on ./add:
++  - opens ./add-dialog with `association`
++
++- [edit-click] On click on an ./edit:
++  - opens ./member-dialog with `association`, `membership` from that of the
++    ./member
++
++- [own-click] On click on ./own:
++  - opens ./name-dialog with `association`, `membership` from the user's
++
++- [rename-click] On click on ./rename:
++  - opens ./rename-dialog with `association`
++
++- [change-slug-click] On click on ./change-slug:
++  - opens ./slug-dialog with `association`
++
++- [delete-click] On click on ./delete:
++  - opens ./delete-dialog with `association`, `name` from that of the last
++    ./show/shown
++
++- [done] On any of:
++  - done from ./add-dialog
++  - done from ./member-dialog
++  - done from ./name-dialog
++  - done from ./rename-dialog
++
++  Does:
++  - ./notice shows its `message`
++
++## Dialog Add a member
++
++Given:
++- `association: /core/model/association`
++
++View:
++1. [title] Title "Add a member".
++2. [display-name] Field "Display name"; initially empty.
++3. [email] Field "Email"; initially empty.
++4. [role] Selector "Role", "Volunteer" or "Manager"; initially
++   "Volunteer".
++5. [error] Message; initially hidden.
++6. [add] Button "Add member".
++
++Events:
++- [submit] On submit of ./add:
++  - runs /core/operations/add-member with `association`, `display_name`
++    from ./display-name, `email` from ./email, `role` from ./role
++
++  Outcomes:
++  - [already]
++    - ./error shows "<name> is already a member.", `<name>` being the one
++      returned
++  - [existing-user], [new-user]
++    - raises done with `message` "<name> added.", `<name>` being that of
++      the new membership
++    - closes
++
++## Dialog Member
++
++Given:
++- `association: /core/model/association`
++- `membership: /core/model/membership`: that of the member.
++
++View:
++1. [title] Title: the name of `membership`.
++2. [email] The member's email.
++3. [role] Selector "Role", "Volunteer" or "Manager"; initially that of
++   `membership`.
++4. [error] Message; initially hidden.
++5. [save] Button "Save".
++6. [invite] Button "Send an invitation".
++7. [remove] Button "Remove from the association".
++8. [invite-dialog] Dialog Invite a member, closed.
++9. [remove-dialog] Dialog Remove a member, closed.
++
++Events:
++- [submit] On submit of ./save:
++  - runs /core/operations/change-role with `association`, `member` from the
++    user of `membership`, `role` from ./role
++
++  Outcomes:
++  - [last-manager]
++    - ./error shows "An association keeps at least one manager."
++  - [changed]
++    - raises done with `message` "<name> is now <role>.", `<name>` being
++      that of `membership` and `<role>` "volunteer" or "manager"
++    - closes
++
++- [invite-click] On click on ./invite:
++  - opens ./invite-dialog with `association`, `membership`
++
++- [remove-click] On click on ./remove:
++  - opens ./remove-dialog with `association`, `membership`
++
++- [confirmed] On any of:
++  - done from ./invite-dialog
++  - done from ./remove-dialog
++
++  Does:
++  - raises done with its `message`
++  - closes
++
++## Dialog Invite a member
++
++Given:
++- `association: /core/model/association`
++- `membership: /core/model/membership`: that of the member.
++
++View:
++1. [question] "Send <name> an invitation to <association> by email?",
++   `<name>` being that of `membership` and `<association>` that of
++   `association`.
++2. [confirm] Button "Send".
++3. [error] Message; initially hidden.
++
++Events:
++- [confirm-click] On click on ./confirm:
++  - runs /core/operations/send-invitation with `association`, `member` from
++    the user of `membership`
++
++  Outcomes:
++  - [sent]
++    - raises done with `message` "We are sending <name> an invitation.",
++      `<name>` being that of `membership`
++    - closes
++
++## Dialog Remove a member
++
++Given:
++- `association: /core/model/association`
++- `membership: /core/model/membership`: that of the member.
++
++View:
++1. [question] "Remove <name> from the association? Their upcoming
++   registrations are cancelled.", `<name>` being that of `membership`.
++2. [confirm] Button "Remove".
++3. [error] Message; initially hidden.
++
++Events:
++- [confirm-click] On click on ./confirm:
++  - runs /core/operations/remove-member with `association`, `member` from
++    the user of `membership`
++
++  Outcomes:
++  - [last-manager]
++    - ./error shows "An association keeps at least one manager."
++  - [removed]
++    - raises done with `message` "<name> is removed.", `<name>` being the
++      one returned
++    - closes
++    - goes to `/`, if the member is `user`
++
++## Dialog My name here
++
++Given:
++- `association: /core/model/association`
++- `membership: /core/model/membership`: that of the user.
++
++View:
++1. [title] Title "My name in <association>", `<association>` being the name
++   of `association`.
++2. [hint] "Other members see this name here."
++3. [name] Field "Name"; initially the name of `membership`.
++4. [error] Message; initially hidden.
++5. [save] Button "Save"; disabled while ./name is blank.
++6. [use-display-name] When the name of `membership` is not the user's
++   display name, letter for letter: button "Use my display name (<name>)",
++   `<name>` being that display name.
++
++Events:
++- [submit] On any of:
++  - submit of ./save
++  - click on ./use-display-name
++
++  Does:
++  - runs /core/operations/set-local-name with `association`, `name` from
++    ./name, or from the user's display name after a click on
++    ./use-display-name
++
++  Outcomes:
++  - [taken]
++    - ./error shows "Another member already has this name here."
++  - [same], [set]
++    - raises done with `message` "You are <name> here.", `<name>` being the
++      user's name in `association`
++    - closes
++
++## Dialog Rename the association
++
++Given:
++- `association: /core/model/association`
++
++View:
++1. [title] Title "Rename the association".
++2. [name] Field "Name"; initially the name of `association`.
++3. [error] Message; initially hidden.
++4. [save] Button "Save"; disabled while ./name is blank.
++
++Events:
++- [submit] On submit of ./save:
++  - runs /core/operations/update-association with `association`, `name` from
++    ./name, `slug` from the value none
++
++  Outcomes:
++  - [!taken]
++    - nothing: `slug` is none
++  - [changed]
++    - raises done with `message` "The association is now <name>.", `<name>`
++      being that of the one returned
++    - closes
++
++## Dialog Change the association identifier
++
++Given:
++- `association: /core/model/association`
++
++View:
++1. [title] Title "Change the association identifier".
++2. [slug] Field "Association identifier", after `/association/`; initially
++   the slug of `association`.
++3. [error] Message; initially hidden.
++4. [save] Button "Save"; disabled while ./slug is empty.
++
++Events:
++- [submit] On submit of ./save:
++  - runs /core/operations/update-association with `association`, `name` from
++    the value none, `slug` from ./slug
++
++  Invalid:
++  - [slug]
++    - ./error shows "Use only lowercase letters, digits and hyphens,
++      starting and ending with a letter or a digit."
++
++  Outcomes:
++  - [taken]
++    - ./error shows "This association identifier is already taken."
++  - [changed]
++    - goes to Page Association, `<slug>` being that of the one returned
++
++## Dialog Delete the association
++
++Given:
++- `association: /core/model/association`
++- `name: /core/model/name`: its name, as the page shows it.
++
++View:
++1. [question] "Delete <name>? Its schedule and its members' registrations
++   are erased. This cannot be undone.", `<name>` being `name`.
++2. [typed] Field "Type the association's name to confirm"; initially empty.
++3. [confirm] Button "Delete"; disabled unless ./typed is exactly `name`.
++4. [error] Message; initially hidden.
++
++Rules:
++- [focus] It opens with the focus on ./typed.
++
++Events:
++- [confirm-click] On click on ./confirm:
++  - runs /core/operations/delete-association with `association`
++
++  Outcomes:
++  - [manager]
++    - goes to Page Association, `<slug>` being that of `association`
++  - [deleted]
++    - goes to `/`
++
++## Page Unknown association
+ 
+ Route:
+-- `/association/<slug>/association`
+-
+-Mockup:
+-- `../_design/association.html`
+-
+-Statements:
+-- [names] A member's <name> in this screen's labels, messages and
+-  questions is their member name, as it is after the operation; for an
+-  operation that ends their membership, as it was before.
+-
+-Shows:
+-- [list] the members, managers first, then by member name; each with
+-  their member name, email and role.
+-- [not-joined] A member whose email is not confirmed shows "not joined
+-  yet".
+-- [first-five] With more than 5 members, the first 5 show, then "Show
+-  all <n> members", which shows the others; with 5 or fewer, all show,
+-  without the link.
+-- [manager] To a manager: "+ Add a member", an edit icon "Edit
+-  <name>" on each member, then "Rename the association", "Change the
+-  association identifier" and "Delete the association".
+-- [volunteer] To a volunteer: the members and their roles, without
+-  "Add a member", the edit icons, "Rename the association", "Change
+-  the association identifier" and "Delete the association".
+-- [own] To every member, on their own line: an icon "Change my name
+-  here".
+-
+-Actions:
+-- [add] "Add a member" opens the dialog "Add a member": Display name,
+-  Email, Role (Volunteer by default), "Add member". It runs
+-  /core/operations/add-member with the fields:
+-  - [added] success: "<name> added.";
+-  - [already] /core/operations/add-member/already: "<name> is already
+-    a member.", <name> being the existing member's member name.
+-- [edit] The edit icon opens the dialog titled with the member's
+-  member name: their email; Role and "Save"; "Send an invitation";
+-  then "Remove from the association".
+-- [save] Clicking "Save" with another role runs
+-  /core/operations/change-role for the member, with Role:
+-  - [changed] success: "<name> is now <role>.";
+-  - [last-manager] /core/operations/change-role/last-manager: "An
+-    association keeps at least one manager."
+-- [same-role] Clicking "Save" with the same role closes the dialog
+-  and changes nothing.
+-- [invite] "Send an invitation" asks "Send <name> an invitation to
+-  <association> by email?" with "Send"; confirming runs
+-  /core/operations/send-invitation for the member:
+-  - [sent] success: "<name>'s invitation is sent.";
+-  - [not-sent] /core/operations/send-invitation/not-sent: "We couldn't
+-    send <name>'s invitation. Try again later."
+-- [remove] "Remove from the association" asks "Remove <name> from the
+-  association? Their upcoming registrations are cancelled." with
+-  "Remove"; confirming runs /core/operations/remove-member for the
+-  member:
+-  - [removed] success: "<name> is removed.";
+-  - [remove-last-manager] /core/operations/remove-member/last-manager: "An
+-    association keeps at least one manager.";
+-  - [themself] a manager who removes themself is led to My
+-    associations.
+-- [rename] "Rename the association" opens the dialog "Rename the
+-  association": Name, filled with the name, and "Save", enabled only
+-  when Name is not blank.
+-  - [renamed] A Name whose trimmed form is other than the association's
+-    current name runs /core/operations/update-association
+-    with Name alone;
+-    on success, the header shows the new name, and "The association is
+-    now <name>.", with the name as stored.
+-  - [same-name] A Name whose trimmed form is the association's current
+-    name closes the dialog and changes nothing.
+-- [change-slug] "Change the association identifier" opens the dialog
+-  "Change the association identifier": Association identifier, filled
+-  with the slug, and "Save", enabled only when it is not empty.
+-  - [slug-changed] A slug other than the association's current one
+-    runs /core/operations/update-association
+-    with Association identifier alone;
+-    on success, the screen moves to the new URL and shows "The
+-    association identifier is now <slug>."
+-  - [same-slug] The association's current slug closes the dialog and
+-    changes nothing.
+-  - [refused] A malformed or taken slug shows the message of
+-    /core/ui/new-association/malformed or
+-    /core/ui/new-association/taken.
+-- [delete] "Delete the association" asks "Delete <name>? Its schedule
+-  and its members' registrations are erased. This cannot be undone."
+-  with a field "Type the association's name to confirm" and "Delete",
+-  enabled only when the field holds exactly the <name> of the
+-  question, the name the screen shows, even when the association was
+-  renamed since the screen opened.
+-  Confirming runs /core/operations/delete-association, leads to My
+-  associations and shows "<name> is deleted."
+-  - [delete-focus] It opens with the focus on that field.
+-  - [delete-refused] Refused: Association shows again, as it now is.
+-  - [deleted-name] The <name> of "<name> is deleted." is the
+-    association's name when it was deleted.
+-- [local-name] "Change my name here" opens the dialog "My name in
+-  <association>": "Other members see this name here.", Name, filled
+-  with the user's member name, and "Save", enabled only
+-  when Name is not blank; with a local name, also "Use my display name
+-  (<display name>)".
+-  - [local-saved] "Save" with a Name whose trimmed form is other than
+-    the user's member name, letter for letter, runs
+-    /core/operations/set-local-name with Name; "Use my display name"
+-    runs it without a name. On success, the list shows the user's new
+-    member name, and "You are <name> here.", with the name as stored.
+-  - [local-same] "Save" with a Name whose trimmed form is the user's
+-    member name, letter for letter, closes the dialog and
+-    changes nothing.
+-  - [local-taken] /core/operations/set-local-name/taken: "Another
+-    member already has this name here, or one too close to it."
+-
+-## Unknown association
+-
+-Mockup:
+-- `../_design/unknown-association.html`
+-
+-Shows:
+-- [shown] A screen of an association whose slug is unknown, or of
+-  which the user is not a member, shows "This association does not
+-  exist or you are not a member.", then "Back to My associations",
+-  leading to My associations.
++- The URL of any page of an association, `/association/<slug>` and those
++  under it, signed in, when no association of the user has `<slug>`.
++
++View:
++1. [header] Component Header.
++2. [message] "This association does not exist or you are not a member."
++3. [back] Link "Back to My associations".
++
++Rules:
+ - [status] It answers 200.
++
++Events:
++- [back-click] On click on ./back:
++  - goes to `/`
+diff --git a/docs/ui.md b/docs/ui.md
+index 348e3010ec518f641c7940622271da1ae14a8689..6e21d861a0bff480566746f4ed0b9504113f4630 100644
+--- a/docs/ui.md
++++ b/docs/ui.md
+@@ -9,8 +9,8 @@ Route:
+ - Any path that leads nowhere, signed in or not.
+ 
+ View:
+-1. [header] Component Header, /core/ui/component-header, as signed out,
+-   signed in or not.
++1. [header] Component Header, /core/ui/component-header, with `signed_out`
++   from the value `true`.
+ 2. [title] Title "Page not found".
+ 3. [back] Link "Back to the home page".
+ 

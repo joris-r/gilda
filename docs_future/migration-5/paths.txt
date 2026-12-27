@@ -112,14 +112,14 @@
 /ui/not-found/shown -> /ui/page-not-found/title, /ui/page-not-found/back, /ui/page-not-found/back-click
 /ui/not-found/header -> /ui/page-not-found/header
 /ui/language/default -> /common/ui/general/language
-/ui/language/emails -> none
-/ui/forms/create -> none
-/ui/forms/edit -> none
+/ui/language/emails -> /core/outbound/general/language
+/ui/forms/create -> /home/ui/page-my-associations/new, /core/ui/page-association/add
+/ui/forms/edit -> /core/ui/page-association/edit
 /ui/forms/delete -> none
-/ui/forms/icon-names -> none
-/ui/forms/managers -> none
-/ui/forms/success -> none
-/ui/forms/nested -> none
+/ui/forms/icon-names -> /core/ui/page-association/edit
+/ui/forms/managers -> /core/ui/page-association/add, /core/ui/page-association/edit
+/ui/forms/success -> /core/ui/page-association/done
+/ui/forms/nested -> /core/ui/dialog-member/confirmed
 /ui/forms/limits -> /common/ui/general/limits, /api/general/malformed
 /ui/forms/dialog -> /common/ui/general/form
 /ui/forms/form-focus -> /common/ui/general/form
@@ -157,3 +157,119 @@
 /home/ui/association-summary/schedule-link -> /home/ui/page-my-associations/registration-click
 /home/ui/association-summary/acknowledge -> /home/ui/page-my-associations/acknowledge-click, /home/ui/page-my-associations/show
 /home/ui/association-summary/choose -> /home/ui/page-my-associations/choose-click
+# core/ui.md
+/core/ui/access/signed-out -> /core/ui/page-sign-in
+/core/ui/access/action -> /api/general/signed-out
+/core/ui/access/leads -> /api/general/signed-out
+/core/ui/access/return -> /core/ui/page-sign-in/password-submit/signed-in, /core/ui/page-sign-in/code-submit/existing, /core/ui/page-sign-in/code-submit/created
+/core/ui/header/name -> /core/ui/component-header/brand
+/core/ui/header/location -> /core/ui/component-header/path, /core/ui/component-header/home, /core/ui/component-header/name, /core/ui/component-header/new
+/core/ui/header/tabs -> /core/ui/component-header/tabs
+/core/ui/header/shared -> /core/ui/component-header/shared
+/core/ui/header/title -> /core/ui/component-header/path, /core/ui/component-header/tabs
+/core/ui/header/menu -> /core/ui/component-header/menu
+/core/ui/header/signed-out -> /core/ui/component-header/language
+/core/ui/header/language -> /core/ui/component-header/language-change
+/core/ui/header/password -> /core/ui/component-header/password-click, /core/ui/dialog-password/proof, /core/ui/dialog-password/password, /core/ui/dialog-password/save
+/core/ui/header/current -> /core/ui/dialog-password/current
+/core/ui/header/code -> /core/ui/dialog-password/ask, /core/ui/dialog-password/sent
+/core/ui/header/password-focus -> /core/ui/dialog-password/focus
+/core/ui/header/code-focus -> /core/ui/dialog-password/send-code/sent
+/core/ui/header/send-code -> /core/ui/dialog-password/send-code
+/core/ui/header/code-sent -> /core/ui/dialog-password/send-code/sent
+/core/ui/header/code-too-many -> /core/ui/dialog-password/send-code/too-many
+/core/ui/header/code-not-sent -> none
+/core/ui/header/save -> /core/ui/dialog-password/submit
+/core/ui/header/set -> /core/ui/component-header/password-done
+/core/ui/header/short -> /core/ui/dialog-password/submit/short-password
+/core/ui/header/long -> /core/ui/dialog-password/submit/long-password
+/core/ui/header/common -> /core/ui/dialog-password/submit/common-password
+/core/ui/header/no-proof -> /core/ui/dialog-password/submit/no-proof
+/core/ui/header/wrong-password -> /core/ui/dialog-password/submit/wrong-password
+/core/ui/header/paused -> /core/ui/dialog-password/submit/paused
+/core/ui/header/invalid -> /core/ui/dialog-password/submit/invalid
+/core/ui/header/wrong-code -> /core/ui/dialog-password/submit/wrong-code
+/core/ui/header/change-name -> /core/ui/component-header/name-entry-click, /core/ui/dialog-change-my-name/name, /core/ui/dialog-change-my-name/save, /core/ui/dialog-change-my-name/submit/same
+/core/ui/header/changed -> /core/ui/component-header/name-done
+/core/ui/header/taken -> /core/ui/dialog-change-my-name/submit/taken
+/core/ui/header/delete -> /core/ui/component-header/delete-entry-click, /core/ui/dialog-delete-my-account/question, /core/ui/dialog-delete-my-account/confirm-click/deleted
+/core/ui/header/sign-out -> /core/ui/component-header/sign-out-click, /core/ui/general/signed-out
+/core/ui/sign-in/title -> /core/ui/page-sign-in/title
+/core/ui/sign-in/email-step -> /core/ui/page-sign-in/email-step
+/core/ui/sign-in/password-step -> /core/ui/page-sign-in/password-step
+/core/ui/sign-in/code-step -> /core/ui/page-sign-in/code-step
+/core/ui/sign-in/email-focus -> /core/ui/page-sign-in/show, /core/ui/page-sign-in/change-click
+/core/ui/sign-in/password-focus -> /core/ui/page-sign-in/email-submit/password
+/core/ui/sign-in/code-focus -> /core/ui/page-sign-in/send-code/sent
+/core/ui/sign-in/continue -> /core/ui/page-sign-in/email-submit
+/core/ui/sign-in/password -> /core/ui/page-sign-in/email-submit/password
+/core/ui/sign-in/no-password -> /core/ui/page-sign-in/email-submit/no-password
+/core/ui/sign-in/open -> /core/ui/page-sign-in/email-submit/open
+/core/ui/sign-in/not-invited -> /core/ui/page-sign-in/email-submit/not-invited
+/core/ui/sign-in/send -> /core/ui/page-sign-in/send-code
+/core/ui/sign-in/sent -> /core/ui/page-sign-in/send-code/sent
+/core/ui/sign-in/too-many -> /core/ui/page-sign-in/send-code/too-many
+/core/ui/sign-in/not-sent -> none
+/core/ui/sign-in/send-not-invited -> /core/ui/page-sign-in/send-code/not-invited
+/core/ui/sign-in/sign-in -> /core/ui/page-sign-in/password-submit
+/core/ui/sign-in/signed-in -> /core/ui/page-sign-in/password-submit/signed-in
+/core/ui/sign-in/wrong -> /core/ui/page-sign-in/password-submit/wrong
+/core/ui/sign-in/paused -> /core/ui/page-sign-in/password-submit/paused
+/core/ui/sign-in/code-sign-in -> /core/ui/page-sign-in/code-submit
+/core/ui/sign-in/code-signed-in -> /core/ui/page-sign-in/code-submit/created, /core/ui/page-sign-in/code-submit/existing
+/core/ui/sign-in/offer -> /core/ui/component-header/offer
+/core/ui/sign-in/change-offer -> /core/ui/component-header/offer
+/core/ui/sign-in/no-name -> /core/ui/page-sign-in/code-submit/no-name, /core/ui/page-sign-in/code-submit/displayname
+/core/ui/sign-in/wrong-code -> /core/ui/page-sign-in/code-submit/wrong
+/core/ui/sign-in/invalid -> /core/ui/page-sign-in/code-submit/invalid
+/core/ui/sign-in/code-not-invited -> /core/ui/page-sign-in/code-submit/not-invited
+/core/ui/access-link/retired -> /core/ui/page-sign-in/retired
+/core/ui/access-link/signed-in -> /core/ui/page-sign-in/access
+/core/ui/access-link/status -> /core/ui/page-sign-in/status
+/core/ui/new-association/form -> /core/ui/page-new-association/name, /core/ui/page-new-association/slug, /core/ui/page-new-association/create, /core/ui/page-new-association/cancel
+/core/ui/new-association/follows -> /core/ui/page-new-association/slug
+/core/ui/new-association/enabled -> /core/ui/page-new-association/create
+/core/ui/new-association/create -> /core/ui/page-new-association/submit
+/core/ui/new-association/created -> /core/ui/page-new-association/submit/created
+/core/ui/new-association/malformed -> /core/ui/page-new-association/submit/slug
+/core/ui/new-association/taken -> /core/ui/page-new-association/submit/taken
+/core/ui/new-association/cancel -> /core/ui/page-new-association/cancel-click
+/core/ui/association/names -> /core/ui/dialog-add-a-member/submit/existing-user, /core/ui/dialog-member/title, /core/ui/dialog-member/submit/changed, /core/ui/dialog-remove-a-member/confirm-click/removed
+/core/ui/association/list -> /core/ui/page-association/members, /core/ui/page-association/member
+/core/ui/association/not-joined -> /core/ui/page-association/not-joined
+/core/ui/association/first-five -> /core/ui/page-association/members, /core/ui/page-association/show-all
+/core/ui/association/manager -> /core/ui/page-association/add, /core/ui/page-association/edit, /core/ui/page-association/rename, /core/ui/page-association/change-slug, /core/ui/page-association/delete
+/core/ui/association/volunteer -> /core/ui/page-association/add, /core/ui/page-association/edit, /core/ui/page-association/rename, /core/ui/page-association/change-slug, /core/ui/page-association/delete
+/core/ui/association/own -> /core/ui/page-association/own
+/core/ui/association/add -> /core/ui/page-association/add-click, /core/ui/dialog-add-a-member/submit
+/core/ui/association/added -> /core/ui/dialog-add-a-member/submit/existing-user, /core/ui/dialog-add-a-member/submit/new-user
+/core/ui/association/already -> /core/ui/dialog-add-a-member/submit/already
+/core/ui/association/edit -> /core/ui/page-association/edit-click, /core/ui/dialog-member/title, /core/ui/dialog-member/email, /core/ui/dialog-member/role, /core/ui/dialog-member/save, /core/ui/dialog-member/invite, /core/ui/dialog-member/remove
+/core/ui/association/save -> /core/ui/dialog-member/submit
+/core/ui/association/changed -> /core/ui/dialog-member/submit/changed
+/core/ui/association/last-manager -> /core/ui/dialog-member/submit/last-manager
+/core/ui/association/same-role -> /core/ui/dialog-member/submit/changed
+/core/ui/association/invite -> /core/ui/dialog-member/invite-click, /core/ui/dialog-invite-a-member/question, /core/ui/dialog-invite-a-member/confirm-click
+/core/ui/association/sent -> /core/ui/dialog-invite-a-member/confirm-click/sent
+/core/ui/association/not-sent -> none
+/core/ui/association/remove -> /core/ui/dialog-member/remove-click, /core/ui/dialog-remove-a-member/question, /core/ui/dialog-remove-a-member/confirm-click
+/core/ui/association/removed -> /core/ui/dialog-remove-a-member/confirm-click/removed
+/core/ui/association/themself -> /core/ui/dialog-remove-a-member/confirm-click/removed
+/core/ui/association/remove-last-manager -> /core/ui/dialog-remove-a-member/confirm-click/last-manager
+/core/ui/association/rename -> /core/ui/page-association/rename-click, /core/ui/dialog-rename-the-association/name, /core/ui/dialog-rename-the-association/save
+/core/ui/association/renamed -> /core/ui/dialog-rename-the-association/submit/changed, /core/ui/page-association/show, /core/ui/page-association/header
+/core/ui/association/same-name -> /core/ui/dialog-rename-the-association/submit/changed
+/core/ui/association/change-slug -> /core/ui/page-association/change-slug-click, /core/ui/dialog-change-the-association-identifier/slug, /core/ui/dialog-change-the-association-identifier/save
+/core/ui/association/slug-changed -> /core/ui/dialog-change-the-association-identifier/submit/changed
+/core/ui/association/same-slug -> /core/ui/dialog-change-the-association-identifier/submit/changed
+/core/ui/association/refused -> /core/ui/dialog-change-the-association-identifier/submit/slug, /core/ui/dialog-change-the-association-identifier/submit/taken
+/core/ui/association/delete -> /core/ui/page-association/delete-click, /core/ui/dialog-delete-the-association/question, /core/ui/dialog-delete-the-association/typed, /core/ui/dialog-delete-the-association/confirm, /core/ui/dialog-delete-the-association/confirm-click/deleted
+/core/ui/association/delete-focus -> /core/ui/dialog-delete-the-association/focus
+/core/ui/association/delete-refused -> /core/ui/dialog-delete-the-association/confirm-click/manager
+/core/ui/association/deleted-name -> none
+/core/ui/association/local-name -> /core/ui/page-association/own-click, /core/ui/dialog-my-name-here/title, /core/ui/dialog-my-name-here/hint, /core/ui/dialog-my-name-here/name, /core/ui/dialog-my-name-here/use-display-name
+/core/ui/association/local-saved -> /core/ui/dialog-my-name-here/submit/set
+/core/ui/association/local-same -> /core/ui/dialog-my-name-here/submit/same
+/core/ui/association/local-taken -> /core/ui/dialog-my-name-here/submit/taken
+/core/ui/unknown-association/shown -> /core/ui/page-unknown-association/message, /core/ui/page-unknown-association/back, /core/ui/page-unknown-association/back-click
+/core/ui/unknown-association/status -> /core/ui/page-unknown-association/status
