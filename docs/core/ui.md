@@ -1,15 +1,15 @@
 # Core: ui
 
 Part:
-- /technical/page
+- /common/technical/page
 
-Inputs:
+Default inputs:
 - `session`: the session of this browser, if any.
 - `user`: the user of `session`.
 - `config`: as the server started with it.
 - `now`: the time of the run.
 
-Outcomes:
+Default outcomes:
 - [signed-out]
   - goes to `/`
 - [manager], [member], [not-member]
@@ -54,59 +54,107 @@ Rules:
 - [single] A page shows one message of success: that of ./notice replaces
   that of the page, and the reverse.
 
-Events:
-- [home-click] On any of:
-  - click on ./brand
-  - click on ./home
+### home-click
 
-  Does:
-  - goes to `/`
+On:
+- click on ./brand
+- click on ./home
 
-- [name-click] On click on ./name:
-  - goes to `/association/<slug>`, `<slug>` being that of `association`
+Does:
+- goes to `/`
 
-- [tabs-click] On click on one of ./tabs:
-  - goes to `/association/<slug>`, `/association/<slug>/availability`,
-    `/association/<slug>/slots` or `/association/<slug>/association`, in
-    the order of ./tabs, `<slug>` being that of `association`
+### name-click
 
-- [language-change] On change of ./language:
-  - the `language` cookie holds the language chosen, for a year
-  - the page shows in that language
+On:
+- click on ./name
 
-- [password-click] On click on ./password-entry:
-  - opens ./password with `user`, `granted` as
-    /core/operations/use-session gave it when the page opened, `false`
-    once ./password-done, `offered` `false`, `code_sent` whether
-    /core/ui/dialog-password/send-code/sent came since the page opened
+Does:
+- goes to `/association/<slug>`, `<slug>` being that of `association`
 
-- [offer] On any of:
-  - /core/ui/page-sign-in/code-submit/created
-  - /core/ui/page-sign-in/code-submit/existing
+### tabs-click
 
-  Does:
-  - in the header of the page then shown signed in, if `first` or
-    `has_password` of that answer is `true`: opens ./password with `user`,
-    `granted` `true`, `offered` `true`, `code_sent` `false`
+On:
+- click on one of ./tabs
 
-- [password-done] On done from ./password:
-  - ./notice shows "Your password is set. Your other sessions are signed
-    out."
-  - ./password-entry shows "Change my password"
+Does:
+- goes to `/association/<slug>`, `/association/<slug>/availability`,
+  `/association/<slug>/slots` or `/association/<slug>/association`, in
+  the order of ./tabs, `<slug>` being that of `association`
 
-- [name-entry-click] On click on ./name-entry:
-  - opens ./change-name with `user`
+### language-change
 
-- [name-done] On done from ./change-name:
-  - ./notice shows "You are now <name>.", `<name>` being the user's display
-    name
-  - ./menu shows that name
+On:
+- change of ./language
 
-- [delete-entry-click] On click on ./delete-entry:
-  - opens ./delete
+Does:
+- the `language` cookie holds the language chosen, for a year
+- the page shows in that language
 
-- [sign-out-click] On click on ./sign-out:
-  - runs /core/operations/sign-out
+### password-click
+
+On:
+- click on ./password-entry
+
+Does:
+- opens ./password with `user`, `granted` as
+  /core/operations/use-session gave it when the page opened, `false`
+  once ./password-done, `offered` `false`, `code_sent` whether
+  /core/ui/dialog-password/send-code/sent came since the page opened
+
+### offer
+
+On:
+- /core/ui/page-sign-in/code-submit/created
+- /core/ui/page-sign-in/code-submit/existing
+
+Does:
+- in the header of the page then shown signed in, if `first` or
+  `has_password` of that answer is `true`: opens ./password with `user`,
+  `granted` `true`, `offered` `true`, `code_sent` `false`
+
+### password-done
+
+On:
+- done from ./password
+
+Does:
+- ./notice shows "Your password is set. Your other sessions are signed
+  out."
+- ./password-entry shows "Change my password"
+
+### name-entry-click
+
+On:
+- click on ./name-entry
+
+Does:
+- opens ./change-name with `user`
+
+### name-done
+
+On:
+- done from ./change-name
+
+Does:
+- ./notice shows "You are now <name>.", `<name>` being the user's display
+  name
+- ./menu shows that name
+
+### delete-entry-click
+
+On:
+- click on ./delete-entry
+
+Does:
+- opens ./delete
+
+### sign-out-click
+
+On:
+- click on ./sign-out
+
+Does:
+- runs /core/operations/sign-out
 
 ## Dialog Password
 
@@ -138,60 +186,66 @@ View:
 Rules:
 - [focus] It opens with the focus on ./send when ./ask shows.
 
-Events:
-- [send-code] On any of:
-  - click on ./send
-  - click on ./send-again
+### send-code
 
-  Does:
-  - ./error hidden
-  - ./resent hidden
-  - runs /core/operations/request-sign-in-code with `email` from that of
-    `user`
+On:
+- click on ./send
+- click on ./send-again
 
-  Invalid:
-  - [email]
-    - goes to `/`
+Does:
+- ./error hidden
+- ./resent hidden
+- runs /core/operations/request-sign-in-code with `email` from that of
+  `user`
 
-  Outcomes:
-  - [!not-invited]
-    - nothing: `user` has the email
-  - [too-many]
-    - ./error shows "Too many codes were sent to <email>. Try again in an
-      hour.", `<email>` being that of `user`
-  - [sent]
-    - ./proof shows only ./sent
-    - ./resent shown, after a click on ./send-again
-    - the focus is on ./code
+Invalid:
+- [email]
+  - goes to `/`
 
-- [submit] On submit of ./save:
-  - runs /core/operations/set-password with `password` from ./password,
-    `current_password` from ./current, none when it is hidden, `code` from
-    ./code, none when it is hidden
+Outcomes:
+- [!not-invited]
+  - nothing: `user` has the email
+- [too-many]
+  - ./error shows "Too many codes were sent to <email>. Try again in an
+    hour.", `<email>` being that of `user`
+- [sent]
+  - ./proof shows only ./sent
+  - ./resent shown, after a click on ./send-again
+  - the focus is on ./code
 
-  Outcomes:
-  - [short-password]
-    - ./error shows "Use at least 8 characters."
-  - [long-password]
-    - ./error shows "Use at most 128 characters."
-  - [common-password]
-    - ./error shows "This password is too common. Choose another."
-  - [no-proof]
-    - ./proof shows only ./current if `user` now has a password, ./ask
-      otherwise
-    - ./error shows "Confirm it's you to continue."
-  - [paused]
-    - ./error shows "Too many wrong passwords. Sign in again with a code,
-      or try again in 15 minutes."
-  - [wrong-password]
-    - ./error shows "Wrong password."
-  - [invalid]
-    - ./error shows "This code is no longer valid. Send a new code."
-  - [wrong-code]
-    - ./error shows "Wrong code."
-  - [granted], [proved]
-    - raises done
-    - closes
+### submit
+
+On:
+- submit of ./save
+
+Does:
+- runs /core/operations/set-password with `password` from ./password,
+  `current_password` from ./current, none when it is hidden, `code` from
+  ./code, none when it is hidden
+
+Outcomes:
+- [short-password]
+  - ./error shows "Use at least 8 characters."
+- [long-password]
+  - ./error shows "Use at most 128 characters."
+- [common-password]
+  - ./error shows "This password is too common. Choose another."
+- [no-proof]
+  - ./proof shows only ./current if `user` now has a password, ./ask
+    otherwise
+  - ./error shows "Confirm it's you to continue."
+- [paused]
+  - ./error shows "Too many wrong passwords. Sign in again with a code,
+    or try again in 15 minutes."
+- [wrong-password]
+  - ./error shows "Wrong password."
+- [invalid]
+  - ./error shows "This code is no longer valid. Send a new code."
+- [wrong-code]
+  - ./error shows "Wrong code."
+- [granted], [proved]
+  - raises done
+  - closes
 
 ## Dialog Change my name
 
@@ -204,18 +258,22 @@ View:
 3. [error] Message; initially hidden.
 4. [save] Button "Save"; disabled while ./name is blank.
 
-Events:
-- [submit] On submit of ./save:
-  - runs /core/operations/change-display-name with `display_name` from
-    ./name
+### submit
 
-  Outcomes:
-  - [taken]
-    - ./error shows "Another member of <association> already has this
-      name.", `<association>` being the name of the one returned
-  - [same], [changed]
-    - raises done
-    - closes
+On:
+- submit of ./save
+
+Does:
+- runs /core/operations/change-display-name with `display_name` from
+  ./name
+
+Outcomes:
+- [taken]
+  - ./error shows "Another member of <association> already has this
+    name.", `<association>` being the name of the one returned
+- [same], [changed]
+  - raises done
+  - closes
 
 ## Dialog Delete my account
 
@@ -225,13 +283,17 @@ View:
 2. [confirm] Button "Delete my account".
 3. [error] Message; initially hidden.
 
-Events:
-- [confirm-click] On click on ./confirm:
-  - runs /core/operations/delete-account
+### confirm-click
 
-  Outcomes:
-  - [deleted]
-    - goes to `/`
+On:
+- click on ./confirm
+
+Does:
+- runs /core/operations/delete-account
+
+Outcomes:
+- [deleted]
+  - goes to `/`
 
 ## Page Sign in
 
@@ -280,105 +342,133 @@ Rules:
 - [!shared-password] With ./shared checked, the browser is not offered to
   remember the password.
 
-Events:
-- [show] On arrival:
-  - the focus is on ./email
+### show
 
-- [email-change] On change of ./email:
-  - ./open hidden
-  - ./continue shown
-  - ./error hidden
+On:
+- arrival
 
-- [email-submit] On submit of ./continue:
-  - ./error hidden
-  - runs /core/operations/look-up-email with `email` from ./email
+Does:
+- the focus is on ./email
 
-  Outcomes:
-  - [password]
-    - ./step shows only ./password-step
-    - ./display-name hidden
-    - the focus is on ./password
-  - [no-password]
-    - ./display-name hidden
-  - [open]
-    - ./open shown
-    - ./continue hidden
-    - ./display-name shown
-  - [not-invited]
-    - ./error shows "No account uses <email>. This site is by invitation
-      only: ask a manager of your association to add you as a member, then
-      sign in again."
+### email-change
 
-- [send-code] On any of:
-  - ./email-submit/no-password
-  - click on ./send
-  - click on ./forgot
-  - click on ./send-again
+On:
+- change of ./email
 
-  Does:
-  - ./error hidden
-  - ./resent hidden
-  - runs /core/operations/request-sign-in-code with `email` from `<email>`
+Does:
+- ./open hidden
+- ./continue shown
+- ./error hidden
 
-  Outcomes:
-  - [not-invited]
-    - ./error shows the message of ./email-submit/not-invited
-  - [too-many]
-    - ./error shows "Too many codes were sent to <email>. Try again in an
-      hour."
-  - [sent]
-    - ./step shows only ./code-step
-    - ./resent shown, after a click on ./send-again
-    - the focus is on ./display-name when it shows and ./send-again was
-      not clicked, on ./code otherwise
+### email-submit
 
-- [change-click] On any of:
-  - click on "Change" of ./password-email
-  - click on "Change" of ./code-email
+On:
+- submit of ./continue
 
-  Does:
-  - ./step shows only ./email-step
-  - ./open hidden
-  - ./continue shown
-  - ./error hidden
-  - the focus is on ./email
+Does:
+- ./error hidden
+- runs /core/operations/look-up-email with `email` from ./email
 
-- [password-submit] On submit of ./sign-in:
-  - ./error hidden
-  - runs /core/operations/sign-in with `email` from `<email>`, `password`
-    from ./password, `shared` from ./shared
+Outcomes:
+- [password]
+  - ./step shows only ./password-step
+  - ./display-name hidden
+  - the focus is on ./password
+- [no-password]
+  - ./display-name hidden
+- [open]
+  - ./open shown
+  - ./continue hidden
+  - ./display-name shown
+- [not-invited]
+  - ./error shows "No account uses <email>. This site is by invitation
+    only: ask a manager of your association to add you as a member, then
+    sign in again."
 
-  Outcomes:
-  - [no-account], [long-password], [wrong]
-    - ./error shows "Wrong password."
-  - [paused]
-    - ./error shows "Too many wrong passwords. Sign in with a code, or try
-      again in 15 minutes."
-  - [signed-in]
-    - goes to the page of the URL, signed in
+### send-code
 
-- [code-submit] On submit of ./code-sign-in:
-  - ./error hidden
-  - runs /core/operations/sign-in-by-code with `email` from `<email>`,
-    `code` from ./code, `display_name` from ./display-name, none when it is
-    hidden, `shared` from ./shared
+On:
+- ./email-submit/no-password
+- click on ./send
+- click on ./forgot
+- click on ./send-again
 
-  Invalid:
-  - [display_name]
-    - ./error shows "Give your display name."
+Does:
+- ./error hidden
+- ./resent hidden
+- runs /core/operations/request-sign-in-code with `email` from `<email>`
 
-  Outcomes:
-  - [invalid]
-    - ./error shows "This code is no longer valid. Send a new code."
-  - [wrong]
-    - ./error shows "Wrong code."
-  - [not-invited]
-    - ./error shows the message of ./email-submit/not-invited
-  - [no-name]
-    - ./display-name shown
-    - ./error shows "Give your display name."
-  - [created], [existing]
-    - goes to the page of the URL, signed in
+Outcomes:
+- [not-invited]
+  - ./error shows the message of ./email-submit/not-invited
+- [too-many]
+  - ./error shows "Too many codes were sent to <email>. Try again in an
+    hour."
+- [sent]
+  - ./step shows only ./code-step
+  - ./resent shown, after a click on ./send-again
+  - the focus is on ./display-name when it shows and ./send-again was
+    not clicked, on ./code otherwise
+
+### change-click
+
+On:
+- click on "Change" of ./password-email
+- click on "Change" of ./code-email
+
+Does:
+- ./step shows only ./email-step
+- ./open hidden
+- ./continue shown
+- ./error hidden
+- the focus is on ./email
+
+### password-submit
+
+On:
+- submit of ./sign-in
+
+Does:
+- ./error hidden
+- runs /core/operations/sign-in with `email` from `<email>`, `password`
+  from ./password, `shared` from ./shared
+
+Outcomes:
+- [no-account], [long-password], [wrong]
+  - ./error shows "Wrong password."
+- [paused]
+  - ./error shows "Too many wrong passwords. Sign in with a code, or try
+    again in 15 minutes."
+- [signed-in]
+  - goes to the page of the URL, signed in
+
+### code-submit
+
+On:
+- submit of ./code-sign-in
+
+Does:
+- ./error hidden
+- runs /core/operations/sign-in-by-code with `email` from `<email>`,
+  `code` from ./code, `display_name` from ./display-name, none when it is
+  hidden, `shared` from ./shared
+
+Invalid:
+- [display_name]
+  - ./error shows "Give your display name."
+
+Outcomes:
+- [invalid]
+  - ./error shows "This code is no longer valid. Send a new code."
+- [wrong]
+  - ./error shows "Wrong code."
+- [not-invited]
+  - ./error shows the message of ./email-submit/not-invited
+- [no-name]
+  - ./display-name shown
+  - ./error shows "Give your display name."
+- [created], [existing]
+  - goes to the page of the URL, signed in
 
 ## Page New association
 
@@ -396,26 +486,35 @@ View:
    ./slug empty.
 6. [cancel] Link "Cancel".
 
-Events:
-- [submit] On submit of ./create:
-  - ./error hidden
-  - runs /core/operations/create-association with `name` from ./name,
-    `slug` from ./slug
+### submit
 
-  Invalid:
-  - [slug]
-    - ./error shows "Use only lowercase letters, digits and hyphens,
-      starting and ending with a letter or a digit."
+On:
+- submit of ./create
 
-  Outcomes:
-  - [taken]
-    - ./error shows "This association identifier is already taken."
-  - [created]
-    - goes to `/association/<slug>`, `<slug>` being that of the new
-      association
+Does:
+- ./error hidden
+- runs /core/operations/create-association with `name` from ./name,
+  `slug` from ./slug
 
-- [cancel-click] On click on ./cancel:
-  - goes to `/`
+Invalid:
+- [slug]
+  - ./error shows "Use only lowercase letters, digits and hyphens,
+    starting and ending with a letter or a digit."
+
+Outcomes:
+- [taken]
+  - ./error shows "This association identifier is already taken."
+- [created]
+  - goes to `/association/<slug>`, `<slug>` being that of the new
+    association
+
+### cancel-click
+
+On:
+- click on ./cancel
+
+Does:
+- goes to `/`
 
 ## Page Association
 
@@ -453,57 +552,94 @@ Rules:
 - [current] `association` is that of the last ./show/shown, and a manager
   the user whose membership in it has that role.
 
-Events:
-- [show] On any of:
-  - arrival
-  - /core/ui/dialog-add-a-member/submit/existing-user
-  - /core/ui/dialog-add-a-member/submit/new-user
-  - /core/ui/dialog-member/submit/changed
-  - /core/ui/dialog-remove-a-member/confirm-click/removed
-  - /core/ui/dialog-my-name-here/submit/set
-  - /core/ui/dialog-rename-the-association/submit/changed
+### show
 
-  Does:
-  - runs /core/operations/show-association with `slug` from the route
+On:
+- arrival
+- /core/operations/add-member: existing-user, new-user
+- /core/operations/change-role: changed
+- /core/operations/remove-member: removed
+- /core/operations/set-local-name: set
+- /core/ui/dialog-rename-the-association/submit/changed
 
-  Outcomes:
-  - [unknown]
-    - goes to Page Unknown association, at the same URL
-  - [shown]
-    - ./members show the members returned
-    - ./error hidden
+Does:
+- runs /core/operations/show-association with `slug` from the route
 
-- [show-all-click] On click on ./show-all:
-  - ./members show all the members
+Outcomes:
+- [unknown]
+  - goes to Page Unknown association, at the same URL
+- [shown]
+  - ./members show the members returned
+  - ./error hidden
 
-- [add-click] On click on ./add:
-  - opens ./add-dialog with `association`
+### show-all-click
 
-- [edit-click] On click on an ./edit:
-  - opens ./member-dialog with `association`, `membership` from that of the
-    ./member
+On:
+- click on ./show-all
 
-- [own-click] On click on ./own:
-  - opens ./name-dialog with `association`, `membership` from the user's
+Does:
+- ./members show all the members
 
-- [rename-click] On click on ./rename:
-  - opens ./rename-dialog with `association`
+### add-click
 
-- [change-slug-click] On click on ./change-slug:
-  - opens ./slug-dialog with `association`
+On:
+- click on ./add
 
-- [delete-click] On click on ./delete:
-  - opens ./delete-dialog with `association`, `name` from that of the last
-    ./show/shown
+Does:
+- opens ./add-dialog with `association`
 
-- [done] On any of:
-  - done from ./add-dialog
-  - done from ./member-dialog
-  - done from ./name-dialog
-  - done from ./rename-dialog
+### edit-click
 
-  Does:
-  - ./notice shows its `message`
+On:
+- click on an ./edit
+
+Does:
+- opens ./member-dialog with `association`, `membership` from that of the
+  ./member
+
+### own-click
+
+On:
+- click on ./own
+
+Does:
+- opens ./name-dialog with `association`, `membership` from the user's
+
+### rename-click
+
+On:
+- click on ./rename
+
+Does:
+- opens ./rename-dialog with `association`
+
+### change-slug-click
+
+On:
+- click on ./change-slug
+
+Does:
+- opens ./slug-dialog with `association`
+
+### delete-click
+
+On:
+- click on ./delete
+
+Does:
+- opens ./delete-dialog with `association`, `name` from that of the last
+  ./show/shown
+
+### done
+
+On:
+- done from ./add-dialog
+- done from ./member-dialog
+- done from ./name-dialog
+- done from ./rename-dialog
+
+Does:
+- ./notice shows its `message`
 
 ## Dialog Add a member
 
@@ -519,19 +655,23 @@ View:
 5. [error] Message; initially hidden.
 6. [add] Button "Add member".
 
-Events:
-- [submit] On submit of ./add:
-  - runs /core/operations/add-member with `association`, `display_name`
-    from ./display-name, `email` from ./email, `role` from ./role
+### submit
 
-  Outcomes:
-  - [already]
-    - ./error shows "<name> is already a member.", `<name>` being the one
-      returned
-  - [existing-user], [new-user]
-    - raises done with `message` "<name> added.", `<name>` being that of
-      the new membership
-    - closes
+On:
+- submit of ./add
+
+Does:
+- runs /core/operations/add-member with `association`, `display_name`
+  from ./display-name, `email` from ./email, `role` from ./role
+
+Outcomes:
+- [already]
+  - ./error shows "<name> is already a member.", `<name>` being the one
+    returned
+- [existing-user], [new-user]
+  - raises done with `message` "<name> added.", `<name>` being that of
+    the new membership
+  - closes
 
 ## Dialog Member
 
@@ -551,32 +691,48 @@ View:
 8. [invite-dialog] Dialog Invite a member, closed.
 9. [remove-dialog] Dialog Remove a member, closed.
 
-Events:
-- [submit] On submit of ./save:
-  - runs /core/operations/change-role with `association`, `member` from the
-    user of `membership`, `role` from ./role
+### submit
 
-  Outcomes:
-  - [last-manager]
-    - ./error shows "An association keeps at least one manager."
-  - [changed]
-    - raises done with `message` "<name> is now <role>.", `<name>` being
-      that of `membership` and `<role>` "volunteer" or "manager"
-    - closes
+On:
+- submit of ./save
 
-- [invite-click] On click on ./invite:
-  - opens ./invite-dialog with `association`, `membership`
+Does:
+- runs /core/operations/change-role with `association`, `member` from the
+  user of `membership`, `role` from ./role
 
-- [remove-click] On click on ./remove:
-  - opens ./remove-dialog with `association`, `membership`
-
-- [confirmed] On any of:
-  - done from ./invite-dialog
-  - done from ./remove-dialog
-
-  Does:
-  - raises done with its `message`
+Outcomes:
+- [last-manager]
+  - ./error shows "An association keeps at least one manager."
+- [changed]
+  - raises done with `message` "<name> is now <role>.", `<name>` being
+    that of `membership` and `<role>` "volunteer" or "manager"
   - closes
+
+### invite-click
+
+On:
+- click on ./invite
+
+Does:
+- opens ./invite-dialog with `association`, `membership`
+
+### remove-click
+
+On:
+- click on ./remove
+
+Does:
+- opens ./remove-dialog with `association`, `membership`
+
+### confirmed
+
+On:
+- done from ./invite-dialog
+- done from ./remove-dialog
+
+Does:
+- raises done with its `message`
+- closes
 
 ## Dialog Invite a member
 
@@ -591,16 +747,20 @@ View:
 2. [confirm] Button "Send".
 3. [error] Message; initially hidden.
 
-Events:
-- [confirm-click] On click on ./confirm:
-  - runs /core/operations/send-invitation with `association`, `member` from
-    the user of `membership`
+### confirm-click
 
-  Outcomes:
-  - [sent]
-    - raises done with `message` "We are sending <name> an invitation.",
-      `<name>` being that of `membership`
-    - closes
+On:
+- click on ./confirm
+
+Does:
+- runs /core/operations/send-invitation with `association`, `member` from
+  the user of `membership`
+
+Outcomes:
+- [sent]
+  - raises done with `message` "We are sending <name> an invitation.",
+    `<name>` being that of `membership`
+  - closes
 
 ## Dialog Remove a member
 
@@ -614,19 +774,23 @@ View:
 2. [confirm] Button "Remove".
 3. [error] Message; initially hidden.
 
-Events:
-- [confirm-click] On click on ./confirm:
-  - runs /core/operations/remove-member with `association`, `member` from
-    the user of `membership`
+### confirm-click
 
-  Outcomes:
-  - [last-manager]
-    - ./error shows "An association keeps at least one manager."
-  - [removed]
-    - raises done with `message` "<name> is removed.", `<name>` being the
-      one returned
-    - closes
-    - goes to `/`, if the member is `user`
+On:
+- click on ./confirm
+
+Does:
+- runs /core/operations/remove-member with `association`, `member` from
+  the user of `membership`
+
+Outcomes:
+- [last-manager]
+  - ./error shows "An association keeps at least one manager."
+- [removed]
+  - raises done with `message` "<name> is removed.", `<name>` being the
+    one returned
+  - closes
+  - goes to `/`, if the member is `user`
 
 ## Dialog My name here
 
@@ -645,23 +809,24 @@ View:
    display name, letter for letter: button "Use my display name (<name>)",
    `<name>` being that display name.
 
-Events:
-- [submit] On any of:
-  - submit of ./save
-  - click on ./use-display-name
+### submit
 
-  Does:
-  - runs /core/operations/set-local-name with `association`, `name` from
-    ./name, or from the user's display name after a click on
-    ./use-display-name
+On:
+- submit of ./save
+- click on ./use-display-name
 
-  Outcomes:
-  - [taken]
-    - ./error shows "Another member already has this name here."
-  - [same], [set]
-    - raises done with `message` "You are <name> here.", `<name>` being the
-      user's name in `association`
-    - closes
+Does:
+- runs /core/operations/set-local-name with `association`, `name` from
+  ./name, or from the user's display name after a click on
+  ./use-display-name
+
+Outcomes:
+- [taken]
+  - ./error shows "Another member already has this name here."
+- [same], [set]
+  - raises done with `message` "You are <name> here.", `<name>` being the
+    user's name in `association`
+  - closes
 
 ## Dialog Rename the association
 
@@ -674,18 +839,22 @@ View:
 3. [error] Message; initially hidden.
 4. [save] Button "Save"; disabled while ./name is blank.
 
-Events:
-- [submit] On submit of ./save:
-  - runs /core/operations/update-association with `association`, `name` from
-    ./name, `slug` from the value none
+### submit
 
-  Outcomes:
-  - [!taken]
-    - nothing: `slug` is none
-  - [changed]
-    - raises done with `message` "The association is now <name>.", `<name>`
-      being that of the one returned
-    - closes
+On:
+- submit of ./save
+
+Does:
+- runs /core/operations/update-association with `association`, `name` from
+  ./name, `slug` from the value none
+
+Outcomes:
+- [!taken]
+  - nothing: `slug` is none
+- [changed]
+  - raises done with `message` "The association is now <name>.", `<name>`
+    being that of the one returned
+  - closes
 
 ## Dialog Change the association identifier
 
@@ -699,21 +868,25 @@ View:
 3. [error] Message; initially hidden.
 4. [save] Button "Save"; disabled while ./slug is empty.
 
-Events:
-- [submit] On submit of ./save:
-  - runs /core/operations/update-association with `association`, `name` from
-    the value none, `slug` from ./slug
+### submit
 
-  Invalid:
-  - [slug]
-    - ./error shows "Use only lowercase letters, digits and hyphens,
-      starting and ending with a letter or a digit."
+On:
+- submit of ./save
 
-  Outcomes:
-  - [taken]
-    - ./error shows "This association identifier is already taken."
-  - [changed]
-    - goes to Page Association, `<slug>` being that of the one returned
+Does:
+- runs /core/operations/update-association with `association`, `name` from
+  the value none, `slug` from ./slug
+
+Invalid:
+- [slug]
+  - ./error shows "Use only lowercase letters, digits and hyphens,
+    starting and ending with a letter or a digit."
+
+Outcomes:
+- [taken]
+  - ./error shows "This association identifier is already taken."
+- [changed]
+  - goes to Page Association, `<slug>` being that of the one returned
 
 ## Dialog Delete the association
 
@@ -731,15 +904,19 @@ View:
 Rules:
 - [focus] It opens with the focus on ./typed.
 
-Events:
-- [confirm-click] On click on ./confirm:
-  - runs /core/operations/delete-association with `association`
+### confirm-click
 
-  Outcomes:
-  - [manager]
-    - goes to Page Association, at the same URL
-  - [deleted]
-    - goes to `/`
+On:
+- click on ./confirm
+
+Does:
+- runs /core/operations/delete-association with `association`
+
+Outcomes:
+- [manager]
+  - goes to Page Association, at the same URL
+- [deleted]
+  - goes to `/`
 
 ## Page Unknown association
 
@@ -755,6 +932,10 @@ View:
 Rules:
 - [status] It answers 200.
 
-Events:
-- [back-click] On click on ./back:
-  - goes to `/`
+### back-click
+
+On:
+- click on ./back
+
+Does:
+- goes to `/`

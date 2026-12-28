@@ -1,9 +1,9 @@
 # Gilda: api
 
 Part:
-- /technical/server
+- /common/technical/server
 
-Inputs:
+Default inputs:
 - `session: optional /core/model/session`: the one whose `id` is in the
   `session` cookie, as /api/use-session leaves it; none otherwise.
 - `user: /core/model/user`: `session.user`; without a session, the

@@ -1,7 +1,8 @@
 # Home: index
 
 Depends on:
-- [/common](../common/README.md): what every screen shares.
+- [/common](../common/README.md): how the software is built and
+  tested, and what every screen shares.
 - [/core](../core/README.md): accounts, sessions, associations and
   their members.
 - [/planning](../planning/README.md): the schedule of an association

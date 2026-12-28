@@ -35,6 +35,9 @@ What the software gets wrong today, against the specification or the user.
   - `docs/api.md`, `[cookie-set]`, `[compressed]` and `[request]` of Use session: the first page after a sign-in by code sets the cookie again, short answers and Not found are not compressed, and Not found does not check the session.
   - `docs/home/ui.md`, `[away]`: after the note of a proposed registration, "You're away that day." has a capital, in French too.
   - `docs/core/outbound.md`: add `Delivery:`, what becomes of an email in progress when the server stops, e.g. it is lost.
+- "Change my name": the page keeps showing the old name (Association, Members' preferences, Schedule, My associations) until it reloads; the specification is to change too.
+- "Change my name" or the password dialog, closed before its answer: the user menu may keep the old name, or "Set a password" (rare).
+- Schedule: the menu of an occurrence, closed and opened again before a sign-up is answered, may still offer "Sign up" (rare).
 - A button that waits, two rare cases: on Sign in, the late answer of "Sign in" with a password enables "Sign in" with a code, sent since (`web/static/page.js`: act only for the request that ended); and no test clicks "More weeks" while the Schedule loads again at a change of day.
   
 ## Security
@@ -60,6 +63,6 @@ What the software gets wrong today, against the specification or the user.
 ## Code and tooling
 
 - Names of members: keep them unique in an association by an index, in place of the locks.
-- Tests: put the 14 days of a session on the application's clock, to test them (`docs/technical.md` names them as an exception, to change too).
+- Tests: put the 14 days of a session on the application's clock, to test them (`docs/common/technical.md` names them as an exception, to change too).
 - Tests: the password dialog, opened again after a code was sent from the same page, shows the code step (/core/ui/dialog-password/proof).
 - Tests: a request from another site is refused with 403, each condition alone; today only a status below 500 is checked, both conditions together.

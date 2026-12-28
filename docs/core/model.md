@@ -2,20 +2,16 @@
 
 ## Core
 
-Meaning:
-- What core stores.
-- A membership is deleted with its association. A user is never
-  deleted: once their account is, they stay, for their past
-  registrations.
-
 Fields:
-- `users: set of /core/model/user`
+- `users: set of /core/model/user`, none ever deleted: a user stays once
+  their account is deleted.
 - `sign_in_codes: set of /core/model/signincode`
 - `sign_in_code_sends: set of /core/model/signincodesend`
 - `password_failures: set of /core/model/passwordfailure`
 - `sessions: set of /core/model/session`
 - `associations: set of /core/model/association`
-- `memberships: set of /core/model/membership`
+- `memberships: set of /core/model/membership`, each deleted with its
+  association.
 
 Invariants:
 - [email] No two users have the same `email`.
@@ -34,8 +30,7 @@ Invariants:
 
 ## Configuration
 
-Meaning:
-- What the environment sets when the software starts; not stored.
+What the environment sets when the software starts; not stored.
 
 Fields:
 - `superuser_email: optional /core/model/email`, whose holder may always
@@ -51,8 +46,7 @@ Definitions:
 
 ## Email
 
-Meaning:
-- An email address.
+An email address.
 
 Subset of:
 - `string`
@@ -69,8 +63,7 @@ Definitions:
 
 ## Name
 
-Meaning:
-- What names an association, a user or a member.
+What names an association, a user or a member.
 
 Subset of:
 - `string`
@@ -97,9 +90,8 @@ Definitions:
 
 ## User
 
-Meaning:
-- A person known to the software. Their account is what it holds about
-  them.
+A person known to the software. Their account is what it holds about
+them.
 
 Entity:
 - `display_name: /core/model/name`, may be a pseudonym.
@@ -116,8 +108,7 @@ Invariants:
 
 ## SignInCode
 
-Meaning:
-- A code sent to an email, to sign in with it.
+A code sent to an email, to sign in with it.
 
 Entity:
 - `email: /core/model/email`
@@ -132,8 +123,7 @@ Definitions:
 
 ## SignInCodeSend
 
-Meaning:
-- A sign-in code sent to an email, kept to count them.
+A sign-in code sent to an email, kept to count them.
 
 Entity:
 - `email: /core/model/email`
@@ -141,8 +131,7 @@ Entity:
 
 ## PasswordFailure
 
-Meaning:
-- A wrong password entered for a user, on Sign in or Set password.
+A wrong password entered for a user, on Sign in or Set password.
 
 Entity:
 - `user: /core/model/user`
@@ -156,8 +145,7 @@ Definitions:
 
 ## Session
 
-Meaning:
-- A browser signed in as a user.
+A browser signed in as a user.
 
 Entity:
 - `id: string`, what the browser holds to prove it.
@@ -182,8 +170,7 @@ Definitions:
 
 ## Association
 
-Meaning:
-- A legal entity or an informal collective.
+A legal entity or an informal collective.
 
 Entity:
 - `name: /core/model/name`
@@ -215,8 +202,7 @@ Definitions:
 
 ## Membership
 
-Meaning:
-- A user in an association: a member of it.
+A user in an association: a member of it.
 
 Entity:
 - `user: /core/model/user`

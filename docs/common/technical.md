@@ -1,4 +1,4 @@
-# Gilda: technical
+# Common: technical
 
 Stack:
 - Tests: pytest for the backend, Playwright for the end-to-end tests.
@@ -50,8 +50,7 @@ Checks:
 
 ## Server
 
-Role:
-- The state, the operations, the pages and the emails.
+The state, the operations, the pages and the emails.
 
 Stack:
 - Python 3.13, managed with uv; Litestar, with Advanced Alchemy
@@ -99,8 +98,7 @@ Conventions:
 
 ## Page
 
-Role:
-- The screens, in the browser.
+The screens, in the browser.
 
 Stack:
 - HTML and CSS, made interactive with Datastar, a static file of the

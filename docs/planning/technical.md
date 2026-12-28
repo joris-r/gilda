@@ -1,4 +1,4 @@
 # Planning: technical
 
 Runs on:
-- /technical/server
+- /common/technical/server

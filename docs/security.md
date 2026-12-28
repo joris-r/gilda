@@ -36,7 +36,7 @@ Exposes:
 Threats:
 - [!guess] Someone guesses a token of a share link or a session id.
   - Mitigated: they are too long to guess.
-    - /technical/server/token
+    - /common/technical/server/token
 - [!enumeration] Someone who knows an email learns whether it has an
   account.
   - Accepted: Sign in tells whether it has an account, with or without a
@@ -243,8 +243,8 @@ Threats:
   browser.
   - Mitigated: templates escape every value they show, and write as a
     JavaScript literal every value inside a Datastar expression.
-    - /technical/server/escape
-    - /technical/server/js-literal
+    - /common/technical/server/escape
+    - /common/technical/server/js-literal
 - [!impersonation] A member takes a name that passes for another member's.
   - Mitigated: a name that is another member's in the association, ignoring
     case, is refused, or followed by a number when a manager adds the
@@ -376,7 +376,7 @@ Threats:
 - [!database-theft] Someone copies the database.
   - Mitigated: passwords are stored hashed, and a common password cannot be
     chosen.
-    - /technical/server/hashed
+    - /common/technical/server/hashed
     - /core/operations/set-password/common-password
   - Accepted: the password hashes, to guess offline, against Argon2 and
     passwords of at least 8 characters, none of the common ones except those
@@ -398,7 +398,7 @@ Threats:
   in the traceback of an error.
   - Mitigated: a logged database error leaves out the list of its query's
     parameters.
-    - /technical/server/query-values
+    - /common/technical/server/query-values
   - Accepted: what the error's own message holds, as long as the logs keep
     it: the values or the whole row PostgreSQL names, session ids, codes,
     share links and password hashes included; the email that a sign-in code

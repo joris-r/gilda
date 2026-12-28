@@ -5,8 +5,7 @@ Initial state:
 
 ## Use session
 
-Purpose:
-- What every request made with a session does first.
+What every request made with a session does first.
 
 Inputs:
 - `id: string`
@@ -127,7 +126,7 @@ Cases:
 3. [long-password] When `password` has more than 128 characters (Unicode
    code points).
 4. [common-password] When `password`, ignoring case, is one of the common
-   passwords, as /technical/server/common-passwords.
+   passwords, as /common/technical/server/common-passwords.
 5. [granted] When `granted(session, now)`:
    - Effect:
      - `session.user.password` is `password`;
@@ -224,8 +223,7 @@ Cases:
 
 ## Purge
 
-Purpose:
-- Deletes what no longer counts.
+Deletes what no longer counts.
 
 Inputs:
 - `now: time`
@@ -281,8 +279,7 @@ Cases:
 
 ## Update association
 
-Purpose:
-- Changes the name or the slug.
+Changes the name or the slug.
 
 Inputs:
 - `user: /core/model/user`
@@ -411,8 +408,7 @@ Cases:
 
 ## Set local name
 
-Purpose:
-- Changes the user's name in the association.
+Changes the user's name in the association.
 
 Inputs:
 - `user: /core/model/user`

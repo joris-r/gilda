@@ -1,9 +1,9 @@
 # Home: ui
 
 Part:
-- /technical/page
+- /common/technical/page
 
-Inputs:
+Default inputs:
 - `user`: the user signed in in this browser.
 - `now`: the time of the run.
 
@@ -59,46 +59,69 @@ Rules:
   they share: "2–25 Nov 2026", "28 Oct – 25 Nov 2026", "28 Dec 2026 – 8
   Jan 2027", and "2 Nov 2026" for a single day.
 
-Events:
-- [show] On any of:
-  - arrival
-  - ./acknowledge-click/cancel
+### show
 
-  Does:
-  - runs /home/operations/list-my-associations
+On:
+- arrival
+- ./acknowledge-click/cancel
 
-  Outcomes:
-  - [listed]
-    - ./associations show its associations
+Does:
+- runs /home/operations/list-my-associations
 
-- [schedule-click] On any of:
-  - click on a ./name
-  - click on an ./open-schedule
+Outcomes:
+- [listed]
+  - ./associations show its associations
 
-  Does:
-  - goes to /planning/ui/page-schedule of the association
+### schedule-click
 
-- [registration-click] On click on a ./registration, but on its
-  ./acknowledge:
-  - goes to /planning/ui/page-schedule of the association, at the date,
-    the start and the end of the registration
+On:
+- click on a ./name
+- click on an ./open-schedule
 
-- [choose-click] On click on a ./choose:
-  - goes to /planning/ui/page-schedule of the association, at its planning
-    period
+Does:
+- goes to /planning/ui/page-schedule of the association
 
-- [new-click] On click on ./new:
-  - goes to /core/ui/page-new-association
+### registration-click
 
-- [acknowledge-click] On click on an ./acknowledge:
-  - runs /planning/operations/change-registration with `association` from
-    the association of the ./registration, `registration` from the
-    ./registration, `status` from the value `cancelled`
+On:
+- click on a ./registration, but on its
+  ./acknowledge
 
-  Outcomes:
-  - [member], [unknown], [forbidden], [past], [other]
-    - ./error shows "Something went wrong. Try again."
-  - [!confirm]
-    - nothing: `status` is `cancelled`
-  - [cancel]
-    - ./error hidden
+Does:
+- goes to /planning/ui/page-schedule of the association, at the date,
+  the start and the end of the registration
+
+### choose-click
+
+On:
+- click on a ./choose
+
+Does:
+- goes to /planning/ui/page-schedule of the association, at its planning
+  period
+
+### new-click
+
+On:
+- click on ./new
+
+Does:
+- goes to /core/ui/page-new-association
+
+### acknowledge-click
+
+On:
+- click on an ./acknowledge
+
+Does:
+- runs /planning/operations/change-registration with `association` from
+  the association of the ./registration, `registration` from the
+  ./registration, `status` from the value `cancelled`
+
+Outcomes:
+- [member], [unknown], [forbidden], [past], [other]
+  - ./error shows "Something went wrong. Try again."
+- [!confirm]
+  - nothing: `status` is `cancelled`
+- [cancel]
+  - ./error hidden

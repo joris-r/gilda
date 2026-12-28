@@ -1,7 +1,7 @@
 # Common: ui
 
 Part:
-- /technical/page
+- /common/technical/page
 
 Rules:
 - [language] Every page is in the language of the `language` cookie;
@@ -45,6 +45,6 @@ Rules:
 - [fresh] The message of a refusal, or of an answer that did not come,
   leaves a dialog when the user next tries.
 
-No answer:
+Default no answer:
 - [failed]
   - ./error shows "Something went wrong. Try again."

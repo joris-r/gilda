@@ -1,7 +1,7 @@
 # Gilda: ui
 
 Part:
-- /technical/page
+- /common/technical/page
 
 ## Page Not found
 
@@ -17,6 +17,10 @@ View:
 Rules:
 - [status] It answers 404.
 
-Events:
-- [back-click] On click on ./back:
-  - goes to `/`
+### back-click
+
+On:
+- click on ./back
+
+Does:
+- goes to `/`

@@ -282,8 +282,7 @@ Cases:
 
 ## Cancel registrations
 
-Purpose:
-- Cancels at once the user's registrations that an absence covers.
+Cancels several of the user's registrations at once.
 
 Inputs:
 - `user: /core/model/user`
@@ -362,8 +361,7 @@ Cases:
 
 ## Show occurrence
 
-Purpose:
-- What may be done with an occurrence or an obsolete registration.
+What may be done with an occurrence or an obsolete registration.
 
 Inputs:
 - `user: /core/model/user`
@@ -458,8 +456,7 @@ Cases:
 
 ## Change registration
 
-Purpose:
-- Confirms or cancels a registration.
+Confirms or cancels a registration.
 
 Inputs:
 - `user: /core/model/user`

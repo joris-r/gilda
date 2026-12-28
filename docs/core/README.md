@@ -1,7 +1,8 @@
 # Core: index
 
 Depends on:
-- [/common](../common/README.md): what every screen shares.
+- [/common](../common/README.md): how the software is built and
+  tested, and what every screen shares.
 
 Documents:
 - [technical.md](technical.md): where its operations run.

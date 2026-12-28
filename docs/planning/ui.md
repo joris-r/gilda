@@ -1,14 +1,14 @@
 # Planning: ui
 
 Part:
-- /technical/page
+- /common/technical/page
 
-Inputs:
+Default inputs:
 - `user`: the user signed in in this browser.
 - `association`: the one whose slug is in the route.
 - `now`: the time of the run.
 
-Outcomes:
+Default outcomes:
 - [manager], [member], [other], [unknown], [not-member], [not-own]
   - ./error shows "Something went wrong. Try again."
 
@@ -60,83 +60,144 @@ Rules:
   of the last ./show/shown, and a manager the user when its `manages` is
   `true`.
 
-Events:
-- [show] On any of:
-  - arrival
-  - ./create-click/created
-  - /planning/ui/dialog-planning-period/submit/set
-  - /planning/ui/dialog-clear-the-period/confirm-click/cleared
-  - /planning/ui/dialog-add-a-closure/submit/added
-  - /planning/ui/dialog-edit-the-closure/submit/edited
-  - /planning/ui/dialog-delete-the-closure/confirm-click/deleted
-  - /planning/ui/dialog-add-a-slot/submit/added
-  - /planning/ui/dialog-edit-the-slot/submit/edited
-  - /planning/ui/dialog-delete-the-slot/confirm-click/deleted
-  - /planning/ui/dialog-replace-the-share-link/confirm-click/created
-  - /planning/ui/dialog-revoke-the-share-link/confirm-click/revoked
+### show
 
-  Does:
-  - runs /planning/operations/show-slots
+On:
+- arrival
+- /planning/operations/set-planning-period: set
+- /planning/operations/clear-planning-period: cleared
+- /planning/operations/add-closure: added
+- /planning/operations/edit-closure: edited
+- /planning/operations/delete-closure: deleted
+- /planning/operations/add-slot: added
+- /planning/operations/edit-slot: edited
+- /planning/operations/delete-slot: deleted
+- /planning/operations/create-share-link: created
+- /planning/operations/revoke-share-link: revoked
 
-  Outcomes:
-  - [member]
-    - goes to /core/ui/page-unknown-association, at the same URL
-  - [shown]
-    - ./period, ./closures, ./slots and ./share show what it returned
-    - ./error hidden
+Does:
+- runs /planning/operations/show-slots
 
-- [edit-period-click] On click on ./edit-period:
-  - opens ./period-dialog with `dates` from those of the period, none
-    without one
+Outcomes:
+- [member]
+  - goes to /core/ui/page-unknown-association, at the same URL
+- [shown]
+  - ./period, ./closures, ./slots and ./share show what it returned
+  - ./error hidden
 
-- [clear-period-click] On click on ./clear-period:
-  - opens ./clear-dialog
+### edit-period-click
 
-- [add-closure-click] On click on ./add-closure:
-  - opens ./add-closure-dialog
+On:
+- click on ./edit-period
 
-- [edit-closure-click] On click on an ./edit-closure:
-  - opens ./edit-closure-dialog with `closure` from the ./closure
+Does:
+- opens ./period-dialog with `dates` from those of the period, none
+  without one
 
-- [delete-closure-click] On click on a ./delete-closure:
-  - opens ./delete-closure-dialog with `closure` from the ./closure
+### clear-period-click
 
-- [add-slot-click] On click on ./add-slot:
-  - opens ./add-slot-dialog with `weekday` and `hours` from those of the
-    last /planning/ui/dialog-add-a-slot/submit/added since the arrival, or
-    else from the values `monday` and 09:00–10:00
+On:
+- click on ./clear-period
 
-- [edit-slot-click] On click on an ./edit-slot:
-  - opens ./edit-slot-dialog with `slot` from the ./slot
+Does:
+- opens ./clear-dialog
 
-- [delete-slot-click] On click on a ./delete-slot:
-  - opens ./delete-slot-dialog with `slot` from the ./slot
+### add-closure-click
 
-- [create-click] On click on ./create:
-  - runs /planning/operations/create-share-link
+On:
+- click on ./add-closure
 
-  Outcomes:
-  - [created]
-    - ./error hidden
+Does:
+- opens ./add-closure-dialog
 
-- [replace-click] On click on ./replace:
-  - opens ./replace-dialog
+### edit-closure-click
 
-- [copy-click] On click on ./copy:
-  - copies the text of ./link
-  - ./copied shows "Link copied.", or, when the browser does not copy it,
-    "The link couldn't be copied. Select it to copy it."
+On:
+- click on an ./edit-closure
 
-- [revoke-click] On click on ./revoke:
-  - opens ./revoke-dialog
+Does:
+- opens ./edit-closure-dialog with `closure` from the ./closure
 
-- [link-changed] On any of:
-  - ./create-click/created
-  - /planning/ui/dialog-replace-the-share-link/confirm-click/created
-  - /planning/ui/dialog-revoke-the-share-link/confirm-click/revoked
+### delete-closure-click
 
-  Does:
-  - ./copied hidden
+On:
+- click on a ./delete-closure
+
+Does:
+- opens ./delete-closure-dialog with `closure` from the ./closure
+
+### add-slot-click
+
+On:
+- click on ./add-slot
+
+Does:
+- opens ./add-slot-dialog with `weekday` and `hours` from those of the
+  last /planning/ui/dialog-add-a-slot/submit/added since the arrival, or
+  else from the values `monday` and 09:00–10:00
+
+### edit-slot-click
+
+On:
+- click on an ./edit-slot
+
+Does:
+- opens ./edit-slot-dialog with `slot` from the ./slot
+
+### delete-slot-click
+
+On:
+- click on a ./delete-slot
+
+Does:
+- opens ./delete-slot-dialog with `slot` from the ./slot
+
+### create-click
+
+On:
+- click on ./create
+
+Does:
+- runs /planning/operations/create-share-link
+
+Outcomes:
+- [created]
+  - ./error hidden
+
+### replace-click
+
+On:
+- click on ./replace
+
+Does:
+- opens ./replace-dialog
+
+### copy-click
+
+On:
+- click on ./copy
+
+Does:
+- copies the text of ./link
+- ./copied shows "Link copied.", or, when the browser does not copy it,
+  "The link couldn't be copied. Select it to copy it."
+
+### revoke-click
+
+On:
+- click on ./revoke
+
+Does:
+- opens ./revoke-dialog
+
+### link-changed
+
+On:
+- /planning/operations/create-share-link: created
+- /planning/operations/revoke-share-link: revoked
+
+Does:
+- ./copied hidden
 
 ## Dialog Planning period
 
@@ -150,19 +211,23 @@ View:
 4. [error] Message; initially hidden.
 5. [save] Button "Save".
 
-Events:
-- [submit] On submit of ./save:
-  - runs /planning/operations/set-planning-period with `dates` from ./first
-    and ./last
+### submit
 
-  Invalid:
-  - [dates]
-    - ./error shows "The end date can't be before the start date.", or
-      "Something went wrong. Try again." when a date is missing
+On:
+- submit of ./save
 
-  Outcomes:
-  - [set]
-    - closes
+Does:
+- runs /planning/operations/set-planning-period with `dates` from ./first
+  and ./last
+
+Invalid:
+- [dates]
+  - ./error shows "The end date can't be before the start date.", or
+    "Something went wrong. Try again." when a date is missing
+
+Outcomes:
+- [set]
+  - closes
 
 ## Dialog Clear the period
 
@@ -171,13 +236,17 @@ View:
 2. [confirm] Button "Clear".
 3. [error] Message; initially hidden.
 
-Events:
-- [confirm-click] On click on ./confirm:
-  - runs /planning/operations/clear-planning-period
+### confirm-click
 
-  Outcomes:
-  - [cleared]
-    - closes
+On:
+- click on ./confirm
+
+Does:
+- runs /planning/operations/clear-planning-period
+
+Outcomes:
+- [cleared]
+  - closes
 
 ## Dialog Add a closure
 
@@ -190,23 +259,27 @@ View:
 6. [error] Message; initially hidden.
 7. [add] Button "Add closure".
 
-Events:
-- [submit] On submit of ./add:
-  - runs /planning/operations/add-closure with `dates` from ./first and
-    ./last, `label` from ./label
+### submit
 
-  Invalid:
-  1. [dates]
-     - ./error shows "The end date can't be before the start date.", or
-       "Something went wrong. Try again." when a date is missing
-  2. [label]
-     - ./error shows "Something went wrong. Try again."
+On:
+- submit of ./add
 
-  Outcomes:
-  - [past]
-    - ./error shows "The end date can't be before today."
-  - [added]
-    - closes
+Does:
+- runs /planning/operations/add-closure with `dates` from ./first and
+  ./last, `label` from ./label
+
+Invalid:
+1. [dates]
+   - ./error shows "The end date can't be before the start date.", or
+     "Something went wrong. Try again." when a date is missing
+2. [label]
+   - ./error shows "Something went wrong. Try again."
+
+Outcomes:
+- [past]
+  - ./error shows "The end date can't be before today."
+- [added]
+  - closes
 
 ## Dialog Edit the closure
 
@@ -224,23 +297,27 @@ View:
 6. [error] Message; initially hidden.
 7. [save] Button "Save".
 
-Events:
-- [submit] On submit of ./save:
-  - runs /planning/operations/edit-closure with `closure`, `dates` from
-    ./first and ./last, `label` from ./label
+### submit
 
-  Invalid:
-  1. [dates]
-     - ./error shows "The end date can't be before the start date.", or
-       "Something went wrong. Try again." when a date is missing
-  2. [label]
-     - ./error shows "Something went wrong. Try again."
+On:
+- submit of ./save
 
-  Outcomes:
-  - [past]
-    - ./error shows "The end date can't be before today."
-  - [edited]
-    - closes
+Does:
+- runs /planning/operations/edit-closure with `closure`, `dates` from
+  ./first and ./last, `label` from ./label
+
+Invalid:
+1. [dates]
+   - ./error shows "The end date can't be before the start date.", or
+     "Something went wrong. Try again." when a date is missing
+2. [label]
+   - ./error shows "Something went wrong. Try again."
+
+Outcomes:
+- [past]
+  - ./error shows "The end date can't be before today."
+- [edited]
+  - closes
 
 ## Dialog Delete the closure
 
@@ -256,13 +333,17 @@ View:
 3. [confirm] Button "Delete".
 4. [error] Message; initially hidden.
 
-Events:
-- [confirm-click] On click on ./confirm:
-  - runs /planning/operations/delete-closure with `closure`
+### confirm-click
 
-  Outcomes:
-  - [deleted]
-    - closes
+On:
+- click on ./confirm
+
+Does:
+- runs /planning/operations/delete-closure with `closure`
+
+Outcomes:
+- [deleted]
+  - closes
 
 ## Dialog Add a slot
 
@@ -278,26 +359,35 @@ View:
 5. [error] Message; initially hidden.
 6. [add] Button "Add slot".
 
-Events:
-- [start-change] On change of ./start, when neither it nor ./end is empty:
-  - ./end moves by as much as ./start did from the last time it held,
-    around the clock, e.g. from 09:00–10:00, ./start set to 23:30 puts ./end
-    at 00:30
+### start-change
 
-- [submit] On submit of ./add:
-  - runs /planning/operations/add-slot with `weekday` from ./day, `hours`
-    from ./start and ./end
+On:
+- change of ./start, when neither it nor ./end is empty
 
-  Invalid:
-  - [hours]
-    - ./error shows "The end time must be after the start time.", or
-      "Something went wrong. Try again." when a time is missing
+Does:
+- ./end moves by as much as ./start did from the last time it held,
+  around the clock, e.g. from 09:00–10:00, ./start set to 23:30 puts ./end
+  at 00:30
 
-  Outcomes:
-  - [exists]
-    - ./error shows "This slot already exists."
-  - [added]
-    - closes
+### submit
+
+On:
+- submit of ./add
+
+Does:
+- runs /planning/operations/add-slot with `weekday` from ./day, `hours`
+  from ./start and ./end
+
+Invalid:
+- [hours]
+  - ./error shows "The end time must be after the start time.", or
+    "Something went wrong. Try again." when a time is missing
+
+Outcomes:
+- [exists]
+  - ./error shows "This slot already exists."
+- [added]
+  - closes
 
 ## Dialog Edit the slot
 
@@ -314,21 +404,25 @@ View:
 6. [error] Message; initially hidden.
 7. [save] Button "Save".
 
-Events:
-- [submit] On submit of ./save:
-  - runs /planning/operations/edit-slot with `slot`, `weekday` from ./day,
-    `hours` from ./start and ./end
+### submit
 
-  Invalid:
-  - [hours]
-    - ./error shows "The end time must be after the start time.", or
-      "Something went wrong. Try again." when a time is missing
+On:
+- submit of ./save
 
-  Outcomes:
-  - [exists]
-    - ./error shows "This slot already exists."
-  - [edited]
-    - closes
+Does:
+- runs /planning/operations/edit-slot with `slot`, `weekday` from ./day,
+  `hours` from ./start and ./end
+
+Invalid:
+- [hours]
+  - ./error shows "The end time must be after the start time.", or
+    "Something went wrong. Try again." when a time is missing
+
+Outcomes:
+- [exists]
+  - ./error shows "This slot already exists."
+- [edited]
+  - closes
 
 ## Dialog Delete the slot
 
@@ -342,13 +436,17 @@ View:
 3. [confirm] Button "Delete".
 4. [error] Message; initially hidden.
 
-Events:
-- [confirm-click] On click on ./confirm:
-  - runs /planning/operations/delete-slot with `slot`
+### confirm-click
 
-  Outcomes:
-  - [deleted]
-    - closes
+On:
+- click on ./confirm
+
+Does:
+- runs /planning/operations/delete-slot with `slot`
+
+Outcomes:
+- [deleted]
+  - closes
 
 ## Dialog Replace the share link
 
@@ -358,13 +456,17 @@ View:
 2. [confirm] Button "Replace".
 3. [error] Message; initially hidden.
 
-Events:
-- [confirm-click] On click on ./confirm:
-  - runs /planning/operations/create-share-link
+### confirm-click
 
-  Outcomes:
-  - [created]
-    - closes
+On:
+- click on ./confirm
+
+Does:
+- runs /planning/operations/create-share-link
+
+Outcomes:
+- [created]
+  - closes
 
 ## Dialog Revoke the share link
 
@@ -373,13 +475,17 @@ View:
 2. [confirm] Button "Revoke".
 3. [error] Message; initially hidden.
 
-Events:
-- [confirm-click] On click on ./confirm:
-  - runs /planning/operations/revoke-share-link
+### confirm-click
 
-  Outcomes:
-  - [revoked]
-    - closes
+On:
+- click on ./confirm
+
+Does:
+- runs /planning/operations/revoke-share-link
+
+Outcomes:
+- [revoked]
+  - closes
 
 ## Component Members' preferences
 
@@ -396,26 +502,37 @@ View:
 3. [none] Without a slot: "None".
 4. [error] Message; initially hidden.
 
-Events:
-- [show] On any of:
-  - arrival
-  - /planning/ui/dialog-add-a-slot/submit/added
-  - /planning/ui/dialog-edit-the-slot/submit/edited
-  - /planning/ui/dialog-delete-the-slot/confirm-click/deleted
+### show
 
-  Does:
-  - runs /planning/operations/show-members-preferences
+On:
+- arrival
+- /planning/operations/add-slot: added
+- /planning/operations/edit-slot: edited
+- /planning/operations/delete-slot: deleted
 
-  Outcomes:
-  - [shown]
-    - ./grid shows what it returned
-    - ./error hidden
+Does:
+- runs /planning/operations/show-members-preferences
 
-- [saved] On saved from a ./preference:
+Outcomes:
+- [shown]
+  - ./grid shows what it returned
   - ./error hidden
 
-- [failed] On failed from a ./preference:
-  - ./error shows "Something went wrong. Try again."
+### saved
+
+On:
+- saved from a ./preference
+
+Does:
+- ./error hidden
+
+### failed
+
+On:
+- failed from a ./preference
+
+Does:
+- ./error shows "Something went wrong. Try again."
 
 ## Component Preference
 
@@ -430,25 +547,29 @@ View:
    "Préféré", "Possible", "Indisponible", or "—" for none; initially
    `value`, and `value` again each time its holder loads it.
 
-Events:
-- [choice-change] On change of ./choice:
-  - runs /planning/operations/set-preference with `member`, `slot`, `value`
-    from ./choice
+### choice-change
 
-  Outcomes:
-  - [member], [other], [unknown], [not-member]
-    - ./choice shows the value of the last ./choice-change/set or
-      ./choice-change/deleted since its holder last loaded it, `value`
-      without one
-    - raises failed
-  - [deleted], [set]
-    - ./choice shows the value this run was given
-    - raises saved
+On:
+- change of ./choice
 
-  No answer:
-  - [failed]
-    - ./choice shows the same as after ./choice-change/unknown
-    - raises failed
+Does:
+- runs /planning/operations/set-preference with `member`, `slot`, `value`
+  from ./choice
+
+Outcomes:
+- [member], [other], [unknown], [not-member]
+  - ./choice shows the value of the last ./choice-change/set or
+    ./choice-change/deleted since its holder last loaded it, `value`
+    without one
+  - raises failed
+- [deleted], [set]
+  - ./choice shows the value this run was given
+  - raises saved
+
+No answer:
+- [failed]
+  - ./choice shows the same as after ./choice-change/unknown
+  - raises failed
 
 ## Page My availability
 
@@ -487,61 +608,104 @@ Rules:
   ./show/shown; the absences and the note, those of the last ./show/shown
   or ./refresh/shown.
 
-Events:
-- [show] On arrival:
-  - runs /planning/operations/show-availability
+### show
 
-  Outcomes:
-  - [member]
-    - goes to /core/ui/page-unknown-association, at the same URL
-  - [shown]
-    - ./preferences, ./absences and ./note show what it returned
+On:
+- arrival
 
-- [refresh] On any of:
-  - /planning/ui/dialog-add-an-absence/submit/added
-  - /planning/ui/dialog-edit-the-absence/submit/edited
-  - /planning/ui/dialog-delete-the-absence/confirm-click/deleted
-  - /planning/ui/dialog-note-for-the-managers/submit/set
-  - /planning/ui/dialog-delete-the-note/confirm-click/deleted
+Does:
+- runs /planning/operations/show-availability
 
-  Does:
-  - runs /planning/operations/show-availability
+Outcomes:
+- [member]
+  - goes to /core/ui/page-unknown-association, at the same URL
+- [shown]
+  - ./preferences, ./absences and ./note show what it returned
 
-  Outcomes:
-  - [!member]
-    - goes to /core/ui/page-unknown-association, at the same URL
-  - [shown]
-    - ./absences and ./note show what it returned
-    - ./error hidden
+### refresh
 
-- [saved] On saved from a ./preference:
+On:
+- /planning/operations/add-absence: added
+- /planning/operations/edit-absence: edited
+- /planning/operations/delete-absence: deleted
+- /planning/operations/set-note: set
+- /planning/operations/delete-note: deleted
+
+Does:
+- runs /planning/operations/show-availability
+
+Outcomes:
+- [!member]
+  - goes to /core/ui/page-unknown-association, at the same URL
+- [shown]
+  - ./absences and ./note show what it returned
   - ./error hidden
 
-- [failed] On failed from a ./preference:
-  - ./error shows "Something went wrong. Try again."
+### saved
 
-- [add-absence-click] On click on ./add-absence:
-  - opens ./add-absence-dialog
+On:
+- saved from a ./preference
 
-- [edit-absence-click] On click on an ./edit-absence:
-  - opens ./edit-absence-dialog with `absence` from the ./absence
+Does:
+- ./error hidden
 
-- [delete-absence-click] On click on a ./delete-absence:
-  - opens ./delete-absence-dialog with `absence` from the ./absence
+### failed
 
-- [ask] On any of:
-  - /planning/ui/dialog-add-an-absence/submit/added
-  - /planning/ui/dialog-edit-the-absence/submit/edited
+On:
+- failed from a ./preference
 
-  Does:
-  - opens ./cancel-dialog with `registrations` from those returned, if there
-    are some
+Does:
+- ./error shows "Something went wrong. Try again."
 
-- [edit-note-click] On click on ./edit-note:
-  - opens ./note-dialog with `text` from the note, none without one
+### add-absence-click
 
-- [delete-note-click] On click on ./delete-note:
-  - opens ./delete-note-dialog
+On:
+- click on ./add-absence
+
+Does:
+- opens ./add-absence-dialog
+
+### edit-absence-click
+
+On:
+- click on an ./edit-absence
+
+Does:
+- opens ./edit-absence-dialog with `absence` from the ./absence
+
+### delete-absence-click
+
+On:
+- click on a ./delete-absence
+
+Does:
+- opens ./delete-absence-dialog with `absence` from the ./absence
+
+### ask
+
+On:
+- /planning/ui/dialog-add-an-absence/submit/added
+- /planning/ui/dialog-edit-the-absence/submit/edited
+
+Does:
+- opens ./cancel-dialog with `registrations` from those returned, if there
+  are some
+
+### edit-note-click
+
+On:
+- click on ./edit-note
+
+Does:
+- opens ./note-dialog with `text` from the note, none without one
+
+### delete-note-click
+
+On:
+- click on ./delete-note
+
+Does:
+- opens ./delete-note-dialog
 
 ## Dialog Add an absence
 
@@ -552,23 +716,27 @@ View:
 4. [error] Message; initially hidden.
 5. [add] Button "Add absence".
 
-Events:
-- [submit] On submit of ./add:
-  - runs /planning/operations/add-absence with `dates` from ./first and
-    ./last
+### submit
 
-  Invalid:
-  - [dates]
-    - ./error shows "The end date can't be before the start date.", or
-      "Something went wrong. Try again." when a date is missing
+On:
+- submit of ./add
 
-  Outcomes:
-  - [past]
-    - ./error shows "The end date can't be before today."
-  - [overlap]
-    - ./error shows "This absence overlaps another one."
-  - [added]
-    - closes
+Does:
+- runs /planning/operations/add-absence with `dates` from ./first and
+  ./last
+
+Invalid:
+- [dates]
+  - ./error shows "The end date can't be before the start date.", or
+    "Something went wrong. Try again." when a date is missing
+
+Outcomes:
+- [past]
+  - ./error shows "The end date can't be before today."
+- [overlap]
+  - ./error shows "This absence overlaps another one."
+- [added]
+  - closes
 
 ## Dialog Edit the absence
 
@@ -582,23 +750,27 @@ View:
 4. [error] Message; initially hidden.
 5. [save] Button "Save".
 
-Events:
-- [submit] On submit of ./save:
-  - runs /planning/operations/edit-absence with `absence`, `dates` from
-    ./first and ./last
+### submit
 
-  Invalid:
-  - [dates]
-    - ./error shows "The end date can't be before the start date.", or
-      "Something went wrong. Try again." when a date is missing
+On:
+- submit of ./save
 
-  Outcomes:
-  - [past]
-    - ./error shows "The end date can't be before today."
-  - [overlap]
-    - ./error shows "This absence overlaps another one."
-  - [edited]
-    - closes
+Does:
+- runs /planning/operations/edit-absence with `absence`, `dates` from
+  ./first and ./last
+
+Invalid:
+- [dates]
+  - ./error shows "The end date can't be before the start date.", or
+    "Something went wrong. Try again." when a date is missing
+
+Outcomes:
+- [past]
+  - ./error shows "The end date can't be before today."
+- [overlap]
+  - ./error shows "This absence overlaps another one."
+- [edited]
+  - closes
 
 ## Dialog Delete the absence
 
@@ -612,13 +784,17 @@ View:
 2. [confirm] Button "Delete".
 3. [error] Message; initially hidden.
 
-Events:
-- [confirm-click] On click on ./confirm:
-  - runs /planning/operations/delete-absence with `absence`
+### confirm-click
 
-  Outcomes:
-  - [deleted]
-    - closes
+On:
+- click on ./confirm
+
+Does:
+- runs /planning/operations/delete-absence with `absence`
+
+Outcomes:
+- [deleted]
+  - closes
 
 ## Dialog Cancel the registrations
 
@@ -636,13 +812,17 @@ View:
 3. [keep] Button "Keep them", in French "Les garder", in place of "Cancel".
 4. [error] Message; initially hidden.
 
-Events:
-- [confirm-click] On click on ./confirm:
-  - runs /planning/operations/cancel-registrations with `registrations`
+### confirm-click
 
-  Outcomes:
-  - [cancelled]
-    - closes
+On:
+- click on ./confirm
+
+Does:
+- runs /planning/operations/cancel-registrations with `registrations`
+
+Outcomes:
+- [cancelled]
+  - closes
 
 ## Dialog Note for the managers
 
@@ -655,19 +835,23 @@ View:
 3. [error] Message; initially hidden.
 4. [save] Button "Save".
 
-Events:
-- [submit] On submit of ./save:
-  - runs /planning/operations/set-note with `text` from ./text
+### submit
 
-  Invalid:
-  - [text]
-    - ./error shows the first that holds: "The note can't be empty."; "The
-      note must be on one line."; "The note can't be longer than 200
-      characters."
+On:
+- submit of ./save
 
-  Outcomes:
-  - [set]
-    - closes
+Does:
+- runs /planning/operations/set-note with `text` from ./text
+
+Invalid:
+- [text]
+  - ./error shows the first that holds: "The note can't be empty."; "The
+    note must be on one line."; "The note can't be longer than 200
+    characters."
+
+Outcomes:
+- [set]
+  - closes
 
 ## Dialog Delete the note
 
@@ -676,13 +860,17 @@ View:
 2. [confirm] Button "Delete".
 3. [error] Message; initially hidden.
 
-Events:
-- [confirm-click] On click on ./confirm:
-  - runs /planning/operations/delete-note
+### confirm-click
 
-  Outcomes:
-  - [deleted]
-    - closes
+On:
+- click on ./confirm
+
+Does:
+- runs /planning/operations/delete-note
+
+Outcomes:
+- [deleted]
+  - closes
 
 ## Page Schedule
 
@@ -711,74 +899,87 @@ Rules:
   that /planning/ui/component-weeks/start-line is at its top, below the
   header. Without that line: as ./scroll-today.
 
-Events:
-- [show] On arrival:
-  - runs /planning/operations/get-schedule with `dates` from the value
-    `none`
+### show
 
-  Outcomes:
-  - [member]
-    - goes to /core/ui/page-unknown-association, at the same URL
-  - [!long]
-    - nothing: `dates` is none
-  - [schedule]
-    - ./weeks show what it returned
+On:
+- arrival
 
-- [more-weeks] On more from ./weeks:
-  - runs /planning/operations/get-schedule with `dates` from
-    `more-dates(schedule.dates)`, `schedule` being that of ./weeks
+Does:
+- runs /planning/operations/get-schedule with `dates` from the value
+  `none`
 
-  Outcomes:
-  - [!long]
-    - nothing: ./weeks hold at most 168 dates
-  - [schedule]
-    - ./weeks show what it returned
-    - ./error hidden
+Outcomes:
+- [member]
+  - goes to /core/ui/page-unknown-association, at the same URL
+- [!long]
+  - nothing: `dates` is none
+- [schedule]
+  - ./weeks show what it returned
 
-- [again] On any of:
-  - /planning/ui/dialog-occurrence-menu/register-click/self
-  - /planning/ui/dialog-occurrence-menu/register-click/proposed
-  - /planning/ui/dialog-occurrence-menu/confirm-click/confirm
-  - /planning/ui/dialog-replace-the-registration/confirm-click/self
-  - /planning/ui/dialog-replace-the-registration/confirm-click/proposed
-  - /planning/ui/dialog-cancel-the-registration/confirm-click/cancel
+### more-weeks
 
-  Does:
-  - runs /planning/operations/get-schedule with `dates` from those of the
-    `schedule` of ./weeks
+On:
+- more from ./weeks
 
-  Outcomes:
-  - [!long]
-    - nothing: ./weeks hold at most 168 dates
-  - [schedule]
-    - ./weeks show what it returned
-    - ./error hidden
+Does:
+- runs /planning/operations/get-schedule with `dates` from
+  `more-dates(schedule.dates)`, `schedule` being that of ./weeks
 
-- [new-day] On any of:
-  - every minute, once ./show/schedule, when `today(association, now)` is no
-    longer the `today` of ./weeks
-  - /planning/ui/dialog-occurrence-menu/show/past
-  - /planning/ui/dialog-occurrence-menu/register-click/taken
-  - /planning/ui/dialog-replace-the-registration/confirm-click/taken
+Outcomes:
+- [!long]
+  - nothing: ./weeks hold at most 168 dates
+- [schedule]
+  - ./weeks show what it returned
+  - ./error hidden
 
-  Does:
-  - runs /planning/operations/get-schedule with `dates` from those of the
-    `schedule` of ./weeks
+### again
 
-  Outcomes:
-  - [member]
-    - ./weeks stay as they are
-  - [!long]
-    - nothing: ./weeks hold at most 168 dates
-  - [schedule]
-    - ./weeks show what it returned
+On:
+- /planning/operations/register: self, proposed
+- /planning/operations/change-registration: confirm, cancel
 
-  No answer:
-  - [failed]
-    - ./weeks stay as they are
+Does:
+- runs /planning/operations/get-schedule with `dates` from those of the
+  `schedule` of ./weeks
 
-- [open-menu] On open from ./weeks:
-  - opens ./menu with its `date`, its `hours`
+Outcomes:
+- [!long]
+  - nothing: ./weeks hold at most 168 dates
+- [schedule]
+  - ./weeks show what it returned
+  - ./error hidden
+
+### new-day
+
+On:
+- every minute, once ./show/schedule, when `today(association, now)` is no
+  longer the `today` of ./weeks
+- /planning/operations/show-occurrence: past
+- /planning/operations/register: taken
+
+Does:
+- runs /planning/operations/get-schedule with `dates` from those of the
+  `schedule` of ./weeks
+
+Outcomes:
+- [member]
+  - ./weeks stay as they are
+- [!long]
+  - nothing: ./weeks hold at most 168 dates
+- [schedule]
+  - ./weeks show what it returned
+
+No answer:
+- [failed]
+  - ./weeks stay as they are
+
+### open-menu
+
+On:
+- open from ./weeks
+
+Does:
+- opens ./menu with its `date`, its `hours`
 
 ## Component Weeks
 
@@ -841,13 +1042,22 @@ Rules:
 - [narrow-order] On a narrow screen, lines at the same place come in the
   order of their dates, ./today-line first among equal dates.
 
-Events:
-- [more-click] On click on ./more:
-  - raises more
+### more-click
 
-- [occurrence-click] On click on an ./occurrence or an ./obsolete dated not
-  before `today`, with a `viewer`:
-  - raises open with its `date`, its `hours`
+On:
+- click on ./more
+
+Does:
+- raises more
+
+### occurrence-click
+
+On:
+- click on an ./occurrence or an ./obsolete dated not
+  before `today`, with a `viewer`
+
+Does:
+- raises open with its `date`, its `hours`
 
 ## Dialog Occurrence menu
 
@@ -895,100 +1105,132 @@ Rules:
 - [fresh] ./error hides also when a try is sent from ./replace-dialog or
   ./cancel-dialog.
 
-Events:
-- [show] On any of:
-  - arrival
-  - ./register-click/taken
-  - ./register-click/past
-  - ./confirm-click/past
-  - /planning/ui/dialog-replace-the-registration/confirm-click/past
-  - /planning/ui/dialog-replace-the-registration/confirm-click/taken
-  - /planning/ui/dialog-replace-the-registration/confirm-click/self
-  - /planning/ui/dialog-replace-the-registration/confirm-click/proposed
-  - /planning/ui/dialog-cancel-the-registration/confirm-click/past
-  - /planning/ui/dialog-cancel-the-registration/confirm-click/cancel
+### show
 
-  Does:
-  - runs /planning/operations/show-occurrence
+On:
+- arrival
+- ./register-click/taken
+- ./register-click/past
+- ./confirm-click/past
+- /planning/ui/dialog-replace-the-registration/confirm-click/past
+- /planning/ui/dialog-replace-the-registration/confirm-click/taken
+- /planning/ui/dialog-replace-the-registration/confirm-click/self
+- /planning/ui/dialog-replace-the-registration/confirm-click/proposed
+- /planning/ui/dialog-cancel-the-registration/confirm-click/past
+- /planning/ui/dialog-cancel-the-registration/confirm-click/cancel
 
-  Outcomes:
-  - [member], [no-occurrence]
-    - ./content empty
-    - ./error shows "Something went wrong. Try again."
-  - [past]
-    - ./content empty
-    - ./error shows "This day is past."
-  - [volunteer], [manager]
-    - ./content shows only ./choices
-    - ./text hidden
+Does:
+- runs /planning/operations/show-occurrence
 
-  No answer:
-  - [failed]
-    - ./content empty
-    - ./error shows "Something went wrong. Try again."
+Outcomes:
+- [member], [no-occurrence]
+  - ./content empty
+  - ./error shows "Something went wrong. Try again."
+- [past]
+  - ./content empty
+  - ./error shows "This day is past."
+- [volunteer], [manager]
+  - ./content shows only ./choices
+  - ./text hidden
 
-- [register-click] On any of:
-  - click on ./sign-up
-  - click on a ./name, when `registration` is none
+No answer:
+- [failed]
+  - ./content empty
+  - ./error shows "Something went wrong. Try again."
 
-  Does:
-  - runs /planning/operations/register with `member` from `user` for
-    ./sign-up, from the user of the ./name otherwise, `replacing` from the
-    value `none`
+### register-click
 
-  Outcomes:
-  - [past]
-    - ./error shows "This day is past."
-  - [no-occurrence]
-    - ./error shows "Something went wrong. Try again."
-  - [taken]
-    - ./error shows "Someone took this slot in the meantime."
-  - [self], [proposed]
-    - closes
+On:
+- click on ./sign-up
+- click on a ./name, when `registration` is none
 
-- [confirm-click] On click on ./confirm:
-  - runs /planning/operations/change-registration with `registration` from
-    that of ./choices, `status` from the value `confirmed`
+Does:
+- runs /planning/operations/register with `member` from `user` for
+  ./sign-up, from the user of the ./name otherwise, `replacing` from the
+  value `none`
 
-  Outcomes:
-  - [forbidden]
-    - ./error shows "Something went wrong. Try again."
-  - [past]
-    - ./error shows "This day is past."
-  - [confirm]
-    - closes
-  - [!cancel]
-    - nothing: `status` is `confirmed`
-
-- [move-click] On click on a ./name, with a `registration`:
-  - opens ./replace-dialog with `date`, `hours`, `registration`,
-    `registered` from `name`, `member` from the user of the ./name, `name`
-    from the member's
-
-- [take-over-click] On click on ./take-over:
-  - opens ./replace-dialog with `date`, `hours`, `registration`,
-    `registered` from `name`, `member` from `user`, `name` from the value
-    `none`
-
-- [cancel-click] On click on ./cancel:
-  - opens ./cancel-dialog with `registration`
-
-- [refused] On any of:
-  - refused from ./replace-dialog
-  - refused from ./cancel-dialog
-
-  Does:
-  - ./error shows its `message`
-
-- [done] On any of:
-  - done from ./replace-dialog
-  - done from ./cancel-dialog
-
-  Does:
+Outcomes:
+- [past]
+  - ./error shows "This day is past."
+- [no-occurrence]
+  - ./error shows "Something went wrong. Try again."
+- [taken]
+  - ./error shows "Someone took this slot in the meantime."
+- [self], [proposed]
   - closes
 
-- [icon-click] On click on an ./absent or a ./note:
-  - ./text shows the text of the icon, or is hidden if it already shows it
+### confirm-click
+
+On:
+- click on ./confirm
+
+Does:
+- runs /planning/operations/change-registration with `registration` from
+  that of ./choices, `status` from the value `confirmed`
+
+Outcomes:
+- [forbidden]
+  - ./error shows "Something went wrong. Try again."
+- [past]
+  - ./error shows "This day is past."
+- [confirm]
+  - closes
+- [!cancel]
+  - nothing: `status` is `confirmed`
+
+### move-click
+
+On:
+- click on a ./name, with a `registration`
+
+Does:
+- opens ./replace-dialog with `date`, `hours`, `registration`,
+  `registered` from `name`, `member` from the user of the ./name, `name`
+  from the member's
+
+### take-over-click
+
+On:
+- click on ./take-over
+
+Does:
+- opens ./replace-dialog with `date`, `hours`, `registration`,
+  `registered` from `name`, `member` from `user`, `name` from the value
+  `none`
+
+### cancel-click
+
+On:
+- click on ./cancel
+
+Does:
+- opens ./cancel-dialog with `registration`
+
+### refused
+
+On:
+- refused from ./replace-dialog
+- refused from ./cancel-dialog
+
+Does:
+- ./error shows its `message`
+
+### done
+
+On:
+- done from ./replace-dialog
+- done from ./cancel-dialog
+
+Does:
+- closes
+
+### icon-click
+
+On:
+- click on an ./absent or a ./note
+
+Does:
+- ./text shows the text of the icon, or is hidden if it already shows it
 
 ## Dialog Replace the registration
 
@@ -1008,24 +1250,28 @@ View:
 3. [keep] Button "Keep it", in place of "Cancel".
 4. [error] Message; initially hidden.
 
-Events:
-- [confirm-click] On click on ./confirm:
-  - runs /planning/operations/register with `member`, `date`, `hours`,
-    `replacing` from `registration`
+### confirm-click
 
-  Outcomes:
-  - [past]
-    - raises refused with `message` "This day is past."
-    - closes
-  - [no-occurrence]
-    - ./error shows "Something went wrong. Try again."
-  - [taken]
-    - raises refused with `message` "Someone took this slot in the
-      meantime."
-    - closes
-  - [self], [proposed]
-    - raises done
-    - closes
+On:
+- click on ./confirm
+
+Does:
+- runs /planning/operations/register with `member`, `date`, `hours`,
+  `replacing` from `registration`
+
+Outcomes:
+- [past]
+  - raises refused with `message` "This day is past."
+  - closes
+- [no-occurrence]
+  - ./error shows "Something went wrong. Try again."
+- [taken]
+  - raises refused with `message` "Someone took this slot in the
+    meantime."
+  - closes
+- [self], [proposed]
+  - raises done
+  - closes
 
 ## Dialog Cancel the registration
 
@@ -1038,22 +1284,26 @@ View:
 3. [keep] Button "Keep it", in place of "Cancel".
 4. [error] Message; initially hidden.
 
-Events:
-- [confirm-click] On click on ./confirm:
-  - runs /planning/operations/change-registration with `registration`,
-    `status` from the value `cancelled`
+### confirm-click
 
-  Outcomes:
-  - [forbidden]
-    - ./error shows "Something went wrong. Try again."
-  - [past]
-    - raises refused with `message` "This day is past."
-    - closes
-  - [!confirm]
-    - nothing: `status` is `cancelled`
-  - [cancel]
-    - raises done
-    - closes
+On:
+- click on ./confirm
+
+Does:
+- runs /planning/operations/change-registration with `registration`,
+  `status` from the value `cancelled`
+
+Outcomes:
+- [forbidden]
+  - ./error shows "Something went wrong. Try again."
+- [past]
+  - raises refused with `message` "This day is past."
+  - closes
+- [!confirm]
+  - nothing: `status` is `cancelled`
+- [cancel]
+  - raises done
+  - closes
 
 ## Page Shared schedule
 
@@ -1078,48 +1328,62 @@ Rules:
 - [scroll-today] Once ./show/schedule, it is scrolled as
   /planning/ui/page-schedule/scroll-today.
 
-Events:
-- [show] On arrival:
-  - runs /planning/operations/get-shared-schedule with `dates` from the
-    value `none`
+### show
 
-  Outcomes:
-  - [unknown]
-    - ./content shows only ./invalid
-  - [!long]
-    - nothing: `dates` is none
-  - [schedule]
-    - ./content shows only ./weeks
+On:
+- arrival
 
-- [more-weeks] On more from ./weeks:
-  - runs /planning/operations/get-shared-schedule with `dates` from
-    `more-dates(schedule.dates)`, `schedule` being that of ./weeks
+Does:
+- runs /planning/operations/get-shared-schedule with `dates` from the
+  value `none`
 
-  Outcomes:
-  - [unknown]
-    - ./content shows only ./invalid
-    - ./error hidden
-  - [!long]
-    - nothing: ./weeks hold at most 168 dates
-  - [schedule]
-    - ./weeks show what it returned
-    - ./error hidden
+Outcomes:
+- [unknown]
+  - ./content shows only ./invalid
+- [!long]
+  - nothing: `dates` is none
+- [schedule]
+  - ./content shows only ./weeks
 
-- [new-day] On every minute, while ./weeks show, when
+### more-weeks
+
+On:
+- more from ./weeks
+
+Does:
+- runs /planning/operations/get-shared-schedule with `dates` from
+  `more-dates(schedule.dates)`, `schedule` being that of ./weeks
+
+Outcomes:
+- [unknown]
+  - ./content shows only ./invalid
+  - ./error hidden
+- [!long]
+  - nothing: ./weeks hold at most 168 dates
+- [schedule]
+  - ./weeks show what it returned
+  - ./error hidden
+
+### new-day
+
+On:
+- every minute, while ./weeks show, when
   `today(association, now)` is no longer their `today`, `association` being
-  that of the last ./show/schedule:
-  - runs /planning/operations/get-shared-schedule with `dates` from those of
-    the `schedule` of ./weeks
+  that of the last ./show/schedule
 
-  Outcomes:
-  - [unknown]
-    - ./content shows only ./invalid
-    - ./error hidden
-  - [!long]
-    - nothing: ./weeks hold at most 168 dates
-  - [schedule]
-    - ./weeks show what it returned
+Does:
+- runs /planning/operations/get-shared-schedule with `dates` from those of
+  the `schedule` of ./weeks
 
-  No answer:
-  - [failed]
-    - ./weeks stay as they are
+Outcomes:
+- [unknown]
+  - ./content shows only ./invalid
+  - ./error hidden
+- [!long]
+  - nothing: ./weeks hold at most 168 dates
+- [schedule]
+  - ./weeks show what it returned
+
+No answer:
+- [failed]
+  - ./weeks stay as they are

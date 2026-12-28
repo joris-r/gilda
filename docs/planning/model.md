@@ -2,20 +2,21 @@
 
 ## Planning
 
-Meaning:
-- What planning stores.
-- All of it that has an `association` is deleted with it; a preference,
-  with its slot.
-
 Fields:
-- `slots: set of /planning/model/slot`
-- `closures: set of /planning/model/closure`
-- `planning_periods: set of /planning/model/planning-period`
-- `preferences: set of /planning/model/preference`
-- `absences: set of /planning/model/absence`
-- `notes: set of /planning/model/note`
-- `registrations: set of /planning/model/registration`
-- `share_links: set of /planning/model/sharelink`
+- `slots: set of /planning/model/slot`, each deleted with its association.
+- `closures: set of /planning/model/closure`, each deleted with its
+  association.
+- `planning_periods: set of /planning/model/planning-period`, each deleted
+  with its association.
+- `preferences: set of /planning/model/preference`, each deleted with its
+  slot.
+- `absences: set of /planning/model/absence`, each deleted with its
+  association.
+- `notes: set of /planning/model/note`, each deleted with its association.
+- `registrations: set of /planning/model/registration`, each deleted with
+  its association.
+- `share_links: set of /planning/model/sharelink`, each deleted with its
+  association.
 
 Invariants:
 - [slot-single] No two slots have the same `association`, `weekday` and
@@ -36,9 +37,8 @@ Invariants:
 
 ## Date range
 
-Meaning:
-- Whole days, the first and the last included, in the association's
-  timezone.
+Whole days, the first and the last included, in the association's
+timezone.
 
 Fields:
 - `first: date`
@@ -65,8 +65,7 @@ One of:
 
 ## Time of day
 
-Meaning:
-- A time of day, to the minute, in the association's timezone.
+A time of day, to the minute, in the association's timezone.
 
 Fields:
 - `hour: integer`, 0 to 23.
@@ -83,8 +82,7 @@ Invariants:
 
 ## Slot
 
-Meaning:
-- A regular weekly opening of an association.
+A regular weekly opening of an association.
 
 Entity:
 - `association: /core/model/association`
@@ -93,8 +91,7 @@ Entity:
 
 ## Closure
 
-Meaning:
-- Days when an association is closed.
+Days when an association is closed.
 
 Entity:
 - `association: /core/model/association`
@@ -103,8 +100,7 @@ Entity:
 
 ## Label
 
-Meaning:
-- Why the association is closed; empty when not said.
+Why the association is closed; empty when not said.
 
 Subset of:
 - `string`
@@ -115,8 +111,7 @@ Invariants:
 
 ## Planning period
 
-Meaning:
-- The dates the managers ask the members to fill.
+The dates the managers ask the members to fill.
 
 Fields:
 - `association: /core/model/association`
@@ -124,8 +119,7 @@ Fields:
 
 ## Occurrence
 
-Meaning:
-- A slot on one date; not stored.
+A slot on one date; not stored.
 
 Fields:
 - `association: /core/model/association`
@@ -146,8 +140,7 @@ Definitions:
 
 ## Preference
 
-Meaning:
-- What a member says of a slot; without one, they have said nothing.
+What a member says of a slot; without one, they have said nothing.
 
 Fields:
 - `user: /core/model/user`
@@ -156,8 +149,7 @@ Fields:
 
 ## Absence
 
-Meaning:
-- Days when a member is away.
+Days when a member is away.
 
 Entity:
 - `association: /core/model/association`
@@ -174,8 +166,7 @@ Definitions:
 
 ## Note
 
-Meaning:
-- A member's standing instructions for the managers.
+A member's standing instructions for the managers.
 
 Fields:
 - `association: /core/model/association`
@@ -195,8 +186,7 @@ Invariants:
 
 ## Registration
 
-Meaning:
-- A member's commitment on an occurrence.
+A member's commitment on an occurrence.
 
 Entity:
 - `association: /core/model/association`
@@ -234,17 +224,15 @@ One of:
 
 ## ShareLink
 
-Meaning:
-- An association's read-only link to its Schedule. It does not expire.
+An association's read-only link to its Schedule.
 
 Fields:
 - `association: /core/model/association`
-- `token: string`, what the link holds.
+- `token: string`, what the link holds; it does not expire.
 
 ## Schedule
 
-Meaning:
-- What an association's Schedule holds between two dates; not stored.
+What an association's Schedule holds between two dates; not stored.
 
 Fields:
 - `dates: /planning/model/date-range`

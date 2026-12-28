@@ -1,13 +1,13 @@
 # Core: outbound
 
 Part:
-- /technical/server
+- /common/technical/server
 
 Format:
 - [language] An email is in the language of the page it was asked from, as
   /common/ui/general/language.
 
-Failure:
+Default failure:
 - [logged] Any error, or no answer within 30 seconds: logged with its
   traceback, not sent again.
 
