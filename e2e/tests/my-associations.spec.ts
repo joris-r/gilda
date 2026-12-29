@@ -164,6 +164,7 @@ test.describe('Registrations summary', () => {
     await expect(error).toHaveCount(0)
   })
 
+  // @dev43:unsure
   // /home/ui/page-my-associations/acknowledge-click/cancel
   // /home/ui/page-my-associations/show/listed
   test('the error of an OK refused in an association goes once OK works in another', async ({

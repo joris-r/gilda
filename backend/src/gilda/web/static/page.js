@@ -1,5 +1,16 @@
-// What every page does around its requests: a button waits for the answer to what it sent, and
-// the messages of refusals leave at the next try.
+// What every page does around its requests: they say who the page is for, a button waits for the
+// answer to what it sent, and the messages of refusals leave at the next try.
+
+// Each action, Datastar's or a script's, gives the user this page was loaded for: another may have
+// signed in since, from another tab. Datastar has no option for all its actions at once.
+const send = window.fetch
+window.fetch = (resource, options) => {
+  const { viewer } = document.documentElement.dataset
+  const headers = new Headers(options?.headers)
+  if (!viewer || !headers.has('Datastar-Request')) return send(resource, options)
+  headers.set('Gilda-Viewer', viewer)
+  return send(resource, { ...options, headers })
+}
 
 /** Hides the messages of refusals inside `place`. */
 window.hideMessages = (place) => {

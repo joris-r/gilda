@@ -33,6 +33,9 @@ CODE_GRANT = timedelta(minutes=15)
 """How long a session opened by a sign-in by code may set a password without proof."""
 SESSION_COOKIE = "session"
 """The name of the cookie that holds the session ID."""
+VIEWER_HEADER = "Gilda-Viewer"
+"""The header by which an action gives the id of the user its page was loaded for, as `page.js`
+sends it; absent from a page loaded signed out."""
 
 
 def set_session_with_new_id(request: Request[Any, Any, Any], data: dict[str, Any]) -> None:
@@ -183,8 +186,8 @@ def sign_in_as(
 async def find_current_user(
     request: Request[Any, Any, Any], db_session: AsyncSession
 ) -> User | None:
-    """The user signed in, or None."""
-    session = request.session or {}
-    accounts = AccountService(db_session, clock_of(request))
-    user_id = session.get(SESSION_USER_KEY)
-    return await accounts.get_active(UUID(user_id)) if user_id else None
+    """The user signed in, or None; None too for an action of a page loaded for another user."""
+    user_id = (request.session or {}).get(SESSION_USER_KEY)
+    if not user_id or request.headers.get(VIEWER_HEADER, user_id) != user_id:
+        return None
+    return await AccountService(db_session, clock_of(request)).get_active(UUID(user_id))

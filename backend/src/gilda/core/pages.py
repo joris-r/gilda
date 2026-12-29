@@ -655,10 +655,10 @@ async def delete_account(
     membership_end_hooks: NamedDependency[list[MembershipEndHook]],
 ) -> DatastarResponse:
     user = await find_current_user(request, db_session)
-    if user is not None:
-        await AccountService(db_session, clock_of(request)).delete_account(
-            user, membership_end_hooks
-        )
+    if user is None:
+        # The browser may hold another user's session: its cookie stays.
+        return DatastarResponse(redirect("/"))
+    await AccountService(db_session, clock_of(request)).delete_account(user, membership_end_hooks)
     request.clear_session()
     return DatastarResponse(redirect("/"))
 
@@ -727,6 +727,7 @@ async def set_password(
             message = translate(interface_language(request), "password.confirm")
             return DatastarResponse(
                 [
+                    ServerSentEventGenerator.patch_signals({"_hasPassword": user.has_account}),
                     _password_proof(request, user),
                     ServerSentEventGenerator.patch_elements(
                         fragment(

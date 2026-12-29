@@ -790,7 +790,18 @@ class PlanningService:
                     auto_refresh=True,
                 )
         except IntegrityError as error:
-            raise TakenException("Someone is already registered at this time.") from error
+            # Looked for only now, so that a try sent again before the first one ended finds it.
+            held = await self.registrations.get_one_or_none(
+                Registration.association_id == association_id,
+                Registration.user_id == user_id,
+                Registration.date == day,
+                Registration.start == start_time,
+                Registration.end == end_time,
+                Registration.status != "cancelled",
+            )
+            if held is None:
+                raise TakenException("Someone is already registered at this time.") from error
+            registration = held
         return registration_read(registration)
 
     async def change_status(
@@ -807,13 +818,15 @@ class PlanningService:
             raise PermissionDeniedException("Only the member or a manager can change it.")
         if registration.date < self.clock.today(own.association.timezone):
             raise PastException(registration_read(registration))
-        if status == "confirmed":
-            if registration.status != "proposed" or not await self._is_occurrence(
+        if registration.status == status:
+            return registration_read(registration)
+        if status == "confirmed" and (
+            registration.status != "proposed"
+            or not await self._is_occurrence(
                 association_id, registration.date, registration.start, registration.end
-            ):
-                raise ConflictException("Only a proposed registration can be confirmed.")
-        elif registration.status == "cancelled":
-            raise ConflictException("This registration is already cancelled.")
+            )
+        ):
+            raise ConflictException("Only a proposed registration can be confirmed.")
         registration.status = status
         return registration_read(await self.registrations.update(registration))
 
