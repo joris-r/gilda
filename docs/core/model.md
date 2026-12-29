@@ -2,7 +2,10 @@
 
 ## Core
 
-Fields:
+Part:
+- /common/technical/server
+
+State:
 - `users: set of /core/model/user`, none ever deleted: a user stays once
   their account is deleted.
 - `sign_in_codes: set of /core/model/signincode`
@@ -27,6 +30,18 @@ Invariants:
   name, as `same-name` says.
 - [live-account] The `user` of a session or of a membership has an
   `email`.
+
+## Kept
+
+What a browser keeps of Gilda, in its cookies.
+
+Part:
+- /common/technical/browser
+
+State:
+- `session: optional string`, the `id` of its session, which may have ended
+  or been deleted since.
+- `language: optional one of en, fr`, the language chosen in it.
 
 ## Configuration
 
@@ -155,6 +170,8 @@ Entity:
 - `used_at: time`, when the last request was made with it.
 - `code_grant_until: optional time`, until when it may set a password
   without proving it is its user.
+- `password_offered: boolean`, whether the next page shown signed in offers
+  to set a password.
 
 Invariants:
 - [verified-user] `user.email_verified_at` is not none.

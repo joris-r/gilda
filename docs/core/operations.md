@@ -1,7 +1,10 @@
 # Core: operations
 
+Default part:
+- /common/technical/server
+
 Initial state:
-- [empty] Core stores nothing.
+- [empty] Core stores nothing, on the server nor in a browser.
 
 ## Use session
 
@@ -9,6 +12,9 @@ What every request made with a session does first.
 
 Inputs:
 - `id: string`
+- `viewer: optional /core/model/user`, the user that the page of an action
+  was loaded for; none for any other request, and from a page loaded signed
+  out.
 - `now: time`
 
 Cases:
@@ -16,12 +22,80 @@ Cases:
 2. [ended] When `ended(<session>, now)`, `<session>` being the session
    with `id`:
    - Effect: `<session>` is deleted.
-3. [used] Otherwise:
+3. [other-user]
+   - When all of:
+     - `viewer` is not none;
+     - the session with `id` has another `user`.
    - Effect: the `used_at` of the session with `id` is `now`.
+   - Result: `session: /core/model/session`, the session with `id`.
+4. [used] Otherwise:
+   - Effect: the `used_at` of the session with `id` is `now`.
+   - Result: `session: /core/model/session`, the session with `id`.
+
+## Keep session
+
+Part:
+- /common/technical/browser
+
+Inputs:
+- `id: string`
+- `shared: boolean`
+
+Cases:
+- [kept] Effect: `kept.session` is `id`, until the browser closes when
+  `shared` is `true`, for a year otherwise; then it is none.
+
+## Forget session
+
+Part:
+- /common/technical/browser
+
+Cases:
+- [forgotten] Effect: `kept.session` is none.
+
+## Choose language
+
+Inputs:
+- `language: one of en, fr`
+
+Cases:
+- [chosen] Result: `language: one of en, fr`, `language`.
+
+## Keep language
+
+Part:
+- /common/technical/browser
+
+Inputs:
+- `language: one of en, fr`
+
+Cases:
+- [kept] Effect: `kept.language` is `language`, for a year; then it is none.
+
+## Show account
+
+What the header shows of the user.
+
+Inputs:
+- `session: optional /core/model/session`, the one the request came with.
+- `signed_out: boolean`, whether the page shows as signed out, signed in or
+  not.
+- `now: time`
+
+Cases:
+1. [signed-out]
+   - When any of:
+     - `session` is none;
+     - `session` is no longer stored;
+     - `signed_out` is `true`.
+2. [shown] Otherwise:
+   - Effect: `session.password_offered` is `false`.
    - Result:
-     - `session: /core/model/session`, the session with `id`;
-     - `granted: boolean`, `granted(<session>, now)`, `<session>` being
-       that session.
+     - `display_name: /core/model/name`, that of `session.user`;
+     - `email: /core/model/email`, that of `session.user`;
+     - `has_password: boolean`, whether `session.user` has a password;
+     - `granted: boolean`, `granted(session, now)`;
+     - `offered: boolean`, `session.password_offered`.
 
 ## Look up email
 
@@ -91,11 +165,9 @@ Cases:
      - `session`, if any, is deleted;
      - a new session `<session>`: any `id` that no session has,
        `<user>`, `shared`, `created_at` and `used_at` `now`,
-       `code_grant_until` 15 minutes after `now`.
-   - Result:
-     - `session: /core/model/session`, `<session>`;
-     - `first: boolean`, `true`;
-     - `has_password: boolean`, `false`.
+       `code_grant_until` 15 minutes after `now`, `password_offered`
+       `true`.
+   - Result: `session: /core/model/session`, `<session>`.
 6. [existing] Otherwise:
    - Effect:
      - the `email_verified_at` of the user with `email` is `now`, if it
@@ -104,23 +176,24 @@ Cases:
      - `session`, if any, is deleted;
      - a new session `<session>`: any `id` that no session has, the user
        with `email`, `shared`, `created_at` and `used_at` `now`,
-       `code_grant_until` 15 minutes after `now`.
-   - Result:
-     - `session: /core/model/session`, `<session>`;
-     - `first: boolean`, whether the user's `email_verified_at` was none;
-     - `has_password: boolean`, whether the user has a password.
+       `code_grant_until` 15 minutes after `now`, `password_offered`
+       whether the user has a password or had no `email_verified_at`.
+   - Result: `session: /core/model/session`, `<session>`.
 
 ## Set password
 
 Inputs:
-- `session: /core/model/session`, the one the request came with.
+- `session: optional /core/model/session`, the one the request came with.
 - `password: string`
 - `current_password: optional string`
 - `code: optional string`
 - `now: time`
 
 Cases:
-1. [signed-out] When `session` is no longer stored.
+1. [signed-out]
+   - When any of:
+     - `session` is none;
+     - `session` is no longer stored.
 2. [short-password] When `password` has fewer than 8 characters (Unicode
    code points).
 3. [long-password] When `password` has more than 128 characters (Unicode
@@ -131,7 +204,8 @@ Cases:
    - Effect:
      - `session.user.password` is `password`;
      - the other sessions of `session.user` are deleted;
-     - `session.code_grant_until` is none.
+     - `session.code_grant_until` is none;
+     - `session.password_offered` is `false`.
 6. [no-proof]
    - When any of:
      - all of:
@@ -140,6 +214,7 @@ Cases:
      - all of:
        - `session.user.password` is none;
        - `code` is none.
+   - Result: `has_password: boolean`, whether `session.user` has a password.
 7. [paused]
    - When all of:
      - `session.user.password` is not none;
@@ -166,17 +241,21 @@ Cases:
       - `session.user.password` is `password`;
       - the other sessions of `session.user` are deleted;
       - `session.code_grant_until` is none;
+      - `session.password_offered` is `false`;
       - if `session.user.password` was none, the sign-in code with
         `session.user.email` is deleted.
 
 ## Delete account
 
 Inputs:
-- `user: /core/model/user`
+- `user: optional /core/model/user`
 - `now: time`
 
 Cases:
-1. [signed-out] When `user.email` is none.
+1. [signed-out]
+   - When any of:
+     - `user` is none;
+     - `user.email` is none.
 2. [deleted] Otherwise:
    - Effect:
      - `user.deleted_at` is `now`;
@@ -210,7 +289,7 @@ Cases:
      - `session`, if any, is deleted;
      - a new session `<session>`: any `id` that no session has, the user
        with `email`, `shared`, `created_at` and `used_at` `now`, no
-       `code_grant_until`.
+       `code_grant_until`, `password_offered` `false`.
    - Result: `session: /core/model/session`, `<session>`.
 
 ## Sign out
@@ -242,12 +321,15 @@ Cases:
 ## Create association
 
 Inputs:
-- `user: /core/model/user`
+- `user: optional /core/model/user`
 - `name: /core/model/name`
 - `slug: /core/model/slug`
 
 Cases:
-1. [signed-out] When `user.email` is none.
+1. [signed-out]
+   - When any of:
+     - `user` is none;
+     - `user.email` is none.
 2. [taken]
    - When any of:
      - an association has `slug`;
@@ -263,16 +345,18 @@ Cases:
 ## Show association
 
 Inputs:
-- `user: /core/model/user`
+- `user: optional /core/model/user`
 - `slug: string`
 
 Cases:
-1. [unknown] When no association `<association>` has both `slug` and
+1. [signed-out] When `user` is none.
+2. [unknown] When no association `<association>` has both `slug` and
    `is-member(user, <association>, core.memberships)`.
-2. [shown] Otherwise:
+3. [shown] Otherwise:
    - Result:
      - `association: /core/model/association`, the one with `slug`;
      - `own: /core/model/membership`, the membership of `user` in it;
+     - `display_name: /core/model/name`, `user.display_name`;
      - `members: set of /core/model/membership`, its memberships, each
        with the `email` of its user and whether their
        `email_verified_at` is none.
@@ -282,19 +366,20 @@ Cases:
 Changes the name or the slug.
 
 Inputs:
-- `user: /core/model/user`
+- `user: optional /core/model/user`
 - `association: /core/model/association`
 - `name: optional /core/model/name`
 - `slug: optional /core/model/slug`
 
 Cases:
-1. [manager] When not
+1. [signed-out] When `user` is none.
+2. [manager] When not
    `is-manager(user, association, core.memberships)`.
-2. [taken]
+3. [taken]
    - When any of:
      - another association has `slug`;
      - `slug` is `new`.
-3. [changed] Otherwise:
+4. [changed] Otherwise:
    - Effect:
      - [renamed] `association.name` is `name`, unless it is none;
      - [new-slug] `association.slug` is `slug`, unless it is none.
@@ -303,19 +388,20 @@ Cases:
 ## Delete association
 
 Inputs:
-- `user: /core/model/user`
+- `user: optional /core/model/user`
 - `association: /core/model/association`
 
 Cases:
-1. [manager] When not
+1. [signed-out] When `user` is none.
+2. [manager] When not
    `is-manager(user, association, core.memberships)`.
-2. [deleted] Otherwise:
+3. [deleted] Otherwise:
    - Effect: `association` and its memberships are deleted.
 
 ## Add member
 
 Inputs:
-- `user: /core/model/user`
+- `user: optional /core/model/user`
 - `association: /core/model/association`
 - `display_name: /core/model/name`
 - `email: /core/model/email`
@@ -331,16 +417,17 @@ Definitions:
     none of `taken`, as `same-name` says.
 
 Cases:
-1. [manager] When not
+1. [signed-out] When `user` is none.
+2. [manager] When not
    `is-manager(user, association, core.memberships)`.
-2. [already] When a member of `association` has `email`:
+3. [already] When a member of `association` has `email`:
    - Result: `name: /core/model/name`, the name of their membership.
-3. [existing-user] When a user has `email`:
+4. [existing-user] When a user has `email`:
    - Effect: a new membership `<membership>`: that user, `association`,
      `role`, the name `free-name(display_name, <taken>)`, `<taken>` being
      the names of the memberships of `association`.
    - Result: `membership: /core/model/membership`, `<membership>`.
-4. [new-user] Otherwise:
+5. [new-user] Otherwise:
    - Effect:
      - a new user `<member>`: `display_name`, `email`, no `password`, no
        `email_verified_at`, no `deleted_at`;
@@ -352,57 +439,62 @@ Cases:
 ## Change role
 
 Inputs:
-- `user: /core/model/user`
+- `user: optional /core/model/user`
 - `association: /core/model/association`
 - `member: /core/model/user`
 - `role: /core/model/role`
 
 Cases:
-1. [manager] When not
+1. [signed-out] When `user` is none.
+2. [manager] When not
    `is-manager(user, association, core.memberships)`.
-2. [not-member] When not
+3. [not-member] When not
    `is-member(member, association, core.memberships)`.
-3. [last-manager]
+4. [last-manager]
    - When all of:
      - `role` is `volunteer`;
      - no membership of `association` but that of `member` has the role
        `manager`.
-4. [changed] Otherwise:
+5. [changed] Otherwise:
    - Effect: the role of the membership of `member` in `association` is
      `role`.
 
 ## Remove member
 
 Inputs:
-- `user: /core/model/user`
+- `user: optional /core/model/user`
 - `association: /core/model/association`
 - `member: /core/model/user`
 - `now: time`
 
 Cases:
-1. [manager] When not
+1. [signed-out] When `user` is none.
+2. [manager] When not
    `is-manager(user, association, core.memberships)`.
-2. [not-member] When not
+3. [not-member] When not
    `is-member(member, association, core.memberships)`.
-3. [last-manager] When no membership of `association` but that of
+4. [last-manager] When no membership of `association` but that of
    `member` has the role `manager`.
-4. [removed] Otherwise:
+5. [left] When `member` is `user`:
+   - Effect: the membership of `member` in `association` is deleted.
+6. [removed] Otherwise:
    - Effect: the membership of `member` in `association` is deleted.
    - Result: `name: /core/model/name`, the name it had.
 
 ## Send invitation
 
 Inputs:
-- `user: /core/model/user`
+- `user: optional /core/model/user`
 - `association: /core/model/association`
 - `member: /core/model/user`
 
 Cases:
-1. [manager] When not
+1. [signed-out] When `user` is none.
+2. [manager] When not
    `is-manager(user, association, core.memberships)`.
-2. [not-member] When not
+3. [not-member] When not
    `is-member(member, association, core.memberships)`.
-3. [sent] Otherwise:
+4. [sent] Otherwise:
    - Result: `membership: /core/model/membership`, the membership of
      `member` in `association`.
 
@@ -411,30 +503,37 @@ Cases:
 Changes the user's name in the association.
 
 Inputs:
-- `user: /core/model/user`
+- `user: optional /core/model/user`
 - `association: /core/model/association`
 - `name: /core/model/name`
 
 Cases:
-1. [member] When not
+1. [signed-out] When `user` is none.
+2. [member] When not
    `is-member(user, association, core.memberships)`.
-2. [same] When the membership of `user` in `association` has `name`,
-   letter for letter.
-3. [taken] When a membership `<other>` of another user in `association`
+3. [same] When the membership of `user` in `association` has `name`,
+   letter for letter:
+   - Result: `name: /core/model/name`, `name`.
+4. [taken] When a membership `<other>` of another user in `association`
    has `same-name(name, <other>.name)`.
-4. [set] Otherwise:
+5. [set] Otherwise:
    - Effect: the name of the membership of `user` in `association` is
      `name`.
+   - Result: `name: /core/model/name`, `name`.
 
 ## Change display name
 
 Inputs:
-- `user: /core/model/user`
+- `user: optional /core/model/user`
 - `display_name: /core/model/name`
 
 Cases:
-1. [signed-out] When `user.email` is none.
-2. [same] When `display_name` is `user.display_name`, letter for letter.
+1. [signed-out]
+   - When any of:
+     - `user` is none;
+     - `user.email` is none.
+2. [same] When `display_name` is `user.display_name`, letter for letter:
+   - Result: `display_name: /core/model/name`, `display_name`.
 3. [taken] When in an association `<association>`, the membership of
    `user` has the name `user.display_name`, letter for letter, and a
    membership `<other>` of another user has
@@ -446,3 +545,4 @@ Cases:
      - `user.display_name` is `display_name`;
      - the name of each membership of `user` that is `user.display_name`,
        letter for letter, is `display_name`.
+   - Result: `display_name: /core/model/name`, `display_name`.

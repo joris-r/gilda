@@ -9,7 +9,7 @@ Depends on:
   and its members' registrations.
 
 Documents:
-- [technical.md](technical.md): where its operations run.
 - [operations.md](operations.md): the list of the user's associations.
+- [api-server.md](api-server.md): the calls the server takes.
 - [ui.md](ui.md): My associations.
 - [_design/](_design/): the mockups of its screens.

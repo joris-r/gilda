@@ -2,6 +2,9 @@
 
 ## Slugs
 
+Part:
+- /common/technical/server
+
 Earlier:
 - Associations have no `slug`.
 
@@ -17,6 +20,9 @@ Cases:
   the associations get theirs is free.
 
 ## Accounts
+
+Part:
+- /common/technical/server
 
 After:
 - /core/migrations/slugs
@@ -37,6 +43,9 @@ Cases:
 
 ## Sessions
 
+Part:
+- /common/technical/server
+
 After:
 - /core/migrations/accounts
 
@@ -49,6 +58,9 @@ Cases:
 
 ## Session grants
 
+Part:
+- /common/technical/server
+
 After:
 - /core/migrations/sessions
 
@@ -59,6 +71,9 @@ Cases:
 - [existing] Effect: the `code_grant_until` of each session is none.
 
 ## Names
+
+Part:
+- /common/technical/server
 
 After:
 - /core/migrations/session-grants
@@ -76,6 +91,9 @@ Cases:
 
 ## Invisible names
 
+Part:
+- /common/technical/server
+
 After:
 - /core/migrations/names
 
@@ -91,6 +109,9 @@ Cases:
 
 ## Name lengths
 
+Part:
+- /common/technical/server
+
 After:
 - /core/migrations/invisible-names
 
@@ -105,6 +126,9 @@ Cases:
   or are U+200B, U+200C, U+200D, U+2060 or U+FEFF.
 
 ## Member names
+
+Part:
+- /common/technical/server
 
 After:
 - /core/migrations/name-lengths
@@ -126,6 +150,9 @@ Cases:
     equal, ignoring case, to no member's.
 
 ## Name lines
+
+Part:
+- /common/technical/server
 
 After:
 - /core/migrations/member-names
@@ -155,6 +182,9 @@ Cases:
 
 ## Access links
 
+Part:
+- /common/technical/server
+
 After:
 - /core/migrations/name-lines
 
@@ -165,6 +195,9 @@ Cases:
 - [erased] Effect: the access links are erased.
 
 ## Membership names
+
+Part:
+- /common/technical/server
 
 After:
 - /core/migrations/access-links

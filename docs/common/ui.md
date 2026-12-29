@@ -21,10 +21,10 @@ Rules:
   ses scripts."
 - [native] Until Datastar has started, sending a form does nothing: the
   page stays, what was typed stays, and no field reaches the URL.
-- [once] A run is sent once: after a refusal or without an answer, only a
+- [once] A call is sent once: after a refusal or without an answer, only a
   trigger of its event firing again sends it again.
-- [waiting] A button is disabled while a run waits for its answer that a
-  click on it or its submit sent, or that an outcome of that run
+- [waiting] A button is disabled while a call waits for its answer that a
+  click on it or its submit sent, or that an outcome of that call
   triggered.
 - [limits] A text field takes no more characters than its type allows,
   unless its section has a message that names the limit.
@@ -44,6 +44,10 @@ Rules:
   otherwise.
 - [fresh] The message of a refusal, or of an answer that did not come,
   leaves a dialog when the user next tries.
+
+Default outcomes:
+- [signed-out]
+  - goes to `/`
 
 Default no answer:
 - [failed]

@@ -2,7 +2,10 @@
 
 ## Planning
 
-Fields:
+Part:
+- /common/technical/server
+
+State:
 - `slots: set of /planning/model/slot`, each deleted with its association.
 - `closures: set of /planning/model/closure`, each deleted with its
   association.

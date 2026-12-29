@@ -3,10 +3,6 @@
 Part:
 - /common/technical/page
 
-Default inputs:
-- `user`: the user signed in in this browser.
-- `now`: the time of the run.
-
 ## Page My associations
 
 Route:
@@ -21,12 +17,12 @@ View:
       2. [role] The user's role: "MANAGER" or "VOLUNTEER".
       3. [open-schedule] Link "Schedule ›", in French "Planning ›".
       4. [no-registration] When it has a planning period whose last date
-         is not before `today(<association>, now)`, and the registration
+         is not before the `today` of the association, and the registration
          count is 0: "No registration yet for the planning period,
          <dates>."
          1. [choose] Link "Choose your slots".
       5. [soon] Its obsolete and upcoming registrations dated up to 6
-         days after `today(<association>, now)`, by date, then start.
+         days after the `today` of the association, by date, then start.
          1. [registration] A registration: its date and hours, the user's
             name in the association, its notes, its button, then "›".
          2. [acknowledge] On an obsolete registration: button "OK".
@@ -45,15 +41,15 @@ View:
    it was refused, below ./new otherwise; initially hidden.
 
 Rules:
-- [current] `now`, in ./associations, is that of the last ./show/listed.
 - [obsolete] The note of an obsolete registration: "this slot no longer
   takes place."
 - [proposed] A proposed registration that is not obsolete is marked "?",
   with the note "proposed to you, confirm or cancel it.", in French
   "proposé, à confirmer ou annuler."
-- [away] The note of an upcoming registration that an absence covers,
-  after the one of ./proposed: "you're away that day.", in French
-  "absence prévue ce jour-là."
+- [away] The note of an upcoming registration that an absence covers:
+  "you're away that day.", in French "absence prévue ce jour-là."; after
+  that of ./proposed, "You're away that day.", in French "Absence prévue ce
+  jour-là."
 - [dates] Every date shows its year, e.g. "Thu 5 Nov 2026" for a
   registration; the dates of a period write once the year, or the month,
   they share: "2–25 Nov 2026", "28 Oct – 25 Nov 2026", "28 Dec 2026 – 8
@@ -63,14 +59,19 @@ Rules:
 
 On:
 - arrival
+- ./acknowledge-click/already
 - ./acknowledge-click/cancel
 
 Does:
-- runs /home/operations/list-my-associations
+- calls /home/api-server/list-my-associations
 
 Outcomes:
 - [listed]
   - ./associations show its associations
+
+No answer:
+- [!failed]
+  - nothing: the answer comes with the page, or with the answer it follows
 
 ### schedule-click
 
@@ -114,14 +115,14 @@ On:
 - click on an ./acknowledge
 
 Does:
-- runs /planning/operations/change-registration with `association` from
+- calls /planning/api-server/change-registration with `association` from
   the association of the ./registration, `registration` from the
   ./registration, `status` from the value `cancelled`
 
 Outcomes:
-- [member], [unknown], [forbidden], [past], [other]
+- [member], [unknown], [forbidden], [past]
   - ./error shows "Something went wrong. Try again."
-- [!confirm]
+- [!confirm], [!other]
   - nothing: `status` is `cancelled`
-- [cancel]
+- [already], [cancel]
   - ./error hidden

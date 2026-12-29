@@ -23,8 +23,6 @@ Depends on:
 Documents:
 - [security.md](security.md): the threat model.
 - [_design/](_design/): the mockup of Not found, checked by eye.
-- [api.md](api.md): what holds for every request, and the work the server
-  runs by itself.
 - [ui.md](ui.md): Not found.
 - [scenarios.md](scenarios.md): typical use, and an attacker playing a
   threat.

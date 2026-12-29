@@ -15,19 +15,15 @@ The facts each one needs are under Lessons, by its number.
 
 ## Outline
 
-1. Parts and home: the parts and their channels, the state of each part,
-   what all the calls share, the session and the language that a browser
-   keeps, and the whole of home, the smallest domain, to try the form.
-2. Core: its operations, its calls and its pages, with the operation that
-   the header reads and the password offer.
-3. Planning: its operations, its calls and its pages, with the three
-   decisions on the Schedule; then the soundness check of the whole `docs/`.
+1. Parts and home done
+2. Core done
+3. Planning done
 4. Landing: `migrate`, the patches go to `docs/`, then the tests, then the
    code, for the actions of a page loaded for another user.
 
 ## Changes of behavior
 
-- /api/general/signed-out: today, a request both signed out and malformed
+- /common/ui/general/signed-out: today, a request both signed out and malformed
   leads to `/`; it may now be refused as malformed too. The code does not
   change.
 - /core/operations/use-session/used: today, an action from a page loaded for
@@ -51,9 +47,9 @@ The facts each one needs are under Lessons, by its number.
 
 These nine only correct `docs/`, to say what the software does:
 
-- /api/general/compressed: every answer; now, all but a short one and the
+- /common/api-server/general/compressed: every answer; now, all but a short one and the
   page of a path that leads nowhere.
-- /api/use-session/request: every request; now, all but one for a path that
+- /core/api-server/use-session/request: every request; now, all but one for a path that
   leads nowhere.
 - /home/ui/page-my-associations/away: after the note of a proposed
   registration, the note starts with a capital.

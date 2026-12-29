@@ -11,6 +11,17 @@ Architecture:
 - The repository holds `backend/`, the server and its pages, and `e2e/`,
   the end-to-end tests.
 
+Channels:
+- [!page-server] Page to Server, over HTTP, through the Browser of the
+  page, which adds its cookies to each request: a request or its answer may
+  be lost, two may arrive in another order, and none is sent again. The
+  answer to a change, or to one already made or refused as out of date, also
+  brings the refresh that follows it.
+- [!server-page] Server to Page, as the page loads: the answers to the
+  calls of the `arrival` of the page come with it.
+- [!server-browser] Server to Browser, by the cookies of an answer, a page
+  included: lost with the answer.
+
 Test levels:
 - Backend: pytest, through Litestar's test client, against a real
   PostgreSQL; it observes what the server decides: the status, the HTML
@@ -50,7 +61,10 @@ Checks:
 
 ## Server
 
-The state, the operations, the pages and the emails.
+What the software stores.
+
+Instances:
+- one
 
 Stack:
 - Python 3.13, managed with uv; Litestar, with Advanced Alchemy
@@ -59,9 +73,12 @@ Stack:
   migrations.
 - Pages rendered with Jinja, made interactive through `datastar-py`.
 - Configuration from environment variables: `DATABASE_URL`,
-  `SUPERUSER_EMAIL`, and `INVITATION_ONLY`, on when it is `true`.
+  `SUPERUSER_EMAIL`, `INVITATION_ONLY`, on when it is `true`,
+  `FRONTEND_URL`, the address of the site in the emails, and `SMTP_FROM`,
+  their sender.
 - Emails go through the server's local `sendmail`, or through SMTP when
-  `SMTP_HOST` is set, as it is in development and tests, with Mailpit.
+  `SMTP_HOST` is set, on `SMTP_PORT`, 25 by default, as it is in
+  development and tests, with Mailpit.
 - At startup, it applies the pending migrations before it serves, and
   does not start if one fails. It runs its scheduled work itself, with no
   scheduled task on the machine.
@@ -80,7 +97,8 @@ Conventions:
   cryptographically secure generator, and every sign-in code is drawn
   from one.
 - [!hashed] Passwords are stored hashed with Argon2, never in clear, and
-  hashed and checked off the request loop.
+  hashed and checked off the request loop; one of more than 128 characters
+  is never hashed.
 - [!common-passwords] The common passwords are the entries of at least 8
   characters of SecLists'
   `Passwords/Common-Credentials/100k-most-used-passwords-NCSC.txt`
@@ -96,9 +114,19 @@ Conventions:
 - Translations live in one file per language; English is the reference,
   and every key has a French translation.
 
+## Browser
+
+What a browser keeps from one page to the next: its cookies.
+
+Instances:
+- one per browser
+
 ## Page
 
-The screens, in the browser.
+What a screen shows and what is typed in it.
+
+Instances:
+- one per page open
 
 Stack:
 - HTML and CSS, made interactive with Datastar, a static file of the

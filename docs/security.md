@@ -31,12 +31,52 @@ Trust:
 
 Exposes:
 - Accounts, Schedules, Emails, Service, for Anonymous: the pages and the
-  actions open to anyone.
+  actions, those of a signed-in user included.
 
 Threats:
 - [!guess] Someone guesses a token of a share link or a session id.
   - Mitigated: they are too long to guess.
     - /common/technical/server/token
+- [!no-session] Someone without a session opens a page of a signed-in user,
+  or runs one of their actions.
+  - Mitigated: every operation that needs a user refuses.
+    - /home/operations/list-my-associations/signed-out
+    - /core/operations/show-association/signed-out
+    - /core/operations/update-association/signed-out
+    - /core/operations/delete-association/signed-out
+    - /core/operations/add-member/signed-out
+    - /core/operations/change-role/signed-out
+    - /core/operations/remove-member/signed-out
+    - /core/operations/send-invitation/signed-out
+    - /core/operations/set-local-name/signed-out
+    - /core/operations/create-association/signed-out
+    - /core/operations/change-display-name/signed-out
+    - /core/operations/set-password/signed-out
+    - /core/operations/delete-account/signed-out
+    - /planning/operations/show-slots/signed-out
+    - /planning/operations/add-slot/signed-out
+    - /planning/operations/edit-slot/signed-out
+    - /planning/operations/delete-slot/signed-out
+    - /planning/operations/add-closure/signed-out
+    - /planning/operations/edit-closure/signed-out
+    - /planning/operations/delete-closure/signed-out
+    - /planning/operations/set-planning-period/signed-out
+    - /planning/operations/clear-planning-period/signed-out
+    - /planning/operations/show-members-preferences/signed-out
+    - /planning/operations/show-availability/signed-out
+    - /planning/operations/set-preference/signed-out
+    - /planning/operations/add-absence/signed-out
+    - /planning/operations/edit-absence/signed-out
+    - /planning/operations/delete-absence/signed-out
+    - /planning/operations/cancel-registrations/signed-out
+    - /planning/operations/set-note/signed-out
+    - /planning/operations/delete-note/signed-out
+    - /planning/operations/get-schedule/signed-out
+    - /planning/operations/show-occurrence/signed-out
+    - /planning/operations/register/signed-out
+    - /planning/operations/change-registration/signed-out
+    - /planning/operations/create-share-link/signed-out
+    - /planning/operations/revoke-share-link/signed-out
 - [!enumeration] Someone who knows an email learns whether it has an
   account.
   - Accepted: Sign in tells whether it has an account, with or without a
@@ -58,7 +98,7 @@ Threats:
     except in the 15 minutes after a sign-in by code.
 - [!login-csrf] Another site signs a browser in as the attacker.
   - Mitigated: the actions refuse requests from other sites.
-    - /api/general/cross-site
+    - /common/api-server/general/cross-site
 - [!code-guess] Someone tries sign-in codes against an email.
   - Mitigated: a code lasts 30 minutes and 5 wrong tries, and an email gets
     at most 5 codes an hour.
@@ -91,17 +131,20 @@ Threats:
   - Mitigated: a password of more than 128 characters and an email of more
     than 320 are refused before any hashing or storage.
     - /core/operations/sign-in/long-password
+    - /core/operations/set-password/long-password
+    - /common/technical/server/hashed
     - /core/model/email/long
-    - /api/general/malformed
+    - /common/api-server/general/malformed
   - Accepted: the size of the request itself, which no limit bounds.
 
 ## Share link
 
 Exposes:
-- Schedules, Service, for Link holder: the shared schedule.
+- Schedules, Service, for Link holder and Former member: the shared schedule.
 
 Threats:
-- [!share-forwarded] A share link reaches someone it was not meant for.
+- [!share-forwarded] A share link reaches someone it was not meant for, or
+  stays with a manager since removed.
   - Mitigated: a manager revokes the link, or replaces it with a new one,
     and the old one then shows nothing.
     - /planning/operations/revoke-share-link/revoked
@@ -128,8 +171,8 @@ Threats:
 - [!csrf] Another site makes a signed-in user's browser run an action.
   - Mitigated: the actions refuse requests from other sites, and a page of
     Gilda framed in another site does not get the session cookie.
-    - /api/general/cross-site
-    - /api/general/cookie
+    - /common/api-server/general/cross-site
+    - /core/api-server/general/cookie
 - [!identifier] A user learns that an association has an identifier.
   - Accepted: whether an identifier is taken, by giving it to an association
     they create or manage.
@@ -278,7 +321,7 @@ Threats:
   to alter the headers of the invitation emails.
   - Mitigated: a name holds no line break.
     - /core/model/name/line
-    - /api/general/malformed
+    - /common/api-server/general/malformed
 
 ## Inbox
 
@@ -345,7 +388,7 @@ Threats:
   - Mitigated: a session opened with "Shared computer (temporary sign-in)"
     ends 6 hours after the sign-in, and its cookie when the browser closes.
     - /core/operations/use-session/ended
-    - /api/general/cookie
+    - /core/operations/keep-session/kept
   - Accepted: the user's account, as /security/own-browser/stolen-session
     and /security/own-browser/stolen-deletion say, the session lasting at
     most those 6 hours with the box checked, without that limit otherwise.
@@ -358,8 +401,8 @@ Threats:
     anyway, or saves one set or changed in the header's dialogs.
 - [!after-sign-out] The next user reads what the browser kept after
   sign-out.
-  - Accepted: the last pages seen, through Back, until the browser drops
-    them; the URLs in the history, invitation links included, with their
+  - Accepted: the pages still open; the last pages seen, through Back, until
+    the browser drops them; the URLs in the history, invitation links included, with their
     user's email, and share links; the email suggested on Sign in.
 - [!secret-in-url] The next user reads in the history what a form put in its
   URL, a password or a code included.

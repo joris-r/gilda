@@ -5,10 +5,13 @@ Depends on:
   tested, and what every screen shares.
 
 Documents:
-- [technical.md](technical.md): where its operations run.
 - [model.md](model.md): users, their sign-in codes and sessions,
   associations and memberships.
 - [operations.md](operations.md): how they are read and changed.
+- [api-server.md](api-server.md): the calls the server takes, and the work
+  it runs by itself.
+- [api-browser.md](api-browser.md): what a browser does with the answers
+  that set its cookies.
 - [migrations.md](migrations.md): the stored data of earlier versions.
 - [ui.md](ui.md): the header, the account screens, New association and
   Association.

@@ -4,9 +4,7 @@ Part:
 - /common/technical/page
 
 Default inputs:
-- `user`: the user signed in in this browser.
 - `association`: the one whose slug is in the route.
-- `now`: the time of the run.
 
 Default outcomes:
 - [manager], [member], [other], [unknown], [not-member], [not-own]
@@ -64,19 +62,19 @@ Rules:
 
 On:
 - arrival
-- /planning/operations/set-planning-period: set
-- /planning/operations/clear-planning-period: cleared
-- /planning/operations/add-closure: added
-- /planning/operations/edit-closure: edited
-- /planning/operations/delete-closure: deleted
-- /planning/operations/add-slot: added
-- /planning/operations/edit-slot: edited
-- /planning/operations/delete-slot: deleted
-- /planning/operations/create-share-link: created
-- /planning/operations/revoke-share-link: revoked
+- /planning/api-server/set-planning-period: set
+- /planning/api-server/clear-planning-period: cleared
+- /planning/api-server/add-closure: added
+- /planning/api-server/edit-closure: edited
+- /planning/api-server/delete-closure: deleted
+- /planning/api-server/add-slot: added
+- /planning/api-server/edit-slot: edited
+- /planning/api-server/delete-slot: deleted
+- /planning/api-server/create-share-link: created
+- /planning/api-server/revoke-share-link: revoked
 
 Does:
-- runs /planning/operations/show-slots
+- calls /planning/api-server/show-slots
 
 Outcomes:
 - [member]
@@ -84,6 +82,11 @@ Outcomes:
 - [shown]
   - ./period, ./closures, ./slots and ./share show what it returned
   - ./error hidden
+
+No answer:
+- [!failed]
+  - nothing: the answer comes with the page, or with the answer it
+    follows
 
 ### edit-period-click
 
@@ -158,7 +161,7 @@ On:
 - click on ./create
 
 Does:
-- runs /planning/operations/create-share-link
+- calls /planning/api-server/create-share-link
 
 Outcomes:
 - [created]
@@ -193,8 +196,8 @@ Does:
 ### link-changed
 
 On:
-- /planning/operations/create-share-link: created
-- /planning/operations/revoke-share-link: revoked
+- /planning/api-server/create-share-link: created
+- /planning/api-server/revoke-share-link: revoked
 
 Does:
 - ./copied hidden
@@ -217,7 +220,7 @@ On:
 - submit of ./save
 
 Does:
-- runs /planning/operations/set-planning-period with `dates` from ./first
+- calls /planning/api-server/set-planning-period with `dates` from ./first
   and ./last
 
 Invalid:
@@ -242,7 +245,7 @@ On:
 - click on ./confirm
 
 Does:
-- runs /planning/operations/clear-planning-period
+- calls /planning/api-server/clear-planning-period
 
 Outcomes:
 - [cleared]
@@ -265,7 +268,7 @@ On:
 - submit of ./add
 
 Does:
-- runs /planning/operations/add-closure with `dates` from ./first and
+- calls /planning/api-server/add-closure with `dates` from ./first and
   ./last, `label` from ./label
 
 Invalid:
@@ -303,7 +306,7 @@ On:
 - submit of ./save
 
 Does:
-- runs /planning/operations/edit-closure with `closure`, `dates` from
+- calls /planning/api-server/edit-closure with `closure`, `dates` from
   ./first and ./last, `label` from ./label
 
 Invalid:
@@ -339,7 +342,7 @@ On:
 - click on ./confirm
 
 Does:
-- runs /planning/operations/delete-closure with `closure`
+- calls /planning/api-server/delete-closure with `closure`
 
 Outcomes:
 - [deleted]
@@ -375,7 +378,7 @@ On:
 - submit of ./add
 
 Does:
-- runs /planning/operations/add-slot with `weekday` from ./day, `hours`
+- calls /planning/api-server/add-slot with `weekday` from ./day, `hours`
   from ./start and ./end
 
 Invalid:
@@ -410,7 +413,7 @@ On:
 - submit of ./save
 
 Does:
-- runs /planning/operations/edit-slot with `slot`, `weekday` from ./day,
+- calls /planning/api-server/edit-slot with `slot`, `weekday` from ./day,
   `hours` from ./start and ./end
 
 Invalid:
@@ -442,7 +445,7 @@ On:
 - click on ./confirm
 
 Does:
-- runs /planning/operations/delete-slot with `slot`
+- calls /planning/api-server/delete-slot with `slot`
 
 Outcomes:
 - [deleted]
@@ -462,7 +465,7 @@ On:
 - click on ./confirm
 
 Does:
-- runs /planning/operations/create-share-link
+- calls /planning/api-server/create-share-link
 
 Outcomes:
 - [created]
@@ -481,7 +484,7 @@ On:
 - click on ./confirm
 
 Does:
-- runs /planning/operations/revoke-share-link
+- calls /planning/api-server/revoke-share-link
 
 Outcomes:
 - [revoked]
@@ -506,17 +509,22 @@ View:
 
 On:
 - arrival
-- /planning/operations/add-slot: added
-- /planning/operations/edit-slot: edited
-- /planning/operations/delete-slot: deleted
+- /planning/api-server/add-slot: added
+- /planning/api-server/edit-slot: edited
+- /planning/api-server/delete-slot: deleted
 
 Does:
-- runs /planning/operations/show-members-preferences
+- calls /planning/api-server/show-members-preferences
 
 Outcomes:
 - [shown]
   - ./grid shows what it returned
   - ./error hidden
+
+No answer:
+- [!failed]
+  - nothing: the answer comes with the page, or with the answer it
+    follows
 
 ### saved
 
@@ -553,7 +561,7 @@ On:
 - change of ./choice
 
 Does:
-- runs /planning/operations/set-preference with `member`, `slot`, `value`
+- calls /planning/api-server/set-preference with `member`, `slot`, `value`
   from ./choice
 
 Outcomes:
@@ -582,9 +590,9 @@ View:
 2. [preferences] "MY PREFERENCES", in French "MES PRÉFÉRENCES": the slots,
    by weekday, then start, or "None".
    1. [slot] A slot: its weekday, its start and its end.
-      1. [preference] Component Preference, with `member` from `user`,
-         `slot` from the ./slot, `value` from that of the user's preference
-         on it, none without one.
+      1. [preference] Component Preference, with `member` from the
+         `viewer` returned, `slot` from the ./slot, `value` from that of the
+         user's preference on it, none without one.
 3. [error] Message; initially hidden.
 4. [absences] "ABSENCES": the absences, by first date, or "None".
    1. [add-absence] Button "+ Add an absence", in French "+ Ajouter une
@@ -614,7 +622,7 @@ On:
 - arrival
 
 Does:
-- runs /planning/operations/show-availability
+- calls /planning/api-server/show-availability
 
 Outcomes:
 - [member]
@@ -622,17 +630,21 @@ Outcomes:
 - [shown]
   - ./preferences, ./absences and ./note show what it returned
 
+No answer:
+- [!failed]
+  - nothing: the answer comes with the page
+
 ### refresh
 
 On:
-- /planning/operations/add-absence: added
-- /planning/operations/edit-absence: edited
-- /planning/operations/delete-absence: deleted
-- /planning/operations/set-note: set
-- /planning/operations/delete-note: deleted
+- /planning/api-server/add-absence: added
+- /planning/api-server/edit-absence: edited
+- /planning/api-server/delete-absence: deleted
+- /planning/api-server/set-note: set
+- /planning/api-server/delete-note: deleted
 
 Does:
-- runs /planning/operations/show-availability
+- calls /planning/api-server/show-availability
 
 Outcomes:
 - [!member]
@@ -640,6 +652,10 @@ Outcomes:
 - [shown]
   - ./absences and ./note show what it returned
   - ./error hidden
+
+No answer:
+- [!failed]
+  - nothing: it comes with the answer it follows
 
 ### saved
 
@@ -722,7 +738,7 @@ On:
 - submit of ./add
 
 Does:
-- runs /planning/operations/add-absence with `dates` from ./first and
+- calls /planning/api-server/add-absence with `dates` from ./first and
   ./last
 
 Invalid:
@@ -756,7 +772,7 @@ On:
 - submit of ./save
 
 Does:
-- runs /planning/operations/edit-absence with `absence`, `dates` from
+- calls /planning/api-server/edit-absence with `absence`, `dates` from
   ./first and ./last
 
 Invalid:
@@ -790,7 +806,7 @@ On:
 - click on ./confirm
 
 Does:
-- runs /planning/operations/delete-absence with `absence`
+- calls /planning/api-server/delete-absence with `absence`
 
 Outcomes:
 - [deleted]
@@ -818,7 +834,7 @@ On:
 - click on ./confirm
 
 Does:
-- runs /planning/operations/cancel-registrations with `registrations`
+- calls /planning/api-server/cancel-registrations with `registrations`
 
 Outcomes:
 - [cancelled]
@@ -841,7 +857,7 @@ On:
 - submit of ./save
 
 Does:
-- runs /planning/operations/set-note with `text` from ./text
+- calls /planning/api-server/set-note with `text` from ./text
 
 Invalid:
 - [text]
@@ -866,7 +882,7 @@ On:
 - click on ./confirm
 
 Does:
-- runs /planning/operations/delete-note
+- calls /planning/api-server/delete-note
 
 Outcomes:
 - [deleted]
@@ -883,8 +899,7 @@ View:
    `association` from that of the last ./show/schedule.
 2. [weeks] Component Weeks, with what the last of ./show/schedule,
    ./more-weeks/schedule, ./again/schedule and ./new-day/schedule
-   returned, `today` from `today(association, now)`, `now` being that of
-   its run, and `viewer` from `user`.
+   returned.
 3. [error] Message; initially hidden.
 4. [menu] Dialog Occurrence menu, closed.
 
@@ -898,6 +913,10 @@ Rules:
 - [period] With the planning period in the route, it is scrolled instead so
   that /planning/ui/component-weeks/start-line is at its top, below the
   header. Without that line: as ./scroll-today.
+- [day] The day is `today(association, now)`, `association` being the one
+  last returned and `now` the clock of the browser. It has changed when it
+  is no longer what it was when the page loaded, or, since, when a change of
+  day last sent a ./new-day that ended in ./new-day/schedule.
 
 ### show
 
@@ -905,7 +924,7 @@ On:
 - arrival
 
 Does:
-- runs /planning/operations/get-schedule with `dates` from the value
+- calls /planning/api-server/get-schedule with `dates` from the value
   `none`
 
 Outcomes:
@@ -916,13 +935,17 @@ Outcomes:
 - [schedule]
   - ./weeks show what it returned
 
+No answer:
+- [!failed]
+  - nothing: the answer comes with the page
+
 ### more-weeks
 
 On:
 - more from ./weeks
 
 Does:
-- runs /planning/operations/get-schedule with `dates` from
+- calls /planning/api-server/get-schedule with `dates` from
   `more-dates(schedule.dates)`, `schedule` being that of ./weeks
 
 Outcomes:
@@ -935,11 +958,11 @@ Outcomes:
 ### again
 
 On:
-- /planning/operations/register: self, proposed
-- /planning/operations/change-registration: confirm, cancel
+- /planning/api-server/register: held, self, proposed
+- /planning/api-server/change-registration: already, confirm, cancel
 
 Does:
-- runs /planning/operations/get-schedule with `dates` from those of the
+- calls /planning/api-server/get-schedule with `dates` from those of the
   `schedule` of ./weeks
 
 Outcomes:
@@ -949,16 +972,20 @@ Outcomes:
   - ./weeks show what it returned
   - ./error hidden
 
+No answer:
+- [!failed]
+  - nothing: it comes with the answer it follows
+
 ### new-day
 
 On:
-- every minute, once ./show/schedule, when `today(association, now)` is no
-  longer the `today` of ./weeks
-- /planning/operations/show-occurrence: past
-- /planning/operations/register: taken
+- every minute, when /planning/ui/page-schedule/day has changed; while the
+  tab is hidden, as soon as it shows again instead
+- /planning/api-server/show-occurrence: past
+- /planning/api-server/register: taken
 
 Does:
-- runs /planning/operations/get-schedule with `dates` from those of the
+- calls /planning/api-server/get-schedule with `dates` from those of the
   `schedule` of ./weeks
 
 Outcomes:
@@ -979,7 +1006,7 @@ On:
 - open from ./weeks
 
 Does:
-- opens ./menu with its `date`, its `hours`
+- opens ./menu with its `date`, its `hours`, `viewer` from that of ./weeks
 
 ## Component Weeks
 
@@ -1064,6 +1091,7 @@ Does:
 Given:
 - `date: date`: that of the occurrence or of the obsolete registration.
 - `hours: /planning/model/hours`: its hours.
+- `viewer: /core/model/user`: the user.
 
 View:
 1. [title] Title "<date> · <hours>", e.g. "Thu 29 Oct ·
@@ -1072,9 +1100,9 @@ View:
    1. [loading] A sign that the rest is loading.
    2. [choices] What the last ./show/volunteer or ./show/manager offers:
       1. [sign-up] When `registration` is none: button "Sign up".
-      2. [confirm] When `occurs` and `registration` is `proposed`, the
-         user's own, or any to a manager: button "Confirm".
-      3. [cancel] With a `registration`, the user's own, or any to a
+      2. [confirm] When `occurs` and `registration` is `proposed`,
+         `viewer`'s own, or any to a manager: button "Confirm".
+      3. [cancel] With a `registration`, `viewer`'s own, or any to a
          manager: button "Cancel registration…".
       4. [take-over] When `occurs`, with a `registration` of another member,
          to a volunteer: button "Take over this slot…".
@@ -1114,13 +1142,15 @@ On:
 - ./confirm-click/past
 - /planning/ui/dialog-replace-the-registration/confirm-click/past
 - /planning/ui/dialog-replace-the-registration/confirm-click/taken
+- /planning/ui/dialog-replace-the-registration/confirm-click/held
 - /planning/ui/dialog-replace-the-registration/confirm-click/self
 - /planning/ui/dialog-replace-the-registration/confirm-click/proposed
 - /planning/ui/dialog-cancel-the-registration/confirm-click/past
+- /planning/ui/dialog-cancel-the-registration/confirm-click/already
 - /planning/ui/dialog-cancel-the-registration/confirm-click/cancel
 
 Does:
-- runs /planning/operations/show-occurrence
+- calls /planning/api-server/show-occurrence
 
 Outcomes:
 - [member], [no-occurrence]
@@ -1145,7 +1175,7 @@ On:
 - click on a ./name, when `registration` is none
 
 Does:
-- runs /planning/operations/register with `member` from `user` for
+- calls /planning/api-server/register with `member` from `viewer` for
   ./sign-up, from the user of the ./name otherwise, `replacing` from the
   value `none`
 
@@ -1156,7 +1186,7 @@ Outcomes:
   - ./error shows "Something went wrong. Try again."
 - [taken]
   - ./error shows "Someone took this slot in the meantime."
-- [self], [proposed]
+- [held], [self], [proposed]
   - closes
 
 ### confirm-click
@@ -1165,7 +1195,7 @@ On:
 - click on ./confirm
 
 Does:
-- runs /planning/operations/change-registration with `registration` from
+- calls /planning/api-server/change-registration with `registration` from
   that of ./choices, `status` from the value `confirmed`
 
 Outcomes:
@@ -1173,7 +1203,7 @@ Outcomes:
   - ./error shows "Something went wrong. Try again."
 - [past]
   - ./error shows "This day is past."
-- [confirm]
+- [already], [confirm]
   - closes
 - [!cancel]
   - nothing: `status` is `confirmed`
@@ -1195,7 +1225,7 @@ On:
 
 Does:
 - opens ./replace-dialog with `date`, `hours`, `registration`,
-  `registered` from `name`, `member` from `user`, `name` from the value
+  `registered` from `name`, `member` from `viewer`, `name` from the value
   `none`
 
 ### cancel-click
@@ -1256,7 +1286,7 @@ On:
 - click on ./confirm
 
 Does:
-- runs /planning/operations/register with `member`, `date`, `hours`,
+- calls /planning/api-server/register with `member`, `date`, `hours`,
   `replacing` from `registration`
 
 Outcomes:
@@ -1269,7 +1299,7 @@ Outcomes:
   - raises refused with `message` "Someone took this slot in the
     meantime."
   - closes
-- [self], [proposed]
+- [held], [self], [proposed]
   - raises done
   - closes
 
@@ -1290,7 +1320,7 @@ On:
 - click on ./confirm
 
 Does:
-- runs /planning/operations/change-registration with `registration`,
+- calls /planning/api-server/change-registration with `registration`,
   `status` from the value `cancelled`
 
 Outcomes:
@@ -1299,9 +1329,9 @@ Outcomes:
 - [past]
   - raises refused with `message` "This day is past."
   - closes
-- [!confirm]
+- [!confirm], [!other]
   - nothing: `status` is `cancelled`
-- [cancel]
+- [already], [cancel]
   - raises done
   - closes
 
@@ -1317,9 +1347,7 @@ View:
 2. [content] Area; initially empty.
    1. [weeks] Component Weeks, with what the last of ./show/schedule,
       ./more-weeks/schedule and ./new-day/schedule returned, an empty
-      `absences`, `today` from `today(association, now)`, with the
-      `association` it returned and the `now` of its run, and `viewer` from
-      the value `none`.
+      `absences`, and `viewer` from the value `none`.
    2. [invalid] "This link is no longer valid."
 3. [error] Message; initially hidden.
 
@@ -1327,6 +1355,8 @@ Rules:
 - [status] It answers 200, the link valid or not.
 - [scroll-today] Once ./show/schedule, it is scrolled as
   /planning/ui/page-schedule/scroll-today.
+- [day] The day, and when it has changed, are those of
+  /planning/ui/page-schedule/day, with the ./new-day of this page.
 
 ### show
 
@@ -1334,7 +1364,7 @@ On:
 - arrival
 
 Does:
-- runs /planning/operations/get-shared-schedule with `dates` from the
+- calls /planning/api-server/get-shared-schedule with `dates` from the
   value `none`
 
 Outcomes:
@@ -1345,13 +1375,17 @@ Outcomes:
 - [schedule]
   - ./content shows only ./weeks
 
+No answer:
+- [!failed]
+  - nothing: the answer comes with the page
+
 ### more-weeks
 
 On:
 - more from ./weeks
 
 Does:
-- runs /planning/operations/get-shared-schedule with `dates` from
+- calls /planning/api-server/get-shared-schedule with `dates` from
   `more-dates(schedule.dates)`, `schedule` being that of ./weeks
 
 Outcomes:
@@ -1368,11 +1402,11 @@ Outcomes:
 
 On:
 - every minute, while ./weeks show, when
-  `today(association, now)` is no longer their `today`, `association` being
-  that of the last ./show/schedule
+  /planning/ui/page-shared-schedule/day has changed; while the tab is
+  hidden, as soon as it shows again instead
 
 Does:
-- runs /planning/operations/get-shared-schedule with `dates` from those of
+- calls /planning/api-server/get-shared-schedule with `dates` from those of
   the `schedule` of ./weeks
 
 Outcomes:

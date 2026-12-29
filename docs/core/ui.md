@@ -3,15 +3,7 @@
 Part:
 - /common/technical/page
 
-Default inputs:
-- `session`: the session of this browser, if any.
-- `user`: the user of `session`.
-- `config`: as the server started with it.
-- `now`: the time of the run.
-
 Default outcomes:
-- [signed-out]
-  - goes to `/`
 - [manager], [member], [not-member]
   - ./error shows "Something went wrong. Try again."
 
@@ -26,17 +18,16 @@ Given:
 View:
 1. [brand] Link: the logo, then "Gilda" when neither ./path nor ./shared
    shows.
-2. [path] Signed in, unless `signed_out`:
+2. [path] Area; initially hidden:
    1. [home] Link "My associations".
    2. [name] With an `association`: link, its name.
    3. [new] On Page New association: "New association".
 3. [shared] When `signed_out`, with an `association`: its name.
 4. [language] Selector "English" or "Français": the language of the page;
    in ./menu when ./menu shows.
-5. [menu] Signed in, unless `signed_out`: menu, named by the user's
-   display name, closed.
-   1. [password-entry] Button "Set a password" when the user has none,
-      "Change my password" otherwise.
+5. [menu] Menu, named by the user's display name, closed; initially hidden.
+   1. [password-entry] Button "Set a password" when the user has no
+      password, "Change my password" otherwise.
    2. [name-entry] Button "Change my name".
    3. [delete-entry] Button "Delete my account".
    4. [sign-out] Button "Sign out".
@@ -53,6 +44,28 @@ View:
 Rules:
 - [single] A page shows one message of success: that of ./notice replaces
   that of the page, and the reverse.
+
+### show
+
+On:
+- arrival
+
+Does:
+- calls /core/api-server/show-account with `signed_out`
+
+Outcomes:
+- [signed-out]
+  - ./path hidden
+  - ./menu hidden
+- [shown]
+  - ./path shown
+  - ./menu shows the display name returned
+  - ./password-entry shows "Change my password" if `has_password`, "Set a
+    password" otherwise
+
+No answer:
+- [!failed]
+  - nothing: the answer comes with the page
 
 ### home-click
 
@@ -87,8 +100,15 @@ On:
 - change of ./language
 
 Does:
-- the `language` cookie holds the language chosen, for a year
-- the page shows in that language
+- calls /core/api-server/choose-language with `language` from ./language
+
+Invalid:
+- [language]
+  - goes to the page of the URL
+
+Outcomes:
+- [chosen]
+  - goes to the page of the URL, in that language
 
 ### password-click
 
@@ -96,21 +116,23 @@ On:
 - click on ./password-entry
 
 Does:
-- opens ./password with `user`, `granted` as
-  /core/operations/use-session gave it when the page opened, `false`
-  once ./password-done, `offered` `false`, `code_sent` whether
-  /core/ui/dialog-password/send-code/sent came since the page opened
+- opens ./password with `email` and `has_password` from the last
+  ./show/shown, `has_password` `true` once ./password-done or once
+  /core/ui/dialog-password/submit/no-proof returned it so; `granted` from
+  the last ./show/shown, `false` once ./password-done or once
+  /core/ui/dialog-password/submit/no-proof came; `offered` `false`;
+  `code_sent` whether /core/ui/dialog-password/send-code/sent came since the
+  page opened
 
 ### offer
 
 On:
-- /core/ui/page-sign-in/code-submit/created
-- /core/ui/page-sign-in/code-submit/existing
+- ./show/shown
 
 Does:
-- in the header of the page then shown signed in, if `first` or
-  `has_password` of that answer is `true`: opens ./password with `user`,
-  `granted` `true`, `offered` `true`, `code_sent` `false`
+- if `offered` of that answer is `true`: opens ./password with `email`,
+  `has_password` and `granted` from it, `offered` `true`, `code_sent`
+  `false`
 
 ### password-done
 
@@ -128,7 +150,7 @@ On:
 - click on ./name-entry
 
 Does:
-- opens ./change-name with `user`
+- opens ./change-name with `display_name` from the name ./menu shows
 
 ### name-done
 
@@ -136,8 +158,8 @@ On:
 - done from ./change-name
 
 Does:
-- ./notice shows "You are now <name>.", `<name>` being the user's display
-  name
+- ./notice shows "You are now <name>.", `<name>` being the
+  `display_name` raised
 - ./menu shows that name
 
 ### delete-entry-click
@@ -154,27 +176,28 @@ On:
 - click on ./sign-out
 
 Does:
-- runs /core/operations/sign-out
+- calls /core/api-server/sign-out
 
 ## Dialog Password
 
 Given:
-- `user: /core/model/user`
+- `email: /core/model/email`: the user's.
+- `has_password: boolean`: whether the user has a password.
 - `granted: boolean`: whether the session needs no proof.
 - `offered: boolean`: whether it opens by itself, after a sign-in.
 - `code_sent: boolean`: whether a code was already sent from this page.
 
 View:
-1. [title] Title "Set a password" when `user` has none, "Change my
-   password" otherwise.
-2. [proof] Area; initially empty when `granted`, else ./current when `user`
-   has a password, else ./sent when `code_sent`, ./ask otherwise.
+1. [title] Title "Change my password" when `has_password`, "Set a password"
+   otherwise.
+2. [proof] Area; initially empty when `granted`, else ./current when
+   `has_password`, else ./sent when `code_sent`, ./ask otherwise.
    1. [current] Password field "Current password".
    2. [ask] "To confirm it's you, we will send a code to <email>.",
-      `<email>` being that of `user`.
+      `<email>` being `email`.
       1. [send] Button "Send me a code".
    3. [sent] "We are sending a 6-digit code to <email>. It is valid for 30
-      minutes.", `<email>` being that of `user`.
+      minutes.", `<email>` being `email`.
       1. [code] Field "Code".
       2. [send-again] Button "Send a new code".
       3. [resent] "We are sending you a new code."; initially hidden.
@@ -195,8 +218,7 @@ On:
 Does:
 - ./error hidden
 - ./resent hidden
-- runs /core/operations/request-sign-in-code with `email` from that of
-  `user`
+- calls /core/api-server/request-password-code
 
 Invalid:
 - [email]
@@ -204,10 +226,10 @@ Invalid:
 
 Outcomes:
 - [!not-invited]
-  - nothing: `user` has the email
+  - nothing: the user has the email
 - [too-many]
   - ./error shows "Too many codes were sent to <email>. Try again in an
-    hour.", `<email>` being that of `user`
+    hour.", `<email>` being `email`
 - [sent]
   - ./proof shows only ./sent
   - ./resent shown, after a click on ./send-again
@@ -219,7 +241,7 @@ On:
 - submit of ./save
 
 Does:
-- runs /core/operations/set-password with `password` from ./password,
+- calls /core/api-server/set-password with `password` from ./password,
   `current_password` from ./current, none when it is hidden, `code` from
   ./code, none when it is hidden
 
@@ -231,8 +253,8 @@ Outcomes:
 - [common-password]
   - ./error shows "This password is too common. Choose another."
 - [no-proof]
-  - ./proof shows only ./current if `user` now has a password, ./ask
-    otherwise
+  - ./proof shows only ./current if the `has_password` returned is
+    `true`, ./ask otherwise
   - ./error shows "Confirm it's you to continue."
 - [paused]
   - ./error shows "Too many wrong passwords. Sign in again with a code,
@@ -250,11 +272,11 @@ Outcomes:
 ## Dialog Change my name
 
 Given:
-- `user: /core/model/user`
+- `display_name: /core/model/name`: the user's.
 
 View:
 1. [title] Title "Change my name".
-2. [name] Field "Display name"; initially the display name of `user`.
+2. [name] Field "Display name"; initially `display_name`.
 3. [error] Message; initially hidden.
 4. [save] Button "Save"; disabled while ./name is blank.
 
@@ -264,7 +286,7 @@ On:
 - submit of ./save
 
 Does:
-- runs /core/operations/change-display-name with `display_name` from
+- calls /core/api-server/change-display-name with `display_name` from
   ./name
 
 Outcomes:
@@ -272,7 +294,7 @@ Outcomes:
   - ./error shows "Another member of <association> already has this
     name.", `<association>` being the name of the one returned
 - [same], [changed]
-  - raises done
+  - raises done with the `display_name` returned
   - closes
 
 ## Dialog Delete my account
@@ -289,7 +311,7 @@ On:
 - click on ./confirm
 
 Does:
-- runs /core/operations/delete-account
+- calls /core/api-server/delete-account
 
 Outcomes:
 - [deleted]
@@ -367,7 +389,7 @@ On:
 
 Does:
 - ./error hidden
-- runs /core/operations/look-up-email with `email` from ./email
+- calls /core/api-server/look-up-email with `email` from ./email
 
 Outcomes:
 - [password]
@@ -396,7 +418,7 @@ On:
 Does:
 - ./error hidden
 - ./resent hidden
-- runs /core/operations/request-sign-in-code with `email` from `<email>`
+- calls /core/api-server/request-sign-in-code with `email` from `<email>`
 
 Outcomes:
 - [not-invited]
@@ -430,7 +452,7 @@ On:
 
 Does:
 - ./error hidden
-- runs /core/operations/sign-in with `email` from `<email>`, `password`
+- calls /core/api-server/sign-in with `email` from `<email>`, `password`
   from ./password, `shared` from ./shared
 
 Outcomes:
@@ -449,7 +471,7 @@ On:
 
 Does:
 - ./error hidden
-- runs /core/operations/sign-in-by-code with `email` from `<email>`,
+- calls /core/api-server/sign-in-by-code with `email` from `<email>`,
   `code` from ./code, `display_name` from ./display-name, none when it is
   hidden, `shared` from ./shared
 
@@ -493,7 +515,7 @@ On:
 
 Does:
 - ./error hidden
-- runs /core/operations/create-association with `name` from ./name,
+- calls /core/api-server/create-association with `name` from ./name,
   `slug` from ./slug
 
 Invalid:
@@ -540,37 +562,40 @@ View:
 6. [change-slug] To a manager: button "Change the association identifier".
 7. [delete] To a manager: button "Delete the association".
 8. [notice] Message; initially hidden.
-9. [error] Message; initially hidden.
-10. [add-dialog] Dialog Add a member, closed.
-11. [member-dialog] Dialog Member, closed.
-12. [name-dialog] Dialog My name here, closed.
-13. [rename-dialog] Dialog Rename the association, closed.
-14. [slug-dialog] Dialog Change the association identifier, closed.
-15. [delete-dialog] Dialog Delete the association, closed.
+9. [add-dialog] Dialog Add a member, closed.
+10. [member-dialog] Dialog Member, closed.
+11. [name-dialog] Dialog My name here, closed.
+12. [rename-dialog] Dialog Rename the association, closed.
+13. [slug-dialog] Dialog Change the association identifier, closed.
+14. [delete-dialog] Dialog Delete the association, closed.
 
 Rules:
-- [current] `association` is that of the last ./show/shown, and a manager
-  the user whose membership in it has that role.
+- [current] `association` and `own` are those of the last ./show/shown, and
+  a manager is the user when the role of `own` is `manager`.
 
 ### show
 
 On:
 - arrival
-- /core/operations/add-member: existing-user, new-user
-- /core/operations/change-role: changed
-- /core/operations/remove-member: removed
-- /core/operations/set-local-name: set
-- /core/ui/dialog-rename-the-association/submit/changed
+- /core/api-server/add-member: existing-user, new-user
+- /core/api-server/change-role: changed
+- /core/api-server/remove-member: removed
+- /core/api-server/set-local-name: set
+- /core/api-server/use-display-name: set
+- /core/api-server/rename-association: changed
 
 Does:
-- runs /core/operations/show-association with `slug` from the route
+- calls /core/api-server/show-association with `slug` from the route
 
 Outcomes:
 - [unknown]
   - goes to Page Unknown association, at the same URL
 - [shown]
   - ./members show the members returned
-  - ./error hidden
+
+No answer:
+- [!failed]
+  - nothing: the answer comes with the page, or with the answer it follows
 
 ### show-all-click
 
@@ -594,8 +619,8 @@ On:
 - click on an ./edit
 
 Does:
-- opens ./member-dialog with `association`, `membership` from that of the
-  ./member
+- opens ./member-dialog with `association`, `membership` and `email` from
+  those of the ./member
 
 ### own-click
 
@@ -603,7 +628,8 @@ On:
 - click on ./own
 
 Does:
-- opens ./name-dialog with `association`, `membership` from the user's
+- opens ./name-dialog with `association`, `membership` from `own`,
+  `display_name` from that of the last ./show/shown
 
 ### rename-click
 
@@ -661,7 +687,7 @@ On:
 - submit of ./add
 
 Does:
-- runs /core/operations/add-member with `association`, `display_name`
+- calls /core/api-server/add-member with `association`, `display_name`
   from ./display-name, `email` from ./email, `role` from ./role
 
 Outcomes:
@@ -678,10 +704,11 @@ Outcomes:
 Given:
 - `association: /core/model/association`
 - `membership: /core/model/membership`: that of the member.
+- `email: /core/model/email`: the member's.
 
 View:
 1. [title] Title: the name of `membership`.
-2. [email] The member's email.
+2. [email] `email`.
 3. [role] Selector "Role", "Volunteer" or "Manager"; initially that of
    `membership`.
 4. [error] Message; initially hidden.
@@ -697,7 +724,7 @@ On:
 - submit of ./save
 
 Does:
-- runs /core/operations/change-role with `association`, `member` from the
+- calls /core/api-server/change-role with `association`, `member` from the
   user of `membership`, `role` from ./role
 
 Outcomes:
@@ -753,7 +780,7 @@ On:
 - click on ./confirm
 
 Does:
-- runs /core/operations/send-invitation with `association`, `member` from
+- calls /core/api-server/send-invitation with `association`, `member` from
   the user of `membership`
 
 Outcomes:
@@ -780,23 +807,25 @@ On:
 - click on ./confirm
 
 Does:
-- runs /core/operations/remove-member with `association`, `member` from
+- calls /core/api-server/remove-member with `association`, `member` from
   the user of `membership`
 
 Outcomes:
 - [last-manager]
   - ./error shows "An association keeps at least one manager."
+- [left]
+  - goes to `/`
 - [removed]
   - raises done with `message` "<name> is removed.", `<name>` being the
     one returned
   - closes
-  - goes to `/`, if the member is `user`
 
 ## Dialog My name here
 
 Given:
 - `association: /core/model/association`
 - `membership: /core/model/membership`: that of the user.
+- `display_name: /core/model/name`: the user's display name.
 
 View:
 1. [title] Title "My name in <association>", `<association>` being the name
@@ -805,27 +834,45 @@ View:
 3. [name] Field "Name"; initially the name of `membership`.
 4. [error] Message; initially hidden.
 5. [save] Button "Save"; disabled while ./name is blank.
-6. [use-display-name] When the name of `membership` is not the user's
-   display name, letter for letter: button "Use my display name (<name>)",
-   `<name>` being that display name.
+6. [use-display-name] When the name of `membership` is not
+   `display_name`, letter for letter: button "Use my display name (<name>)",
+   `<name>` being `display_name`.
 
 ### submit
 
 On:
 - submit of ./save
-- click on ./use-display-name
 
 Does:
-- runs /core/operations/set-local-name with `association`, `name` from
-  ./name, or from the user's display name after a click on
-  ./use-display-name
+- calls /core/api-server/set-local-name with `association`, `name` from
+  ./name
 
 Outcomes:
 - [taken]
   - ./error shows "Another member already has this name here."
 - [same], [set]
   - raises done with `message` "You are <name> here.", `<name>` being the
-    user's name in `association`
+    one returned
+  - closes
+
+### use-display-name-click
+
+On:
+- click on ./use-display-name
+
+Does:
+- calls /core/api-server/use-display-name with `association`
+
+Invalid:
+- [name]
+  - goes to `/`
+
+Outcomes:
+- [taken]
+  - ./error shows "Another member already has this name here."
+- [same], [set]
+  - raises done with `message` "You are <name> here.", `<name>` being the
+    one returned
   - closes
 
 ## Dialog Rename the association
@@ -845,8 +892,8 @@ On:
 - submit of ./save
 
 Does:
-- runs /core/operations/update-association with `association`, `name` from
-  ./name, `slug` from the value none
+- calls /core/api-server/rename-association with `association`, `name` from
+  ./name
 
 Outcomes:
 - [!taken]
@@ -874,8 +921,8 @@ On:
 - submit of ./save
 
 Does:
-- runs /core/operations/update-association with `association`, `name` from
-  the value none, `slug` from ./slug
+- calls /core/api-server/change-identifier with `association`, `slug` from
+  ./slug
 
 Invalid:
 - [slug]
@@ -910,7 +957,7 @@ On:
 - click on ./confirm
 
 Does:
-- runs /core/operations/delete-association with `association`
+- calls /core/api-server/delete-association with `association`
 
 Outcomes:
 - [manager]
@@ -931,6 +978,8 @@ View:
 
 Rules:
 - [status] It answers 200.
+- [in-place] When the URL opens, it shows in place of the page asked for:
+  only its own header calls /core/api-server/show-account.
 
 ### back-click
 
