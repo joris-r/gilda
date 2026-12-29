@@ -1,0 +1,1592 @@
+diff --git a/docs/common/technical.md b/docs/common/technical.md
+index d7709ce2430a755d107530776cf2cc953dadb21c..e1e17bee26da0c0bbcc30db583f22311a07d5deb 100644
+--- a/docs/common/technical.md
++++ b/docs/common/technical.md
+@@ -15,7 +15,8 @@ Channels:
+ - [!page-server] Page to Server, over HTTP, through the Browser of the
+   page, which adds its cookies to each request: a request or its answer may
+   be lost, two may arrive in another order, and none is sent again. The
+-  answer to a change also brings the refresh that follows it.
++  answer to a change, or to one already made or refused as out of date, also
++  brings the refresh that follows it.
+ - [!server-page] Server to Page, as the page loads: the answers to the
+   calls of the `arrival` of the page come with it.
+ - [!server-browser] Server to Browser, by the cookies of an answer, a page
+@@ -72,9 +73,12 @@ Stack:
+   migrations.
+ - Pages rendered with Jinja, made interactive through `datastar-py`.
+ - Configuration from environment variables: `DATABASE_URL`,
+-  `SUPERUSER_EMAIL`, and `INVITATION_ONLY`, on when it is `true`.
++  `SUPERUSER_EMAIL`, `INVITATION_ONLY`, on when it is `true`,
++  `FRONTEND_URL`, the address of the site in the emails, and `SMTP_FROM`,
++  their sender.
+ - Emails go through the server's local `sendmail`, or through SMTP when
+-  `SMTP_HOST` is set, as it is in development and tests, with Mailpit.
++  `SMTP_HOST` is set, on `SMTP_PORT`, 25 by default, as it is in
++  development and tests, with Mailpit.
+ - At startup, it applies the pending migrations before it serves, and
+   does not start if one fails. It runs its scheduled work itself, with no
+   scheduled task on the machine.
+@@ -93,7 +97,8 @@ Conventions:
+   cryptographically secure generator, and every sign-in code is drawn
+   from one.
+ - [!hashed] Passwords are stored hashed with Argon2, never in clear, and
+-  hashed and checked off the request loop.
++  hashed and checked off the request loop; one of more than 128 characters
++  is never hashed.
+ - [!common-passwords] The common passwords are the entries of at least 8
+   characters of SecLists'
+   `Passwords/Common-Credentials/100k-most-used-passwords-NCSC.txt`
+diff --git a/docs/core/operations.md b/docs/core/operations.md
+index 8ec224cec36ceec3651745919f5b2a810f43a599..f60f47e7f51745c6e161392e99747dcd30bc69c9 100644
+--- a/docs/core/operations.md
++++ b/docs/core/operations.md
+@@ -475,11 +475,11 @@ Cases:
+    `is-member(member, association, core.memberships)`.
+ 4. [last-manager] When no membership of `association` but that of
+    `member` has the role `manager`.
+-5. [removed] Otherwise:
++5. [left] When `member` is `user`:
+    - Effect: the membership of `member` in `association` is deleted.
+-   - Result:
+-     - `name: /core/model/name`, the name it had;
+-     - `own: boolean`, whether `member` is `user`.
++6. [removed] Otherwise:
++   - Effect: the membership of `member` in `association` is deleted.
++   - Result: `name: /core/model/name`, the name it had.
+ 
+ ## Send invitation
+ 
+diff --git a/docs/core/ui.md b/docs/core/ui.md
+index 94406b299fb4149a47ee4465c282475fd2ee9b5f..99cd93b78bee9809fdd81485507907f1bb99fd45 100644
+--- a/docs/core/ui.md
++++ b/docs/core/ui.md
+@@ -119,7 +119,8 @@ Does:
+ - opens ./password with `email` and `has_password` from the last
+   ./show/shown, `has_password` `true` once ./password-done or once
+   /core/ui/dialog-password/submit/no-proof returned it so; `granted` from
+-  the last ./show/shown, `false` once either came; `offered` `false`;
++  the last ./show/shown, `false` once ./password-done or once
++  /core/ui/dialog-password/submit/no-proof came; `offered` `false`;
+   `code_sent` whether /core/ui/dialog-password/send-code/sent came since the
+   page opened
+ 
+@@ -561,13 +562,12 @@ View:
+ 6. [change-slug] To a manager: button "Change the association identifier".
+ 7. [delete] To a manager: button "Delete the association".
+ 8. [notice] Message; initially hidden.
+-9. [error] Message; initially hidden.
+-10. [add-dialog] Dialog Add a member, closed.
+-11. [member-dialog] Dialog Member, closed.
+-12. [name-dialog] Dialog My name here, closed.
+-13. [rename-dialog] Dialog Rename the association, closed.
+-14. [slug-dialog] Dialog Change the association identifier, closed.
+-15. [delete-dialog] Dialog Delete the association, closed.
++9. [add-dialog] Dialog Add a member, closed.
++10. [member-dialog] Dialog Member, closed.
++11. [name-dialog] Dialog My name here, closed.
++12. [rename-dialog] Dialog Rename the association, closed.
++13. [slug-dialog] Dialog Change the association identifier, closed.
++14. [delete-dialog] Dialog Delete the association, closed.
+ 
+ Rules:
+ - [current] `association` and `own` are those of the last ./show/shown, and
+@@ -592,7 +592,6 @@ Outcomes:
+   - goes to Page Unknown association, at the same URL
+ - [shown]
+   - ./members show the members returned
+-  - ./error hidden
+ 
+ No answer:
+ - [!failed]
+@@ -814,11 +813,12 @@ Does:
+ Outcomes:
+ - [last-manager]
+   - ./error shows "An association keeps at least one manager."
++- [left]
++  - goes to `/`
+ - [removed]
+   - raises done with `message` "<name> is removed.", `<name>` being the
+     one returned
+   - closes
+-  - goes to `/`, if the `own` returned is `true`
+ 
+ ## Dialog My name here
+ 
+diff --git a/docs/home/ui.md b/docs/home/ui.md
+index 9812b5b991cf95d2c12e55bdb3b69eeb227b9891..8f5b288a26ad048fd44f35b4b64483ebd0f23b2d 100644
+--- a/docs/home/ui.md
++++ b/docs/home/ui.md
+@@ -59,6 +59,7 @@ Rules:
+ 
+ On:
+ - arrival
++- ./acknowledge-click/already
+ - ./acknowledge-click/cancel
+ 
+ Does:
+@@ -70,7 +71,7 @@ Outcomes:
+ 
+ No answer:
+ - [!failed]
+-  - nothing: the answer comes with the page
++  - nothing: the answer comes with the page, or with the answer it follows
+ 
+ ### schedule-click
+ 
+@@ -119,9 +120,9 @@ Does:
+   ./registration, `status` from the value `cancelled`
+ 
+ Outcomes:
+-- [member], [unknown], [forbidden], [past], [other]
++- [member], [unknown], [forbidden], [past]
+   - ./error shows "Something went wrong. Try again."
+-- [!confirm]
++- [!confirm], [!other]
+   - nothing: `status` is `cancelled`
+-- [cancel]
++- [already], [cancel]
+   - ./error hidden
+diff --git a/docs/planning/api-server.md b/docs/planning/api-server.md
+index a3f434a77aed49562ea6d56ae5913ab82427d0dc..fe66205178d6d7a46a6ee020b71e3e297abf3724 100644
+--- a/docs/planning/api-server.md
++++ b/docs/planning/api-server.md
+@@ -15,7 +15,127 @@ Format:
+   URL of the request. One that names nothing, whatever its form, is of
+   its type when a case of the operation answers it.
+ 
++## Show slots
++
++Runs:
++- /planning/operations/show-slots
++
++## Add slot
++
++Runs:
++- /planning/operations/add-slot
++
++## Edit slot
++
++Runs:
++- /planning/operations/edit-slot
++
++## Delete slot
++
++Runs:
++- /planning/operations/delete-slot
++
++## Add closure
++
++Runs:
++- /planning/operations/add-closure
++
++## Edit closure
++
++Runs:
++- /planning/operations/edit-closure
++
++## Delete closure
++
++Runs:
++- /planning/operations/delete-closure
++
++## Set planning period
++
++Runs:
++- /planning/operations/set-planning-period
++
++## Clear planning period
++
++Runs:
++- /planning/operations/clear-planning-period
++
++## Show members' preferences
++
++Runs:
++- /planning/operations/show-members-preferences
++
++## Show availability
++
++Runs:
++- /planning/operations/show-availability
++
++## Set preference
++
++Runs:
++- /planning/operations/set-preference
++
++## Add absence
++
++Runs:
++- /planning/operations/add-absence
++
++## Edit absence
++
++Runs:
++- /planning/operations/edit-absence
++
++## Delete absence
++
++Runs:
++- /planning/operations/delete-absence
++
++## Cancel registrations
++
++Runs:
++- /planning/operations/cancel-registrations
++
++## Set note
++
++Runs:
++- /planning/operations/set-note
++
++## Delete note
++
++Runs:
++- /planning/operations/delete-note
++
++## Get schedule
++
++Runs:
++- /planning/operations/get-schedule
++
++## Show occurrence
++
++Runs:
++- /planning/operations/show-occurrence
++
++## Register
++
++Runs:
++- /planning/operations/register
++
+ ## Change registration
+ 
+ Runs:
+ - /planning/operations/change-registration
++
++## Create share link
++
++Runs:
++- /planning/operations/create-share-link
++
++## Revoke share link
++
++Runs:
++- /planning/operations/revoke-share-link
++
++## Get shared schedule
++
++Runs:
++- /planning/operations/get-shared-schedule
+diff --git a/docs/planning/operations.md b/docs/planning/operations.md
+index 05bf52a96264b578b6ce988946691aead779872f..cac21239c82ff7e1a32177c868521745050718b0 100644
+--- a/docs/planning/operations.md
++++ b/docs/planning/operations.md
+@@ -9,14 +9,15 @@ Initial state:
+ ## Show slots
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `now: time`
+ 
+ Cases:
+-1. [member] When not
++1. [signed-out] When `user` is none.
++2. [member] When not
+    `is-member(user, association, core.memberships)`.
+-2. [shown] Otherwise:
++3. [shown] Otherwise:
+    - Result:
+      - `association: /core/model/association`, `association`;
+      - `manages: boolean`,
+@@ -33,34 +34,36 @@ Cases:
+ ## Add slot
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `weekday: /planning/model/weekday`
+ - `hours: /planning/model/hours`
+ 
+ Cases:
+-1. [manager] When not
++1. [signed-out] When `user` is none.
++2. [manager] When not
+    `is-manager(user, association, core.memberships)`.
+-2. [exists] When a slot of `association` has `weekday` and `hours`.
+-3. [added] Otherwise:
++3. [exists] When a slot of `association` has `weekday` and `hours`.
++4. [added] Otherwise:
+    - Effect: a new slot: `association`, `weekday`, `hours`.
+ 
+ ## Edit slot
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `slot: /planning/model/slot`
+ - `weekday: /planning/model/weekday`
+ - `hours: /planning/model/hours`
+ 
+ Cases:
+-1. [manager] When not
++1. [signed-out] When `user` is none.
++2. [manager] When not
+    `is-manager(user, association, core.memberships)`.
+-2. [unknown] When `slot` is not a slot of `association`.
+-3. [exists] When another slot of `association` has `weekday` and
++3. [unknown] When `slot` is not a slot of `association`.
++4. [exists] When another slot of `association` has `weekday` and
+    `hours`.
+-4. [edited] Otherwise:
++5. [edited] Otherwise:
+    - Effect:
+      - `slot.weekday` is `weekday`;
+      - `slot.hours` is `hours`.
+@@ -68,37 +71,39 @@ Cases:
+ ## Delete slot
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `slot: /planning/model/slot`
+ 
+ Cases:
+-1. [manager] When not
++1. [signed-out] When `user` is none.
++2. [manager] When not
+    `is-manager(user, association, core.memberships)`.
+-2. [unknown] When `slot` is not a slot of `association`.
+-3. [deleted] Otherwise:
++3. [unknown] When `slot` is not a slot of `association`.
++4. [deleted] Otherwise:
+    - Effect: `slot` and its preferences are deleted.
+ 
+ ## Add closure
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `dates: /planning/model/date-range`
+ - `label: /planning/model/label`
+ - `now: time`
+ 
+ Cases:
+-1. [manager] When not
++1. [signed-out] When `user` is none.
++2. [manager] When not
+    `is-manager(user, association, core.memberships)`.
+-2. [past] When `dates.last` is before `today(association, now)`.
+-3. [added] Otherwise:
++3. [past] When `dates.last` is before `today(association, now)`.
++4. [added] Otherwise:
+    - Effect: a new closure: `association`, `dates`, `label`.
+ 
+ ## Edit closure
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `closure: /planning/model/closure`
+ - `dates: /planning/model/date-range`
+@@ -106,11 +111,12 @@ Inputs:
+ - `now: time`
+ 
+ Cases:
+-1. [manager] When not
++1. [signed-out] When `user` is none.
++2. [manager] When not
+    `is-manager(user, association, core.memberships)`.
+-2. [unknown] When `closure` is not a closure of `association`.
+-3. [past] When `dates.last` is before `today(association, now)`.
+-4. [edited] Otherwise:
++3. [unknown] When `closure` is not a closure of `association`.
++4. [past] When `dates.last` is before `today(association, now)`.
++5. [edited] Otherwise:
+    - Effect:
+      - `closure.dates` is `dates`;
+      - `closure.label` is `label`.
+@@ -118,28 +124,30 @@ Cases:
+ ## Delete closure
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `closure: /planning/model/closure`
+ 
+ Cases:
+-1. [manager] When not
++1. [signed-out] When `user` is none.
++2. [manager] When not
+    `is-manager(user, association, core.memberships)`.
+-2. [unknown] When `closure` is not a closure of `association`.
+-3. [deleted] Otherwise:
++3. [unknown] When `closure` is not a closure of `association`.
++4. [deleted] Otherwise:
+    - Effect: `closure` is deleted.
+ 
+ ## Set planning period
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `dates: /planning/model/date-range`
+ 
+ Cases:
+-1. [manager] When not
++1. [signed-out] When `user` is none.
++2. [manager] When not
+    `is-manager(user, association, core.memberships)`.
+-2. [set] Otherwise:
++3. [set] Otherwise:
+    - Effect:
+      - the planning period of `association`, if any, is deleted;
+      - a new planning period: `association`, `dates`.
+@@ -147,25 +155,27 @@ Cases:
+ ## Clear planning period
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ 
+ Cases:
+-1. [manager] When not
++1. [signed-out] When `user` is none.
++2. [manager] When not
+    `is-manager(user, association, core.memberships)`.
+-2. [cleared] Otherwise:
++3. [cleared] Otherwise:
+    - Effect: the planning period of `association`, if any, is deleted.
+ 
+ ## Show members' preferences
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ 
+ Cases:
+-1. [manager] When not
++1. [signed-out] When `user` is none.
++2. [manager] When not
+    `is-manager(user, association, core.memberships)`.
+-2. [shown] Otherwise:
++3. [shown] Otherwise:
+    - Result:
+      - `members: set of /core/model/membership`, those of `association`;
+      - `slots: set of /planning/model/slot`, those of `association`;
+@@ -175,16 +185,18 @@ Cases:
+ ## Show availability
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `now: time`
+ 
+ Cases:
+-1. [member] When not
++1. [signed-out] When `user` is none.
++2. [member] When not
+    `is-member(user, association, core.memberships)`.
+-2. [shown] Otherwise:
++3. [shown] Otherwise:
+    - Result:
+      - `association: /core/model/association`, `association`;
++     - `viewer: /core/model/user`, `user`;
+      - `slots: set of /planning/model/slot`, those of `association`;
+      - `preferences: set of /planning/model/preference`, those of `user`
+        on these slots;
+@@ -197,25 +209,26 @@ Cases:
+ ## Set preference
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `member: /core/model/user`
+ - `slot: /planning/model/slot`
+ - `value: optional one of preferred, possible, unavailable`
+ 
+ Cases:
+-1. [member] When not
++1. [signed-out] When `user` is none.
++2. [member] When not
+    `is-member(user, association, core.memberships)`.
+-2. [other]
++3. [other]
+    - When all of:
+      - `member` is not `user`;
+      - not `is-manager(user, association, core.memberships)`.
+-3. [unknown] When `slot` is not a slot of `association`.
+-4. [not-member] When not
++4. [unknown] When `slot` is not a slot of `association`.
++5. [not-member] When not
+    `is-member(member, association, core.memberships)`.
+-5. [deleted] When `value` is none:
++6. [deleted] When `value` is none:
+    - Effect: the preference of `member` on `slot`, if any, is deleted.
+-6. [set] Otherwise:
++7. [set] Otherwise:
+    - Effect:
+      - the preference of `member` on `slot`, if any, is deleted;
+      - a new preference: `member`, `slot`, `value`.
+@@ -223,18 +236,19 @@ Cases:
+ ## Add absence
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `dates: /planning/model/date-range`
+ - `now: time`
+ 
+ Cases:
+-1. [member] When not
++1. [signed-out] When `user` is none.
++2. [member] When not
+    `is-member(user, association, core.memberships)`.
+-2. [past] When `dates.last` is before `today(association, now)`.
+-3. [overlap] When an absence of `user` in `association` shares with
++3. [past] When `dates.last` is before `today(association, now)`.
++4. [overlap] When an absence of `user` in `association` shares with
+    `dates` a date that is not before `today(association, now)`.
+-4. [added] Otherwise:
++5. [added] Otherwise:
+    - Effect: a new absence: `association`, `user`, `dates`.
+    - Result: `registrations: set of /planning/model/registration`, each
+      registration `<registration>` of `user` in `association` such that
+@@ -245,21 +259,22 @@ Cases:
+ ## Edit absence
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `absence: /planning/model/absence`
+ - `dates: /planning/model/date-range`
+ - `now: time`
+ 
+ Cases:
+-1. [member] When not
++1. [signed-out] When `user` is none.
++2. [member] When not
+    `is-member(user, association, core.memberships)`.
+-2. [unknown] When `absence` is not an absence of `user` in
++3. [unknown] When `absence` is not an absence of `user` in
+    `association`.
+-3. [past] When `dates.last` is before `today(association, now)`.
+-4. [overlap] When another absence of `user` in `association` shares with
++4. [past] When `dates.last` is before `today(association, now)`.
++5. [overlap] When another absence of `user` in `association` shares with
+    `dates` a date that is not before `today(association, now)`.
+-5. [edited] Otherwise:
++6. [edited] Otherwise:
+    - Effect: `absence.dates` is `dates`.
+    - Result: `registrations: set of /planning/model/registration`, each
+      registration `<registration>` of `user` in `association` such that
+@@ -271,16 +286,17 @@ Cases:
+ ## Delete absence
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `absence: /planning/model/absence`
+ 
+ Cases:
+-1. [member] When not
++1. [signed-out] When `user` is none.
++2. [member] When not
+    `is-member(user, association, core.memberships)`.
+-2. [unknown] When `absence` is not an absence of `user` in
++3. [unknown] When `absence` is not an absence of `user` in
+    `association`.
+-3. [deleted] Otherwise:
++4. [deleted] Otherwise:
+    - Effect: `absence` is deleted.
+ 
+ ## Cancel registrations
+@@ -288,31 +304,33 @@ Cases:
+ Cancels several of the user's registrations at once.
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `registrations: set of /planning/model/registration`
+ - `now: time`
+ 
+ Cases:
+-1. [member] When not
++1. [signed-out] When `user` is none.
++2. [member] When not
+    `is-member(user, association, core.memberships)`.
+-2. [not-own] When one of `registrations` is not a registration of `user`
++3. [not-own] When one of `registrations` is not a registration of `user`
+    in `association`.
+-3. [cancelled] Otherwise:
++4. [cancelled] Otherwise:
+    - Effect: the status of each of `registrations` dated not before
+      `today(association, now)` is `cancelled`.
+ 
+ ## Set note
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `text: /planning/model/note-text`
+ 
+ Cases:
+-1. [member] When not
++1. [signed-out] When `user` is none.
++2. [member] When not
+    `is-member(user, association, core.memberships)`.
+-2. [set] Otherwise:
++3. [set] Otherwise:
+    - Effect:
+      - the note of `user` in `association`, if any, is deleted;
+      - a new note: `association`, `user`, `text`.
+@@ -320,30 +338,34 @@ Cases:
+ ## Delete note
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ 
+ Cases:
+-1. [member] When not
++1. [signed-out] When `user` is none.
++2. [member] When not
+    `is-member(user, association, core.memberships)`.
+-2. [deleted] Otherwise:
++3. [deleted] Otherwise:
+    - Effect: the note of `user` in `association`, if any, is deleted.
+ 
+ ## Get schedule
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `dates: optional /planning/model/date-range`
+ - `now: time`
+ 
+ Cases:
+-1. [member] When not
++1. [signed-out] When `user` is none.
++2. [member] When not
+    `is-member(user, association, core.memberships)`.
+-2. [long] When `dates` is not none and holds more than 168 dates.
+-3. [schedule] Otherwise:
++3. [long] When `dates` is not none and holds more than 168 dates.
++4. [schedule] Otherwise:
+    - Result:
+      - `association: /core/model/association`, `association`;
++     - `today: date`, `today(association, now)`;
++     - `viewer: /core/model/user`, `user`;
+      - `schedule: /planning/model/schedule`,
+        `schedule-of(association, <dates>, planning)`, `<dates>` being
+        `dates`, or `default-dates(association, planning, now)` when it is
+@@ -367,23 +389,24 @@ Cases:
+ What may be done with an occurrence or an obsolete registration.
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `date: date`
+ - `hours: /planning/model/hours`
+ - `now: time`
+ 
+ Cases:
+-1. [member] When not
++1. [signed-out] When `user` is none.
++2. [member] When not
+    `is-member(user, association, core.memberships)`.
+-2. [past] When `date` is before `today(association, now)`.
+-3. [no-occurrence]
++3. [past] When `date` is before `today(association, now)`.
++4. [no-occurrence]
+    - When all of:
+      - not `occurs(<occurrence>, planning)`, `<occurrence>` being the
+        occurrence with `association`, `date` and `hours`;
+      - no registration of `association` that is not `cancelled` has
+        `date` and `hours`.
+-4. [volunteer] When not
++5. [volunteer] When not
+    `is-manager(user, association, core.memberships)`:
+    - Result:
+      - `occurs: boolean`, `occurs(<occurrence>, planning)`,
+@@ -394,7 +417,7 @@ Cases:
+      - `name: optional /core/model/name`,
+        `registration-name(<registration>, core)`, `<registration>` being
+        that registration, if any.
+-5. [manager] Otherwise:
++6. [manager] Otherwise:
+    - Result:
+      - `occurs`, `registration` and `name`, as
+        /planning/operations/show-occurrence/volunteer gives them;
+@@ -415,7 +438,7 @@ Cases:
+ ## Register
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ - `member: /core/model/user`
+ - `date: date`
+@@ -425,37 +448,35 @@ Inputs:
+ - `now: time`
+ 
+ Cases:
+-1. [member] When not
++1. [signed-out] When `user` is none.
++2. [member] When not
+    `is-member(user, association, core.memberships)`.
+-2. [other]
++3. [other]
+    - When all of:
+      - `member` is not `user`;
+      - not `is-manager(user, association, core.memberships)`.
+-3. [not-member] When not
++4. [not-member] When not
+    `is-member(member, association, core.memberships)`.
+-4. [past] When `date` is before `today(association, now)`.
+-5. [no-occurrence] When not `occurs(<occurrence>, planning)`,
++5. [past] When `date` is before `today(association, now)`.
++6. [no-occurrence] When not `occurs(<occurrence>, planning)`,
+    `<occurrence>` being the occurrence with `association`, `date` and
+    `hours`.
+-6. [taken]
+-   - When all of:
+-     - a registration `<held>` of `association` that is not `cancelled`
+-       has `date` and `hours`;
+-     - any of:
+-       - `<held>` is not `replacing`;
+-       - `<held>.user` is `member`.
+-7. [self] When `member` is `user`:
++7. [held] When a registration of `association` that is not `cancelled` has
++   `member`, `date` and `hours`.
++8. [taken] When a registration of `association` that is not `cancelled` and
++   is not `replacing` has `date` and `hours`.
++9. [self] When `member` is `user`:
+    - Effect:
+      - the registration of `association` that is not `cancelled` with
+        `date` and `hours`, if any, becomes `cancelled`;
+      - a new registration: `association`, `member`, `date`, `hours`,
+        `confirmed`, `created_at` `now`.
+-8. [proposed] Otherwise:
+-   - Effect:
+-     - the registration of `association` that is not `cancelled` with
+-       `date` and `hours`, if any, becomes `cancelled`;
+-     - a new registration: `association`, `member`, `date`, `hours`,
+-       `proposed`, `created_at` `now`.
++10. [proposed] Otherwise:
++    - Effect:
++      - the registration of `association` that is not `cancelled` with
++        `date` and `hours`, if any, becomes `cancelled`;
++      - a new registration: `association`, `member`, `date`, `hours`,
++        `proposed`, `created_at` `now`.
+ 
+ ## Change registration
+ 
+@@ -478,29 +499,28 @@ Cases:
+      - `registration.user` is not `user`;
+      - not `is-manager(user, association, core.memberships)`.
+ 5. [past] When `registration.date` is before `today(association, now)`.
+-6. [confirm]
++6. [already] When `registration.status` is `status`.
++7. [confirm]
+    - When all of:
+      - `status` is `confirmed`;
+      - `registration.status` is `proposed`;
+      - `active(registration, planning)`.
+    - Effect: `registration.status` is `confirmed`.
+-7. [cancel]
+-   - When all of:
+-     - `status` is `cancelled`;
+-     - `registration.status` is not `cancelled`.
++8. [cancel] When `status` is `cancelled`:
+    - Effect: `registration.status` is `cancelled`.
+-8. [other] Otherwise.
++9. [other] Otherwise.
+ 
+ ## Create share link
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ 
+ Cases:
+-1. [manager] When not
++1. [signed-out] When `user` is none.
++2. [manager] When not
+    `is-manager(user, association, core.memberships)`.
+-2. [created] Otherwise:
++3. [created] Otherwise:
+    - Effect:
+      - the share link of `association`, if any, is deleted;
+      - a new share link: `association`, any `token` that no share link
+@@ -509,13 +529,14 @@ Cases:
+ ## Revoke share link
+ 
+ Inputs:
+-- `user: /core/model/user`
++- `user: optional /core/model/user`
+ - `association: /core/model/association`
+ 
+ Cases:
+-1. [manager] When not
++1. [signed-out] When `user` is none.
++2. [manager] When not
+    `is-manager(user, association, core.memberships)`.
+-2. [revoked] Otherwise:
++3. [revoked] Otherwise:
+    - Effect: the share link of `association`, if any, is deleted.
+ 
+ ## Get shared schedule
+@@ -530,12 +551,13 @@ Cases:
+ 2. [long] When `dates` is not none and holds more than 168 dates.
+ 3. [schedule] Otherwise:
+    - Result:
+-     - `association: /core/model/association`, that of the share link with
+-       `token`;
++     - `association: /core/model/association`, `<association>`, that of
++       the share link with `token`;
++     - `today: date`, `today(<association>, now)`;
+      - `schedule: /planning/model/schedule`,
+-       `schedule-of(<association>, <dates>, planning)`, `<association>`
+-       being that association, and `<dates>` being `dates`, or
+-       `default-dates(<association>, planning, now)` when it is none;
++       `schedule-of(<association>, <dates>, planning)`, `<dates>` being
++       `dates`, or `default-dates(<association>, planning, now)` when it
++       is none;
+      - `registrations: map from /planning/model/occurrence to /planning/model/registration`,
+        to each occurrence `<occurrence>` of `schedule`, any registration
+        `<registration>` such that
+@@ -561,7 +583,14 @@ Cases:
+ 2. [manager] /core/operations/remove-member/manager applies.
+ 3. [not-member] /core/operations/remove-member/not-member applies.
+ 4. [last-manager] /core/operations/remove-member/last-manager applies.
+-5. [removed] /core/operations/remove-member/removed applies, and:
++5. [left] /core/operations/remove-member/left applies, and:
++   - Effect:
++     - each registration of `member` in `association` dated not before
++       `today(association, now)` becomes `cancelled`;
++     - the preferences of `member` on the slots of `association` are
++       deleted;
++     - the absences and the note of `member` in `association` are deleted.
++6. [removed] /core/operations/remove-member/removed applies, and:
+    - Effect:
+      - each registration of `member` in `association` dated not before
+        `today(association, now)` becomes `cancelled`;
+diff --git a/docs/planning/ui.md b/docs/planning/ui.md
+index 64ec81b215e4215746adc99a18e7e1e7301e169c..3b39b223954e012846b087fa8f301f5e0edb7ec5 100644
+--- a/docs/planning/ui.md
++++ b/docs/planning/ui.md
+@@ -4,9 +4,7 @@ Part:
+ - /common/technical/page
+ 
+ Default inputs:
+-- `user`: the user signed in in this browser.
+ - `association`: the one whose slug is in the route.
+-- `now`: the time of the run.
+ 
+ Default outcomes:
+ - [manager], [member], [other], [unknown], [not-member], [not-own]
+@@ -64,19 +62,19 @@ Rules:
+ 
+ On:
+ - arrival
+-- /planning/operations/set-planning-period: set
+-- /planning/operations/clear-planning-period: cleared
+-- /planning/operations/add-closure: added
+-- /planning/operations/edit-closure: edited
+-- /planning/operations/delete-closure: deleted
+-- /planning/operations/add-slot: added
+-- /planning/operations/edit-slot: edited
+-- /planning/operations/delete-slot: deleted
+-- /planning/operations/create-share-link: created
+-- /planning/operations/revoke-share-link: revoked
++- /planning/api-server/set-planning-period: set
++- /planning/api-server/clear-planning-period: cleared
++- /planning/api-server/add-closure: added
++- /planning/api-server/edit-closure: edited
++- /planning/api-server/delete-closure: deleted
++- /planning/api-server/add-slot: added
++- /planning/api-server/edit-slot: edited
++- /planning/api-server/delete-slot: deleted
++- /planning/api-server/create-share-link: created
++- /planning/api-server/revoke-share-link: revoked
+ 
+ Does:
+-- runs /planning/operations/show-slots
++- calls /planning/api-server/show-slots
+ 
+ Outcomes:
+ - [member]
+@@ -85,6 +83,11 @@ Outcomes:
+   - ./period, ./closures, ./slots and ./share show what it returned
+   - ./error hidden
+ 
++No answer:
++- [!failed]
++  - nothing: the answer comes with the page, or with the answer it
++    follows
++
+ ### edit-period-click
+ 
+ On:
+@@ -158,7 +161,7 @@ On:
+ - click on ./create
+ 
+ Does:
+-- runs /planning/operations/create-share-link
++- calls /planning/api-server/create-share-link
+ 
+ Outcomes:
+ - [created]
+@@ -193,8 +196,8 @@ Does:
+ ### link-changed
+ 
+ On:
+-- /planning/operations/create-share-link: created
+-- /planning/operations/revoke-share-link: revoked
++- /planning/api-server/create-share-link: created
++- /planning/api-server/revoke-share-link: revoked
+ 
+ Does:
+ - ./copied hidden
+@@ -217,7 +220,7 @@ On:
+ - submit of ./save
+ 
+ Does:
+-- runs /planning/operations/set-planning-period with `dates` from ./first
++- calls /planning/api-server/set-planning-period with `dates` from ./first
+   and ./last
+ 
+ Invalid:
+@@ -242,7 +245,7 @@ On:
+ - click on ./confirm
+ 
+ Does:
+-- runs /planning/operations/clear-planning-period
++- calls /planning/api-server/clear-planning-period
+ 
+ Outcomes:
+ - [cleared]
+@@ -265,7 +268,7 @@ On:
+ - submit of ./add
+ 
+ Does:
+-- runs /planning/operations/add-closure with `dates` from ./first and
++- calls /planning/api-server/add-closure with `dates` from ./first and
+   ./last, `label` from ./label
+ 
+ Invalid:
+@@ -303,7 +306,7 @@ On:
+ - submit of ./save
+ 
+ Does:
+-- runs /planning/operations/edit-closure with `closure`, `dates` from
++- calls /planning/api-server/edit-closure with `closure`, `dates` from
+   ./first and ./last, `label` from ./label
+ 
+ Invalid:
+@@ -339,7 +342,7 @@ On:
+ - click on ./confirm
+ 
+ Does:
+-- runs /planning/operations/delete-closure with `closure`
++- calls /planning/api-server/delete-closure with `closure`
+ 
+ Outcomes:
+ - [deleted]
+@@ -375,7 +378,7 @@ On:
+ - submit of ./add
+ 
+ Does:
+-- runs /planning/operations/add-slot with `weekday` from ./day, `hours`
++- calls /planning/api-server/add-slot with `weekday` from ./day, `hours`
+   from ./start and ./end
+ 
+ Invalid:
+@@ -410,7 +413,7 @@ On:
+ - submit of ./save
+ 
+ Does:
+-- runs /planning/operations/edit-slot with `slot`, `weekday` from ./day,
++- calls /planning/api-server/edit-slot with `slot`, `weekday` from ./day,
+   `hours` from ./start and ./end
+ 
+ Invalid:
+@@ -442,7 +445,7 @@ On:
+ - click on ./confirm
+ 
+ Does:
+-- runs /planning/operations/delete-slot with `slot`
++- calls /planning/api-server/delete-slot with `slot`
+ 
+ Outcomes:
+ - [deleted]
+@@ -462,7 +465,7 @@ On:
+ - click on ./confirm
+ 
+ Does:
+-- runs /planning/operations/create-share-link
++- calls /planning/api-server/create-share-link
+ 
+ Outcomes:
+ - [created]
+@@ -481,7 +484,7 @@ On:
+ - click on ./confirm
+ 
+ Does:
+-- runs /planning/operations/revoke-share-link
++- calls /planning/api-server/revoke-share-link
+ 
+ Outcomes:
+ - [revoked]
+@@ -506,18 +509,23 @@ View:
+ 
+ On:
+ - arrival
+-- /planning/operations/add-slot: added
+-- /planning/operations/edit-slot: edited
+-- /planning/operations/delete-slot: deleted
++- /planning/api-server/add-slot: added
++- /planning/api-server/edit-slot: edited
++- /planning/api-server/delete-slot: deleted
+ 
+ Does:
+-- runs /planning/operations/show-members-preferences
++- calls /planning/api-server/show-members-preferences
+ 
+ Outcomes:
+ - [shown]
+   - ./grid shows what it returned
+   - ./error hidden
+ 
++No answer:
++- [!failed]
++  - nothing: the answer comes with the page, or with the answer it
++    follows
++
+ ### saved
+ 
+ On:
+@@ -553,7 +561,7 @@ On:
+ - change of ./choice
+ 
+ Does:
+-- runs /planning/operations/set-preference with `member`, `slot`, `value`
++- calls /planning/api-server/set-preference with `member`, `slot`, `value`
+   from ./choice
+ 
+ Outcomes:
+@@ -582,9 +590,9 @@ View:
+ 2. [preferences] "MY PREFERENCES", in French "MES PRÉFÉRENCES": the slots,
+    by weekday, then start, or "None".
+    1. [slot] A slot: its weekday, its start and its end.
+-      1. [preference] Component Preference, with `member` from `user`,
+-         `slot` from the ./slot, `value` from that of the user's preference
+-         on it, none without one.
++      1. [preference] Component Preference, with `member` from the
++         `viewer` returned, `slot` from the ./slot, `value` from that of the
++         user's preference on it, none without one.
+ 3. [error] Message; initially hidden.
+ 4. [absences] "ABSENCES": the absences, by first date, or "None".
+    1. [add-absence] Button "+ Add an absence", in French "+ Ajouter une
+@@ -614,7 +622,7 @@ On:
+ - arrival
+ 
+ Does:
+-- runs /planning/operations/show-availability
++- calls /planning/api-server/show-availability
+ 
+ Outcomes:
+ - [member]
+@@ -622,17 +630,21 @@ Outcomes:
+ - [shown]
+   - ./preferences, ./absences and ./note show what it returned
+ 
++No answer:
++- [!failed]
++  - nothing: the answer comes with the page
++
+ ### refresh
+ 
+ On:
+-- /planning/operations/add-absence: added
+-- /planning/operations/edit-absence: edited
+-- /planning/operations/delete-absence: deleted
+-- /planning/operations/set-note: set
+-- /planning/operations/delete-note: deleted
++- /planning/api-server/add-absence: added
++- /planning/api-server/edit-absence: edited
++- /planning/api-server/delete-absence: deleted
++- /planning/api-server/set-note: set
++- /planning/api-server/delete-note: deleted
+ 
+ Does:
+-- runs /planning/operations/show-availability
++- calls /planning/api-server/show-availability
+ 
+ Outcomes:
+ - [!member]
+@@ -641,6 +653,10 @@ Outcomes:
+   - ./absences and ./note show what it returned
+   - ./error hidden
+ 
++No answer:
++- [!failed]
++  - nothing: it comes with the answer it follows
++
+ ### saved
+ 
+ On:
+@@ -722,7 +738,7 @@ On:
+ - submit of ./add
+ 
+ Does:
+-- runs /planning/operations/add-absence with `dates` from ./first and
++- calls /planning/api-server/add-absence with `dates` from ./first and
+   ./last
+ 
+ Invalid:
+@@ -756,7 +772,7 @@ On:
+ - submit of ./save
+ 
+ Does:
+-- runs /planning/operations/edit-absence with `absence`, `dates` from
++- calls /planning/api-server/edit-absence with `absence`, `dates` from
+   ./first and ./last
+ 
+ Invalid:
+@@ -790,7 +806,7 @@ On:
+ - click on ./confirm
+ 
+ Does:
+-- runs /planning/operations/delete-absence with `absence`
++- calls /planning/api-server/delete-absence with `absence`
+ 
+ Outcomes:
+ - [deleted]
+@@ -818,7 +834,7 @@ On:
+ - click on ./confirm
+ 
+ Does:
+-- runs /planning/operations/cancel-registrations with `registrations`
++- calls /planning/api-server/cancel-registrations with `registrations`
+ 
+ Outcomes:
+ - [cancelled]
+@@ -841,7 +857,7 @@ On:
+ - submit of ./save
+ 
+ Does:
+-- runs /planning/operations/set-note with `text` from ./text
++- calls /planning/api-server/set-note with `text` from ./text
+ 
+ Invalid:
+ - [text]
+@@ -866,7 +882,7 @@ On:
+ - click on ./confirm
+ 
+ Does:
+-- runs /planning/operations/delete-note
++- calls /planning/api-server/delete-note
+ 
+ Outcomes:
+ - [deleted]
+@@ -883,8 +899,7 @@ View:
+    `association` from that of the last ./show/schedule.
+ 2. [weeks] Component Weeks, with what the last of ./show/schedule,
+    ./more-weeks/schedule, ./again/schedule and ./new-day/schedule
+-   returned, `today` from `today(association, now)`, `now` being that of
+-   its run, and `viewer` from `user`.
++   returned.
+ 3. [error] Message; initially hidden.
+ 4. [menu] Dialog Occurrence menu, closed.
+ 
+@@ -898,6 +913,10 @@ Rules:
+ - [period] With the planning period in the route, it is scrolled instead so
+   that /planning/ui/component-weeks/start-line is at its top, below the
+   header. Without that line: as ./scroll-today.
++- [day] The day is `today(association, now)`, `association` being the one
++  last returned and `now` the clock of the browser. It has changed when it
++  is no longer what it was when the page loaded, or, since, when a change of
++  day last sent a ./new-day that ended in ./new-day/schedule.
+ 
+ ### show
+ 
+@@ -905,7 +924,7 @@ On:
+ - arrival
+ 
+ Does:
+-- runs /planning/operations/get-schedule with `dates` from the value
++- calls /planning/api-server/get-schedule with `dates` from the value
+   `none`
+ 
+ Outcomes:
+@@ -916,13 +935,17 @@ Outcomes:
+ - [schedule]
+   - ./weeks show what it returned
+ 
++No answer:
++- [!failed]
++  - nothing: the answer comes with the page
++
+ ### more-weeks
+ 
+ On:
+ - more from ./weeks
+ 
+ Does:
+-- runs /planning/operations/get-schedule with `dates` from
++- calls /planning/api-server/get-schedule with `dates` from
+   `more-dates(schedule.dates)`, `schedule` being that of ./weeks
+ 
+ Outcomes:
+@@ -935,11 +958,11 @@ Outcomes:
+ ### again
+ 
+ On:
+-- /planning/operations/register: self, proposed
+-- /planning/operations/change-registration: confirm, cancel
++- /planning/api-server/register: held, self, proposed
++- /planning/api-server/change-registration: already, confirm, cancel
+ 
+ Does:
+-- runs /planning/operations/get-schedule with `dates` from those of the
++- calls /planning/api-server/get-schedule with `dates` from those of the
+   `schedule` of ./weeks
+ 
+ Outcomes:
+@@ -949,16 +972,20 @@ Outcomes:
+   - ./weeks show what it returned
+   - ./error hidden
+ 
++No answer:
++- [!failed]
++  - nothing: it comes with the answer it follows
++
+ ### new-day
+ 
+ On:
+-- every minute, once ./show/schedule, when `today(association, now)` is no
+-  longer the `today` of ./weeks
+-- /planning/operations/show-occurrence: past
+-- /planning/operations/register: taken
++- every minute, when /planning/ui/page-schedule/day has changed; while the
++  tab is hidden, as soon as it shows again instead
++- /planning/api-server/show-occurrence: past
++- /planning/api-server/register: taken
+ 
+ Does:
+-- runs /planning/operations/get-schedule with `dates` from those of the
++- calls /planning/api-server/get-schedule with `dates` from those of the
+   `schedule` of ./weeks
+ 
+ Outcomes:
+@@ -979,7 +1006,7 @@ On:
+ - open from ./weeks
+ 
+ Does:
+-- opens ./menu with its `date`, its `hours`
++- opens ./menu with its `date`, its `hours`, `viewer` from that of ./weeks
+ 
+ ## Component Weeks
+ 
+@@ -1064,6 +1091,7 @@ Does:
+ Given:
+ - `date: date`: that of the occurrence or of the obsolete registration.
+ - `hours: /planning/model/hours`: its hours.
++- `viewer: /core/model/user`: the user.
+ 
+ View:
+ 1. [title] Title "<date> · <hours>", e.g. "Thu 29 Oct ·
+@@ -1072,9 +1100,9 @@ View:
+    1. [loading] A sign that the rest is loading.
+    2. [choices] What the last ./show/volunteer or ./show/manager offers:
+       1. [sign-up] When `registration` is none: button "Sign up".
+-      2. [confirm] When `occurs` and `registration` is `proposed`, the
+-         user's own, or any to a manager: button "Confirm".
+-      3. [cancel] With a `registration`, the user's own, or any to a
++      2. [confirm] When `occurs` and `registration` is `proposed`,
++         `viewer`'s own, or any to a manager: button "Confirm".
++      3. [cancel] With a `registration`, `viewer`'s own, or any to a
+          manager: button "Cancel registration…".
+       4. [take-over] When `occurs`, with a `registration` of another member,
+          to a volunteer: button "Take over this slot…".
+@@ -1114,13 +1142,15 @@ On:
+ - ./confirm-click/past
+ - /planning/ui/dialog-replace-the-registration/confirm-click/past
+ - /planning/ui/dialog-replace-the-registration/confirm-click/taken
++- /planning/ui/dialog-replace-the-registration/confirm-click/held
+ - /planning/ui/dialog-replace-the-registration/confirm-click/self
+ - /planning/ui/dialog-replace-the-registration/confirm-click/proposed
+ - /planning/ui/dialog-cancel-the-registration/confirm-click/past
++- /planning/ui/dialog-cancel-the-registration/confirm-click/already
+ - /planning/ui/dialog-cancel-the-registration/confirm-click/cancel
+ 
+ Does:
+-- runs /planning/operations/show-occurrence
++- calls /planning/api-server/show-occurrence
+ 
+ Outcomes:
+ - [member], [no-occurrence]
+@@ -1145,7 +1175,7 @@ On:
+ - click on a ./name, when `registration` is none
+ 
+ Does:
+-- runs /planning/operations/register with `member` from `user` for
++- calls /planning/api-server/register with `member` from `viewer` for
+   ./sign-up, from the user of the ./name otherwise, `replacing` from the
+   value `none`
+ 
+@@ -1156,7 +1186,7 @@ Outcomes:
+   - ./error shows "Something went wrong. Try again."
+ - [taken]
+   - ./error shows "Someone took this slot in the meantime."
+-- [self], [proposed]
++- [held], [self], [proposed]
+   - closes
+ 
+ ### confirm-click
+@@ -1165,7 +1195,7 @@ On:
+ - click on ./confirm
+ 
+ Does:
+-- runs /planning/operations/change-registration with `registration` from
++- calls /planning/api-server/change-registration with `registration` from
+   that of ./choices, `status` from the value `confirmed`
+ 
+ Outcomes:
+@@ -1173,7 +1203,7 @@ Outcomes:
+   - ./error shows "Something went wrong. Try again."
+ - [past]
+   - ./error shows "This day is past."
+-- [confirm]
++- [already], [confirm]
+   - closes
+ - [!cancel]
+   - nothing: `status` is `confirmed`
+@@ -1195,7 +1225,7 @@ On:
+ 
+ Does:
+ - opens ./replace-dialog with `date`, `hours`, `registration`,
+-  `registered` from `name`, `member` from `user`, `name` from the value
++  `registered` from `name`, `member` from `viewer`, `name` from the value
+   `none`
+ 
+ ### cancel-click
+@@ -1256,7 +1286,7 @@ On:
+ - click on ./confirm
+ 
+ Does:
+-- runs /planning/operations/register with `member`, `date`, `hours`,
++- calls /planning/api-server/register with `member`, `date`, `hours`,
+   `replacing` from `registration`
+ 
+ Outcomes:
+@@ -1269,7 +1299,7 @@ Outcomes:
+   - raises refused with `message` "Someone took this slot in the
+     meantime."
+   - closes
+-- [self], [proposed]
++- [held], [self], [proposed]
+   - raises done
+   - closes
+ 
+@@ -1290,7 +1320,7 @@ On:
+ - click on ./confirm
+ 
+ Does:
+-- runs /planning/operations/change-registration with `registration`,
++- calls /planning/api-server/change-registration with `registration`,
+   `status` from the value `cancelled`
+ 
+ Outcomes:
+@@ -1299,9 +1329,9 @@ Outcomes:
+ - [past]
+   - raises refused with `message` "This day is past."
+   - closes
+-- [!confirm]
++- [!confirm], [!other]
+   - nothing: `status` is `cancelled`
+-- [cancel]
++- [already], [cancel]
+   - raises done
+   - closes
+ 
+@@ -1317,9 +1347,7 @@ View:
+ 2. [content] Area; initially empty.
+    1. [weeks] Component Weeks, with what the last of ./show/schedule,
+       ./more-weeks/schedule and ./new-day/schedule returned, an empty
+-      `absences`, `today` from `today(association, now)`, with the
+-      `association` it returned and the `now` of its run, and `viewer` from
+-      the value `none`.
++      `absences`, and `viewer` from the value `none`.
+    2. [invalid] "This link is no longer valid."
+ 3. [error] Message; initially hidden.
+ 
+@@ -1327,6 +1355,8 @@ Rules:
+ - [status] It answers 200, the link valid or not.
+ - [scroll-today] Once ./show/schedule, it is scrolled as
+   /planning/ui/page-schedule/scroll-today.
++- [day] The day, and when it has changed, are those of
++  /planning/ui/page-schedule/day, with the ./new-day of this page.
+ 
+ ### show
+ 
+@@ -1334,7 +1364,7 @@ On:
+ - arrival
+ 
+ Does:
+-- runs /planning/operations/get-shared-schedule with `dates` from the
++- calls /planning/api-server/get-shared-schedule with `dates` from the
+   value `none`
+ 
+ Outcomes:
+@@ -1345,13 +1375,17 @@ Outcomes:
+ - [schedule]
+   - ./content shows only ./weeks
+ 
++No answer:
++- [!failed]
++  - nothing: the answer comes with the page
++
+ ### more-weeks
+ 
+ On:
+ - more from ./weeks
+ 
+ Does:
+-- runs /planning/operations/get-shared-schedule with `dates` from
++- calls /planning/api-server/get-shared-schedule with `dates` from
+   `more-dates(schedule.dates)`, `schedule` being that of ./weeks
+ 
+ Outcomes:
+@@ -1368,11 +1402,11 @@ Outcomes:
+ 
+ On:
+ - every minute, while ./weeks show, when
+-  `today(association, now)` is no longer their `today`, `association` being
+-  that of the last ./show/schedule
++  /planning/ui/page-shared-schedule/day has changed; while the tab is
++  hidden, as soon as it shows again instead
+ 
+ Does:
+-- runs /planning/operations/get-shared-schedule with `dates` from those of
++- calls /planning/api-server/get-shared-schedule with `dates` from those of
+   the `schedule` of ./weeks
+ 
+ Outcomes:
+diff --git a/docs/security.md b/docs/security.md
+index 20edafa1f477343fcdeadf500adc1301bb1d0671..fc391e5e4a9328dab09f167e6f3c24f0f25a2421 100644
+--- a/docs/security.md
++++ b/docs/security.md
+@@ -31,12 +31,52 @@ Trust:
+ 
+ Exposes:
+ - Accounts, Schedules, Emails, Service, for Anonymous: the pages and the
+-  actions open to anyone.
++  actions, those of a signed-in user included.
+ 
+ Threats:
+ - [!guess] Someone guesses a token of a share link or a session id.
+   - Mitigated: they are too long to guess.
+     - /common/technical/server/token
++- [!no-session] Someone without a session opens a page of a signed-in user,
++  or runs one of their actions.
++  - Mitigated: every operation that needs a user refuses.
++    - /home/operations/list-my-associations/signed-out
++    - /core/operations/show-association/signed-out
++    - /core/operations/update-association/signed-out
++    - /core/operations/delete-association/signed-out
++    - /core/operations/add-member/signed-out
++    - /core/operations/change-role/signed-out
++    - /core/operations/remove-member/signed-out
++    - /core/operations/send-invitation/signed-out
++    - /core/operations/set-local-name/signed-out
++    - /core/operations/create-association/signed-out
++    - /core/operations/change-display-name/signed-out
++    - /core/operations/set-password/signed-out
++    - /core/operations/delete-account/signed-out
++    - /planning/operations/show-slots/signed-out
++    - /planning/operations/add-slot/signed-out
++    - /planning/operations/edit-slot/signed-out
++    - /planning/operations/delete-slot/signed-out
++    - /planning/operations/add-closure/signed-out
++    - /planning/operations/edit-closure/signed-out
++    - /planning/operations/delete-closure/signed-out
++    - /planning/operations/set-planning-period/signed-out
++    - /planning/operations/clear-planning-period/signed-out
++    - /planning/operations/show-members-preferences/signed-out
++    - /planning/operations/show-availability/signed-out
++    - /planning/operations/set-preference/signed-out
++    - /planning/operations/add-absence/signed-out
++    - /planning/operations/edit-absence/signed-out
++    - /planning/operations/delete-absence/signed-out
++    - /planning/operations/cancel-registrations/signed-out
++    - /planning/operations/set-note/signed-out
++    - /planning/operations/delete-note/signed-out
++    - /planning/operations/get-schedule/signed-out
++    - /planning/operations/show-occurrence/signed-out
++    - /planning/operations/register/signed-out
++    - /planning/operations/change-registration/signed-out
++    - /planning/operations/create-share-link/signed-out
++    - /planning/operations/revoke-share-link/signed-out
+ - [!enumeration] Someone who knows an email learns whether it has an
+   account.
+   - Accepted: Sign in tells whether it has an account, with or without a
+@@ -91,6 +131,8 @@ Threats:
+   - Mitigated: a password of more than 128 characters and an email of more
+     than 320 are refused before any hashing or storage.
+     - /core/operations/sign-in/long-password
++    - /core/operations/set-password/long-password
++    - /common/technical/server/hashed
+     - /core/model/email/long
+     - /common/api-server/general/malformed
+   - Accepted: the size of the request itself, which no limit bounds.
+@@ -98,10 +140,11 @@ Threats:
+ ## Share link
+ 
+ Exposes:
+-- Schedules, Service, for Link holder: the shared schedule.
++- Schedules, Service, for Link holder and Former member: the shared schedule.
+ 
+ Threats:
+-- [!share-forwarded] A share link reaches someone it was not meant for.
++- [!share-forwarded] A share link reaches someone it was not meant for, or
++  stays with a manager since removed.
+   - Mitigated: a manager revokes the link, or replaces it with a new one,
+     and the old one then shows nothing.
+     - /planning/operations/revoke-share-link/revoked
+@@ -358,8 +401,8 @@ Threats:
+     anyway, or saves one set or changed in the header's dialogs.
+ - [!after-sign-out] The next user reads what the browser kept after
+   sign-out.
+-  - Accepted: the last pages seen, through Back, until the browser drops
+-    them; the URLs in the history, invitation links included, with their
++  - Accepted: the pages still open; the last pages seen, through Back, until
++    the browser drops them; the URLs in the history, invitation links included, with their
+     user's email, and share links; the email suggested on Sign in.
+ - [!secret-in-url] The next user reads in the history what a form put in its
+   URL, a password or a code included.

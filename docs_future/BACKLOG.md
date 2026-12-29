@@ -20,6 +20,7 @@ When lists are empty, write "Nothing To Report".
 
 What the software gets wrong today, against the specification or the user.
 
+- An association's old identifier, given to another one: a page of the first still open acts on the second, "Delete" included. To do first.
 - After a deploy, browsers keep the old CSS and JS: give static file URLs a content fingerprint.
 - Slots and closures: their dialogs say registrations become obsolete from today on, but past ones do too, and the Schedule then shows last week's as obsolete.
 - To do soon, as one group:
@@ -38,6 +39,14 @@ What the software gets wrong today, against the specification or the user.
 - "Change my name": the page keeps showing the old name (Association, Members' preferences, Schedule, My associations) until it reloads; the specification is to change too.
 - "Change my name" or the password dialog, closed before its answer: the user menu may keep the old name, or "Set a password" (rare).
 - Schedule: the menu of an occurrence, closed and opened again before a sign-up is answered, may still offer "Sign up" (rare).
+- Slots: "+ Create a share link", on a page loaded before another manager created one, replaces that link without asking.
+- My associations: "OK" on an obsolete registration cancels it even when its slot was restored since the page loaded.
+- My availability: an absence whose answer was lost, sent again, never asks about the registrations it covers.
+- Schedule: "Confirm" on a proposal cancelled meanwhile fails every time, until a reload.
+- Share link: once the last member of an association deletes their account, its link still shows the Schedule and nobody can revoke it.
+- Answers that arrive in another order (rare): an older Schedule, preference or list of My associations shows until a reload, and Sign in may name another email than the one the code went to.
+- Sign in, "Add a member": a malformed email or a blank name gives "Something went wrong. Try again.", which does not say what to correct.
+- `SUPERUSER_EMAIL` that is not an email: say what happens (today, it matches nobody).
 - A button that waits, two rare cases: on Sign in, the late answer of "Sign in" with a password enables "Sign in" with a code, sent since (`web/static/page.js`: act only for the request that ended); and no test clicks "More weeks" while the Schedule loads again at a change of day.
   
 ## Security
