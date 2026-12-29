@@ -28,88 +28,62 @@ The facts each one needs are under Lessons, by its number.
 
 ## Changes of behavior
 
-- Nothing To Report
+- /api/general/signed-out: today, a request both signed out and malformed
+  leads to `/`; it may now be refused as malformed too. The code does not
+  change.
+
+These three only correct `docs/`, to say what the software does:
+
+- /api/general/compressed: every answer; now, all but a short one and the
+  page of a path that leads nowhere.
+- /api/use-session/request: every request; now, all but one for a path that
+  leads nowhere.
+- /home/ui/page-my-associations/away: after the note of a proposed
+  registration, the note starts with a capital.
 
 ## Lessons
 
 Form, tried on a throwaway copy of `docs/` with `check.py spec`:
 
-- 1, 2, 3: a call of the browser and one of the server are two interfaces of
-  one kind, and each needs a name: `api-server.md` and `api-browser.md`,
-  never `api.md`. The document of `common` holds only for those of the same
-  name, so it is `common/api-server.md`, with one `api-server.md` in core,
-  planning and home.
-- 1, 2, 3: `docs/api.md` goes, as a domain may not cite the top level. What
-  names nothing of a domain goes to common (action, cross-site, malformed,
-  compressed, logged); the cookie, use-session and purge go to core.
-  `trimmed`, `lower-case` and `ids` go to the domains that need them, since
-  common cannot cite `trim` nor `normal-email`. `Default inputs:` (`session`,
-  `user`, `config`, `now`) are of each document alone: each domain gives its
-  own.
-- 1, 2, 3: `Format:` of common says once that a call without `Call:` is
-  answered by the name of its case and its result, its route and its format
-  left free. The calls only the pages make then have `Runs:` alone, with
+- 2, 3: copy the form of home: `api-server.md`, its operation and its page.
+  The `Default inputs:` of an `api-server.md` give each input by its name
+  alone, without its type, or the script does not see it.
+- 2, 3: `core/api-server.md` and `planning/api-server.md` exist, with their
+  `Format:` complete. The calls only the pages make have `Runs:` alone, with
   `With:` or `Invalid:` when needed.
-- 1, 2, 3: `ui.md` answers only the cases of an operation, so "signed out,
-  the page goes to `/`" becomes a first case `[signed-out]`, with
-  `user: optional /core/model/user`, in the 35 operations that take a user
-  without it: 1 of home, 8 of core, 26 of planning, refinements included.
-  Its outcome is written once, under `Default outcomes:` of `common/ui.md`,
-  in place of the one of core. Propose it in patch 1.
-- 1, 2, 3: the `Default inputs:` `user`, `session`, `config` and `now` leave
+- 2, 3: `ui.md` answers only the cases of an operation, so "signed out,
+  the page goes to `/`" is a first case `[signed-out]`, with
+  `user: optional /core/model/user`, still to write in 33 operations: 8 of
+  core, 25 of planning, refinements included. `common/ui.md` answers it for
+  every page; the default of `core/ui.md` goes in patch 2.
+- 2, 3: the `Default inputs:` `user`, `session`, `config` and `now` leave
   each `ui.md`; planning keeps `association`, from the route. What a page
   showed from them comes from a result: add it to the operation. This adds
   no behavior.
-- 1, 2, 3: an event whose every trigger brings its answer with another takes
+- 2, 3: an event whose every trigger brings its answer with another takes
   `No answer:`, `[!failed]`, `nothing: the answer comes with the page`. The
-  code was checked: it holds for `show` of My associations (1), of the
-  header and of Association (2), and for `show` of Slots, of Members'
-  preferences, of My availability, of Schedule and of Shared schedule,
-  `refresh` of My availability and `again` of Schedule (3). It does not for
-  `more-weeks`, `new-day`, `open-menu`, `send-code` of Sign in, nor `show`
-  of Occurrence menu, whose `arrival` is a real call: they keep their
-  outcome.
-- 1, 2, 3: a trigger on an operation of the server becomes one on its call;
+  code was checked: it holds for `show` of the header and of Association
+  (2), and for `show` of Slots, of Members' preferences, of My availability,
+  of Schedule and of Shared schedule, `refresh` of My availability and
+  `again` of Schedule (3). It does not for `more-weeks`, `new-day`,
+  `open-menu`, `send-code` of Sign in, nor `show` of Occurrence menu, whose
+  `arrival` is a real call: they keep their outcome.
+- 2, 3: a trigger on an operation of the server becomes one on its call;
   when two calls run the operation, name both.
-- 1, 2, 3: write in `paths.txt` each cited path that moves. About 70
-  citations of the tests are of `docs/api.md`; `signed-out` (16) goes to
-  several operations, so its tests are chosen by hand at the landing.
-
-Patch 1:
-
-- 1: the parts: Server, one; Browser, one per browser, with the cookies;
-  Page, one per page open. Each has a description and `Instances:`.
-- 1: the channels, from the code: Page to Server, over HTTP, through Browser,
-  which adds its cookies: a request or its answer may be lost, two may arrive
-  in another order, and none is sent again (`retryMaxCount: 0` on each
-  Datastar action, see `deps_feedback/datastar-01-retry-defaults/`); the
-  answer to a change brings the refresh that follows it. Server to Page, as
-  the page loads: the answers to the calls of its `arrival`. Server to
-  Browser, by the cookies of its answers.
-- 1: `technical.md` of core, home and planning hold only `Runs on:`: delete
-  them, and their lines in each `README.md`. `operations.md` of planning and
-  home take `Part:`, that of core `Default part:`.
-- 1: once core has a state on the browser, each section of its
-  `migrations.md` needs `Part:`, the server.
-- 1: the browser keeps the id of its session, which may have ended since, and
-  its language. Proposed: one state in core, its two operations run by
-  `core/api-browser.md` on an answer that sets the cookie, or clears it. The
-  server never clears the cookie of a session it finds ended or deleted. A
-  shared session's cookie goes when the browser closes, the others after a
-  year, as the language's.
-- 1: the language is chosen by an action of the server, which answers with
-  the cookie; a value that is neither `en` nor `fr` sets none. Then the page
-  loads again, a new instance, where `docs/` says "the page shows in that
-  language". The event is in core's header: patch 2 writes it.
-- 1: `security.md` cites `docs/api.md` for cross-site, cookie and malformed:
-  move these citations here.
-- 1: home needs `today` of each association in the result of its list: its
-  page compares dates with `now`, which it does not have.
-- 1: the "OK" of My associations cancels a registration of planning: start
-  `planning/api-server.md` with that call.
+- 2, 3: write in `paths.txt` each cited path that moves, and add each new
+  `[signed-out]` to its line for the `signed-out` of `docs/api.md`, whose
+  16 tests are chosen by hand at the landing.
 
 Patch 2:
 
+- 2: `language-change` of the header calls /core/api-server/choose-language,
+  which nothing calls yet; `core/api-browser.md` keeps the answer. The page
+  then loads again, a new instance. A value that is neither `en` nor `fr`,
+  in a forged request, sets no cookie, and the code loads the page again all
+  the same, where `[malformed]` says refused: settle it there.
+- 2: `set-password` takes `session: optional /core/model/session`, and its
+  `[signed-out]` also holds when it is none: signed out, the page goes to
+  `/`. It changes the session, so its answer sets the cookie.
 - 2: no operation reads what the header shows. Add one, run by a call on its
   `arrival`: the display name, the email, whether there is a password,
   whether the session is granted, and the password offer. `granted` then
@@ -141,6 +115,8 @@ Patch 2:
 
 Patch 3:
 
+- 3: /planning/api-server/change-registration exists, for the "OK" of My
+  associations; its operation has its case `[signed-out]`.
 - 3: values the pages lack, to add to the results: `today` for
   `get-schedule` and `get-shared-schedule`; the user, as `viewer`, for
   `get-schedule`; whether the registration is the user's own for
@@ -173,3 +149,6 @@ Landing:
 
 - 4: each new `[signed-out]` needs a test: the one over the table of all the
   actions, in `backend/tests/planning/test_general_rules.py`, can cite them.
+- 4: the backlog of the project holds, under "Specification, corrections",
+  what patch 1 wrote of `[compressed]`, `[request]` and `[away]`: remove it.
+  `[cookie-set]` goes with patch 2, once an operation clears the offer.

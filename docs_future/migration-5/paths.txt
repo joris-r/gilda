@@ -1,0 +1,16 @@
+# api.md
+/api/general/action -> /common/api-server/general/action
+/api/general/compressed -> /common/api-server/general/compressed
+/api/general/logged -> /common/api-server/general/logged
+/api/general/cross-site -> /common/api-server/general/cross-site
+/api/general/malformed -> /common/api-server/general/malformed
+/api/general/cookie -> /core/api-server/general/cookie, /core/operations/keep-session/kept
+/api/general/cookie-set -> /core/api-server/general/cookie-set
+/api/general/ids -> /core/api-server/general/ids, /planning/api-server/general/ids
+/api/general/trimmed -> /core/api-server/general/trimmed, /planning/api-server/general/trimmed
+/api/general/lower-case -> /core/api-server/general/lower-case
+/api/general/signed-out -> /common/ui/general/signed-out, /home/operations/list-my-associations/signed-out, /planning/operations/change-registration/signed-out
+/api/use-session/* -> /core/api-server/use-session/*
+/api/purge/* -> /core/api-server/purge/*
+# home/ui.md
+/home/ui/page-my-associations/current -> /home/ui/page-my-associations/show/listed
