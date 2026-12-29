@@ -28,7 +28,7 @@ What the software gets wrong today, against the specification or the user.
   - "Change my name", opened again without reloading, shows the old name, and "Save" puts it back.
   - A closure's label made only of invisible characters is accepted, and the spaces around it count in its length.
   - A time followed by a line break, in a forged request, gives an error 500; an email followed by one is accepted.
-  - Two managers demoting or removing each other at the same moment could leave none: suspected, confirm it by a test first.
+  - Two managers demoting or removing each other at the same moment could leave none: suspected, confirm it by a test first; if confirmed, also write the fix as a protocol, for the invariant that an association with a membership has a manager.
 - Slots: "Link copied." and another message of success can show together.
 - Delete my account: the user's other sessions stay stored until they expire, though they no longer sign anyone in.
 - Slots: a manager demoted while the page is open cannot save their own preference there.
@@ -45,6 +45,7 @@ What the software gets wrong today, against the specification or the user.
 - Share link: once the last member of an association deletes their account, its link still shows the Schedule and nobody can revoke it.
 - Answers that arrive in another order (rare): an older Schedule, preference or list of My associations shows until a reload, and Sign in may name another email than the one the code went to.
 - Sign in, "Add a member": a malformed email or a blank name gives "Something went wrong. Try again.", which does not say what to correct.
+- Sign in and the password dialog, code step: say what to do if no email comes, e.g. "Nothing received? Check your spam, or send a new code."; the local sendmail queues an email at once, so the server rarely learns that it failed.
 - `SUPERUSER_EMAIL` that is not an email: say what happens (today, it matches nobody).
 - A button that waits, two rare cases: on Sign in, the late answer of "Sign in" with a password enables "Sign in" with a code, sent since (`web/static/page.js`: act only for the request that ended); and no test clicks "More weeks" while the Schedule loads again at a change of day.
 - Password dialog: on a page loaded without a password, once another tab has set one, "Send me a code" emails a code, but the dialog then asks for the current password (rare; found by reading, confirm it by a test first).
@@ -81,3 +82,4 @@ What the software gets wrong today, against the specification or the user.
 ## Documentation
 
 - `docs/core/api-server.md`, `viewer`: only an action gives the user its page was loaded for; the code reads the header when a page opens too. Say so in `docs/`.
+- Write `docs/core/protocols.md`, for the rules on requests at the same moment that only the locks of `backend/src/gilda/core/services.py` hold: names stay distinct (/core/model/membership/distinct-names, `_serialize`), and at most 5 sign-in codes an hour for an email (`request_code`). Decide first "Names of members: keep them unique by an index" (Code and tooling), as the protocol states the technique.
