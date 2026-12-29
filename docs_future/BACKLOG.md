@@ -8,6 +8,7 @@ When lists are empty, write "Nothing To Report".
 
 ### Later (Real use feedback)
 
+- do not count signup in planning period on registration dialog for a date outside of the period (by J.)
 - on large screen, information density too low on schedule (by F.)
 - a page for user preference, move some menu action into. List local name and let's edit them.
 - sharing of user planning for google agenda or similar (by T.)
