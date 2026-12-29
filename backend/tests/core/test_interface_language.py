@@ -2,6 +2,8 @@ from typing import Any
 
 import pytest
 
+from tests.core.conftest import reloads
+from tests.core.test_requests import YEAR, cookie_parts
 from tests.page import text_of
 
 FRENCH = "Se connecter"
@@ -68,3 +70,39 @@ class TestLanguage:
         page = text_of(client.get("/", headers={"Accept-Language": "fr"}).text)
 
         assert FRENCH in page
+
+
+class TestChoosing:
+    # /core/ui/component-header/language-change
+    # /core/ui/component-header/language-change/chosen
+    # /core/operations/choose-language/chosen
+    # /core/api-browser/keep-language/chosen
+    # /core/api-browser/keep-language/kept
+    # /core/operations/keep-language/kept
+    @pytest.mark.parametrize(
+        ("language", "header", "expected"), [("fr", "en", FRENCH), ("en", "fr", ENGLISH)]
+    )
+    def test_loads_the_page_again_in_the_language_chosen_kept_for_a_year(
+        self, client: Any, language: str, header: str, expected: str
+    ) -> None:
+        response = client.post("/language", json={"language": language})
+
+        assert reloads(response)
+        [cookie] = response.headers.get_list("set-cookie")
+        assert cookie.startswith("language=")
+        value, attributes = cookie_parts(cookie)
+        assert value == language
+        assert attributes["max-age"] == str(YEAR)
+        page = text_of(client.get("/", headers={"Accept-Language": header}).text)
+        assert expected in page
+        assert (FRENCH in page) == (expected == FRENCH)
+
+    # /core/ui/component-header/language-change/language
+    @pytest.mark.parametrize("signals", [{"language": "de"}, {"language": 12}, {}])
+    def test_a_value_that_is_no_language_sets_no_cookie_and_loads_the_page_again(
+        self, client: Any, signals: dict[str, Any]
+    ) -> None:
+        response = client.post("/language", json=signals)
+
+        assert reloads(response)
+        assert response.headers.get_list("set-cookie") == []

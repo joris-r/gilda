@@ -939,7 +939,7 @@ test.describe('Schedule menu: its load', () => {
     await expect(page.getByRole('button', { name: 'Sign up' })).toBeHidden()
   })
 
-  // /api/general/signed-out
+  // /common/ui/general/signed-out
   test('signed out meanwhile, it leads to Sign in', async ({ page, request }) => {
     await openSchedule(page, request)
     const other = await page.context().newPage()
@@ -1010,6 +1010,56 @@ test.describe('Schedule menu: taken', () => {
     await expect(
       menu(page).getByRole('button', { name: 'Sign up' }).filter({ visible: true }),
     ).toHaveCount(0)
+  })
+})
+
+/** Loses the answer of the first action of `page` whose URL matches `url`: the server runs it, and
+ * the page gets no answer. */
+async function loseFirstAnswer(page: Page, url: string) {
+  let lost = false
+  await page.route(url, async (route) => {
+    if (lost) return route.continue()
+    lost = true
+    await route.fetch()
+    return route.abort()
+  })
+}
+
+test.describe('Schedule menu: tried again after an answer lost', () => {
+  // /planning/ui/dialog-occurrence-menu/register-click/held
+  // /planning/operations/register/held
+  test('"Sign up" closes the menu, the slot being theirs', async ({ page, request }) => {
+    await openSchedule(page, request)
+    await loseFirstAnswer(page, '**/sign-up')
+    await dayGroup(page, 2).getByRole('listitem').click()
+    const signUp = menu(page).getByRole('button', { name: 'Sign up' })
+    await signUp.click()
+    await expect(menu(page).getByText(GENERIC).filter({ visible: true })).toBeVisible()
+
+    await signUp.click()
+
+    await expect(menuTitle(page, 2)).toBeHidden()
+    await expect(dayGroup(page, 2).getByRole('listitem')).toHaveText('Alice')
+  })
+
+  // /planning/ui/dialog-cancel-the-registration/confirm-click/already
+  // /planning/ui/dialog-occurrence-menu/done
+  // /planning/operations/change-registration/already
+  test('"Yes, cancel" closes the confirmation and the menu', async ({ page, request }) => {
+    await openSchedule(page, request)
+    await loseFirstAnswer(page, '**/cancel')
+    await dayGroup(page, 1).getByRole('listitem').click()
+    await menu(page).getByRole('button', { name: 'Cancel registration…' }).click()
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Cancel this registration?' })
+    const confirm = dialog.getByRole('button', { name: 'Yes, cancel' })
+    await confirm.click()
+    await expect(dialog.getByText(GENERIC).filter({ visible: true })).toBeVisible()
+
+    await confirm.click()
+
+    await expect(dialog).toBeHidden()
+    await expect(menuTitle(page, 1)).toBeHidden()
+    await expect(dayGroup(page, 1).getByRole('listitem').locator('s')).toHaveText('Alice')
   })
 })
 
@@ -1245,22 +1295,61 @@ test.describe('Schedule: once today changes', () => {
   })
 
   // /planning/ui/page-schedule/new-day
-  test('a screen hidden then shown again after the change shows it within a minute', async ({
+  // /planning/ui/page-schedule/day
+  test('a hidden tab asks nothing once today changes, then shows it as soon as it shows again', async ({
     page,
     request,
   }) => {
     const slug = await openScheduleWithClock(page, request)
+    let asked = 0
+    await page.route(/\/weeks-again\?/, (route) => {
+      asked += 1
+      return route.continue()
+    })
     await setHidden(page, true)
     await signUpFor(page.request, slug, dayOfWeek(4, 3).iso, '10:00', '13:00')
     await nextDay(page)
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
+    // Nothing shows that nothing is asked, so this waits a while.
+    await page.waitForTimeout(500)
+    expect(asked).toBe(0)
 
     await setHidden(page, false)
-    await page.clock.runFor(60_000)
 
     await expect(dayGroup(page, 3).getByRole('listitem')).toHaveText('Alice')
+    expect(asked).toBe(1)
   })
 
-  // /api/general/signed-out
+  // /planning/ui/page-schedule/day
+  // /planning/ui/page-schedule/new-day
+  test('the weeks show again once, at midnight in Paris, wherever the browser is', async ({
+    browser,
+    request,
+  }) => {
+    const context = await browser.newContext({ timezoneId: 'America/New_York' })
+    const page = await context.newPage()
+    // Ten minutes before the midnight that follows the next noon in Paris.
+    const beforeMidnight = Date.now() + (secondsToNoonInParis() + (11 * 60 + 50) * 60) * 1000
+    await page.clock.install({ time: beforeMidnight })
+    await openManagersSchedule(page, request)
+    let asked = 0
+    await page.route(/\/weeks-again\?/, (route) => {
+      asked += 1
+      return route.continue()
+    })
+
+    await page.clock.runFor(5 * 60_000)
+    expect(asked).toBe(0)
+    const answered = page.waitForResponse(/\/weeks-again\?/)
+    await page.clock.runFor(6 * 60_000)
+    await answered
+    await page.clock.runFor(10 * 60_000)
+
+    expect(asked).toBe(1)
+    await context.close()
+  })
+
+  // /common/ui/general/signed-out
   test('signed out meanwhile, it leads to Sign in', async ({ page, request }) => {
     await openScheduleWithClock(page, request)
     const other = await page.context().newPage()

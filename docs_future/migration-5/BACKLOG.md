@@ -44,8 +44,12 @@ The facts each one needs are under Lessons, by its number.
   already confirmed, or already cancelled, gives "Something went wrong. Try
   again."; as /planning/operations/change-registration/already, it will count
   as a success, for "OK" on My associations also.
+- /core/ui/component-header/password-click: today, on a page loaded without a
+  password, once another tab has set one, "Set a password", refused for want
+  of a proof then opened again, keeps its title; it will be "Change my
+  password". That it shows the proof to give only corrects `docs/`.
 
-These nine only correct `docs/`, to say what the software does:
+These eight only correct `docs/`, to say what the software does:
 
 - /common/api-server/general/compressed: every answer; now, all but a short one and the
   page of a path that leads nowhere.
@@ -62,8 +66,6 @@ These nine only correct `docs/`, to say what the software does:
   own at the last such load, and a hidden tab waits until it shows again.
 - /core/ui/page-association/show: a manager who removes themselves went both
   to `/` and to Unknown association; now, only to `/`.
-- /core/ui/component-header/password-click: the dialog, opened again after a
-  password refused for want of a proof, showed none; it shows the one to give.
 - /common/technical/server/hashed: a current password of more than 128
   characters is not hashed either.
 

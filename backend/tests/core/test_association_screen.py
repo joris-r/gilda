@@ -253,6 +253,7 @@ class TestAssociation:
         assert "Ajouter un membre" in text_of(part(page, "main"))
 
     # /core/ui/page-sign-in
+    # /core/operations/show-association/signed-out
     def test_signed_out_shows_sign_in(self, client: Any, new_client: Callable[[], Any]) -> None:
         association = managed(client)
 
@@ -723,7 +724,7 @@ class TestAddingAMember:
         assert "Chloé ajouté·e." in shown_text(add_on_screen(client, slug, "Chloé", email))
         assert "Chloé est déjà membre." in shown_text(add_on_screen(client, slug, "Chloé", email))
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     @pytest.mark.parametrize(
         "body",
         [
@@ -884,7 +885,7 @@ class TestChangingTheRole:
             change_role(client, slug, alice, "volunteer")
         )
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     @pytest.mark.parametrize("body", [{}, {"role": ""}, {"role": "president"}])
     def test_a_missing_or_invalid_role_shows_the_generic_error_and_changes_nothing(
         self, client: Any, body: dict[str, str]
@@ -1025,8 +1026,8 @@ class TestRemovingAMember:
         assert not leaves(response)
         assert "manager" in role_of(client, association, "Alice")
 
-    # /core/ui/dialog-remove-a-member/confirm-click/removed
-    # /core/operations/remove-member/removed
+    # /core/ui/dialog-remove-a-member/confirm-click/left
+    # /core/operations/remove-member/left
     def test_a_manager_who_removes_themself_is_led_to_my_associations(self, client: Any) -> None:
         association = managed(client)
         add_member(client, association["slug"], "Zoé", unique_email("Zoe"), "manager")
@@ -1581,7 +1582,7 @@ class TestRenamingTheAssociation:
 
         assert f"L'association s'appelle désormais {NEW_NAME}." in text
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     # /core/model/name/trimmed
     @pytest.mark.parametrize("body", [{}, {"name": ""}, {"name": " \t\n "}])
     def test_a_missing_or_blank_name_shows_the_generic_error_and_changes_nothing(
@@ -1723,7 +1724,7 @@ class TestChangingTheIdentifier:
             change_identifier(client, slug, other["slug"])
         )
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     def test_a_missing_slug_shows_the_generic_error(self, client: Any) -> None:
         association = managed(client)
 

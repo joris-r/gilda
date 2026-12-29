@@ -183,7 +183,7 @@ class TestEmailStep:
 class TestEmail:
     # /core/model/email/form
     # /core/model/email/long
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     # /core/ui/page-sign-in/error
     @pytest.mark.parametrize(
         "email",
@@ -214,7 +214,7 @@ class TestEmail:
 
         assert open_to(email) in shown_text(look_up_email(client, email))
 
-    # /api/general/lower-case
+    # /core/api-server/general/lower-case
     # /core/model/email/normal-email
     # /core/ui/page-sign-in/looked-up
     def test_the_email_shows_and_is_sent_to_in_lower_case(
@@ -346,7 +346,7 @@ class TestLookUpEmail:
 
         assert not_invited(email) in shown_text(look_up_email(client, email))
 
-    # /api/general/lower-case
+    # /core/api-server/general/lower-case
     # /core/operations/look-up-email/open
     # /core/model/configuration/open-to
     def test_invitation_only_the_superuser_can_create_an_account(

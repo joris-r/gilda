@@ -153,6 +153,10 @@ BASE_URL = "https://testserver.local"
 DATASTAR = {"Datastar-Request": "true"}
 """The header Datastar sends with each action of a page of the application."""
 
+VIEWER = "Gilda-Viewer"
+"""The header by which each action of a page gives the id of the user the page was loaded for; a
+page loaded signed out sends none."""
+
 
 def browser_of(server: Any) -> TestClient[Any]:
     """A browser with cookies of its own on the application `server`, whose actions are sent as

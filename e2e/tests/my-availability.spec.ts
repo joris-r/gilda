@@ -489,7 +489,7 @@ test.describe('My availability: Note for the managers', () => {
 
   // /planning/ui/dialog-note-for-the-managers/text
   // /planning/ui/dialog-note-for-the-managers/submit
-  // /api/general/trimmed
+  // /planning/api-server/general/trimmed
   // /planning/operations/set-note/set
   test('the Text is one line: Enter saves it, trimmed', async ({ page, request }) => {
     await openAvailability(page, request, [])

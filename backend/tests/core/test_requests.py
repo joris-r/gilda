@@ -21,6 +21,7 @@ from tests.core.conftest import (
     heading,
     leaves,
     look_up_email,
+    redirect_of,
     send_code,
     shown_text,
     sign_in,
@@ -52,7 +53,7 @@ def cookie_parts(cookie: str) -> tuple[str, dict[str, str]]:
 
 
 class TestAction:
-    # /api/general/action
+    # /common/api-server/general/action
     @pytest.mark.parametrize("path", ["/", "/association/new", "/static/style.css"])
     def test_a_page_and_a_static_file_open_from_another_site(self, server: Any, path: str) -> None:
         browser = browser_of(server)
@@ -66,7 +67,10 @@ class TestAction:
 
 
 class TestSessionCookie:
-    # /api/general/cookie
+    # /core/api-server/general/cookie
+    # /core/api-browser/keep-session/set
+    # /core/api-browser/keep-session/kept
+    # /core/operations/keep-session/kept
     @pytest.mark.parametrize("by_code", [False, True])
     @pytest.mark.parametrize("shared", [False, True])
     def test_holds_only_the_id_of_the_session_and_lasts_as_it_says(
@@ -95,7 +99,7 @@ class TestSessionCookie:
         else:
             assert attributes["max-age"] == str(YEAR)
 
-    # /api/general/cookie-set
+    # /core/api-server/general/cookie-set
     def test_is_set_by_no_answer_that_leaves_the_session_unchanged(self, client: Any) -> None:
         email = unique_email("Alice")
         sign_up(client, "Alice", email)
@@ -116,8 +120,8 @@ class TestSessionCookie:
         assert [session_cookies(answer) for answer in answers] == [[] for _ in answers]
         assert signed_in_as(client) == "Alicia"
 
-    # /api/general/cookie-set
-    # /api/use-session/unknown
+    # /core/api-server/general/cookie-set
+    # /core/api-server/use-session/unknown
     def test_is_not_set_for_a_session_that_does_not_exist(self, client: Any) -> None:
         client.cookies.set("session", "0123456789abcdef" * 4)
 
@@ -126,8 +130,8 @@ class TestSessionCookie:
         assert heading(response) == SIGN_IN_TITLE
         assert session_cookies(response) == []
 
-    # /api/general/cookie-set
-    # /api/use-session/ended
+    # /core/api-server/general/cookie-set
+    # /core/api-server/use-session/ended
     def test_is_not_set_for_a_session_that_has_ended(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -144,9 +148,34 @@ class TestSessionCookie:
         assert not stored(session_id)
         assert session_cookies(response) == []
 
+    # /core/api-server/general/cookie-set
+    # /core/api-browser/forget-session/cleared
+    # /core/api-browser/forget-session/forgotten
+    # /core/operations/forget-session/forgotten
+    @pytest.mark.parametrize("path", ["/sign-out", "/delete-account"])
+    def test_is_cleared_by_sign_out_and_by_the_deletion_of_the_account(
+        self, client: Any, path: str
+    ) -> None:
+        sign_up(client, "Alice")
+        assert "session" in client.cookies
+
+        client.post(path, json={})
+
+        assert "session" not in client.cookies
+
+    # /core/api-server/general/cookie-set
+    # /core/operations/delete-account/signed-out
+    def test_is_not_cleared_by_delete_my_account_signed_out(self, client: Any) -> None:
+        client.cookies.set("session", "0123456789abcdef" * 4)
+
+        response = client.post("/delete-account", json={})
+
+        assert redirect_of(response) == "/"
+        assert session_cookies(response) == []
+
 
 class TestCompression:
-    # /api/general/compressed
+    # /common/api-server/general/compressed
     @pytest.mark.parametrize(
         "ask",
         [
@@ -169,13 +198,21 @@ class TestCompression:
         assert compressed.status_code == plain.status_code
         assert compressed.text
 
+    # /common/api-server/general/compressed
+    def test_the_page_of_a_path_that_leads_nowhere_is_not(self, client: Any) -> None:
+        response = client.get("/nothing-here", headers={"Accept-Encoding": "gzip"})
+
+        assert response.status_code == 404
+        assert heading(response) == "Page not found"
+        assert "content-encoding" not in response.headers
+
 
 def errors_logged(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
     return [record for record in caplog.records if record.levelno >= logging.ERROR]
 
 
 class TestLog:
-    # /api/general/logged
+    # /common/api-server/general/logged
     def test_an_error_that_nothing_answers_is_logged_with_its_traceback(
         self, server: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -199,7 +236,7 @@ class TestLog:
         assert record.exc_info[1] is failure
         assert record.exc_info[2] is not None
 
-    # /api/general/logged
+    # /common/api-server/general/logged
     def test_a_refusal_and_a_page_not_found_log_none(
         self, client: Any, server: Any, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -221,9 +258,9 @@ class TestLog:
 
 
 class TestPurge:
-    # /api/purge/daily
-    # /api/purge/purged
-    # /api/general/logged
+    # /core/api-server/purge/daily
+    # /core/api-server/purge/purged
+    # /common/api-server/general/logged
     def test_runs_when_the_server_starts_then_every_24_hours_even_after_a_failure(
         self, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
     ) -> None:

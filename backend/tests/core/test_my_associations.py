@@ -427,7 +427,7 @@ class TestCreating:
 
     # /core/model/name/trimmed
     # /core/model/slug/format
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     @pytest.mark.parametrize(
         "body",
         [
@@ -451,7 +451,7 @@ class TestCreating:
         assert not leaves(response)
         assert names_listed(client) == ["Repair Café Belleville"]
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     # /core/model/name/trimmed
     @pytest.mark.parametrize("name", ["", " \t\n "])
     def test_an_empty_or_blank_name_shows_the_generic_error_message(

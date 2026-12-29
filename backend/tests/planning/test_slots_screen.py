@@ -179,6 +179,8 @@ class TestSlotsScreen:
         assert lines_of(section_of(page, "Créneaux hebdomadaires")) == ["Jeudi 10:00–13:00"]
 
     # /core/ui/page-sign-in
+    # /planning/operations/show-slots/signed-out
+    # /planning/operations/show-members-preferences/signed-out
     def test_signed_out_shows_sign_in(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
@@ -538,7 +540,7 @@ class TestAddingASlot:
 
         assert "Ce créneau existe déjà." in text
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     # /planning/ui/dialog-add-a-slot/submit/hours
     @pytest.mark.parametrize(
         "body",
@@ -687,7 +689,7 @@ class TestEditingASlot:
 
         assert "Ce créneau existe déjà." in text
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     # /planning/ui/dialog-edit-the-slot/submit/hours
     @pytest.mark.parametrize(
         "body",
@@ -2309,7 +2311,7 @@ class TestChoosingAMembersPreference:
 
         assert stored(planning) == {("Alice", THU, "possible")}
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     @pytest.mark.parametrize("body", [{"value": "maybe"}, {"value": None}, {}])
     def test_a_missing_or_invalid_value_shows_the_generic_error_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any], body: dict[str, Any]

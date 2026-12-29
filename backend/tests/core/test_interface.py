@@ -34,6 +34,9 @@ class TestHeader:
     # /home/ui/page-my-associations/header
     # /core/ui/component-header/home
     # /core/ui/component-header/menu
+    # /core/ui/component-header/show
+    # /core/ui/component-header/show/shown
+    # /core/operations/show-account/shown
     def test_signed_in_shows_my_associations_the_user_and_sign_out(self, client: Any) -> None:
         sign_up(client, "Alice")
 

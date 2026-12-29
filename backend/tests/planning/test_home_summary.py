@@ -935,16 +935,20 @@ class TestOk:
         assert GENERIC not in text
         assert bruno_lines(planning) == []
 
-    # /planning/operations/change-registration/other
-    # /home/ui/page-my-associations/acknowledge-click/other
-    def test_a_cancelled_registration_shows_the_generic_error(self, planning: Planning) -> None:
+    # /planning/operations/change-registration/already
+    # /home/ui/page-my-associations/acknowledge-click/already
+    # /home/ui/page-my-associations/show
+    def test_a_registration_already_cancelled_no_longer_shows(self, planning: Planning) -> None:
+        confirmed(planning, 1)
         registration = confirmed(planning, 5)
         planning.add_closure(day(5), day(5))
         planning.cancel(planning.bruno_client, registration)
 
-        text = shown_text(ok_on_summary(planning.bruno_client, planning.slug, registration["id"]))
+        response = ok_on_summary(planning.bruno_client, planning.slug, registration["id"])
 
-        assert GENERIC in text
+        assert GENERIC not in shown_text(response)
+        assert listed(patched(response)) == [entry(planning.bruno_client)]
+        assert bruno_lines(planning) == [confirmed_line(1)]
 
     # /planning/operations/change-registration/forbidden
     # /home/ui/page-my-associations/acknowledge-click/forbidden
@@ -981,7 +985,8 @@ class TestOk:
         assert GENERIC in text
         assert bruno_lines(planning) == [obsolete_line(5)]
 
-    # /api/general/signed-out
+    # /planning/operations/change-registration/signed-out
+    # /common/ui/general/signed-out
     def test_signed_out_leads_to_sign_in_and_changes_nothing(
         self, planning: Planning, new_client: Callable[[], Any]
     ) -> None:
@@ -1025,7 +1030,6 @@ class TestOk:
 
     # /home/ui/page-my-associations/show
     # /home/ui/page-my-associations/show/listed
-    # /home/ui/page-my-associations/current
     def test_lists_every_association_again_as_it_is_now(self, planning: Planning) -> None:
         registration = confirmed(planning, 5)
         planning.add_closure(day(5), day(5))
@@ -1085,11 +1089,7 @@ class TestAway:
         add_absence(planning.bruno_client, planning, day(2), day(2))
         proposed(planning, 2)
 
-        [line] = bruno_lines(planning)
-        assert line.startswith(f"{label(2)} Bruno ?{PROPOSED}")
-        lower = line.lower()
-        assert lower.index(PROPOSED.lower()) < lower.index("you're away that day.")
-        assert line.endswith(" ›")
+        assert bruno_lines(planning) == [f"{label(2)} Bruno ?{PROPOSED} You're away that day. ›"]
 
     # /home/operations/list-my-associations/away
     # /home/ui/page-my-associations/obsolete
@@ -1118,10 +1118,13 @@ class TestAway:
     # /home/ui/page-my-associations/away
     # /core/ui/component-header/language-change
     def test_in_french(self, planning: Planning) -> None:
-        add_absence(planning.bruno_client, planning, day(1), day(1))
+        add_absence(planning.bruno_client, planning, day(1), day(2))
         confirmed(planning, 1)
+        proposed(planning, 2)
         planning.bruno_client.cookies.set("language", "fr")
 
         assert bruno_lines(planning) == [
-            "jeu. 5 nov. 2026, 10:00–13:00 Bruno : absence prévue ce jour-là. ›"
+            "jeu. 5 nov. 2026, 10:00–13:00 Bruno : absence prévue ce jour-là. ›",
+            "ven. 6 nov. 2026, 10:00–13:00 Bruno ? : proposé, à confirmer ou annuler. "
+            "Absence prévue ce jour-là. ›",
         ]

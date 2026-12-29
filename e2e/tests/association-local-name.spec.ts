@@ -59,7 +59,8 @@ test.describe('Association: Change my name here', () => {
     await expect(line(page, 'Alicia')).toHaveCount(1)
   })
 
-  // /core/ui/dialog-my-name-here/submit/set
+  // /core/ui/dialog-my-name-here/use-display-name-click
+  // /core/ui/dialog-my-name-here/use-display-name-click/set
   test('"Use my display name" shows the display name again and says so', async ({
     page,
     request,

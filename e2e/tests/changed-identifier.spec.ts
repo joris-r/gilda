@@ -68,7 +68,7 @@ function main(page: Page) {
 }
 
 test.describe('Changed identifier: Association', () => {
-  // /api/general/ids
+  // /core/api-server/general/ids
   // /core/ui/general/manager
   test('Add a member from a screen opened before the change is refused, and the screen reloaded is unknown', async ({
     page,
@@ -90,7 +90,7 @@ test.describe('Changed identifier: Association', () => {
     await expect(page.getByText(UNKNOWN)).toBeVisible()
   })
 
-  // /api/general/ids
+  // /core/api-server/general/ids
   // /core/ui/dialog-delete-the-association/confirm-click/manager
   test('Delete from a screen opened before the change leads to the same URL, unknown, and deletes nothing', async ({
     page,
@@ -114,7 +114,7 @@ test.describe('Changed identifier: Association', () => {
 })
 
 test.describe('Changed identifier: Slots', () => {
-  // /api/general/ids
+  // /planning/api-server/general/ids
   // /planning/ui/general/manager
   test('Add a slot from a screen opened before the change is refused, and the screen reloaded is unknown', async ({
     page,
@@ -136,7 +136,7 @@ test.describe('Changed identifier: Slots', () => {
 })
 
 test.describe('Changed identifier: Schedule', () => {
-  // /api/general/ids
+  // /planning/api-server/general/ids
   // /planning/ui/dialog-occurrence-menu/show/member
   test('the menu of a screen opened before the change shows only its title and the generic error', async ({
     page,
@@ -164,7 +164,7 @@ test.describe('Changed identifier: My associations', () => {
     return main(page).getByRole('listitem').filter({ hasText: NAME })
   }
 
-  // /api/general/ids
+  // /planning/api-server/general/ids
   // /home/ui/page-my-associations/error
   // /home/ui/page-my-associations/acknowledge-click/member
   test('OK from a screen opened before the change shows the generic error in the association', async ({

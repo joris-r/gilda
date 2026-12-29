@@ -248,8 +248,8 @@ test.describe('Association: Remove from the association', () => {
     await expect(line(page, 'Alice')).toContainText(/manager/i)
   })
 
-  // /core/ui/dialog-remove-a-member/confirm-click/removed
-  // /core/operations/remove-member/removed
+  // /core/ui/dialog-remove-a-member/confirm-click/left
+  // /core/operations/remove-member/left
   test('a manager who removes themself is led to My associations', async ({ page, request }) => {
     await openAssociation(page, request, [['Zoé', 'manager']])
 

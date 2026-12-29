@@ -36,6 +36,7 @@ from tests.planning.conftest import (
     patched,
     patches,
     propose,
+    run_sql_rows,
     save_note,
     schedule_entries,
     schedule_shown,
@@ -103,6 +104,32 @@ def assert_taken_in_menu(response: Any, day: str, entry: str) -> None:
     assert not any("showModal" in script for script in scripts_of(response))
     assert not any("hidePopover" in script for script in scripts_of(response))
     assert day_in(schedule_entries(patched(response)), day) == entry
+
+
+def assert_done_in_menu(response: Any, day: str, entry: str) -> None:
+    """The menu closes without a message, and the weeks show again, with `entry` on `day`."""
+    text = shown_text(response)
+    for message in (GENERIC, TAKEN, PAST):
+        assert message not in text
+    assert any("hidePopover" in script for script in scripts_of(response)), response.text
+    assert day_in(schedule_entries(patched(response)), day) == entry
+
+
+def assert_done_from_a_confirmation(response: Any, day: str, entry: str) -> None:
+    """The confirmation closes, and the menu with it, as `assert_done_in_menu` says."""
+    assert_done_in_menu(response, day, entry)
+    closes = [s for s in scripts_of(response) if "dialog" in s and ".close()" in s]
+    assert closes, response.text
+
+
+def registrations_stored(planning: Planning) -> list[tuple[str, str]]:
+    """The registrations of the association, each as its id, which no screen shows, and its
+    status."""
+    rows = run_sql_rows(
+        "SELECT id, status FROM registration WHERE association_id = :id ORDER BY id",
+        id=planning.id,
+    )
+    return [(str(row[0]), str(row[1])) for row in rows]
 
 
 def thursday_planning(client: Any, new_client: Callable[[], Any]) -> tuple[Planning, str]:
@@ -319,7 +346,7 @@ class TestMenu:
         for present in ["Confirmer", "Annuler l'inscription…", "Annuler cette inscription ?"]:
             assert present in text
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     @pytest.mark.parametrize(
         "body",
         [
@@ -351,7 +378,8 @@ class TestMenu:
         assert GENERIC in text
         assert "Sign up" not in text
 
-    # /api/general/signed-out
+    # /planning/operations/show-occurrence/signed-out
+    # /common/ui/general/signed-out
     def test_signed_out_leads_to_sign_in(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning, thursday = thursday_planning(client, new_client)
 
@@ -1413,7 +1441,7 @@ class TestSignUp:
 
         assert GENERIC in text
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     @pytest.mark.parametrize("missing", ["date", "start", "end"])
     def test_a_missing_field_shows_the_generic_error(
         self, client: Any, new_client: Callable[[], Any], missing: str
@@ -1445,7 +1473,8 @@ class TestSignUp:
         assert "Week" not in response.text
         assert day_shown(client, planning.slug, thursday) == "[]"
 
-    # /api/general/signed-out
+    # /planning/operations/register/signed-out
+    # /common/ui/general/signed-out
     def test_signed_out_leads_to_sign_in_and_registers_no_one(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1455,6 +1484,102 @@ class TestSignUp:
 
         assert leaves(response)
         assert day_shown(client, planning.slug, thursday) == "[]"
+
+
+class TestHeld:
+    # /planning/operations/register/held
+    # /planning/ui/dialog-occurrence-menu/register-click/held
+    # /planning/ui/page-schedule/again
+    # /planning/ui/page-schedule/again/schedule
+    def test_signing_up_again_changes_nothing_and_answers_as_a_success(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday = thursday_planning(client, new_client)
+        planning.registered(planning.bruno_client, planning.bruno, thursday, "10:00", "13:00")
+        before = registrations_stored(planning)
+
+        response = sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00")
+
+        assert_done_in_menu(response, thursday, "[Bruno]")
+        assert registrations_stored(planning) == before
+
+    # /planning/operations/register/held
+    # /planning/ui/dialog-occurrence-menu/register-click/held
+    def test_a_registration_still_to_confirm_stays_so(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday, _ = proposed_to_bruno(client, new_client)
+        before = registrations_stored(planning)
+
+        response = sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00")
+
+        assert_done_in_menu(response, thursday, "[Bruno ?]")
+        assert registrations_stored(planning) == before
+
+    # /planning/operations/register/held
+    # /planning/ui/dialog-occurrence-menu/register-click/held
+    @pytest.mark.parametrize("confirmed", [False, True])
+    def test_a_manager_proposing_it_to_the_member_who_has_it_changes_nothing(
+        self, client: Any, new_client: Callable[[], Any], confirmed: bool
+    ) -> None:
+        planning, thursday = thursday_planning(client, new_client)
+        by = planning.bruno_client if confirmed else client
+        planning.registered(by, planning.bruno, thursday, "10:00", "13:00")
+        before = registrations_stored(planning)
+
+        response = propose_bruno(client, planning, thursday)
+
+        assert_done_in_menu(response, thursday, "[Bruno]" if confirmed else "[Bruno ?]")
+        assert registrations_stored(planning) == before
+
+    # /planning/operations/register/held
+    # /planning/operations/register/no-occurrence
+    # /planning/ui/dialog-occurrence-menu/register-click/no-occurrence
+    @pytest.mark.parametrize("gone", ["slot deleted", "closure"])
+    def test_signing_up_again_once_it_is_obsolete_shows_the_generic_error(
+        self, client: Any, new_client: Callable[[], Any], gone: str
+    ) -> None:
+        planning, thursday = thursday_planning(client, new_client)
+        planning.registered(planning.bruno_client, planning.bruno, thursday, "10:00", "13:00")
+        if gone == "closure":
+            planning.add_closure(thursday, thursday)
+        else:
+            planning.delete_slot(planning.slots[0])
+        before = registrations_stored(planning)
+
+        response = sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00")
+
+        assert GENERIC in shown_text(response)
+        assert registrations_stored(planning) == before
+
+    # /planning/operations/register/held
+    # /planning/operations/register/past
+    # /planning/ui/dialog-occurrence-menu/register-click/past
+    def test_signing_up_again_once_the_day_is_past_says_so(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday = thursday_planning(client, new_client)
+        planning.registered(planning.bruno_client, planning.bruno, thursday, "10:00", "13:00")
+        clock.move_to(after(thursday, 10))
+
+        response = sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00")
+
+        assert_only_past_in_menu(response, thursday)
+
+    # /planning/operations/register/held
+    # /planning/operations/register/self
+    def test_a_member_whose_registration_was_cancelled_signs_up_again(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday = thursday_planning(client, new_client)
+        registration = planning.registered(
+            planning.bruno_client, planning.bruno, thursday, "10:00", "13:00"
+        )
+        planning.cancel(planning.bruno_client, registration)
+
+        response = sign_up_for(planning.bruno_client, planning.slug, thursday, "10:00", "13:00")
+
+        assert_done_in_menu(response, thursday, "[Bruno]")
 
 
 def propose_bruno(as_client: Any, planning: Planning, day: str) -> Any:
@@ -1600,7 +1725,7 @@ class TestPropose:
         assert GENERIC in text
         assert day_shown(client, planning.slug, thursday) == "[]"
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     @pytest.mark.parametrize("missing", ["user_id", "date", "start", "end", "from"])
     def test_a_missing_field_shows_the_generic_error(
         self, client: Any, new_client: Callable[[], Any], missing: str
@@ -1634,7 +1759,8 @@ class TestPropose:
         assert "Week" not in response.text
         assert day_shown(client, planning.slug, thursday) == "[]"
 
-    # /api/general/signed-out
+    # /planning/operations/register/signed-out
+    # /common/ui/general/signed-out
     def test_signed_out_leads_to_sign_in_and_registers_no_one(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1690,21 +1816,36 @@ class TestConfirm:
         assert GENERIC in text
         assert day_shown(client, planning.slug, thursday) == "[Bruno ?]"
 
-    # /planning/operations/change-registration/other
-    # /planning/ui/general/other
-    def test_a_confirmed_registration_shows_the_generic_error(
+    # /planning/operations/change-registration/already
+    # /planning/ui/dialog-occurrence-menu/confirm-click/already
+    # /planning/ui/page-schedule/again
+    # /planning/ui/page-schedule/again/schedule
+    def test_a_registration_already_confirmed_answers_as_a_success(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
-        planning, thursday = thursday_planning(client, new_client)
-        registration = planning.registered(
-            planning.bruno_client, planning.bruno, thursday, "10:00", "13:00"
-        )
+        planning, thursday, registration = proposed_to_bruno(client, new_client)
+        confirm_registration(planning.bruno_client, planning.slug, registration["id"])
+        before = registrations_stored(planning)
 
-        text = shown_text(
-            confirm_registration(planning.bruno_client, planning.slug, registration["id"])
-        )
+        response = confirm_registration(planning.bruno_client, planning.slug, registration["id"])
 
-        assert GENERIC in text
+        assert_done_in_menu(response, thursday, "[Bruno]")
+        assert registrations_stored(planning) == before
+
+    # /planning/operations/change-registration/already
+    # /planning/ui/dialog-occurrence-menu/confirm-click/already
+    def test_so_does_one_already_confirmed_that_has_become_obsolete(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday, registration = proposed_to_bruno(client, new_client)
+        confirm_registration(planning.bruno_client, planning.slug, registration["id"])
+        planning.delete_slot(planning.slots[0])
+        before = registrations_stored(planning)
+
+        response = confirm_registration(planning.bruno_client, planning.slug, registration["id"])
+
+        assert_done_in_menu(response, thursday, "[Bruno obsolete]")
+        assert registrations_stored(planning) == before
 
     # /planning/operations/change-registration/other
     # /planning/ui/general/other
@@ -1760,7 +1901,8 @@ class TestConfirm:
         assert GENERIC in text
         assert day_shown(client, planning.slug, thursday) == "[Bruno ?]"
 
-    # /api/general/signed-out
+    # /planning/operations/change-registration/signed-out
+    # /common/ui/general/signed-out
     def test_signed_out_leads_to_sign_in_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -1937,17 +2079,50 @@ class TestCancelRegistration:
         assert GENERIC in text
         assert day_shown(client, planning.slug, thursday) == "[Bruno]"
 
-    # /planning/operations/change-registration/other
-    # /planning/ui/general/other
-    def test_a_cancelled_registration_shows_the_generic_error(
+    # /planning/operations/change-registration/already
+    # /planning/ui/dialog-cancel-the-registration/confirm-click/already
+    # /planning/ui/page-schedule/again
+    # /planning/ui/page-schedule/again/schedule
+    def test_a_registration_already_cancelled_answers_as_a_success(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday, registration = proposed_to_bruno(client, new_client)
+        planning.cancel(client, registration)
+        before = registrations_stored(planning)
+
+        response = cancel_registration(client, planning.slug, registration["id"])
+
+        assert_done_from_a_confirmation(response, thursday, "[~~Bruno~~]")
+        assert registrations_stored(planning) == before
+
+    # /planning/operations/change-registration/forbidden
+    # /planning/operations/change-registration/already
+    # /planning/ui/dialog-cancel-the-registration/confirm-click/forbidden
+    def test_another_volunteer_is_refused_one_already_cancelled_too(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         planning, _, registration = proposed_to_bruno(client, new_client)
         planning.cancel(client, registration)
+        before = registrations_stored(planning)
 
-        text = shown_text(cancel_registration(client, planning.slug, registration["id"]))
+        response = cancel_registration(planning.chloe_client, planning.slug, registration["id"])
 
-        assert GENERIC in text
+        assert GENERIC in shown_text(response)
+        assert registrations_stored(planning) == before
+
+    # /planning/operations/change-registration/past
+    # /planning/operations/change-registration/already
+    # /planning/ui/dialog-cancel-the-registration/confirm-click/past
+    def test_one_already_cancelled_of_a_past_day_says_the_day_is_past(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        planning, thursday, registration = proposed_to_bruno(client, new_client)
+        planning.cancel(client, registration)
+        clock.move_to(after(thursday, 10))
+
+        response = cancel_registration(client, planning.slug, registration["id"])
+
+        assert_only_past_in_menu(response, thursday)
 
     # /planning/operations/change-registration/unknown
     # /planning/ui/general/unknown
@@ -1974,7 +2149,8 @@ class TestCancelRegistration:
         assert GENERIC in text
         assert day_shown(client, planning.slug, thursday) == "[Bruno ?]"
 
-    # /api/general/signed-out
+    # /planning/operations/change-registration/signed-out
+    # /common/ui/general/signed-out
     def test_signed_out_leads_to_sign_in_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -2186,22 +2362,23 @@ class TestTakeOver:
         assert GENERIC in shown_text(response)
         assert day_shown(client, planning.slug, thursday) == "[Chloé]"
 
-    # /planning/operations/register/taken
-    def test_a_volunteer_cannot_take_over_their_own_registration(
+    # /planning/operations/register/held
+    # /planning/ui/dialog-replace-the-registration/confirm-click/held
+    def test_a_volunteer_taking_over_their_own_registration_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         planning, thursday = thursday_planning(client, new_client)
         registration = planning.registered(
             planning.bruno_client, planning.bruno, thursday, "10:00", "13:00"
         )
+        before = registrations_stored(planning)
 
         response = take_over(
             planning.bruno_client, planning, registration, planning.bruno, thursday
         )
-        text = shown_text(response)
 
-        assert TAKEN in text
-        assert day_shown(client, planning.slug, thursday) == "[Bruno]"
+        assert_done_from_a_confirmation(response, thursday, "[Bruno]")
+        assert registrations_stored(planning) == before
 
     # /planning/operations/register/taken
     # /planning/ui/dialog-replace-the-registration/confirm-click/taken
@@ -2267,12 +2444,12 @@ class TestTakeOver:
         assert day_shown(client, planning.slug, thursday) == "[Chloé]"
 
 
-class TestTakenConfirmationGone:
-    # /planning/operations/register/taken
-    # /planning/ui/dialog-replace-the-registration/confirm-click/taken
-    # /planning/ui/dialog-occurrence-menu/refused
-    # /planning/ui/page-schedule/new-day
-    def test_a_manager_giving_the_slot_to_the_member_now_holding_it_is_told_in_the_menu(
+class TestHeldSinceAConfirmationOpened:
+    # /planning/operations/register/held
+    # /planning/ui/dialog-replace-the-registration/confirm-click/held
+    # /planning/ui/page-schedule/again
+    # /planning/ui/page-schedule/again/schedule
+    def test_a_manager_giving_the_slot_to_the_member_now_holding_it_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         planning, thursday = thursday_planning(client, new_client)
@@ -2281,16 +2458,16 @@ class TestTakenConfirmationGone:
         )
         planning.cancel(planning.chloe_client, registration)
         planning.registered(planning.bruno_client, planning.bruno, thursday, "10:00", "13:00")
+        before = registrations_stored(planning)
 
         response = give(client, planning, registration, planning.bruno, thursday)
 
-        assert_taken_in_menu(response, thursday, "[Bruno]")
+        assert_done_from_a_confirmation(response, thursday, "[Bruno]")
+        assert registrations_stored(planning) == before
 
-    # /planning/operations/register/taken
-    # /planning/ui/dialog-replace-the-registration/confirm-click/taken
-    # /planning/ui/dialog-occurrence-menu/refused
-    # /planning/ui/page-schedule/new-day
-    def test_a_volunteer_taking_over_the_slot_they_now_hold_is_told_in_the_menu(
+    # /planning/operations/register/held
+    # /planning/ui/dialog-replace-the-registration/confirm-click/held
+    def test_a_volunteer_taking_over_the_slot_they_now_hold_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         planning, thursday = thursday_planning(client, new_client)
@@ -2299,12 +2476,14 @@ class TestTakenConfirmationGone:
         )
         planning.cancel(planning.chloe_client, registration)
         planning.registered(client, planning.bruno, thursday, "10:00", "13:00")
+        before = registrations_stored(planning)
 
         response = take_over(
             planning.bruno_client, planning, registration, planning.bruno, thursday
         )
 
-        assert_taken_in_menu(response, thursday, "[Bruno ?]")
+        assert_done_from_a_confirmation(response, thursday, "[Bruno ?]")
+        assert registrations_stored(planning) == before
 
 
 class TestTakenByAnotherMember:
@@ -2455,8 +2634,9 @@ class TestMove:
         assert day_in(schedule_entries(patched(response)), thursday) == "[Chloé]"
         assert not any("hidePopover" in script for script in scripts_of(response))
 
-    # /planning/operations/register/taken
-    def test_a_registration_cannot_be_given_to_its_own_member(
+    # /planning/operations/register/held
+    # /planning/ui/dialog-replace-the-registration/confirm-click/held
+    def test_a_registration_given_to_its_own_member_changes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
         planning, thursday = thursday_planning(client, new_client)
@@ -2464,11 +2644,12 @@ class TestMove:
             planning.chloe_client, planning.chloe, thursday, "10:00", "13:00"
         )
 
-        response = give(client, planning, registration, planning.chloe, thursday)
-        text = shown_text(response)
+        before = registrations_stored(planning)
 
-        assert TAKEN in text
-        assert day_shown(client, planning.slug, thursday) == "[Chloé]"
+        response = give(client, planning, registration, planning.chloe, thursday)
+
+        assert_done_from_a_confirmation(response, thursday, "[Chloé]")
+        assert registrations_stored(planning) == before
 
     # /planning/operations/register/taken
     def test_replacing_another_occurrences_registration_does_not_free_this_one(

@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from gilda.app import create_app
-from tests.conftest import browser_of, clock
+from tests.conftest import VIEWER, browser_of, clock
 from tests.core.conftest import (
     email_count,
     email_of_length,
@@ -216,13 +216,17 @@ class Action:
         world: World,
         signals: dict[str, Any] | None = None,
         slug: str | None = None,
+        viewer: str | None = None,
         **changed: str,
     ) -> Any:
+        """Runs the action on `as_client`; `viewer`, the id of the user its page was loaded for,
+        when it matters."""
         path = self.path(world, slug, **changed)
+        headers = {} if viewer is None else {VIEWER: viewer}
         sent = self.signals(world) if signals is None else signals
         if self.method == "GET":
-            return as_client.get(path, params=sent)
-        return as_client.post(path, json=sent)
+            return as_client.get(path, params=sent, headers=headers)
+        return as_client.post(path, json=sent, headers=headers)
 
 
 _BROKEN = ["Fête\nNoël", "Fête\n", "\nFête", "\r\n"]
@@ -728,7 +732,42 @@ def test_each_action_succeeds_with_what_its_screen_sends(action: Action, world: 
     assert world.unchanged() == (name in UNSEEN)
 
 
-# /api/general/signed-out
+# /common/ui/general/signed-out
+# /core/operations/delete-account/signed-out
+# /core/operations/set-password/signed-out
+# /core/operations/change-display-name/signed-out
+# /core/operations/create-association/signed-out
+# /core/operations/update-association/signed-out
+# /core/operations/delete-association/signed-out
+# /core/operations/add-member/signed-out
+# /core/operations/change-role/signed-out
+# /core/operations/remove-member/signed-out
+# /core/operations/send-invitation/signed-out
+# /core/operations/set-local-name/signed-out
+# /planning/operations/add-slot/signed-out
+# /planning/operations/edit-slot/signed-out
+# /planning/operations/delete-slot/signed-out
+# /planning/operations/add-closure/signed-out
+# /planning/operations/edit-closure/signed-out
+# /planning/operations/delete-closure/signed-out
+# /planning/operations/set-planning-period/signed-out
+# /planning/operations/clear-planning-period/signed-out
+# /planning/operations/set-preference/signed-out
+# /planning/operations/create-share-link/signed-out
+# /planning/operations/revoke-share-link/signed-out
+# /planning/operations/add-absence/signed-out
+# /planning/operations/edit-absence/signed-out
+# /planning/operations/delete-absence/signed-out
+# /planning/operations/cancel-registrations/signed-out
+# /planning/operations/set-note/signed-out
+# /planning/operations/delete-note/signed-out
+# /planning/operations/get-schedule/signed-out
+# /planning/operations/show-occurrence/signed-out
+# /planning/operations/register/signed-out
+# /planning/operations/change-registration/signed-out
+# /planning/operations/remove-member/signed-out
+# /planning/operations/delete-account/signed-out
+# /planning/operations/delete-association/signed-out
 @pytest.mark.parametrize("action", _rows(lambda a: a.user))
 def test_signed_out_an_action_leads_to_sign_in_and_changes_nothing(
     action: Action, refusing: World
@@ -744,6 +783,47 @@ def test_signed_out_an_action_leads_to_sign_in_and_changes_nothing(
     assert refusing.unchanged()
     if action.kept_nothing:
         action.kept_nothing(refusing, signals)
+
+
+# /core/api-server/general/viewer
+# /core/api-server/use-session/other-user
+# /core/operations/use-session/other-user
+# /common/ui/general/signed-out
+# /planning/ui/page-schedule/new-day
+@pytest.mark.parametrize("action", _rows(lambda a: a.user))
+def test_an_action_of_a_page_loaded_for_another_user_leads_to_slash_and_changes_nothing(
+    action: Action, world: World
+) -> None:
+    """The page was loaded for Bruno; Alice has signed in since, in the same browser."""
+    as_client = _signed_in(action, world)
+    session_id = as_client.cookies["session"]
+    signals = action.signals(world)
+
+    response = action.run(as_client, world, signals, viewer=world.bruno_id)
+
+    if action.method == "GET":
+        assert response.status_code == 401
+    else:
+        assert redirect_of(response) == "/"
+    assert as_client.cookies.get("session") == session_id
+    assert signed_in_as(as_client) == "Alice"
+    assert world.unchanged()
+    if action.kept_nothing:
+        action.kept_nothing(world, signals)
+
+
+# /core/api-server/use-session/other-user
+# /core/operations/use-session/other-user
+@pytest.mark.parametrize("key", ["sign out", "sign in", "sign in by code"])
+def test_sign_out_and_the_sign_ins_act_on_the_session_whatever_the_user_of_the_page(
+    key: str, bare_world: World
+) -> None:
+    session_id = bare_world.alice.cookies["session"]
+
+    response = ACTIONS[key].run(bare_world.alice, bare_world, viewer=bare_world.bruno_id)
+
+    assert leaves(response)
+    assert not stored(session_id)
 
 
 def _brief(value: Any) -> str:
@@ -775,7 +855,7 @@ def _malformed_rows() -> list[Any]:
     ]
 
 
-# /api/general/malformed
+# /common/api-server/general/malformed
 # /core/model/name/long
 # /core/model/name/line
 # /core/model/email/long
@@ -788,7 +868,7 @@ def test_an_input_missing_or_not_of_its_type_is_refused_and_changes_nothing(
     _assert_refused(action, changes, refusing)
 
 
-# /api/general/malformed
+# /common/api-server/general/malformed
 # /core/model/name/line
 # /planning/model/label/line
 # /core/model/name/line-break
@@ -850,6 +930,7 @@ def test_every_name_signal_says_how_a_screen_shows_it() -> None:
 
 
 # /core/model/name/trimmed
+# /core/api-server/general/trimmed
 @pytest.mark.parametrize(("action", "signal"), _name_rows())
 def test_a_name_given_is_stored_as_its_trimmed_form(
     action: Action, signal: str, bare_world: World
@@ -935,6 +1016,7 @@ def _id_rows() -> list[Any]:
 # /planning/operations/delete-absence/unknown
 # /planning/operations/change-registration/unknown
 # /planning/ui/general/unknown
+# /planning/api-server/general/ids
 @pytest.mark.parametrize(("action", "name"), _id_rows())
 def test_an_id_that_is_no_id_is_refused_and_changes_nothing(
     action: Action, name: str, refusing: World
@@ -983,6 +1065,7 @@ def _member_rows() -> list[Any]:
 # /core/operations/send-invitation/not-member
 # /planning/operations/set-preference/not-member
 # /planning/operations/register/not-member
+# /core/api-server/general/ids
 @pytest.mark.parametrize(("action", "value"), _member_rows())
 def test_a_member_given_that_is_no_user_is_refused_and_changes_nothing(
     action: Action, value: Any, refusing: World
@@ -1075,10 +1158,10 @@ def noon_world(client: Any, new_client: Callable[[], Any]) -> World:
     return World(client, new_client)
 
 
-# /api/use-session/request
-# /api/use-session/ended
+# /core/api-server/use-session/request
+# /core/api-server/use-session/ended
 # /core/operations/use-session/ended
-# /api/general/signed-out
+# /common/ui/general/signed-out
 @pytest.mark.parametrize("action", _rows(lambda a: a.user))
 def test_a_shared_session_6_hours_old_is_signed_out_and_its_action_changes_nothing(
     action: Action, noon_world: World
@@ -1144,8 +1227,8 @@ def _cross_site_rows() -> list[Any]:
     return rows
 
 
-# /api/general/action
-# /api/general/cross-site
+# /common/api-server/general/action
+# /common/api-server/general/cross-site
 @pytest.mark.parametrize(("action", "browser"), _cross_site_rows())
 def test_an_action_requested_from_another_site_is_refused_and_changes_nothing(
     action: Action, browser: str, refusing: World, server: Any

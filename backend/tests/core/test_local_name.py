@@ -4,6 +4,7 @@ from typing import Any
 from tests.core.conftest import (
     add_member,
     create_association,
+    redirect_of,
     set_local_name,
     shown_text,
     sign_up,
@@ -35,6 +36,7 @@ def with_bruno(client: Any) -> dict[str, Any]:
 
 class TestSetting:
     # /core/operations/set-local-name/set
+    # /core/ui/dialog-my-name-here/submit
     # /core/ui/dialog-my-name-here/submit/set
     def test_a_name_given_becomes_the_member_name_and_says_so(self, client: Any) -> None:
         association = with_bruno(client)
@@ -58,8 +60,8 @@ class TestSetting:
         assert "Bruno" in names_shown(client, association)
 
     # /core/operations/set-local-name/set
-    # /core/ui/dialog-my-name-here/submit
-    # /core/ui/dialog-my-name-here/submit/set
+    # /core/ui/dialog-my-name-here/use-display-name-click
+    # /core/ui/dialog-my-name-here/use-display-name-click/set
     def test_use_my_display_name_gives_it_back_and_says_so(self, client: Any) -> None:
         association = managed(client)
         shown_text(set_local_name(client, association["slug"], "Alicia"))
@@ -131,6 +133,20 @@ class TestSame:
                 assert f"You are {name} here." in text, same
                 assert TAKEN not in text
                 assert names_shown(client, association) == [name, "Bruno", "Chloé"]
+
+    # /core/operations/set-local-name/same
+    # /core/ui/dialog-my-name-here/use-display-name-click
+    # /core/ui/dialog-my-name-here/use-display-name-click/same
+    def test_use_my_display_name_when_they_have_it_already_answers_as_a_success(
+        self, client: Any
+    ) -> None:
+        association = with_bruno(client)
+
+        text = shown_text(set_local_name(client, association["slug"], None))
+
+        assert "You are Alice here." in text
+        assert TAKEN not in text
+        assert names_shown(client, association) == ["Alice", "Bruno", "Chloé"]
 
     # /core/operations/set-local-name/same
     # /core/operations/set-local-name/set
@@ -209,7 +225,8 @@ class TestTaken:
         assert names_shown(client, association) == ["Bruno", "Brunette"]
 
     # /core/operations/set-local-name/taken
-    # /core/ui/dialog-my-name-here/submit
+    # /core/ui/dialog-my-name-here/use-display-name-click
+    # /core/ui/dialog-my-name-here/use-display-name-click/taken
     def test_use_my_display_name_is_refused_when_another_member_has_it(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -225,6 +242,18 @@ class TestTaken:
 
 
 class TestRefused:
+    # /core/ui/dialog-my-name-here/use-display-name-click/name
+    def test_use_my_display_name_signed_out_leads_to_slash_and_changes_nothing(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        association = managed(client)
+        shown_text(set_local_name(client, association["slug"], "Alicia"))
+
+        response = set_local_name(new_client(), association["slug"], None)
+
+        assert redirect_of(response) == "/"
+        assert names_shown(client, association) == ["Alicia"]
+
     # /core/operations/set-local-name/member
     # /core/ui/general/member
     def test_a_user_who_is_not_a_member_changes_nothing(

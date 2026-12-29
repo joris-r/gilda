@@ -32,6 +32,7 @@ def assert_is_event_stream(response: Any) -> None:
 
 class TestSignIn:
     # /core/ui/page-sign-in/title
+    # /home/operations/list-my-associations/signed-out
     def test_is_titled_sign_in_or_create_an_account(self, client: Any) -> None:
         response = client.get("/")
 
@@ -188,7 +189,7 @@ class TestSignIn:
 
 
 class TestLeadsToSignIn:
-    # /api/general/signed-out
+    # /common/ui/general/signed-out
     # /core/ui/component-header/sign-out
     # /core/ui/component-header/sign-out-click
     def test_sign_out_leads_to_slash_signed_out(self, client: Any) -> None:

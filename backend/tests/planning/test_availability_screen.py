@@ -231,6 +231,7 @@ class TestMyPreferences:
         assert text_of(section_of(page, "Mes préférences")) == "Mes préférences Aucun"
 
     # /core/ui/page-sign-in
+    # /planning/operations/show-availability/signed-out
     def test_signed_out_shows_sign_in(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
@@ -452,7 +453,7 @@ class TestChoosingAPreference:
 
         assert stored(planning) == {("Alice", THU, "possible")}
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     @pytest.mark.parametrize("body", [{"value": "maybe"}, {"value": None}, {}])
     def test_a_missing_or_invalid_value_shows_the_generic_error_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any], body: dict[str, Any]
@@ -1689,7 +1690,7 @@ class TestSavingTheNote:
 
     # /planning/operations/set-note/set
     # /planning/model/note-text/trimmed
-    # /api/general/trimmed
+    # /planning/api-server/general/trimmed
     @pytest.mark.parametrize(
         "padded",
         [
@@ -1846,7 +1847,7 @@ class TestSavingTheNote:
         assert NOTE_LONG not in text
         assert notes_stored(planning)[planning.bruno["id"]] == emojis
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     @pytest.mark.parametrize("body", [{}, {"text": None}, {"text": 3}])
     def test_a_missing_or_invalid_text_shows_the_generic_error_and_changes_nothing(
         self, client: Any, new_client: Callable[[], Any], body: dict[str, Any]

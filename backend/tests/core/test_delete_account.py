@@ -46,7 +46,8 @@ def test_delete_my_account_leads_to_sign_in(client: Any) -> None:
     assert signed_in_as(client) is None
 
 
-# /api/general/signed-out
+# /core/operations/delete-account/signed-out
+# /common/ui/general/signed-out
 def test_delete_my_account_when_already_signed_out_leads_to_sign_in(client: Any) -> None:
     response = delete_account(client)
 

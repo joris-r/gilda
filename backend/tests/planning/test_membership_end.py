@@ -10,7 +10,14 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from tests.conftest import clock
-from tests.core.conftest import leaves, remove_member, shown_text, sign_in
+from tests.core.conftest import (
+    change_role,
+    leaves,
+    redirect_of,
+    remove_member,
+    shown_text,
+    sign_in,
+)
 from tests.core.test_session_in_flight import hold
 from tests.planning.conftest import (
     WEEKDAYS,
@@ -252,6 +259,30 @@ def held_by(planning: Planning, user: dict[str, Any], day: str) -> tuple[str, li
     holds."""
     tables = ("preference", "absence", "note")
     return registration_on(planning, day), [rows_held(table, user) for table in tables]
+
+
+# /planning/operations/remove-member/left
+# /core/operations/remove-member/left
+def test_a_manager_who_removes_themself_loses_what_they_hold_from_today_on(
+    client: Any, new_client: Callable[[], Any]
+) -> None:
+    paris = ZoneInfo("Europe/Paris")
+    clock.move_to(datetime.combine(clock.today("Europe/Paris"), time(12), paris))
+    planning = Planning(client, new_client)
+    planning.add_slot("thursday", *THURSDAY)
+    change_role(planning.alice_client, planning.slug, planning.bruno["id"], "manager")
+    past, upcoming, others = (day_of_week("thursday", weeks) for weeks in (1, 3, 4))
+    planning.registered(planning.bruno_client, planning.bruno, past, *THURSDAY)
+    gives_all(planning, planning.bruno_client, planning.bruno, upcoming)
+    gives_all(planning, planning.chloe_client, planning.chloe, others)
+    clock.shift(timedelta(weeks=2))
+
+    response = remove_member(planning.bruno_client, planning.slug, planning.bruno["id"])
+
+    assert redirect_of(response) == "/"
+    assert held_by(planning, planning.bruno, upcoming) == ("[~~Bruno~~]", [0, 0, 0])
+    assert registration_on(planning, past) == "[Bruno]"
+    assert held_by(planning, planning.chloe, others) == ("[Chloé]", [1, 1, 1])
 
 
 # /planning/operations/remove-member/manager

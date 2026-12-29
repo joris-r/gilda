@@ -182,6 +182,7 @@ const INVALID = 'This link is no longer valid.'
 test.describe('Shared schedule: once today changes', () => {
   // /planning/ui/page-shared-schedule/new-day
   // /planning/ui/page-schedule/new-day
+  // /planning/ui/page-shared-schedule/day
   test('it shows what changed elsewhere without a reload, with the weeks shown', async ({
     page,
     request,

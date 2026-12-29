@@ -169,6 +169,7 @@ class TestScheduleHeader:
         assert current_tabs(page) == ["Planning"]
 
     # /core/ui/page-sign-in
+    # /planning/operations/get-schedule/signed-out
     def test_signed_out_shows_sign_in(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 
@@ -1223,7 +1224,7 @@ class TestWeeksAgain:
         assert headings_of(schedule_entries(manager.text)) == WEEKS_OPENED
         assert schedule_entries(manager.text) == schedule_entries(volunteer.text)
 
-    # /api/general/signed-out
+    # /planning/operations/get-schedule/signed-out
     def test_signed_out_is_refused_as_such(
         self, thursdays_on_now: Planning, new_client: Callable[[], Any]
     ) -> None:
@@ -1245,7 +1246,7 @@ class TestWeeksAgain:
         # Raw: no part of the schedule leaks, in an attribute either.
         assert "Week" not in response.text
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     # /planning/model/date-range/order
     def test_reversed_dates_are_refused_otherwise(self, thursdays_on_now: Planning) -> None:
         response = weeks_again(
@@ -1528,7 +1529,7 @@ class TestMoreWeeks:
         assert day_in(entries, late_saturday) == "Closed Fête"
 
     # /planning/model/date-range/order
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     def test_shown_weeks_that_end_before_they_start_are_refused(
         self, thursdays_on_now: Planning
     ) -> None:
@@ -1553,7 +1554,7 @@ class TestMoreWeeks:
         assert headings_of(schedule_entries(patched(response)))[-1] == "Semaine 1"
         assert "Plus de semaines" in text
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     @pytest.mark.parametrize(
         "body",
         [
@@ -1593,7 +1594,8 @@ class TestMoreWeeks:
         assert "Bruno" not in response.text
         assert "Week" not in response.text
 
-    # /api/general/signed-out
+    # /planning/operations/get-schedule/signed-out
+    # /common/ui/general/signed-out
     def test_signed_out_leads_to_sign_in(self, client: Any, new_client: Callable[[], Any]) -> None:
         planning = Planning(client, new_client)
 

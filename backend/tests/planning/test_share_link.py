@@ -280,7 +280,8 @@ class TestCreatingAShareLink:
         assert share_link_shown(client, planning.slug) is None
         assert "None" in share_section(client, planning.slug)
 
-    # /api/general/signed-out
+    # /planning/operations/create-share-link/signed-out
+    # /common/ui/general/signed-out
     def test_signed_out_leads_to_sign_in_and_creates_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -344,7 +345,8 @@ class TestRevokingTheShareLink:
 
         assert shows_the_schedule(token, new_client())
 
-    # /api/general/signed-out
+    # /planning/operations/revoke-share-link/signed-out
+    # /common/ui/general/signed-out
     def test_signed_out_leads_to_sign_in_and_revokes_nothing(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -543,6 +545,8 @@ class TestSharedScheduleHeader:
         assert "Français" in text_of(header)
 
     # /core/ui/component-header/shared
+    # /core/ui/component-header/show/signed-out
+    # /core/operations/show-account/signed-out
     def test_signed_in_it_shows_the_same_without_the_users_menu(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -719,7 +723,7 @@ class TestSharedMoreWeeks:
         assert headings and all(h.startswith("Semaine ") for h in headings)
         assert "Plus de semaines" in text
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     @pytest.mark.parametrize(
         "body",
         [
@@ -871,7 +875,7 @@ class TestSharedWeeksAgain:
         # Raw: no part of the schedule leaks, in an attribute either.
         assert "Week" not in response.text
 
-    # /api/general/malformed
+    # /common/api-server/general/malformed
     # /planning/ui/page-shared-schedule/new-day
     # /planning/model/date-range/order
     def test_reversed_dates_fail_without_saying_it_is_gone(

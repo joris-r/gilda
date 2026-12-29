@@ -188,7 +188,7 @@ class TestStaysDeleted:
 
 class TestEndedMeanwhile:
     # /core/operations/set-password/signed-out
-    # /core/ui/general/signed-out
+    # /common/ui/general/signed-out
     def test_a_password_set_by_a_session_signed_out_meanwhile_is_not_set(
         self, server: Any, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -205,7 +205,7 @@ class TestEndedMeanwhile:
     # /core/operations/delete-account/signed-out
     # /core/operations/change-display-name/signed-out
     # /core/operations/create-association/signed-out
-    # /core/ui/general/signed-out
+    # /common/ui/general/signed-out
     @pytest.mark.parametrize(
         ("path", "signals"),
         [

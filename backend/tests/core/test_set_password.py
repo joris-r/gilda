@@ -20,6 +20,7 @@ from tests.core.conftest import (
     signed_in_as,
     signs_in_by_code,
     unique_email,
+    unique_slug,
 )
 from tests.core.test_sign_in_code import manager_with_member
 from tests.page import (
@@ -30,6 +31,7 @@ from tests.page import (
     fields_labelled,
     labels_of,
     parse,
+    text_of,
     user_menu_button,
     user_menu_entries,
 )
@@ -155,6 +157,8 @@ class TestMenu:
     # /core/ui/component-header/password-entry
     # /core/ui/component-header/delete-entry
     # /core/ui/component-header/sign-out
+    # /core/ui/component-header/show/shown
+    # /core/operations/show-account/shown
     def test_with_a_password_the_menu_offers_change_my_password(self, client: Any) -> None:
         sign_up(client, "Alice")
 
@@ -169,6 +173,8 @@ class TestMenu:
 
     # /core/ui/component-header/menu
     # /core/ui/component-header/password-entry
+    # /core/ui/component-header/show/shown
+    # /core/operations/show-account/shown
     def test_without_a_password_the_menu_offers_set_a_password(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:
@@ -217,7 +223,7 @@ class TestDialog:
         fields = fields_labelled(dialog.html, "Current password")
         assert [field.get("type") for field in fields] == ["password"]
 
-    # /api/use-session/used
+    # /core/api-server/use-session/used
     # /core/ui/dialog-password/proof
     # /core/ui/dialog-password/current
     def test_granted_change_my_password_shows_no_proof(
@@ -255,6 +261,57 @@ class TestDialog:
         assert ask(chloe_email) not in dialog.text
         assert buttons_named(dialog.html, "Send me a code") == []
         assert labels_of(dialog.html) == ["New password"]
+
+
+def offers(page: str, entry: str) -> bool:
+    """Whether `page` offers the password dialog of the menu entry `entry`: it then has "Not now"
+    in place of "Cancel"."""
+    dialog = password_dialog(page, entry).html
+    not_now, cancel = (len(buttons_named(dialog, name)) for name in ("Not now", "Cancel"))
+    assert not_now + cancel == 1, dialog
+    return not_now == 1
+
+
+class TestOffer:
+    # /core/ui/component-header/offer
+    # /core/operations/show-account/shown
+    # /core/ui/dialog-password/cancel
+    def test_only_the_first_page_after_a_sign_in_by_code_offers_a_password(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        chloe, _ = chloe_signed_in_by_code(client, new_client)
+
+        assert offers(chloe.get("/").text, "Set a password")
+        assert not offers(chloe.get("/").text, "Set a password")
+
+    # /core/ui/component-header/offer
+    # /core/ui/dialog-password/proof
+    def test_a_first_page_opened_15_minutes_after_the_sign_in_asks_a_proof(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        alice_granted(client, new_client)
+        clock.shift(GRANT)
+
+        page = client.get("/").text
+
+        assert offers(page, "Change my password")
+        assert labels_of(password_dialog(page, "Change my password").html) == [
+            "Current password",
+            "New password",
+        ]
+
+    # /core/ui/page-unknown-association/in-place
+    # /core/ui/component-header/offer
+    @pytest.mark.parametrize("screen", ["", "/slots", "/availability", "/association"])
+    def test_unknown_association_as_the_first_page_makes_the_offer(
+        self, client: Any, new_client: Callable[[], Any], screen: str
+    ) -> None:
+        chloe, _ = chloe_signed_in_by_code(client, new_client)
+
+        page = chloe.get(f"/association/{unique_slug()}{screen}").text
+
+        assert "This association does not exist or you are not a member." in text_of(page)
+        assert offers(page, "Set a password")
 
 
 class TestSendCode:

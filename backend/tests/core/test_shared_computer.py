@@ -39,9 +39,9 @@ def account(new_client: Callable[[], Any], name: str = "Alice") -> str:
 
 
 class TestSharedSignIn:
-    # /api/use-session/request
-    # /api/use-session/used
-    # /api/use-session/ended
+    # /core/api-server/use-session/request
+    # /core/api-server/use-session/used
+    # /core/api-server/use-session/ended
     # /core/operations/sign-in/signed-in
     # /core/operations/use-session/ended
     # /core/ui/page-sign-in/password-submit
@@ -57,6 +57,21 @@ class TestSharedSignIn:
         clock.shift(timedelta(hours=5, minutes=59))
         assert signed_in_as(client) == "Alice"
         clock.shift(timedelta(minutes=2))
+
+        assert signed_in_as(client) is None
+        assert not stored(session_id)
+
+    # /core/api-server/use-session/request
+    def test_a_path_that_leads_nowhere_leaves_an_ended_session_stored(
+        self, client: Any, new_client: Callable[[], Any]
+    ) -> None:
+        email = account(new_client)
+        assert leaves(sign_in(client, email, shared=True))
+        session_id = client.cookies["session"]
+        clock.shift(timedelta(hours=6, minutes=1))
+
+        assert client.get("/nothing-here").status_code == 404
+        assert stored(session_id)
 
         assert signed_in_as(client) is None
         assert not stored(session_id)
@@ -172,7 +187,7 @@ class TestSharedExpiry:
 
 class TestUnknownSession:
     # /core/operations/use-session/unknown
-    # /api/use-session/unknown
+    # /core/api-server/use-session/unknown
     def test_a_session_id_that_no_session_has_is_signed_out(
         self, client: Any, new_client: Callable[[], Any]
     ) -> None:

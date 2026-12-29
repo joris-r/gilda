@@ -204,7 +204,6 @@ test.describe('Association: a form opened again', () => {
     ['Escape', (page: Page) => page.keyboard.press('Escape')],
   ] as const) {
     // /common/ui/general/failure
-    // /core/ui/page-association/error
     test(`${way} leaves no generic error of a failed try on the page`, async ({
       page,
       request,
