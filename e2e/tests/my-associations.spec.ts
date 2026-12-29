@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import {
   addClosure,
   addSlot,
+  changeIdentifierElsewhere,
   clearPeriod,
   createAssociation,
   setPeriod,
@@ -164,7 +165,7 @@ test.describe('Registrations summary', () => {
     await expect(error).toHaveCount(0)
   })
 
-  // @dev43:unsure
+  // /home/ui/page-my-associations/acknowledge-click/member
   // /home/ui/page-my-associations/acknowledge-click/cancel
   // /home/ui/page-my-associations/show/listed
   test('the error of an OK refused in an association goes once OK works in another', async ({
@@ -173,37 +174,38 @@ test.describe('Registrations summary', () => {
   }) => {
     await signedIn(page, request)
     const thursday = nextThursday().iso
+    const slugs: Record<string, string> = {}
     for (const name of ['Jardin partagé', 'Repair Café']) {
       const slug = await createAssociation(page.request, name)
+      slugs[name] = slug
       await addSlot(page.request, slug, 'thursday', '10:00', '13:00')
       await signUpFor(page.request, slug, thursday, '10:00', '13:00')
       await addClosure(page.request, slug, thursday, thursday)
     }
-    const okIn = (on: Page, name: string) =>
-      on
+    const okIn = (name: string) =>
+      page
         .locator('main')
         .getByRole('listitem')
         .filter({ hasText: name })
         .getByRole('button', { name: 'OK', exact: true })
     await page.goto('/')
     await datastarReady(page)
-    // Another tab cancels it first, so that this one is refused.
-    const other = await page.context().newPage()
-    await other.goto('/')
-    await datastarReady(other)
-    await okIn(other, 'Jardin partagé').click()
-    await expect(okIn(other, 'Jardin partagé')).toHaveCount(0)
-    await other.close()
+    // The page keeps the former identifier, so that its OK is refused.
+    await changeIdentifierElsewhere(page, slugs['Jardin partagé'])
     const error = jardin(page).getByText(GENERIC).filter({ visible: true })
-    await okIn(page, 'Jardin partagé').click()
+    await okIn('Jardin partagé').click()
     await expect(error).toBeVisible()
 
-    await okIn(page, 'Repair Café').click()
+    await okIn('Repair Café').click()
 
-    await expect(okIn(page, 'Repair Café')).toHaveCount(0)
+    await expect(okIn('Repair Café')).toHaveCount(0)
     await expect(jardin(page)).toBeVisible()
     await expect(error).toHaveCount(0)
-    await expect(okIn(page, 'Jardin partagé')).toHaveCount(0)
+
+    // Shown again with its new identifier, its OK works.
+    await okIn('Jardin partagé').click()
+
+    await expect(okIn('Jardin partagé')).toHaveCount(0)
   })
 })
 

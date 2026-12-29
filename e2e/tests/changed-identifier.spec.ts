@@ -4,9 +4,9 @@ import {
   createAssociation,
   signUpFor,
   addClosure,
+  changeIdentifierElsewhere,
   signedIn,
   uniqueEmail,
-  uniqueSlug,
   datastarReady,
 } from './helpers'
 
@@ -23,27 +23,6 @@ function thursday(weeksAhead: number) {
   day.setDate(day.getDate() - ((day.getDay() + 6) % 7) + 7 * weeksAhead + 3)
   const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
   return { iso, label: `${WEEKDAYS[day.getDay()]} ${day.getDate()} ${MONTHS[day.getMonth()]}` }
-}
-
-/** Another tab of the association's manager changes its identifier, as Association does, and the
- * `page` already open keeps showing the former one; returns the new identifier. */
-async function changeIdentifierElsewhere(page: Page, slug: string) {
-  const changed = uniqueSlug()
-  const other = await page.context().newPage()
-  await other.goto(`/association/${slug}/association`)
-  await datastarReady(other)
-  await other
-    .getByRole('button', { name: 'Change the association identifier', exact: true })
-    .click()
-  const dialog = other.getByRole('dialog', {
-    name: 'Change the association identifier',
-    exact: true,
-  })
-  await dialog.getByLabel('Association identifier').fill(changed)
-  await dialog.getByRole('button', { name: 'Save' }).click()
-  await expect(other).toHaveURL(new RegExp(`/association/${changed}/association$`))
-  await other.close()
-  return changed
 }
 
 /** Alice signs in on `page`, creates an association and opens `screen` of it; returns its slug. */

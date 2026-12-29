@@ -228,6 +228,27 @@ export async function createAssociation(
   return slug
 }
 
+/** Another tab of the association's manager changes its identifier, as Association does, and the
+ * `page` already open keeps showing the former one; returns the new identifier. */
+export async function changeIdentifierElsewhere(page: Page, slug: string) {
+  const changed = uniqueSlug()
+  const other = await page.context().newPage()
+  await other.goto(`/association/${slug}/association`)
+  await datastarReady(other)
+  await other
+    .getByRole('button', { name: 'Change the association identifier', exact: true })
+    .click()
+  const dialog = other.getByRole('dialog', {
+    name: 'Change the association identifier',
+    exact: true,
+  })
+  await dialog.getByLabel('Association identifier').fill(changed)
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(other).toHaveURL(new RegExp(`/association/${changed}/association$`))
+  await other.close()
+  return changed
+}
+
 /** Adds a member with "Add a member" on Association. */
 export async function addMember(
   api: APIRequestContext,
