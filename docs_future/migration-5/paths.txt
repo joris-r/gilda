@@ -9,8 +9,10 @@
 /api/general/ids -> /core/api-server/general/ids, /planning/api-server/general/ids
 /api/general/trimmed -> /core/api-server/general/trimmed, /planning/api-server/general/trimmed
 /api/general/lower-case -> /core/api-server/general/lower-case
-/api/general/signed-out -> /common/ui/general/signed-out, /home/operations/list-my-associations/signed-out, /planning/operations/change-registration/signed-out
+/api/general/signed-out -> /common/ui/general/signed-out, /home/operations/list-my-associations/signed-out, /planning/operations/change-registration/signed-out, /core/operations/show-association/signed-out, /core/operations/update-association/signed-out, /core/operations/delete-association/signed-out, /core/operations/add-member/signed-out, /core/operations/change-role/signed-out, /core/operations/remove-member/signed-out, /core/operations/send-invitation/signed-out, /core/operations/set-local-name/signed-out, /core/operations/set-password/signed-out, /core/operations/delete-account/signed-out, /core/operations/create-association/signed-out, /core/operations/change-display-name/signed-out
 /api/use-session/* -> /core/api-server/use-session/*
 /api/purge/* -> /core/api-server/purge/*
+# core/ui.md
+/core/ui/general/signed-out -> /common/ui/general/signed-out
 # home/ui.md
 /home/ui/page-my-associations/current -> /home/ui/page-my-associations/show/listed
