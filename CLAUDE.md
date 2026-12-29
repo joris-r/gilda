@@ -94,6 +94,8 @@ screen (e.g. an input's type) and by the routes it posts to directly
 (e.g. `/sign-in`). Search too by the readers that compare a whole line
 or its end (e.g. `.lines`, `endswith`): such a test breaks when the line
 gains text, without citing its path.
+When a refusal becomes a success, search the tests by its message too: a
+test may use that refusal only as its setup.
 
 ## Looking at a page
 

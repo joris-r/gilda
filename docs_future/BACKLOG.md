@@ -33,8 +33,6 @@ What the software gets wrong today, against the specification or the user.
 - Slots: a manager demoted while the page is open cannot save their own preference there.
 - Display: without an answer, the error shows below the panel on Sign in and New association, and touches "+ New association"; the dialogs of the user menu have smaller text than their mockups, and the password one a gap when it opens after a sign-in by code; on a narrow screen, the Schedule's menu must touch the edges, as its look rule says.
 - Specification, corrections:
-  - `docs/api.md`, `[cookie-set]`, `[compressed]` and `[request]` of Use session: the first page after a sign-in by code sets the cookie again, short answers and Not found are not compressed, and Not found does not check the session.
-  - `docs/home/ui.md`, `[away]`: after the note of a proposed registration, "You're away that day." has a capital, in French too.
   - `docs/core/outbound.md`: add `Delivery:`, what becomes of an email in progress when the server stops, e.g. it is lost.
 - "Change my name": the page keeps showing the old name (Association, Members' preferences, Schedule, My associations) until it reloads; the specification is to change too.
 - "Change my name" or the password dialog, closed before its answer: the user menu may keep the old name, or "Set a password" (rare).
@@ -48,6 +46,7 @@ What the software gets wrong today, against the specification or the user.
 - Sign in, "Add a member": a malformed email or a blank name gives "Something went wrong. Try again.", which does not say what to correct.
 - `SUPERUSER_EMAIL` that is not an email: say what happens (today, it matches nobody).
 - A button that waits, two rare cases: on Sign in, the late answer of "Sign in" with a password enables "Sign in" with a code, sent since (`web/static/page.js`: act only for the request that ended); and no test clicks "More weeks" while the Schedule loads again at a change of day.
+- Password dialog: on a page loaded without a password, once another tab has set one, "Send me a code" emails a code, but the dialog then asks for the current password (rare; found by reading, confirm it by a test first).
   
 ## Security
 
@@ -72,6 +71,12 @@ What the software gets wrong today, against the specification or the user.
 ## Code and tooling
 
 - Names of members: keep them unique in an association by an index, in place of the locks.
-- Tests: put the 14 days of a session on the application's clock, to test them (`docs/common/technical.md` names them as an exception, to change too).
+- Tests: put the 14 days of a session on the application's clock, to test them, and that each request renews them (`docs/common/technical.md` names them as an exception, to change too).
 - Tests: the password dialog, opened again after a code was sent from the same page, shows the code step (/core/ui/dialog-password/proof).
 - Tests: a request from another site is refused with 403, each condition alone; today only a status below 500 is checked, both conditions together.
+- Comments: 13 cite old rule numbers (R4, R28…) that `docs/` no longer has; cite the path of the statement, or remove them. Not those of the released migration.
+- Tests: two sign-ups of the same member for the same occurrence, sent at the same moment, both succeed and leave one registration (/planning/operations/register/held).
+
+## Documentation
+
+- `docs/core/api-server.md`, `viewer`: only an action gives the user its page was loaded for; the code reads the header when a page opens too. Say so in `docs/`.
