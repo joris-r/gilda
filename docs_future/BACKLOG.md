@@ -74,7 +74,7 @@ What the software gets wrong today, against the specification or the user.
 - Tests: put the 14 days of a session on the application's clock, to test them, and that each request renews them (`docs/common/technical.md` names them as an exception, to change too).
 - Tests: the password dialog, opened again after a code was sent from the same page, shows the code step (/core/ui/dialog-password/proof).
 - Tests: a request from another site is refused with 403, each condition alone; today only a status below 500 is checked, both conditions together.
-- Comments: 13 cite old rule numbers (R4, R28…) that `docs/` no longer has; cite the path of the statement, or remove them. Not those of the released migration.
+- Comments: 15 cite old rule numbers (R4, R28…) that `docs/` no longer has; cite the path of the statement, or remove them. Not those of the released migration.
 - Tests: two sign-ups of the same member for the same occurrence, sent at the same moment, both succeed and leave one registration (/planning/operations/register/held).
 
 ## Documentation
